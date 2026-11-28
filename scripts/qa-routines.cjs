@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');const fs=require('node:fs');
-const source=fs.readFileSync('src/services/routineContract.js','utf8');
+const source=fs.readFileSync('src/utils/composerSkillExecution.js','utf8')+'\n'+fs.readFileSync('src/services/routineContract.js','utf8').replace(/^import[^\n]*\n/m,'');
 const c=new Function(source.replace(/export /g,'')+';return {normalizeRoutineDraft,buildRoutineDayRows,advanceRoutineSet,initialRoutineStep,advanceRoutinePhase,consumeRoutineSeconds,validRoutineCheckpoint,routineKnownSeconds,availableTabataBlocks,isBlockTabata,tabataCycleExerciseIndices,tabataIndexForCycle,routineTimeLimit};')();
 const draft={name:'Kiné',category:'PHYSIO',planned_minutes:'30',recurrence_days:[1,1,3],exercises:[{name:'Libre',exercise_id:null,sets:'3',reps:'15'},{name:'Catalogue',exercise_id:'EX087',sets:'2',reps:'8'}]};
 const r=c.normalizeRoutineDraft(draft);assert.deepEqual(r.recurrence_days,[1,3]);assert.equal(r.exercises[0].exercise_id,null);assert.equal(r.exercises[0].reps,15);assert.throws(()=>c.normalizeRoutineDraft({...draft,planned_minutes:31}));assert.throws(()=>c.normalizeRoutineDraft({...draft,exercises:[{name:'test',sets:0,reps:2}]}));assert.throws(()=>c.normalizeRoutineDraft({...draft,exercises:[]}));assert.throws(()=>c.normalizeRoutineDraft({...draft,planned_minutes:'1e1'}));

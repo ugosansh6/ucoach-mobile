@@ -15,8 +15,8 @@ import {archiveRoutine,canStartRoutine,completeRoutine,loadRoutineScreen,saveRou
 const darkBrandIcon=require('../assets/branding/ugerod-icon.png');
 const lightBrandIcon=require('../assets/branding/LOGO VERSION NOIR.png');
 const blank=()=>({name:'',category:'',mechanic:'',parameters:{blocks:'',rounds:'',rest_seconds:'',work_seconds:''},planned_minutes:'',recurrence_days:[],exercises:[]});
-const personal=()=>({name:'',exercise_id:null,sets:'',reps:'',duration_seconds:'',doseMode:'REPS'});
-function fieldDraft(row){return {...row,parameters:{rounds:'',work_seconds:'',rest_seconds:'',...Object.fromEntries(Object.entries(row.parameters??{}).map(([k,v])=>[k,String(v)]))},planned_minutes:String(row.planned_minutes),exercises:row.exercises.map(e=>({...personal(),...e,sets:String(e.sets??''),reps:String(e.reps??''),duration_seconds:String(e.duration_seconds??''),doseMode:e.duration_seconds!=null?'TIME':'REPS'}))};}
+const personal=()=>({name:'',exercise_id:null,sets:'',reps:'',duration_seconds:'',distance_meters:'',doseMode:'REPS'});
+function fieldDraft(row){return {...row,parameters:{rounds:'',work_seconds:'',rest_seconds:'',...Object.fromEntries(Object.entries(row.parameters??{}).map(([k,v])=>[k,String(v)]))},planned_minutes:String(row.planned_minutes),exercises:row.exercises.map(e=>({...personal(),...e,sets:String(e.sets??''),reps:String(e.reps??''),duration_seconds:String(e.duration_seconds??''),distance_meters:String(e.distance_meters??''),doseMode:e.distance_meters!=null?'DISTANCE':e.duration_seconds!=null?'TIME':'REPS'}))};}
 
 export default function RoutinesScreen(){
  const {colors,isDark}=useUgerodTheme();
