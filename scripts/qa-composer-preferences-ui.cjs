@@ -10,6 +10,7 @@ const React=require('react');
 const {renderToStaticMarkup}=require('react-dom/server');
 const RN=require('react-native-web');
 const cache=new Map();
+let exerciseNameMode='bilingual',exerciseNameColors={text:'#222'};
 function load(file){
   const filename=path.resolve(file);
   if(cache.has(filename))return cache.get(filename).exports;
@@ -21,8 +22,8 @@ function load(file){
   const requireLocal=(id)=>{
     if(id==='react')return React;
     if(id==='react-native')return {...RN,Modal:({visible,children})=>visible?React.createElement('section',null,children):null};
-    if(id.endsWith('ExerciseNameContext'))return {useExerciseNamePreference:()=>({mode:'bilingual'})};
-    if(id.endsWith('UgerodThemeContext'))return {useUgerodTheme:()=>({colors:{text:'#222'}})};
+    if(id.endsWith('ExerciseNameContext'))return {useExerciseNamePreference:()=>({mode:exerciseNameMode})};
+    if(id.endsWith('UgerodThemeContext'))return {useUgerodTheme:()=>({colors:exerciseNameColors})};
     if(id.startsWith('.')&&id.endsWith('.json'))return require(path.resolve(path.dirname(filename),id));
     if(id==='expo-status-bar')return {StatusBar:()=>null};
     if(id.endsWith('services/exerciseService'))return {getExerciseMuscles:async()=>[]};
@@ -87,3 +88,35 @@ for(const theme of Object.values(ugerodThemes)){
  assert.match(replacement,/Choisir ce remplacement/);
 }
 console.log('PASS shared detail catalogue actions in both themes, capacity guard, no invented prescription');
+
+// Real shared component: exercise identity, layout order and all three display modes.
+const Name=load('src/components/exercises/ExerciseName.js').default;
+let nameCases=0;
+for(const theme of Object.values(ugerodThemes)){
+  exerciseNameColors=theme.colors;
+  for(const mode of ['bilingual','fr','en']){
+    exerciseNameMode=mode;
+    for(const detail of [false,true]){
+      for(const fixture of [
+        {exercise:{exercise_id:'EX081',name:'Old stored label'},fr:require('../src/constants/exerciseNamesV6.json').EX081.fr,en:'Dead Bug',priority:'en'},
+        {exercise:{exerciseId:'EX411',name:'Old stored label'},fr:'Tractions scapulaires',en:'Scapular Pull-up',priority:'fr'},
+        {exercise:{id:'EX144',name:'Old stored label'},fr:'Sprawl',en:'Sprawl',priority:'fr'},
+        {exercise:{exercise_id:null,name:'Exercice personnel libre'},fr:'Exercice personnel libre',en:'Exercice personnel libre',priority:'fr'},
+        {exercise:{id:'unknown',name:'Ancien libellé'},fr:'Ancien libellé',en:'Ancien libellé',priority:'fr'},
+      ]){
+        const language=mode==='bilingual'?fixture.priority:mode;
+        const primary=fixture[language],secondary=fixture[language==='fr'?'en':'fr'];
+        const html=renderToStaticMarkup(React.createElement(Name,{exercise:fixture.exercise,detail,style:{fontSize:15,color:theme.colors.text},prefix:'Suivant · '}));
+        assert.ok(html.includes('Suivant · '+primary),mode+' '+primary);
+        assert.ok(!html.includes('Old stored label'));
+        if(primary!==secondary){
+          if(detail||mode==='bilingual')assert.ok(html.indexOf(secondary)>html.indexOf(primary),mode+' order '+primary);
+          else assert.ok(!html.includes(secondary),mode+' unwanted alternate');
+        }else assert.equal(html.split(primary).length-1,1,mode+' duplicate '+primary);
+        nameCases++;
+      }
+    }
+  }
+}
+exerciseNameMode='bilingual';
+console.log('PASS '+nameCases+' real ExerciseName SSR cases: 3 modes, detail/compact, 2 themes, both editorial orders, identical, personal and legacy fallback');
