@@ -47,8 +47,14 @@ export default function ComposerSkillPlayer({ exercises, runtime, onRuntimeChang
     confirmation.current = unit.key;
     const results = { ...state.results, [unit.key]: row };
     const index = state.index + 1;
+    const nextUnit=plan.units[index];
+    // Series recovery follows the same contract as the estimate: no automatic
+    // final-set rest before a different movement, except an explicit transition.
+    const restSeconds=!nextUnit?0:(blockType==='warmup'||nextUnit.sessionExerciseId===unit.sessionExerciseId)
+      ? Math.max(0,Number(unit.restSeconds)||0)
+      : Math.max(0,Number(unit.exercise?.prescriptionJson?.rest_between_exercises_seconds)||0);
     const next = { index, results, round: plan.units[index]?.setIndex ?? unit.setIndex, elapsedSeconds: 0, runningSince: null, actual: null, load: '', restShortened: false,
-      restUntil: index < plan.units.length && unit.restSeconds > 0 ? Date.now() + unit.restSeconds * 1000 : null };
+      restUntil: restSeconds > 0 ? Date.now() + restSeconds * 1000 : null };
     onRuntimeChange(next);
     if (index >= plan.units.length) finish(results, true);
   }

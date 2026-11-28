@@ -20,6 +20,9 @@ export function skillExecutionUnits(exercises, { sets: blockSets = null, restSec
     const activeScope=reps?p.reps_semantics:seconds?p.duration_semantics:distance?p.distance_semantics:null;
     const alternating=mode==='alternating';
     const fixedSide=mode==='single_side';
+    if(mode==='alternate_sets'&&activeScope!=='total')throw new Error('Une alternance entre séries exige une dose totale par série.');
+    if(alternating&&Number(p.rest_between_sides_seconds)>0)throw new Error('Un repos entre côtés exige une exécution successive.');
+    if(mode==='successive'&&activeScope!=='per_side')throw new Error('Une exécution successive exige une dose par côté.');
     if((alternating||fixedSide)&&(!['total','per_side'].includes(activeScope)||test||countUnit))throw new Error('Portée explicite requise pour le mode latéral.');
     if(alternating&&activeScope==='per_side'&&!reps)throw new Error('Alternance continue par côté non prise en charge pour cette unité.');
     if(fixedSide&&(activeScope!=='total'||!['left','right'].includes(p.execution_side)))throw new Error('Côté imposé et dose totale requis.');

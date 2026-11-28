@@ -61,6 +61,12 @@ async function verifySeriesConfirmation(){
   assert.equal(y.state().alerts,1);assert.equal(y.state().writes.length,0);
  }
  const rest=make(timed,{index:0,results:{},restUntil:Date.now()+10000},{units:[timed]});rest.confirm();assert.equal(rest.state().writes.length,0);
+ const first={key:'a:1:both',sessionExerciseId:'a',reps:6,setIndex:1,restSeconds:30,exercise:{prescriptionJson:{}}};
+ const second={key:'b:1:both',sessionExerciseId:'b',reps:6,setIndex:1};
+ const transition=make(first,{index:0,results:{}},{units:[first,second]});transition.confirm();assert.equal(transition.state().writes[0].restUntil,null);
+ const authored={...first,exercise:{prescriptionJson:{rest_between_exercises_seconds:10}}};
+ const explicitTransition=make(authored,{index:0,results:{}},{units:[authored,second]});explicitTransition.confirm();assert.ok(explicitTransition.state().writes[0].restUntil>Date.now());
+ const same=make(first,{index:0,results:{}},{units:[first,{...second,sessionExerciseId:'a'}]});same.confirm();assert.ok(same.state().writes[0].restUntil>Date.now());
  console.log('PASS duplicate set confirmation, bounded automatic hold, explicit partial result, integer reps/count and recovery lock');
 }
 verifySeriesConfirmation().catch(e=>{console.error(e);process.exitCode=1;});

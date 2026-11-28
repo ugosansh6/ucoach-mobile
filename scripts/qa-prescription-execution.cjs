@@ -50,3 +50,8 @@ for(const side of ['left','right']){
 assert.throws(()=>units([make({sets:3,execution_target_duration_seconds:20,duration_semantics:'per_side',execution_side_mode:'single_side',execution_side:'left'})]),/Côté imposé/);
 assert.throws(()=>units([make({sets:3,execution_target_duration_seconds:20,duration_semantics:'per_side',execution_side_mode:'alternating'})]),/Alternance continue/);
 console.log('PASS #48 WOD physical totals vs capability, partial global target and legacy, fixed protocols, explicit alternating and fixed side');
+
+assert.throws(()=>units([make({sets:3,execution_target_reps:6,reps_semantics:'per_side',execution_side_mode:'alternate_sets'})]),/dose totale/);
+assert.throws(()=>units([make({sets:3,execution_target_reps:6,reps_semantics:'per_side',execution_side_mode:'alternating',rest_between_sides_seconds:5})]),/repos entre côtés/);
+assert.throws(()=>units([make({sets:3,execution_target_reps:6,reps_semantics:'total',execution_side_mode:'successive'})]),/dose par côté/);
+assert.equal(units([make({sets:3,execution_target_reps:6,reps_semantics:'per_side',execution_side_mode:'successive'})]).length,6);
