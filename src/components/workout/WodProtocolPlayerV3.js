@@ -373,6 +373,7 @@ export default function WodProtocolPlayerV3({
   const [restRemaining, setRestRemaining] = useState(Math.max(0, numberOr(initialRuntime?.restRemaining, 0)));
   const [events, setEvents] = useState(Array.isArray(initialRuntime?.executionEvents) ? initialRuntime.executionEvents : []);
   const [roundSplits, setRoundSplits] = useState(Array.isArray(initialRuntime?.roundSplits) ? initialRuntime.roundSplits : []);
+  const [holdTimers,setHoldTimers]=useState(initialRuntime?.holdTimers??null);
 
   const totalSeconds = useMemo(() => totalSecondsForMechanic({
     mechanic, params, durationMinutes, exerciseCount: exercises.length,
@@ -539,9 +540,10 @@ export default function WodProtocolPlayerV3({
     restRemaining,
     executionEvents: events,
     roundSplits,
+    holdTimers,
   }), [
     completedRounds, currentItemIndex, derived.phase, derived.phaseRemaining, derived.stage,
-    elapsed, events, finishReason, finished, manualStep, mechanic, params, paused,
+    elapsed, events, finishReason, finished, holdTimers, manualStep, mechanic, params, paused,
     restRemaining, roundSplits, started, timedMechanics, totalSeconds, variant,
   ]);
 
@@ -687,6 +689,9 @@ export default function WodProtocolPlayerV3({
             manualStep={manualStep}
             currentItemIndex={currentItemIndex}
             restRemaining={restRemaining}
+            holdTimers={holdTimers}
+            setHoldTimers={setHoldTimers}
+            holdDisabled={!executionEnabled}
             onRound={completeRound}
             onStep={completeStep}
             onItem={completeItem}
@@ -795,14 +800,17 @@ function RuntimeBody(props) {
     mechanic, variant, params, exercises, elapsed, totalSeconds, derived,
     completedRounds, manualStep, currentItemIndex, restRemaining,
     onRound, onStep, onItem, onSet, onFailure, onDeckNext, styles, colors, paused,
+    holdTimers,setHoldTimers,holdDisabled,
   } = props;
+  const holdContext=holdTimerContext({mechanic,completedRounds,manualStep,currentItemIndex,phaseKey:derived.phaseKey});
+  const holdTimerProps={elapsed,paused:paused||holdDisabled,styles,holdTimers,setHoldTimers,holdContext};
 
   if (mechanic === 'AMRAP') {
     const remaining = Math.max(0, numberOr(totalSeconds, 0) - elapsed);
     return <>
       <ProtocolRing value={remaining} total={totalSeconds} label="Temps restant" styles={styles} colors={colors} />
       <Metric value={completedRounds} label="Tours terminés" styles={styles} colors={colors} />
-      <WorkList key={`${completedRounds}:${manualStep}`} exercises={exercises} styles={styles} colors={colors} elapsed={elapsed} paused={paused} />
+      <WorkList key={`${completedRounds}:${manualStep}`} exercises={exercises} {...holdTimerProps} />
       <Action label="Tour terminé" icon="checkmark" onPress={onRound} styles={styles} colors={colors} />
     </>;
   }
@@ -814,7 +822,7 @@ function RuntimeBody(props) {
         <Metric value={formatClock(totalSeconds)} label="Cap" styles={styles} colors={colors} />
         <Metric value={`${completedRounds} / ${Math.max(1, numberOr(params.rounds, 1))}`} label="Tours" styles={styles} colors={colors} />
       </View>
-      <WorkList key={`${completedRounds}:${manualStep}`} exercises={exercises} styles={styles} colors={colors} elapsed={elapsed} paused={paused} />
+      <WorkList key={`${completedRounds}:${manualStep}`} exercises={exercises} {...holdTimerProps} />
       <Action label="Tour terminé" icon="checkmark" onPress={onRound} styles={styles} colors={colors} />
     </>;
   }
@@ -855,7 +863,7 @@ function RuntimeBody(props) {
     return <>
       <ProtocolRing value={derived.phaseRemaining ?? 0} total={derived.phaseDuration ?? 120} label={derived.label ?? 'Cycle'} styles={styles} colors={colors} />
       <Text style={styles.hint}>Réalise tout le travail ci-dessous puis récupère jusqu’au prochain départ.</Text>
-      <WorkList key={`${completedRounds}:${manualStep}`} exercises={exercises} styles={styles} colors={colors} elapsed={elapsed} paused={paused} />
+      <WorkList key={`${completedRounds}:${manualStep}`} exercises={exercises} {...holdTimerProps} />
     </>;
   }
 
@@ -873,7 +881,7 @@ function RuntimeBody(props) {
     const rounds = Math.max(1, numberOr(params.rounds, 1));
     return <>
       <Metric value={`${Math.min(rounds, completedRounds + 1)} / ${rounds}`} label="Tour en cours" styles={styles} large />
-      {restRemaining > 0 ? <ProtocolRing value={restRemaining} total={Math.max(1, numberOr(params.rest_between_rounds_seconds, restRemaining))} label="Récupération" phaseColor={colors.accent} styles={styles} colors={colors} /> : <WorkList key={`${completedRounds}:${manualStep}`} exercises={exercises} styles={styles} colors={colors} elapsed={elapsed} paused={paused} />}
+      {restRemaining > 0 ? <ProtocolRing value={restRemaining} total={Math.max(1, numberOr(params.rest_between_rounds_seconds, restRemaining))} label="Récupération" phaseColor={colors.accent} styles={styles} colors={colors} /> : <WorkList key={`${completedRounds}:${manualStep}`} exercises={exercises} {...holdTimerProps} />}
       <Action label="Tour terminé" icon="checkmark" onPress={onRound} disabled={restRemaining > 0} styles={styles} colors={colors} />
     </>;
   }
@@ -914,7 +922,7 @@ function RuntimeBody(props) {
     const current = exercises[currentItemIndex] ?? exercises[0] ?? null;
     return <>
       <Metric value={`${Math.min(currentItemIndex + 1, exercises.length)} / ${exercises.length}`} label={mechanic === 'REP_TARGET' ? `Objectif ${numberOr(params.total_rep_target, 0)} reps` : 'Progression'} styles={styles} large />
-      <CurrentExercise exercise={current} styles={styles} colors={colors} />
+      <CurrentExercise exercise={current} styles={styles} colors={colors} holdTimerProps={holdTimerProps} />
       <Action label={currentItemIndex >= exercises.length - 1 ? 'Terminer le WOD' : 'Exercice terminé'} icon="checkmark" onPress={onItem} styles={styles} colors={colors} />
     </>;
   }
@@ -957,12 +965,12 @@ function RuntimeBody(props) {
 
     return <>
       <Metric value={`${Math.min(setNumber, sets)} / ${sets}`} label="Série" styles={styles} large />
-      {restRemaining > 0 ? <ProtocolRing value={restRemaining} total={Math.max(1, numberOr(params.rest_between_exercises_seconds, restRemaining))} label="Récupération" phaseColor={colors.accent} styles={styles} colors={colors} /> : <CurrentExercise exercise={current} nextExercise={nextExercise} prescriptionOverride={singleDosePrescription(current)} styles={styles} colors={colors} />}
+      {restRemaining > 0 ? <ProtocolRing value={restRemaining} total={Math.max(1, numberOr(params.rest_between_exercises_seconds, restRemaining))} label="Récupération" phaseColor={colors.accent} styles={styles} colors={colors} /> : <CurrentExercise exercise={current} nextExercise={nextExercise} prescriptionOverride={singleDosePrescription(current)} styles={styles} colors={colors} holdTimerProps={holdTimerProps} />}
       <Action label={actionLabel} icon="checkmark" onPress={onSet} disabled={restRemaining > 0} styles={styles} colors={colors} />
     </>;
   }
 
-  return <WorkList key={`${completedRounds}:${manualStep}`} exercises={exercises} styles={styles} colors={colors} elapsed={elapsed} paused={paused} />;
+  return <WorkList key={`${completedRounds}:${manualStep}`} exercises={exercises} {...holdTimerProps} />;
 }
 
 function ProtocolRing({ value, total, label, countUp = false, phaseColor = null, styles, colors }) {
@@ -999,7 +1007,7 @@ function Metric({ value, label, styles, large = false }) {
   return <View style={[styles.metricCard, large && styles.metricCardLarge]}><Text style={styles.metricLabel}>{label}</Text><Text style={[styles.metricValue, large && styles.metricValueLarge]}>{value}</Text></View>;
 }
 
-function CurrentExercise({ exercise, nextExercise, prescriptionOverride = null, styles }) {
+function CurrentExercise({ exercise, nextExercise, prescriptionOverride = null, styles, holdTimerProps = null }) {
   if (!exercise) return null;
   return <View style={styles.currentCard}>
     <Text style={styles.currentLabel}>À faire maintenant</Text>
@@ -1007,6 +1015,7 @@ function CurrentExercise({ exercise, nextExercise, prescriptionOverride = null, 
     <Text style={styles.currentPrescription}>
       {prescriptionOverride ?? exercisePrescription(exercise)}
     </Text>
+    {holdTimerProps?<ExerciseHoldTimers exercise={exercise} {...holdTimerProps}/>:null}
     {nextExercise ? <ExerciseName exercise={nextExercise} prefix="Ensuite · " style={styles.nextText}/> : null}
   </View>;
 }
@@ -1018,42 +1027,97 @@ export function timedExerciseSeconds(exercise) {
   return Number.isFinite(value) && value > 0 ? Math.ceil(value) : null;
 }
 
-function HoldTimer({ seconds, elapsed, paused, styles }) {
-  const [offset, setOffset] = useState(0);
-  const [startAt, setStartAt] = useState(null);
-  const used = Math.min(seconds, offset + (startAt == null ? 0 : Math.max(0, elapsed - startAt)));
-  const remaining = Math.max(0, seconds - used);
-  const complete = remaining === 0;
-  const notified = useRef(false);
-  useEffect(() => {
-    if (complete && !notified.current) { notified.current = true; Vibration.vibrate(250); }
-  }, [complete]);
-  return <View style={{ alignItems: 'flex-end', gap: 6 }}>
-    <Pressable disabled={paused || complete} accessibilityRole="button"
-      accessibilityLabel={complete ? 'Temps terminé' : startAt == null ? `Lancer le compte à rebours de ${remaining} secondes` : 'Mettre le compte à rebours en pause'}
-      onPress={() => {
-        if (startAt == null) setStartAt(elapsed);
-        else { setOffset(used); setStartAt(null); }
-      }} style={styles.changeFormatButton}>
-      <Text style={styles.workPrescription}>{complete ? '✓ Terminé' : `${startAt == null ? '▶' : 'Ⅱ'} ${formatClock(remaining)}`}</Text>
+// Timer state belongs to the current round/station, not a component mount.
+// Only one countdown may run at a time; the global WOD clock is authoritative.
+function holdTimerContext({mechanic,completedRounds=0,manualStep=1,currentItemIndex=0,phaseKey=null}){
+  return [mechanic,completedRounds,manualStep,currentItemIndex,mechanic==='EVERY_X_MINUTES'?phaseKey:''].join(':');
+}
+function holdTimerReading(entry,seconds,elapsed){
+  const offset=Math.min(seconds,Math.max(0,Number(entry?.offset)||0));
+  const startAt=entry?.startAt==null?null:Number(entry.startAt);
+  const used=Math.min(seconds,offset+(Number.isFinite(startAt)?Math.max(0,elapsed-startAt):0));
+  const complete=used>=seconds;
+  return {used,remaining:Math.max(0,seconds-used),running:startAt!=null&&!complete,
+    completedAt:complete?(entry?.completedAt??(startAt!=null?startAt+Math.max(0,seconds-offset):elapsed)):null};
+}
+function updateHoldTimers(previous,{context,key,seconds,elapsed,action,clearKeys=[]}){
+  const entries=previous?.context===context?{...previous.entries}:{};
+  if(action==='reset'){
+    for(const k of [key,...clearKeys])delete entries[k];
+    return {context,entries};
+  }
+  const current=entries[key];
+  const reading=holdTimerReading(current,seconds,elapsed);
+  if(reading.remaining===0)return {context,entries};
+  if(action==='toggle'&&reading.running){
+    entries[key]={seconds,offset:reading.used,startAt:null,completedAt:null};
+    return {context,entries};
+  }
+  for(const [k,e] of Object.entries(entries)){
+    if(e.startAt==null||k===key)continue;
+    const r=holdTimerReading(e,e.seconds,elapsed);
+    entries[k]={...e,offset:r.used,startAt:null,completedAt:r.completedAt};
+  }
+  entries[key]={seconds,offset:reading.used,startAt:elapsed,completedAt:null};
+  return {context,entries};
+}
+function holdTimerSides(exercise){
+  const p=prescriptionObject(exercise);
+  if(p.duration_semantics==='per_side'&&!['alternating','single_side','alternate_sets'].includes(p.execution_side_mode))return ['left','right'];
+  if(p.execution_side_mode==='single_side'&&['left','right'].includes(p.execution_side))return [p.execution_side];
+  return ['both'];
+}
+function HoldTimer({seconds,elapsed,paused,styles,entry,locked=false,label,waitSeconds=0,onToggle,onReset}){
+  const {remaining,running}=holdTimerReading(entry,seconds,elapsed);
+  const complete=remaining===0;
+  const notified=useRef(complete);
+  useEffect(()=>{
+    if(complete&&!notified.current){notified.current=true;Vibration.vibrate(250);}
+    if(!complete)notified.current=false;
+  },[complete]);
+  return <View style={{alignItems:'flex-end',gap:6}}>
+    {label?<Text style={styles.muted}>{label}</Text>:null}
+    <Pressable disabled={paused||complete||locked} accessibilityRole="button"
+      accessibilityLabel={(label?label+' · ':'')+(complete?'Temps terminé':running?'Mettre le compte à rebours en pause':'Lancer le compte à rebours de '+remaining+' secondes')}
+      onPress={onToggle} style={styles.changeFormatButton}>
+      <Text style={styles.workPrescription}>{complete?'✓ Terminé':locked?(waitSeconds>0?'Repos '+formatClock(waitSeconds):'Après le côté gauche'):(running?'Ⅱ ':'▶ ')+formatClock(remaining)}</Text>
     </Pressable>
-    <Pressable accessibilityRole="button" accessibilityLabel="Réinitialiser le compte à rebours" onPress={() => { setOffset(0); setStartAt(null); notified.current = false; }}>
+    <Pressable disabled={paused||locked} accessibilityRole="button" accessibilityLabel={(label?label+' · ':'')+'Réinitialiser le compte à rebours'} onPress={onReset}>
       <Text style={styles.muted}>Recommencer</Text>
     </Pressable>
   </View>;
 }
-
-function WorkList({ exercises, styles, elapsed = 0, paused = false }) {
-  return <View style={styles.workList}>{exercises.map((exercise, index) => {
-    const seconds = timedExerciseSeconds(exercise);
-    return <View key={exercise?._uiKey ?? exercise?.sessionExerciseId ?? exercise?.id ?? index} style={styles.workRow}>
-      <ExerciseName style={styles.workName} exercise={exercise} fallback={exercise?.name ?? 'Exercice'}/>
-      <View style={{ gap: 8, alignItems: 'flex-end' }}>
-        <Text style={styles.workPrescription}>{exercisePrescription(exercise)}</Text>
-        {seconds ? <HoldTimer seconds={seconds} elapsed={elapsed} paused={paused} styles={styles} /> : null}
-      </View>
-    </View>;
-  })}</View>;
+function ExerciseHoldTimers({exercise,elapsed=0,paused=false,styles,holdTimers,setHoldTimers,holdContext}){
+  const seconds=timedExerciseSeconds(exercise);
+  if(!seconds||!setHoldTimers)return null;
+  const sides=holdTimerSides(exercise);
+  const id=exercise.sessionExerciseId??exercise._uiKey??exercise.id;
+  if(!id)return null;
+  const entries=holdTimers?.context===holdContext?holdTimers.entries??{}:{};
+  const keyFor=side=>id+':'+side;
+  const left=holdTimerReading(entries[keyFor('left')],seconds,elapsed);
+  const between=Math.max(0,Number(prescriptionObject(exercise).rest_between_sides_seconds)||0);
+  return <View style={{gap:8,alignItems:'flex-end'}}>
+    {sides.map(side=>{
+      const key=keyFor(side);
+      const paired=sides.length===2;
+      const waitSeconds=paired&&side==='right'&&left.completedAt!=null?Math.max(0,Math.ceil(left.completedAt+between-elapsed)):0;
+      const locked=paired&&side==='right'&&(left.remaining>0||waitSeconds>0);
+      const change=action=>setHoldTimers(previous=>updateHoldTimers(previous,{context:holdContext,key,seconds,elapsed,action,clearKeys:action==='reset'&&paired&&side==='left'?[keyFor('right')]:[]}));
+      return <HoldTimer key={key} seconds={seconds} elapsed={elapsed} paused={paused} styles={styles} entry={entries[key]}
+        label={side==='left'?'Côté gauche':side==='right'?'Côté droit':null} locked={locked} waitSeconds={waitSeconds}
+        onToggle={()=>change('toggle')} onReset={()=>change('reset')}/>;
+    })}
+  </View>;
+}
+function WorkList({exercises,styles,...timerProps}){
+  return <View style={styles.workList}>{exercises.map((exercise,index)=><View key={exercise?._uiKey??exercise?.sessionExerciseId??exercise?.id??index} style={styles.workRow}>
+    <ExerciseName style={styles.workName} exercise={exercise} fallback={exercise?.name??'Exercice'}/>
+    <View style={{gap:8,alignItems:'flex-end'}}>
+      <Text style={styles.workPrescription}>{exercisePrescription(exercise)}</Text>
+      <ExerciseHoldTimers exercise={exercise} styles={styles} {...timerProps}/>
+    </View>
+  </View>)}</View>;
 }
 
 function StageList({ exercises, stage, direction, stageCount = null, styles }) {
