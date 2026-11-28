@@ -1,7 +1,7 @@
 
 const assert=require('node:assert/strict'),fs=require('node:fs');
 const source=fs.readFileSync('src/utils/prescriptionDisplay.js','utf8');
-const helper=new Function(source.replaceAll('export function ','function ')+';return {explicitScopedWork,hasSideMention,prescriptionScopeSuffix};')();
+const helper=new Function(source.replaceAll('export function ','function ')+';return {explicitScopedWork,hasSideMention,prescriptionScopeSuffix,executionModeLabel};')();
 const ws=fs.readFileSync('src/services/workoutService.js','utf8');
 const normalize=v=>String(v??'').trim().toUpperCase().replace(/[\s/-]+/g,'_');
 const deps={...helper,normalizeMechanic:normalize};
@@ -26,3 +26,11 @@ assert.equal(helper.explicitScopedWork({mechanic:'DECK',reps_min:6,reps_semantic
 assert.equal(helper.explicitScopedWork({reps_min:6,distance_meters:20,distance_semantics:'per_side'}),null);
 for(const file of ['src/services/workoutService.js','src/components/workout/WodProtocolPlayerV3.js','app/workout/session-focused-core.js','app/workout/session-arena-core.js','src/utils/composerPresentation.js'])require('@babel/parser').parse(fs.readFileSync(file,'utf8'),{sourceType:'module',plugins:['jsx']});
 console.log('PASS #48 explicit prescription display, scalar/range, alternate sets, stale total, historical fallback and fixed protocol guards');
+
+assert.equal(labels.formatPrescription({prescription_json:{execution_target_reps:6,reps_semantics:'total',execution_side_mode:'single_side',execution_side:'right',sets:3}}),'3 × 6 reps · côté droit uniquement');
+assert.equal(labels.formatPrescription({prescription_json:{execution_target_reps:6,reps_semantics:'per_side',execution_side_mode:'alternating',sets:3}}),'3 × 6 reps / côté · alterner les côtés pendant la série');
+assert.equal(labels.formatPrescription({prescription_json:{duration_seconds:20,duration_semantics:'total',execution_side_mode:'single_side',execution_side:'left'},prescription:'20 s'}),'20 s au total · côté gauche uniquement');
+const composer=new Function(fs.readFileSync('src/utils/composerPresentation.js','utf8').replaceAll('export function ','function ')+';return {formatComposerDose};')();
+assert.equal(composer.formatComposerDose({reps:6,sets:3,reps_semantics:'per_side',execution_side_mode:'alternating'},'STRENGTH'),'3 × 6 reps / côté · alterner les côtés pendant la série');
+assert.equal(composer.formatComposerDose({reps:6,sets:3,prescription_json:{reps_semantics:'total',execution_side_mode:'single_side',execution_side:'right'}},'STRENGTH'),'3 × 6 reps · côté droit uniquement');
+assert.match(fs.readFileSync('app/workout/environment-session-core.js','utf8'),/\['alternating','single_side','alternate_sets','successive'\]\.includes\(p\.execution_side_mode\)/);

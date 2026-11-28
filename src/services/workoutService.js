@@ -1,4 +1,4 @@
-import { explicitScopedWork, hasSideMention, prescriptionScopeSuffix } from '../utils/prescriptionDisplay';
+import { explicitScopedWork, hasSideMention, prescriptionScopeSuffix, executionModeLabel } from '../utils/prescriptionDisplay';
 import { supabase } from '../lib/supabase';
 import { getCurrentPrimaryGoal } from './goalsService';
 import { composerSessionPreferences } from '../utils/composerPreferences';
@@ -458,7 +458,8 @@ function formatExecutionTargetPrescription(exercise) {
     if (sets && prescription.distance_semantics==='per_side') pieces.push(`${sets} séries`);
     pieces.push(`${distance} m${prescriptionScopeSuffix(prescription,'distance')}`);
   }
-  if(prescription.execution_side_mode==='alternate_sets') pieces.push('alterner le côté à chaque série');
+  const modeLabel=executionModeLabel(prescription);
+  if(modeLabel)pieces.push(modeLabel);
 
   const load = formatNumber(
     prescription.load_kg
@@ -664,7 +665,8 @@ function formatPrescription(exercise) {
   }
 
   const legacyText = typeof exercise?.prescription==='string' ? exercise.prescription : prescription.text;
-  const scopedWork=explicitScopedWork(prescription,{showTotal:hasSideMention(legacyText)});
+  const modeLabel=executionModeLabel(prescription);
+  const scopedWork=explicitScopedWork(prescription,{showTotal:hasSideMention(legacyText)||!!modeLabel});
   // Explicit side scope takes precedence over stale text. Unknown scope keeps
   // the existing snapshot text verbatim.
   if (!scopedWork && typeof exercise?.prescription === 'string') {
@@ -781,7 +783,7 @@ function formatPrescription(exercise) {
       pieces.unshift(`${sets} séries`);
     }
   }
-
+  if(modeLabel&&scopedWork)pieces.push(modeLabel);
 
   if (pieces.length > 0) {
     return pieces.join(' · ');

@@ -30,7 +30,14 @@ export function formatComposerDose(dose, blockType, block = null, { compactCard 
   else if (dose.distance_meters != null) work = `${dose.distance_meters} m${(p.distance_semantics ?? dose.distance_semantics)==='per_side'?' / côté':''}`;
   const sets = dose.sets ?? (block?.mechanic === 'SETS_REPS' ? block.parameters?.sets : null);
   if (work) parts.push(sets ? `${sets}${compactCard ? ` série${Number(sets) === 1 ? '' : 's'}` : ''} × ${work}` : work);
-  if ((p.execution_side_mode ?? dose.execution_side_mode) === 'alternate_sets' && work) parts.push('alterner le côté à chaque série');
+  const mode=p.execution_side_mode??dose.execution_side_mode;
+  const side=p.execution_side??dose.execution_side;
+  if(work){
+    if(mode==='alternate_sets')parts.push('alterner le côté à chaque série');
+    else if(mode==='alternating')parts.push('alterner les côtés pendant la série');
+    else if(mode==='single_side'&&['left','right'].includes(side))parts.push(side==='left'?'côté gauche uniquement':'côté droit uniquement');
+    else if(mode==='successive')parts.push('un côté puis l’autre');
+  }
   if (!compactCard) {
     if (dose.load_kg != null) parts.push(`${dose.load_kg} kg`);
     else if (dose.band_resistance_label) parts.push(`Élastique ${dose.band_resistance_label}`);

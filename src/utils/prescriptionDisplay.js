@@ -29,3 +29,13 @@ export function explicitScopedWork(p,{showTotal=false}={}){
 export function hasSideMention(text){
   return /(?:par\s+(?:côté|coté|bras|jambe)|\/\s*(?:côté|coté|bras|jambe)|per\s+side|each\s+side)/i.test(String(text??''));
 }
+
+export function executionModeLabel(p){
+  switch(p?.execution_side_mode){
+    case 'alternate_sets': return 'alterner le côté à chaque série';
+    case 'alternating': return 'alterner les côtés pendant la série';
+    case 'single_side': return p.execution_side==='left'?'côté gauche uniquement':p.execution_side==='right'?'côté droit uniquement':null;
+    case 'successive': return 'un côté puis l’autre';
+    default: return null;
+  }
+}
