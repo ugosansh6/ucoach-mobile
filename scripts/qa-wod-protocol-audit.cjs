@@ -10,9 +10,9 @@ const end=player.indexOf('\nfunction protocolSummary(',start);
 assert.ok(start>=0&&end>start);
 const duration=new Function('numberOr',player.slice(start,end)+'\nreturn totalSecondsForMechanic;')((n,f=0)=>Number.isFinite(Number(n))?Number(n):f);
 const api=new Function(fs.readFileSync('src/services/wodProtocolOutcome.js','utf8').replaceAll('export function ','function ')
-  +'\nreturn {buildWodProtocolCompletion};')();
-const statuses=new Function(fs.readFileSync('src/services/wodRuntimeStatus.js','utf8').replaceAll('export function ','function ')
-  +'\nreturn {deriveWodExerciseStatuses};')();
+  +'\nreturn {buildWodProtocolCompletion,confirmedWodPartialSides};')();
+const statuses=new Function('confirmedWodPartialSides',fs.readFileSync('src/services/wodRuntimeStatus.js','utf8').replace(/^import[^\n]*\n/m,'').replaceAll('export function ','function ')
+  +'\nreturn {deriveWodExerciseStatuses};')(api.confirmedWodPartialSides);
 const specs=[
  ['AMRAP',{duration_minutes:20},3,'timer_complete',1200],
  ['EMOM',{cycles:6,station_seconds:60},3,'timer_complete',1080],
@@ -49,7 +49,7 @@ for(const [mechanic,parameters,count,finishReason,seconds] of specs) {
 }
 console.log('PASS: 15 existing families, timer semantics + partial/full outcomes and exercise statuses (30 synthetic cases; no device/history E2E)');
 
-const feedbackHelpers=new Function(fs.readFileSync('src/services/wodRuntimeStatus.js','utf8').replaceAll('export function ','function ')+'\nreturn {applyWodRuntimeStatuses,executionFeedbackKind,protocolExercisePatch};')();
+const feedbackHelpers=new Function('confirmedWodPartialSides',fs.readFileSync('src/services/wodRuntimeStatus.js','utf8').replace(/^import[^\n]*\n/m,'').replaceAll('export function ','function ')+'\nreturn {applyWodRuntimeStatuses,executionFeedbackKind,protocolExercisePatch};')(api.confirmedWodPartialSides);
 const movements=[{id:'a',sessionExerciseId:'a',blockKey:'wod',status:'pending'},{id:'b',sessionExerciseId:'b',blockKey:'wod',status:'pending'},{id:'c',sessionExerciseId:'c',blockKey:'wod',status:'pending'}];
 const partialRuntime={started:true,finished:true,mechanic:'CIRCUIT',finishReason:'manual_stop',completedRounds:1,parameters:{rounds:6},elapsedSeconds:120};
 const partialRows=feedbackHelpers.applyWodRuntimeStatuses(movements,{mechanic:'CIRCUIT',exercises:movements},partialRuntime);

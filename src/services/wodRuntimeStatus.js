@@ -1,3 +1,4 @@
+import { confirmedWodPartialSides } from './wodProtocolOutcome';
 function normalizeMechanic(value) {
   return String(value ?? '')
     .trim()
@@ -139,11 +140,12 @@ export function deriveWodExerciseStatuses(block, runtime) {
     });
   }
 
+  const partialKeys=new Set(confirmedWodPartialSides(runtime,exercises).map(({exercise})=>exerciseKey(exercise)));
   exercises.forEach((exercise, index) => {
     const key = exerciseKey(exercise);
     if (!key) return;
     if (definitelyCompleted.has(index)) result.set(key, 'completed');
-    else if (performed.has(index)) result.set(key, 'adapted');
+    else if (performed.has(index)||partialKeys.has(key)) result.set(key, 'adapted');
     else result.set(key, 'not_completed');
   });
 

@@ -5,8 +5,8 @@
 const fs=require('node:fs');
 const assert=require('node:assert/strict');
 function load(file,names) { return new Function(fs.readFileSync(file,'utf8').replaceAll('export function ','function ')+`\nreturn {${names}};`)(); }
-const {buildWodProtocolCompletion}=load('src/services/wodProtocolOutcome.js','buildWodProtocolCompletion');
-const {deriveWodExerciseStatuses}=load('src/services/wodRuntimeStatus.js','deriveWodExerciseStatuses');
+const {buildWodProtocolCompletion,confirmedWodPartialSides}=load('src/services/wodProtocolOutcome.js','buildWodProtocolCompletion,confirmedWodPartialSides');
+const {deriveWodExerciseStatuses}=new Function('confirmedWodPartialSides',fs.readFileSync('src/services/wodRuntimeStatus.js','utf8').replace(/^import[^\n]*\n/m,'').replaceAll('export function ','function ')+';return {deriveWodExerciseStatuses};')(confirmedWodPartialSides);
 const present=load('src/utils/composerPresentation.js','formatComposerDose,composerWodProtocol,composerWodTimeSummary,composerMechanicIdentity,composerPreviewIssue,composerMechanicAdjustmentReason,composerWodRegionAdvisory,composerWodDurationAdvisory');
 assert.notEqual(present.composerMechanicIdentity({key:'COUPLET'}),present.composerMechanicIdentity({key:'COUPLET',variant_key:'DESCENDING_COUPLET'}));
 assert.match(present.composerPreviewIssue({block_type:'WOD',reason:'EXERCISE_COUNT'}),/nombre de mouvements.*mécanique/);

@@ -220,6 +220,7 @@ function mergeActualsIntoExercises(exercises, actuals) {
       performanceActualJson: {
         ...(exercise.performanceActualJson ?? {}),
         ...actual,
+        ...(partial?{execution_status_origin:'PROTOCOL_RESULT',execution_detail:'PARTIAL',protocol_finish_reason:actual.protocol_finish_reason??null}:{}),
       },
     };
   });
@@ -430,15 +431,19 @@ export function toggleWodSideConfirmation(previous,context,id,side) {
   if(Object.keys(sides).length)entries[id]=sides;else delete entries[id];
   return {context,entries};
 }
-function addPartialSideActuals(actuals,wodExercises,runtime,outcome){
-  const confirmation=runtime.sideConfirmations;
+export function confirmedWodPartialSides(runtime,wodExercises){
+  const confirmation=runtime?.sideConfirmations;
   const context=wodSideContext(runtime);
-  if(!context||confirmation?.context!==context||['rounds_complete','steps_complete','sequence_complete','sets_complete'].includes(runtime.finishReason))return;
-  for(const exercise of wodExercises){
+  if(!context||confirmation?.context!==context||['rounds_complete','steps_complete','sequence_complete','sets_complete'].includes(runtime.finishReason))return [];
+  return wodExercises.flatMap(exercise=>{
     const dose=wodPartialSideDose(exercise,runtime,wodExercises);
-    if(!dose)continue;
+    if(!dose)return [];
     const sides=['left','right'].filter(side=>confirmation.entries?.[exercise.sessionExerciseId]?.[side]===true);
-    if(!sides.length)continue;
+    return sides.length?[{exercise,dose,sides,context}]:[];
+  });
+}
+function addPartialSideActuals(actuals,wodExercises,runtime,outcome){
+  for(const {exercise,dose,sides,context} of confirmedWodPartialSides(runtime,wodExercises)){
     const prior=actuals.get(exerciseKey(exercise));
     const hasReference=prior?.capability_observation_unit!=null;
     const quantity=dose.value*sides.length;

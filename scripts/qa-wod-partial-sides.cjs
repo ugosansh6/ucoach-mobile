@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('node:fs');
-const {buildWodProtocolCompletion:complete,wodSideContext:context,wodPartialSideDose:dose,toggleWodSideConfirmation:toggle}=new Function(fs.readFileSync('src/services/wodProtocolOutcome.js','utf8').replaceAll('export function ','function ')+';return {buildWodProtocolCompletion,wodSideContext,wodPartialSideDose,toggleWodSideConfirmation};')();
+const {buildWodProtocolCompletion:complete,wodSideContext:context,wodPartialSideDose:dose,toggleWodSideConfirmation:toggle,confirmedWodPartialSides}=new Function(fs.readFileSync('src/services/wodProtocolOutcome.js','utf8').replaceAll('export function ','function ')+';return {buildWodProtocolCompletion,wodSideContext,wodPartialSideDose,toggleWodSideConfirmation,confirmedWodPartialSides};')();
 const make=(p,id='a')=>({id,sessionExerciseId:id,blockKey:'wod',name:id,prescriptionJson:p,status:'not_completed',userExecutionStatus:'not_completed'});
 for(const mechanic of ['AMRAP','CIRCUIT','FOR_TIME','CHIPPER','SETS_REPS']){
  for(const [unit,p,metric,quantity] of [['reps',{execution_target_reps:6},'repsCompleted',6],['duration',{execution_target_duration_seconds:30},'durationSeconds',30],['distance',{execution_target_distance_meters:20},'distanceMeters',20]]){
@@ -37,3 +37,12 @@ assert.equal(complete({workout:{wodRuntime:rt},exercises:[ex]}).exercises[0].rep
 const snap=JSON.parse(JSON.stringify({...rt,sideConfirmations:toggle(null,context(rt),'a','left')}));
 assert.equal(complete({workout:{wodRuntime:snap},exercises:[ex]}).exercises[0].repsCompleted,6);
 console.log('PASS #48 WOD partial side confirmation, undo, resume, no double count, progressive units, fixed protocols excluded');
+
+const statusApi=new Function('confirmedWodPartialSides',fs.readFileSync('src/services/wodRuntimeStatus.js','utf8').replace(/^import[^\n]*\n/m,'').replaceAll('export function ','function ')+';return {deriveWodExerciseStatuses,applyWodRuntimeStatuses,executionFeedbackKind};')(confirmedWodPartialSides);
+const confirmed={...rt,sideConfirmations:toggle(null,context(rt),'a','left')};
+const patched=statusApi.applyWodRuntimeStatuses([ex],{exercises:[ex]},confirmed)[0];
+assert.equal(patched.status,'adapted');assert.equal(statusApi.executionFeedbackKind(patched),'partial');
+assert.equal(statusApi.executionFeedbackKind(complete({workout:{wodRuntime:confirmed},exercises:[ex]}).exercises[0]),'partial');
+const noSide=statusApi.applyWodRuntimeStatuses([ex],{exercises:[ex]},rt)[0];
+assert.equal(statusApi.executionFeedbackKind(noSide),'not_reached');
+console.log('PASS partial side status agrees with completion summary and history');
