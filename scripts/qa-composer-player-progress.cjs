@@ -64,3 +64,37 @@ async function verifySeriesConfirmation(){
  console.log('PASS duplicate set confirmation, bounded automatic hold, explicit partial result, integer reps/count and recovery lock');
 }
 verifySeriesConfirmation().catch(e=>{console.error(e);process.exitCode=1;});
+
+const distanceExercise={sessionExerciseId:'distance-instance',name:'Distance',prescriptionJson:{sets:3,execution_target_distance_meters:20,distance_semantics:'per_side',rest_between_sides_seconds:5,rest_between_sets_seconds:30}};
+const distanceUnits=api.skillExecutionUnits([distanceExercise]);
+assert.equal(distanceUnits.length,6);assert.deepEqual(distanceUnits.map(u=>u.side),['left','right','left','right','left','right']);
+assert.deepEqual(distanceUnits.map(u=>u.distance),[20,20,20,20,20,20]);
+assert.deepEqual(distanceUnits.map(u=>u.restSeconds),[5,30,5,30,5,30]);
+const distancePartial={[distanceUnits[0].key]:{distance_meters:18}};
+const partialDistance=api.skillExecutionUpdates([distanceExercise],distanceUnits,distancePartial,false)['distance-instance'];
+assert.equal(partialDistance.status,'adapted');assert.equal(partialDistance.distanceMeters,18);
+assert.equal(partialDistance.performanceActualJson.skill_sets[0].side,'left');
+const distanceWorkout={sessionId:'distance-session',meta:{source:'w11_composer'},exercises:[distanceExercise],skillRuntime:{index:1,results:distancePartial,restUntil:4000}};
+const distanceSnapshot=JSON.parse(JSON.stringify(p.composerPlayerSnapshot(distanceWorkout,1000)));
+const distanceRestored=p.hydrateComposerPlayerProgress(distanceWorkout,{revision:1,progress:distanceSnapshot},2000);
+assert.deepEqual(distanceRestored.skillRuntime,distanceWorkout.skillRuntime);
+assert.equal(distanceUnits[distanceRestored.skillRuntime.index].side,'right');
+const actualDistances=Object.fromEntries(distanceUnits.map((u,i)=>[u.key,{distance_meters:20+i}]));
+const completeDistance=api.skillExecutionUpdates([distanceExercise],distanceUnits,actualDistances,true)['distance-instance'];
+assert.equal(completeDistance.distanceMeters,135);assert.equal(completeDistance.status,'completed');
+assert.equal(completeDistance.performanceActualJson.skill_sets.length,6);
+for(const scope of ['total',undefined]){
+ const legacyDistance={...distanceExercise,prescriptionJson:{...distanceExercise.prescriptionJson,distance_semantics:scope}};
+ const legacyUnits=api.skillExecutionUnits([legacyDistance]);
+ assert.equal(legacyUnits.length,3);assert.deepEqual(legacyUnits.map(u=>u.key),['distance-instance:1:both','distance-instance:2:both','distance-instance:3:both']);
+ assert.ok(legacyUnits.every(u=>u.side===null));
+}
+for(const sets of [1,2,3,4]){
+ const alternate={sessionExerciseId:'lsit',name:'L-Sit',prescriptionJson:{sets,execution_target_duration_seconds:20,duration_semantics:'total',execution_side_mode:'alternate_sets',rest_seconds:30}};
+ const plan=api.skillExecutionUnits([alternate]);
+ assert.equal(plan.length,sets);assert.deepEqual(plan.map(u=>u.side),Array.from({length:sets},(_,i)=>i%2?'right':'left'));
+ assert.deepEqual(plan.map(u=>u.key),Array.from({length:sets},(_,i)=>'lsit:'+(i+1)+':both'));
+ const result=api.skillExecutionUpdates([alternate],plan,Object.fromEntries(plan.map(u=>[u.key,{duration_seconds:20}])),true)['lsit'];
+ assert.equal(result.durationSeconds,sets*20);assert.equal(result.performanceActualJson.skill_sets.length,sets);
+}
+console.log('PASS #48 P3 distance per side, partial/resume, total/legacy, odd/even alternate sets, physical actual totals');

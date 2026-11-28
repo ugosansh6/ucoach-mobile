@@ -47,3 +47,9 @@ assert.equal(presentation.composerMovementAction(2,3),'Ajouter ou remplacer un m
 assert.equal(presentation.composerWodProtocol({mechanic:'HIIT',rounds:4,work_seconds:40,rest_seconds:20}),'4 cycles · 40 s effort / 20 s repos');
 assert.equal(presentation.composerWodProtocol(null),null);
 console.log('PASS: objective grouping across 72 contexts, 31/17 duration, stale dosage guards and real prescriptions');
+
+assert.equal(presentation.formatComposerDose({sets:3,distance_meters:20,distance_semantics:'per_side'},'SKILL'),'3 × 20 m / côté');
+assert.equal(presentation.formatComposerDose({sets:3,distance_meters:20,prescription_json:{distance_semantics:'per_side'}},'SKILL'),'3 × 20 m / côté');
+assert.equal(presentation.formatComposerDose({sets:3,reps:6,prescription_json:{reps_semantics:'per_side'}},'STRENGTH'),'3 × 6 reps / côté');
+assert.equal(presentation.formatComposerDose({sets:3,duration_seconds:20,prescription_json:{execution_side_mode:'alternate_sets',duration_semantics:'total'}},'SKILL'),'3 × 20 s · alterner le côté à chaque série');
+assert.equal(presentation.formatComposerDose({sets:3,distance_meters:20},'SKILL'),'3 × 20 m');

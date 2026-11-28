@@ -83,7 +83,7 @@ export default function ComposerSkillPlayer({ exercises, runtime, onRuntimeChang
       <Text style={text}>Réalisé{unit.reps ? ' · répétitions' : unit.seconds ? ' · secondes' : unit.distance ? ' · mètres' : unit.count ? ' · '+unit.countUnit : ' · score'}</Text>
       <TextInput accessibilityLabel="Résultat de la série" keyboardType="decimal-pad" value={String(state.actual ?? (unit.reps || unit.distance || unit.count || (unit.test ? '' : Math.floor(elapsed))))} onChangeText={(actual) => change({ actual })} style={{ ...text, borderColor: colors.border, borderWidth: 1, padding: 12, borderRadius: 10 }} editable={executionEnabled} />
       {(unit.exercise.trackingModes ?? unit.exercise.prescriptionJson?.tracking_modes ?? []).includes('load') ? <TextInput accessibilityLabel="Charge facultative en kilogrammes" placeholder="Charge (kg) · facultatif" placeholderTextColor={colors.textSecondary} keyboardType="decimal-pad" value={state.load ?? ''} onChangeText={(load) => change({ load })} editable={executionEnabled} style={{ ...text, padding: 12, borderColor: colors.border, borderWidth: 1, borderRadius: 10 }} /> : null}
-      {button('Confirmer la série réalisée', confirm, !executionEnabled)}
+      {button(unit.paired ? 'Confirmer ce côté' : 'Confirmer la série réalisée', confirm, !executionEnabled)}
     </>}
     <Pressable onPress={() => setDetails(!details)}><Text style={{ ...text, color: colors.accent }}>{details ? 'Masquer les consignes' : 'Voir les consignes'}</Text></Pressable>
     {details ? <ExerciseDetailText value={unit.exercise.instructions ?? unit.exercise.description ?? unit.exercise.prescription} style={text} markerStyle={{color:colors.accent}}/> : null}

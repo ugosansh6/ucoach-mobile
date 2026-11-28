@@ -17,6 +17,7 @@ export function formatComposerDose(dose, blockType, block = null, { compactCard 
     ? `${dose.intervals_per_exercise} passages · 20 s effort / 10 s repos`
     : '20 s effort / 10 s repos';
   const parts = [];
+  const p = dose.prescription_json ?? {};
   let work = '';
   if (blockType === 'WOD' && block?.parameters) {
     const protocolDose = composerProgressionDose(dose, block);
@@ -24,11 +25,12 @@ export function formatComposerDose(dose, blockType, block = null, { compactCard 
   }
   if(dose.prescription_json?.execution_target_count!=null)work=`${dose.prescription_json.execution_target_count} ${dose.prescription_json.count_unit}`;
   else if (dose.reps != null && Number.isFinite(Number(dose.reps))) {
-    work = `${dose.reps} reps${dose.reps_semantics === 'per_side' ? ' / côté' : ''}`;
-  } else if (dose.duration_seconds != null) work = `${dose.duration_seconds} s${dose.duration_semantics==='per_side'||dose.prescription_json?.duration_semantics==='per_side'?' / côté':''}`;
-  else if (dose.distance_meters != null) work = `${dose.distance_meters} m`;
+    work = `${dose.reps} reps${(p.reps_semantics ?? dose.reps_semantics) === 'per_side' ? ' / côté' : ''}`;
+  } else if (dose.duration_seconds != null) work = `${dose.duration_seconds} s${(p.duration_semantics ?? dose.duration_semantics)==='per_side'?' / côté':''}`;
+  else if (dose.distance_meters != null) work = `${dose.distance_meters} m${(p.distance_semantics ?? dose.distance_semantics)==='per_side'?' / côté':''}`;
   const sets = dose.sets ?? (block?.mechanic === 'SETS_REPS' ? block.parameters?.sets : null);
   if (work) parts.push(sets ? `${sets}${compactCard ? ` série${Number(sets) === 1 ? '' : 's'}` : ''} × ${work}` : work);
+  if ((p.execution_side_mode ?? dose.execution_side_mode) === 'alternate_sets' && work) parts.push('alterner le côté à chaque série');
   if (!compactCard) {
     if (dose.load_kg != null) parts.push(`${dose.load_kg} kg`);
     else if (dose.band_resistance_label) parts.push(`Élastique ${dose.band_resistance_label}`);
