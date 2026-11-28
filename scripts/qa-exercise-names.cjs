@@ -3,7 +3,7 @@ const catalogue=require('../src/constants/exerciseNamesV6.json');
 assert.equal(Object.keys(catalogue).length,356);
 assert.ok(Object.values(catalogue).every(e=>e.fr&&e.en&&['fr','en'].includes(e.priority)));
 const source=fs.readFileSync('src/utils/exerciseNames.js','utf8').replace(/^import .*?;\s*/,'').replace(/export /g,'');
-const {resolveExerciseNames,exerciseSearchMatches,normalizeExerciseNameMode,matchingExerciseNameIds}=new Function('catalogue',source+';return {resolveExerciseNames,exerciseSearchMatches,normalizeExerciseNameMode,matchingExerciseNameIds};')(catalogue);
+const {resolveExerciseNames,exerciseSearchMatches,normalizeExerciseNameMode,matchingExerciseNameIds,exerciseNameText}=new Function('catalogue',source+';return {resolveExerciseNames,exerciseSearchMatches,normalizeExerciseNameMode,matchingExerciseNameIds,exerciseNameText};')(catalogue);
 assert.deepEqual(resolveExerciseNames({id:'EX081',name:'Old name'}),{primary:'Dead Bug',secondary:catalogue.EX081.fr});
 assert.deepEqual(resolveExerciseNames({id:'EX411'}),{primary:'Tractions scapulaires',secondary:'Scapular Pull-up'});
 assert.equal(resolveExerciseNames({id:'EX081'},'fr').secondary,null);
@@ -18,6 +18,13 @@ assert.ok(exerciseSearchMatches({id:'EX043'},'TRX'));
 assert.ok(exerciseSearchMatches({id:'EX416'},'rotation diagonale avec elastique'));
 assert.equal(exerciseSearchMatches({id:'EX411'},'zzzz'),false);
 assert.equal(normalizeExerciseNameMode('invalid'),'bilingual');
+assert.equal(exerciseNameText({exerciseId:'EX081',name:'Old name'}),'Dead Bug\n'+catalogue.EX081.fr);
+assert.equal(exerciseNameText({exerciseId:'EX081'},'fr'),catalogue.EX081.fr);
+assert.equal(exerciseNameText({exerciseId:'EX081'},'en'),'Dead Bug');
+assert.equal(exerciseNameText({exercise_id:null,name:'Mon exercice personnel'}),'Mon exercice personnel');
+assert.equal(exerciseNameText({id:'EX144'}),'Sprawl');
+assert.equal(exerciseNameText('Ancien nom sans ID','en',{fallback:'Ancien nom sans ID'}),'Ancien nom sans ID');
+
 for(const id of Object.keys(catalogue)){assert.ok(resolveExerciseNames({id}).primary,id);assert.ok(exerciseSearchMatches({id},catalogue[id].fr),id);assert.ok(exerciseSearchMatches({id},catalogue[id].en),id);}
 assert.deepEqual(matchingExerciseNameIds(''),[]);
 assert.deepEqual(matchingExerciseNameIds('zzzz'),[]);
@@ -34,6 +41,10 @@ console.log('PASS 356 bilingual catalogue entries, mode switching, detail, no du
 
 // Secondary screen coverage: keep identifiers through the actual render paths.
 const coverage = [
+  ['app/workout/debrief.js','exerciseNameText(item,nameMode)'],
+  ['app/workout/debrief.js','<ExerciseName exercise={coachRecommendation.targetExercise}'],
+  ['src/components/workout/SessionOverviewSheet.js','prefix={block.mixedProtocolDoses[index]'],
+  ['app/(tabs)/planning.js','<ExerciseName key={index} exercise={example}'],
   ['app/workout/session-focused-core.js','exercise={availability.undo_exercise_id}'],
   ['app/workout/session-arena-core.js','exercise={availability.undo_exercise_id}'],
   ['src/components/workout/EnvironmentSwapOverlay.js','<ExerciseName exercise={subtitleExercise}'],

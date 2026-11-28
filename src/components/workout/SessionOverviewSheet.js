@@ -181,11 +181,6 @@ function conditioningProtocolLabel(block, exercises = []) {
   }
 
   if (mechanic === 'CARDIO_MIXED_INTERVALS') {
-    const machineName = exercises?.[0]?.name ?? 'machine';
-    const supportName = exercises?.[1]?.name ?? 'exercice';
-    if (work && support) {
-      return `Alterné · ${work} ${machineName} / ${support} ${supportName}`;
-    }
     return 'Cardio alterné';
   }
 
@@ -252,6 +247,7 @@ function buildBlocks(workout) {
       title: source?.label_fr ?? source?.label ?? source?.title ?? LABELS[key] ?? key,
       duration: readDuration(source),
       protocolLabel: conditioningProtocolLabel(source, rows),
+      mixedProtocolDoses: blockMechanic(source)==='CARDIO_MIXED_INTERVALS' ? [readableDurationSeconds(blockParameters(source)?.work_seconds ?? blockParameters(source)?.machine_seconds), readableDurationSeconds(blockParameters(source)?.support_seconds)] : null,
       exercises: rows,
       done,
       firstPendingIndex,
@@ -471,7 +467,10 @@ export default function SessionOverviewSheet({
                           {block.done ? 'Terminé' : active ? 'En cours' : maskedWod ? 'À découvrir' : 'À venir'}
                         </Text>
                         {block.protocolLabel && !maskedWod ? (
-                          <Text style={styles.blockProtocol}>{block.protocolLabel}</Text>
+                          <View style={{gap:3}}>
+                            <Text style={styles.blockProtocol}>{block.protocolLabel}</Text>
+                            {block.mixedProtocolDoses?.every(Boolean) && block.exercises.length>=2 ? block.exercises.slice(0,2).map((exercise,index)=><ExerciseName key={index} exercise={exercise} prefix={block.mixedProtocolDoses[index]+' · '} style={styles.blockProtocol}/>) : null}
+                          </View>
                         ) : null}
                       </View>
                     </View>

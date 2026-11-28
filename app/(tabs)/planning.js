@@ -395,7 +395,7 @@ function IntentDetails({ item, dateKey, palette, onImport, readOnly = false, fut
       {profile.examples?.length > 0 ? (
         <View style={styles.detailSection}>
           <Text style={[styles.detailLabel, { color: palette.textMuted }]}>EXERCICES QUI POURRAIENT APPARAÎTRE</Text>
-          <Text style={[styles.exercisePreviewLine, { color: palette.text }]}>{profile.examples.join('  ·  ')}</Text>
+          <View style={{gap:4}}>{profile.examples.map((example,index)=><ExerciseName key={index} exercise={example} fallback={typeof example==='string'?example:example?.name??example?.exercise_name??example?.display_name??'Exercice'} style={[styles.exercisePreviewLine,{color:palette.text}]}/>)}</View>
         </View>
       ) : null}
       {profile.coachAdvice?.text ? (

@@ -52,3 +52,10 @@ export function matchingExerciseNameIds(query) {
   if (!normalizeExerciseSearch(query)) return [];
   return Object.keys(catalogue).filter(id=>exerciseSearchMatches(id,query));
 }
+
+
+// Plain-text destinations (native share and accessibility) cannot use the visual component.
+export function exerciseNameText(exercise, mode='bilingual', options={}) {
+  const {primary,secondary}=resolveExerciseNames(exercise,mode,options);
+  return secondary ? primary+'\n'+secondary : primary;
+}

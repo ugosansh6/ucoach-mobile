@@ -1,4 +1,6 @@
 import ExerciseName from '../../src/components/exercises/ExerciseName';
+import { useExerciseNamePreference } from '../../src/contexts/ExerciseNameContext';
+import { exerciseNameText } from '../../src/utils/exerciseNames';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -293,12 +295,12 @@ function exercisePerformanceItems(workout, completion) {
     .slice(0, 3);
 }
 
-function buildShareText(workout, performanceItems, blocks) {
+function buildShareText(workout, performanceItems, blocks, nameMode) {
   const environment = ENVIRONMENT_LABELS[sessionEnvironment(workout)] ?? sessionEnvironment(workout);
   const lines = ['UGEROD', `${actualDurationMinutes(workout)} min · ${environment}`, ''];
 
   performanceItems.slice(0, 3).forEach((item) => {
-    lines.push(`${item.block} · ${item.name}`);
+    lines.push(`${item.block} · ${exerciseNameText(item,nameMode)}`);
     lines.push(`${item.value}${item.meta ? ` · ${item.meta}` : ''}`);
     lines.push('');
   });
@@ -336,7 +338,8 @@ function buildCoachRecommendation(snapshot, progression, opportunitySnapshot) {
 
   if (equipmentOpportunity) {
     const equipment = joinEquipmentLabels(equipmentOpportunity?.equipment_gap?.missing_equipment);
-    const target = equipmentOpportunity?.target_exercise_name ?? 'ton prochain objectif';
+    const targetExercise = equipmentOpportunity?.target_exercise_name ? {exercise_id:equipmentOpportunity.target_exercise_id ?? null,name:equipmentOpportunity.target_exercise_name} : null;
+    const target = targetExercise ? 'ce mouvement' : 'ton prochain objectif';
     const supportType = equipmentOpportunity?.supports_opportunity_type;
     const benefit = supportType === 'CALIBRATION'
       ? `mieux calibrer ${target}`
@@ -354,6 +357,7 @@ function buildCoachRecommendation(snapshot, progression, opportunitySnapshot) {
       icon: 'barbell-outline',
       eyebrow: 'PROCHAINE OPPORTUNITÉ',
       title: 'Si tu peux, choisis une salle',
+      targetExercise,
       text: equipment
         ? `Avec ${equipment}, je pourrai ${benefit} dans de meilleures conditions.`
         : `Un environnement mieux équipé me permettra de ${benefit}.`,
@@ -376,7 +380,8 @@ function buildCoachRecommendation(snapshot, progression, opportunitySnapshot) {
       icon: 'trending-up-outline',
       eyebrow: 'POUR LA SUITE',
       title: 'On consolide avant d’augmenter',
-      text: `Le signal est positif sur ${progressing.name}. Je veux encore une exposition comparable avant de monter la référence.`,
+      targetExercise: progressing,
+      text: 'Le signal est positif sur ce mouvement. Je veux encore une exposition comparable avant de monter la référence.',
       why: 'UGEROD évite de faire progresser une charge, une variante ou un niveau à partir d’une seule observation isolée.',
     };
   }
@@ -386,7 +391,8 @@ function buildCoachRecommendation(snapshot, progression, opportunitySnapshot) {
       icon: 'swap-vertical-outline',
       eyebrow: 'POUR LA SUITE',
       title: 'On revérifie proprement',
-      text: `${recalibrating.name} mérite une nouvelle exposition comparable avant de changer ton niveau de référence.`,
+      targetExercise: recalibrating,
+      text: 'Ce mouvement mérite une nouvelle exposition comparable avant de changer ton niveau de référence.',
       why: 'Une séance atypique ne doit pas suffire à faire monter ou baisser automatiquement ton niveau.',
     };
   }
@@ -531,6 +537,7 @@ export default function WorkoutDebriefScreen() {
   const params = useLocalSearchParams();
   const sessionId = firstParam(params?.sessionId);
   const { workout, completion } = useWorkout();
+  const {mode:nameMode}=useExerciseNamePreference();
   const { colors, isDark } = useUgerodTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const brandIcon = isDark ? darkBrandIcon : lightBrandIcon;
@@ -562,8 +569,8 @@ export default function WorkoutDebriefScreen() {
     [workout?.exercises]
   );
   const shareText = useMemo(
-    () => buildShareText(workout, performanceItems, blocks),
-    [workout, performanceItems, blocks]
+    () => buildShareText(workout, performanceItems, blocks, nameMode),
+    [workout, performanceItems, blocks, nameMode]
   );
 
   const loadCoach = useCallback(async () => {
@@ -764,6 +771,7 @@ export default function WorkoutDebriefScreen() {
           ) : (
             <>
               <Text style={styles.coachTitle}>{coachRecommendation.title}</Text>
+              {coachRecommendation.targetExercise?<ExerciseName exercise={coachRecommendation.targetExercise} style={styles.coachText}/>:null}
               <Text style={styles.coachText}>{coachRecommendation.text}</Text>
               <Pressable
                 onPress={() => setWhyOpen((value) => !value)}
