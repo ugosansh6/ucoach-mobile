@@ -1,0 +1,63 @@
+# #48 — Contrat de prescription et latéralité (L3)
+
+## Statut au 28/11/2026
+
+GO responsable produit pour passer au lot Prescriptions, après le lot Traduction.
+Source de qualification : UGEROD_Referentiel_bilingue_V6_decisions_et_tests(2).xlsx, onglet Décisions 68 alertes, lignes 5–72 ; propositions à valider avant modification du catalogue. 356 exercices.
+Base de travail : db463ff50fa4c4ed36ea636741d8752108ff4b2d. Ce document est un contrat cible et un plan de migration, pas un changement du moteur actif.
+Coordination : #33 durée, #38 E2E, #40 Composer/UI, #42 autorité commune, #52 routines indépendantes.
+
+## Contrat cible
+
+- Identité du mouvement (ID, variante, latéralité anatomique, sens, matériel) distincte de la prescription effectivement produite. Le nom FR/EN n'est jamais une source de dosage.
+- Unité : reps, secondes, mètres, comptage spécialisé (barreaux, traversées, cycles) ; quantité et séries/tours restent celles du producteur autorisé.
+- Portée explicite de la dose : total ou per_side pour l'unité effective, indépendamment de movement_side. Une portée manquante sur un ancien snapshot reste inconnue : préserver le comportement historique, ne pas l'enrichir par inférence.
+- Mode d'exécution cible, distinct de la portée : simultané/bilatéral, alterné dans une série, successif gauche/droite dans une série, alternance entre séries/passages, côté unique imposé, direction/sens. Les noms techniques définitifs de ces champs restent à valider avec les producteurs existants ; ne pas créer un deuxième contrat concurrent.
+- Pour une dose explicitement per_side avec deux côtés : volume total = 2 × quantité, une seule multiplication. Si alterné, une seule série continue ; si successif, deux unités de travail distinctes. Ne jamais déduire le mode d'exécution de per_side seul.
+- Pour un côté imposé ou une alternance entre séries : une quantité par unité prévue ; pas de deuxième côté automatique. Respecter les routines personnelles/kiné, sans symétrie imposée.
+- Repos entre côtés uniquement s'il est prescrit ; repos entre séries après la dernière unité de la série. Transitions et temps actif séparés. Pas d'ajout de temps inventé ; vérifier la cohérence du dernier repos entre estimation et Player.
+- Les créneaux fixes (Tabata, EMOM, HIIT) conservent leur durée et leurs règles. Répartition explicite des côtés, faisabilité, pas d'allongement automatique. Un changement par passage doit être lié au passage du même mouvement et à la reprise.
+- Historique : quantités, IDs, prescriptions, métrique réelle et snapshots non réécrits. Enregistrement de chaque unité réellement réalisée et reprise idempotente ; une paire non terminée n'est pas une série complète.
+- Présentation : mention par côté/bras/jambe/au total seulement si portée connue ; variante et portée distinctes. Aucune conversion total/per_side à quantité égale.
+
+## Matrice V6 — 68 alertes, décisions de traitement
+
+Inventaire exhaustif par groupe (sans réécrire les propositions individuelles du V6) :
+| Groupe | IDs | Traitement |
+|---|---|---|
+| A — 2 métadonnées | EX_C03, EX_L02 | Qualifier le côté réel à partir de la fiche ; conserver unité/dose. Audit consommateurs avant UPDATE. |
+| B — 13 alternances | EX045, EX081, EX101, EX134, EX149, EX150, EX460, EX461, EX462, EX465, EX511, EXW036, EXW040 | Correction de classification proposée, jamais de conversion automatique du comptage ; EX511 temps total, EXW036 conserve per_side existant. |
+| C — 7 travail successif/bras | EX122, EX125, EX127, EX128, EX131, EX160, EX162 | Distinguer travail d'un bras et alternance ; nouvelles prescriptions explicites seulement ; EX160/162 proposition routine. |
+| D — 5 maintiens | EX159, EX161, EX163, EX519, EX520 | EX159 temps total pour maintien ; EX161/163/519/520 proposition temps par côté en routine, pas de conversion historique reps→temps. |
+| E — 8 comptages/variantes | EX040, EX153, EX166, EX517, EX518, EXW008, GYM008, GYM021 | Séparer variante asymétrique, simultanée, alternée ou successive ; pas d'inférence de charge ni de doublement. |
+| F — 16 alternances reps_unilateral | EX422, EX425, EX428, EX433, EX434, EX442, EX443, EX539, EXW014, EXW016, EXW018, EXW019, EXW020, EXW023, EXW025, EXW031 | Conserver per_side déjà produit par C2 ; qualifier l'alternance ; jamais basculer au total à quantité égale. |
+| G — 7 directions/sens | EX426, EX432, EXW026, EXW032, EXW034, EXW035, EXW039 | Côté anatomique distinct du sens/du pas ; pas de doublement du sens en plus du côté. |
+| H — 3 exceptions | EX474, EX481, EX536 | EX474 une jambe par série ; EX481 à clarifier ; EX536 jeté en fente total. |
+| I — 3 unités | EX318, EX583, EXW011 | EX318 temps total continu ; EX583 barreaux/traversées ; EXW011 cycle Y-T-W proposé, historique à qualifier. |
+| J — 4 consignes | EX551, EXW028, EXW037, GYM013 | Garder variante historique et lever ambiguïté technique avant changement. |
+
+Les 68 propositions ne sont pas déclarées validées individuellement. Aucun changement de métadonnée ni de prescription historique dans ce jalon. Les 12 variantes éditoriales non résolues restent distinctes.
+
+## Cartographie technique et premier candidat P2
+
+- C2 : reps_semantics produit à partir de prescription_type ; ne pas basculer en masse les champs catalogue.
+- C3 c3_unit_estimate : reps_total tient déjà compte de per_side ; les durées et distances par côté ne sont pas intégrées dans l'effort actif. Préserver duration_seconds/distance_meters comme valeur unitaire car les finaliseurs les réutilisent pour recompiler la dose. Candidat limité à estimated_active_work_seconds.
+- Composer week_composer_manual_unit_v1 : retirer simultanément son doublement historique de durée lors de l'intégration C3. week_composer_manual_series_preview_v1 : condition de recalcul et transport de la portée distance à contrôler, repos/transitions à tester. week_composer_manual_wod_v1 consomme le helper.
+- Programmes week_personal_program_prescription_v1 : infère les côtés via movement_side, applique greatest(work,n*2) pour maintien ; ne pas transformer une exception en per_side. Vérifier auteurs, choix explicite, charge et temps.
+- C4 : c3_simulate_candidate_wod_raw, c4_apply_ladder_athlete_guard_v1, c4_candidate_workload_projection_pre_deck_adaptive_v1, c4_finalize_candidate_extended, c4_finalize_chipper_candidate_m4/m41, c4_finalize_deck_candidate_v1, c4_finalize_rep_target_candidate_m41 consomment les estimations. Les finaliseurs qui rescalent les reps à partir de reps_total sont à vérifier pour éviter une deuxième multiplication. Ne pas déclarer la non-régression globale sur les seules fixtures unitaires.
+- c4_prescription_text : suffixe reps uniquement, temps/distance à raccorder. Composer formatComposerDose, workoutService, WodProtocolPlayerV3 et Player environment/focused/arena à vérifier ensemble.
+- Tabata : ugerod_apply_tabata_side_cues_v1 dérive le changement du movement_side actuel ; vérifier passage par mouvement et reprise avant modification de classification.
+- Skill : skillExecutionUnits gère déjà reps/duration per_side en deux unités left/right ; ne couvre pas distance_semantics ni le mode alterné explicite. Ne pas modifier le runtime indépendamment de l'estimation.
+- Routines : routineContract et RoutinePresentation séparés ; portée et reprise à ajouter dans #52 sans effet moteur sport.
+- Observations : build_capability_observation_inputs_pre_block_filter, w2_enrich_completion_payload_v1, w4_level_metric_from_log_pre_nor004_tracking_v1 à vérifier avec les métriques par côté et totales.
+
+### Preuve DEV de qualification
+
+Les deux fonctions candidates sont des copies pg_temp, jamais un remplacement public. Fixture SQL dédiée : supabase/qa/ticket48_side_estimates_candidate.sql. Six cas explicites : reps total/per_side 15/30s inchangés ; temps total 30s inchangé, per_side C3 30→60s et Composer 60→60s ; distance total 10s inchangé, per_side C3/Composer 10→20s. 2 136 fixtures synthétiques (356 IDs × 3 unités × total explicite/portée absente) : JSON complet C3 et Composer identique à l'existant. Aucun UPDATE, aucune migration, aucune prescription live changée. Ces fixtures ne prouvent pas l'éligibilité des unités ni la compatibilité des mécaniques, ni une durée de séance entière.
+
+### Conditions avant intégration
+
+1. Vérifier finaliseurs C4 et matrice des mécaniques (y compris volume fixe et chronométré) : éviter un rescaling du volume total pris pour dose unitaire.
+2. Tester producteur → estimation → aperçu → confirmation → compilation jour J → Player → résultats → historique, avec cas par côté explicites, alternance, une jambe par série, reprise et interruption. Repos/transitions et cap chrono inchangés.
+3. Déployer ensemble correction C3 et neutralisation du doublement Composer, puis transport/affichage/exécution distance et temps ; ne jamais livrer une augmentation de dose par modification isolée du Player.
+4. Appliquer par lots les corrections catalogue validées et versionnées. Tests #33/#38/#40/#42. Routines #52 séparées. Recette iPhone/WEB 4 lieux, clair/sombre et acceptation utilisateur.
