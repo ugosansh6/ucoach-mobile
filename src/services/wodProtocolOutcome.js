@@ -197,8 +197,11 @@ function mergeActualsIntoExercises(exercises, actuals) {
       return exercise;
     }
 
+    const explicit=exercise.performanceActualJson?.execution_status_origin==='USER_EXPLICIT'||exercise.adaptationSource==='manual'||Boolean(exercise.executionReasonCode??exercise.execution_reason_code);
+    const partial=actual.wod_partial_side_only&&!explicit;
     return {
       ...exercise,
+      ...(partial?{status:'adapted',userExecutionStatus:'adapted'}:{}),
       repsCompleted:
         exercise.repsCompleted ??
         exercise.reps_completed ??
@@ -372,6 +375,81 @@ function addExactRoundObservation(
       distanceMeters: distance,
       unit,
     });
+  }
+}
+
+// Optional, explicit confirmation of a prescribed side in the current manual unit.
+// Never infer completion from elapsed time or anatomy. The full-unit counter
+// remains authoritative once the round/station/item/step is confirmed.
+export function wodSideContext(runtime) {
+  const m=normalizeMechanic(runtime?.mechanic);
+  if(['AMRAP','CIRCUIT','FOR_TIME'].includes(m))return m+':'+Math.max(0,numberOr(runtime.completedRounds,0));
+  if(['SETS_REPS','STRENGTH','LADDER','COUPLET','PYRAMID'].includes(m))return m+':'+Math.max(1,numberOr(runtime.manualStep,1));
+  if(['CHIPPER','REP_TARGET'].includes(m))return m+':'+Math.max(0,numberOr(runtime.currentItemIndex,0));
+  return null;
+}
+export function wodPartialSideDose(exercise,runtime,exercises) {
+  if(!exercise?.sessionExerciseId||!wodSideContext(runtime))return null;
+  const m=normalizeMechanic(runtime.mechanic),p=prescriptionFor(exercise),params=runtime.parameters??{};
+  if(p.execution_side_mode&&!['successive'].includes(p.execution_side_mode))return null;
+  const step=Math.max(1,numberOr(runtime.manualStep,1));
+  if(['SETS_REPS','STRENGTH'].includes(m)&&exercises[(step-1)%Math.max(1,exercises.length)]?.sessionExerciseId!==exercise.sessionExerciseId)return null;
+  if(['CHIPPER','REP_TARGET'].includes(m)&&exercises[numberOr(runtime.currentItemIndex,0)]?.sessionExerciseId!==exercise.sessionExerciseId)return null;
+  const units=[['reps','execution_target_reps','reps_min','reps_max'],['duration','execution_target_duration_seconds','duration_seconds_min','duration_seconds_max'],['distance','execution_target_distance_meters','distance_meters_min','distance_meters_max']];
+  let dose=null;
+  for(const [unit,target,min,max] of units){
+    const value=executionTargetValue(p,target,min,max);
+    if(p[target]!=null||p[min]!=null||p[max]!=null){
+      if(p[unit+'_semantics']!=='per_side'||!(value>0))return null;
+      dose={unit,value};break;
+    }
+  }
+  if(!dose)return null;
+  if(['LADDER','COUPLET','PYRAMID'].includes(m)){
+    if(dose.unit!=='reps')return null;
+    if(m==='PYRAMID'){
+      const multipliers=Array.isArray(params.multipliers)&&params.multipliers.length?params.multipliers:[1,2,3,2,1];
+      dose.value=pyramidStepReps(exercise,multipliers[(step-1)%multipliers.length]);
+    }else{
+      const descending=m==='COUPLET'&&(normalizeMechanic(runtime.variant??params.variant_key)==='DESCENDING_COUPLET'||params.sequence_direction==='descending');
+      dose.value=stageReps(exercise,step,descending?'descending':'ascending');
+    }
+    if(!(dose.value>0))return null;
+  }
+  if(m==='REP_TARGET'){
+    const quantities=exercises.map(e=>{const x=prescriptionFor(e);return physicalDose(e,'reps',executionTargetValue(x,'execution_target_reps','reps_min','reps_max'));});
+    if(dose.unit!=='reps'||!quantities.every(v=>v!=null)||quantities.reduce((a,b)=>a+b,0)!==numberOrNull(params.total_rep_target))return null;
+  }
+  return dose;
+}
+export function toggleWodSideConfirmation(previous,context,id,side) {
+  if(!context||!id||!['left','right'].includes(side))return previous;
+  const entries=previous?.context===context?{...previous.entries}:{};
+  const sides={...entries[id]};
+  if(sides[side]===true)delete sides[side];else sides[side]=true;
+  if(Object.keys(sides).length)entries[id]=sides;else delete entries[id];
+  return {context,entries};
+}
+function addPartialSideActuals(actuals,wodExercises,runtime,outcome){
+  const confirmation=runtime.sideConfirmations;
+  const context=wodSideContext(runtime);
+  if(!context||confirmation?.context!==context||['rounds_complete','steps_complete','sequence_complete','sets_complete'].includes(runtime.finishReason))return;
+  for(const exercise of wodExercises){
+    const dose=wodPartialSideDose(exercise,runtime,wodExercises);
+    if(!dose)continue;
+    const sides=['left','right'].filter(side=>confirmation.entries?.[exercise.sessionExerciseId]?.[side]===true);
+    if(!sides.length)continue;
+    const prior=actuals.get(exerciseKey(exercise));
+    const hasReference=prior?.capability_observation_unit!=null;
+    const quantity=dose.value*sides.length;
+    addSessionTotals(actuals,exercise,{reps:dose.unit==='reps'?quantity:null,durationSeconds:dose.unit==='duration'?quantity:null,distanceMeters:dose.unit==='distance'?quantity:null});
+    const actual=actuals.get(exerciseKey(exercise));
+    actual.wod_partial_sides={context,unit:dose.unit,quantity_per_side:dose.value,sides,source:'explicit_side_confirmation'};
+    actual.wod_partial_side_only=!hasReference;
+    if(outcome.mechanic_key==='REP_TARGET'&&outcome.target_reps>0){
+      outcome.reps_completed=numberOr(outcome.reps_completed,0)+quantity;
+      outcome.completion_ratio=clamp01(outcome.reps_completed/outcome.target_reps);
+    }
   }
 }
 
@@ -1070,6 +1148,8 @@ export function buildWodProtocolCompletion({
       if(dose)setCapabilityObservation(actuals,exercise,{...dose,unit:'set'});
     }
   }
+
+  addPartialSideActuals(actuals,wodExercises,runtime,outcome);
 
   const actualRows = [...actuals.values()].filter(
     (item) =>

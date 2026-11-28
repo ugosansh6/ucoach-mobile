@@ -49,6 +49,7 @@ jobs:
           node scripts/qa-prescription-display.cjs
           node scripts/qa-prescription-execution.cjs
           node scripts/qa-wod-hold-timer.cjs
+          node scripts/qa-wod-partial-sides.cjs
           node scripts/qa-composer-distributions-ui.cjs
           node scripts/qa-composer-intent-matrix.cjs
           node scripts/qa-composer-selection.cjs

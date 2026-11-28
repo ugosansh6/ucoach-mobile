@@ -1,3 +1,4 @@
+import { wodSideContext, wodPartialSideDose, toggleWodSideConfirmation } from '../../services/wodProtocolOutcome';
 import { explicitScopedWork, hasSideMention, prescriptionScopeSuffix } from '../../utils/prescriptionDisplay';
 import ExerciseName from '../exercises/ExerciseName';
 import {
@@ -374,6 +375,7 @@ export default function WodProtocolPlayerV3({
   const [events, setEvents] = useState(Array.isArray(initialRuntime?.executionEvents) ? initialRuntime.executionEvents : []);
   const [roundSplits, setRoundSplits] = useState(Array.isArray(initialRuntime?.roundSplits) ? initialRuntime.roundSplits : []);
   const [holdTimers,setHoldTimers]=useState(initialRuntime?.holdTimers??null);
+  const [sideConfirmations,setSideConfirmations]=useState(initialRuntime?.sideConfirmations??null);
 
   const totalSeconds = useMemo(() => totalSecondsForMechanic({
     mechanic, params, durationMinutes, exerciseCount: exercises.length,
@@ -541,10 +543,11 @@ export default function WodProtocolPlayerV3({
     executionEvents: events,
     roundSplits,
     holdTimers,
+    sideConfirmations,
   }), [
     completedRounds, currentItemIndex, derived.phase, derived.phaseRemaining, derived.stage,
     elapsed, events, finishReason, finished, holdTimers, manualStep, mechanic, params, paused,
-    restRemaining, roundSplits, started, timedMechanics, totalSeconds, variant,
+    restRemaining, roundSplits, sideConfirmations, started, timedMechanics, totalSeconds, variant,
   ]);
 
   useEffect(() => {
@@ -691,6 +694,8 @@ export default function WodProtocolPlayerV3({
             restRemaining={restRemaining}
             holdTimers={holdTimers}
             setHoldTimers={setHoldTimers}
+            sideConfirmations={sideConfirmations}
+            setSideConfirmations={setSideConfirmations}
             holdDisabled={!executionEnabled}
             onRound={completeRound}
             onStep={completeStep}
@@ -800,10 +805,13 @@ function RuntimeBody(props) {
     mechanic, variant, params, exercises, elapsed, totalSeconds, derived,
     completedRounds, manualStep, currentItemIndex, restRemaining,
     onRound, onStep, onItem, onSet, onFailure, onDeckNext, styles, colors, paused,
-    holdTimers,setHoldTimers,holdDisabled,
+    holdTimers,setHoldTimers,holdDisabled,sideConfirmations,setSideConfirmations,
   } = props;
   const holdContext=holdTimerContext({mechanic,completedRounds,manualStep,currentItemIndex,phaseKey:derived.phaseKey});
-  const holdTimerProps={elapsed,paused:paused||holdDisabled,styles,holdTimers,setHoldTimers,holdContext};
+  const sideRuntime={mechanic,variant,parameters:params,completedRounds,manualStep,currentItemIndex};
+  const sideContext=wodSideContext(sideRuntime);
+  const sideProps={sideRuntime,sideContext,sideConfirmations,setSideConfirmations,sideExercises:exercises,paused:paused||holdDisabled,styles};
+  const holdTimerProps={elapsed,paused:paused||holdDisabled,styles,holdTimers,setHoldTimers,holdContext,...sideProps};
 
   if (mechanic === 'AMRAP') {
     const remaining = Math.max(0, numberOr(totalSeconds, 0) - elapsed);
@@ -896,6 +904,7 @@ function RuntimeBody(props) {
         stage={manualStep}
         stageCount={rungs}
         direction={descending ? 'descending' : 'ascending'}
+        sideProps={sideProps}
         styles={styles}
       />
       <Action label={manualStep >= rungs ? 'Terminer le protocole' : 'Étape terminée'} icon="arrow-forward" onPress={() => onStep(rungs)} styles={styles} colors={colors} />
@@ -913,7 +922,7 @@ function RuntimeBody(props) {
       <View style={styles.sequenceStrip}>{multipliers.map((value, idx) => <View key={`${idx}-${value}`} style={[styles.sequenceItem, idx === index && styles.sequenceItemActive]}><Text style={[styles.sequenceText, idx === index && styles.sequenceTextActive]}>×{value}</Text></View>)}</View>
       <View style={styles.workList}>{exercises.map((exercise, idx) => <View key={exercise?._uiKey ?? exercise?.id ?? idx} style={styles.workRow}><ExerciseName style={styles.workName} exercise={exercise}/><Text style={styles.workPrescription}>
           {pyramidReps(exercise, multiplier)} reps{repsSemanticsSuffix(exercise)}
-        </Text></View>)}</View>
+        </Text><WodSideConfirmations exercise={exercise} {...sideProps}/></View>)}</View>
       <Action label={manualStep >= totalSteps ? 'Terminer le protocole' : 'Étape terminée'} icon="arrow-forward" onPress={() => onStep(totalSteps)} styles={styles} colors={colors} />
     </>;
   }
@@ -1015,7 +1024,7 @@ function CurrentExercise({ exercise, nextExercise, prescriptionOverride = null, 
     <Text style={styles.currentPrescription}>
       {prescriptionOverride ?? exercisePrescription(exercise)}
     </Text>
-    {holdTimerProps?<ExerciseHoldTimers exercise={exercise} {...holdTimerProps}/>:null}
+    {holdTimerProps?<><ExerciseHoldTimers exercise={exercise} {...holdTimerProps}/><WodSideConfirmations exercise={exercise} {...holdTimerProps}/></>:null}
     {nextExercise ? <ExerciseName exercise={nextExercise} prefix="Ensuite · " style={styles.nextText}/> : null}
   </View>;
 }
@@ -1116,12 +1125,24 @@ function WorkList({exercises,styles,...timerProps}){
     <View style={{gap:8,alignItems:'flex-end'}}>
       <Text style={styles.workPrescription}>{exercisePrescription(exercise)}</Text>
       <ExerciseHoldTimers exercise={exercise} styles={styles} {...timerProps}/>
+      <WodSideConfirmations exercise={exercise} styles={styles} {...timerProps}/>
     </View>
   </View>)}</View>;
 }
 
-function StageList({ exercises, stage, direction, stageCount = null, styles }) {
-  return <View style={styles.workList}>{exercises.map((exercise, index) => <View key={exercise?._uiKey ?? exercise?.id ?? index} style={styles.workRow}><ExerciseName style={styles.workName} exercise={exercise} fallback={exercise?.name ?? 'Exercice'}/><Text style={styles.workPrescription}>{repsForStage(exercise, stage, direction, stageCount)} reps{repsSemanticsSuffix(exercise)}</Text></View>)}</View>;
+function WodSideConfirmations({exercise,sideRuntime,sideContext,sideConfirmations,setSideConfirmations,sideExercises,paused,styles}){
+  const dose=sideRuntime&&wodPartialSideDose(exercise,sideRuntime,sideExercises??[]);
+  if(!dose||!sideContext||!setSideConfirmations)return null;
+  const sides=sideConfirmations?.context===sideContext?sideConfirmations.entries?.[exercise.sessionExerciseId]??{}:{};
+  return <View style={{gap:4,alignItems:'flex-end'}}>{['left','right'].map(side=>{
+    const confirmed=sides[side]===true;
+    const label=side==='left'?'Gauche':'Droite';
+    return <Pressable key={side} disabled={paused} accessibilityRole="button" accessibilityLabel={(confirmed?'Annuler ':'Confirmer ')+label.toLowerCase()} accessibilityState={{selected:confirmed,disabled:!!paused}} onPress={()=>setSideConfirmations(previous=>toggleWodSideConfirmation(previous,sideContext,exercise.sessionExerciseId,side))} style={styles.changeFormatButton}><Text style={styles.workPrescription}>{confirmed?'✓ '+label+' confirmé':'Confirmer '+label.toLowerCase()}</Text></Pressable>;
+  })}</View>;
+}
+
+function StageList({ exercises, stage, direction, stageCount = null, styles,sideProps }) {
+  return <View style={styles.workList}>{exercises.map((exercise, index) => <View key={exercise?._uiKey ?? exercise?.id ?? index} style={styles.workRow}><ExerciseName style={styles.workName} exercise={exercise} fallback={exercise?.name ?? 'Exercice'}/><Text style={styles.workPrescription}>{repsForStage(exercise, stage, direction, stageCount)} reps{repsSemanticsSuffix(exercise)}</Text>{sideProps?<WodSideConfirmations exercise={exercise} {...sideProps}/>:null}</View>)}</View>;
 }
 
 function Action({ label, icon, onPress, disabled = false, styles, colors }) {
