@@ -62,6 +62,7 @@ jobs:
           node scripts/qa-week-presentation.cjs
           node scripts/qa-routines.cjs
           node scripts/qa-routine-sides.cjs
+          node scripts/qa-routine-catalog.cjs
           node scripts/qa-composer-player-progress.cjs
           node scripts/qa-composer-progress-service.cjs
           node scripts/qa-exercise-catalogue.cjs

@@ -206,3 +206,38 @@ export function validRoutineCheckpoint(value,date=new Date()){
    return {version:2,local_date:value.local_date,routine:r,step:s};
  }catch{return null;}
 }
+
+// Editorial guidance only, no dose inference or catalogue mutation.
+const ROUTINE_CATALOG_GUIDANCE=Object.freeze({
+  "EX160": "Choisis les répétitions ou le maintien, puis précise si le travail est total ou par côté. La dose n’est pas déduite du mouvement.",
+  "EX162": "Choisis les répétitions ou le maintien, puis précise si le travail est total ou par côté. La dose n’est pas déduite du mouvement.",
+  "EX159": "Choisis un maintien si tu réalises la posture statique, ou des répétitions si tu réalises une variante dynamique.",
+  "EX161": "Si ta prescription indique un temps par jambe, sélectionne « Deux côtés successifs ». Pour un seul côté, sélectionne le côté prévu.",
+  "EX163": "Si ta prescription indique un temps par jambe, sélectionne « Deux côtés successifs ». Pour un seul côté, sélectionne le côté prévu.",
+  "EX519": "Si ta prescription indique un temps par jambe, sélectionne « Deux côtés successifs ». Pour un seul côté, sélectionne le côté prévu.",
+  "EX520": "Si ta prescription indique un temps par jambe, sélectionne « Deux côtés successifs ». Pour un seul côté, sélectionne le côté prévu.",
+  "EX153": "Distingue les répétitions en alternant les côtés du travail successif d’un côté puis de l’autre. Indique la quantité prévue, pas une quantité doublée automatiquement.",
+  "EX517": "Distingue les répétitions en alternant les côtés du travail successif d’un côté puis de l’autre. Indique la quantité prévue, pas une quantité doublée automatiquement.",
+  "EX518": "Distingue les répétitions en alternant les côtés du travail successif d’un côté puis de l’autre. Indique la quantité prévue, pas une quantité doublée automatiquement.",
+  "EXW008": "Distingue les répétitions en alternant les côtés du travail successif d’un côté puis de l’autre. Indique la quantité prévue, pas une quantité doublée automatiquement.",
+  "EX166": "Distingue les répétitions en alternant les côtés du travail successif d’un côté puis de l’autre. Indique la quantité prévue, pas une quantité doublée automatiquement.",
+  "EX474": "La fiche prévoit de changer de jambe à chaque série. Choisis cette modalité si elle correspond à ta routine.",
+  "EX040": "La position asymétrique de la kettlebell ne rend pas le squat unilatéral. Ne double pas les répétitions sans prescription distincte.",
+  "GYM008": "Vérifie si ta variante utilise un membre ou les deux. Choisis ensuite la portée de la dose prescrite.",
+  "GYM021": "Vérifie si ta variante utilise un membre ou les deux. Choisis ensuite la portée de la dose prescrite.",
+  "GYM013": "Vérifie si ta variante utilise un membre ou les deux. Choisis ensuite la portée de la dose prescrite.",
+  "EXW028": "Vérifie si ta variante utilise un membre ou les deux. Choisis ensuite la portée de la dose prescrite.",
+  "EX481": "La fiche indique d’alterner les côtés sans préciser quand. Choisis l’alternance entre séries ou le travail successif selon ta prescription.",
+  "EX551": "La fiche décrit une suspension. Un maintien ne doit pas être doublé simplement parce que les deux bras travaillent.",
+  "EX426": "Le côté de la hanche et le sens de rotation sont deux choses distinctes. Précise le sens dans ta consigne personnelle ; ne le compte pas comme un côté supplémentaire.",
+  "EX432": "Les pas latéraux ne sont ni des mètres ni des répétitions par jambe. Si tu as une distance prescrite, indique-la explicitement ; sinon conserve le comptage prévu.",
+  "EXW026": "Distingue les pas de marche et le changement de bras. Si nécessaire, sépare les deux consignes en mouvements personnels.",
+  "EXW032": "Un sens de déplacement ou de rotation n’est pas un côté anatomique. Ne sélectionne pas « par côté » uniquement pour changer de sens.",
+  "EXW034": "Un sens de déplacement ou de rotation n’est pas un côté anatomique. Ne sélectionne pas « par côté » uniquement pour changer de sens.",
+  "EXW035": "Un sens de déplacement ou de rotation n’est pas un côté anatomique. Ne sélectionne pas « par côté » uniquement pour changer de sens.",
+  "EXW039": "Un sens de déplacement ou de rotation n’est pas un côté anatomique. Ne sélectionne pas « par côté » uniquement pour changer de sens.",
+  "EXW037": "La fiche ne définit pas de prescription détaillée par sens. Garde la consigne validée pour ton mouvement ; aucune nouvelle rotation n’est proposée ici.",
+  "EXW011": "La fiche enchaîne Y, T et W. Le comptage d’un cycle complet n’est pas défini par le Player de routines ; ne convertis pas automatiquement les répétitions en cycles.",
+  "EX583": "Barreaux et traversées sont des unités spécifiques. Le Player de routines ne les convertit pas en mètres ou répétitions. Le comptage spécialisé reste disponible dans le programme personnel prévu à cet effet."
+});
+export function routineCatalogGuidance(exerciseId){return Object.prototype.hasOwnProperty.call(ROUTINE_CATALOG_GUIDANCE,exerciseId)?ROUTINE_CATALOG_GUIDANCE[exerciseId]:'';}
