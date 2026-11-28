@@ -43,9 +43,11 @@ export function deriveWodExerciseStatuses(block, runtime) {
   const params = runtime?.parameters ?? block?.source?.parameters ?? {};
 
   if (runtime?.finished && FULL_COMPLETION_REASONS.has(reason)) {
+    const partialOnly=mechanic==='AMRAP'&&reason==='timer_complete'&&numberOr(runtime.completedRounds,0)===0
+      ?new Set(confirmedWodPartialSides(runtime,exercises).map(({exercise})=>exerciseKey(exercise))):new Set();
     for (const exercise of exercises) {
       const key = exerciseKey(exercise);
-      if (key) result.set(key, 'completed');
+      if (key) result.set(key, partialOnly.has(key)?'adapted':'completed');
     }
     return result;
   }

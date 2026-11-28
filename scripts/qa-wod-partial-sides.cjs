@@ -46,3 +46,13 @@ assert.equal(statusApi.executionFeedbackKind(complete({workout:{wodRuntime:confi
 const noSide=statusApi.applyWodRuntimeStatuses([ex],{exercises:[ex]},rt)[0];
 assert.equal(statusApi.executionFeedbackKind(noSide),'not_reached');
 console.log('PASS partial side status agrees with completion summary and history');
+
+const expired={...confirmed,finished:true,finishReason:'timer_complete'};
+assert.equal(statusApi.executionFeedbackKind(statusApi.applyWodRuntimeStatuses([ex],{exercises:[ex]},expired)[0]),'partial');
+const oneRound={...confirmed,completedRounds:1};
+oneRound.sideConfirmations=toggle(null,context(oneRound),'a','left');
+const withRound=complete({workout:{wodRuntime:oneRound},exercises:[ex]}).exercises[0];
+assert.equal(withRound.repsCompleted,18);
+assert.equal(withRound.performanceActualJson.capability_reps,6);
+assert.equal(withRound.performanceActualJson.wod_partial_side_only,false);
+console.log('PASS AMRAP expiry with one side and next-round confirmation');
