@@ -1,4 +1,6 @@
 import ExerciseName from './ExerciseName';
+import ExerciseDetailText from './ExerciseDetailText';
+import { normalizeExerciseDetailText } from '../../utils/exerciseDetailText';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Modal, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -36,7 +38,7 @@ export default function ExerciseDetail({ visible=true, exercise, dose, doseLabel
   const colorsByMuscle={};
   secondary.forEach(m=>{colorsByMuscle[m.id]='#A7B19F';});
   primary.forEach(m=>{colorsByMuscle[m.id]=colors.accent;});
-  const steps=String(exercise.instructions??'').split(/\r?\n/).map(v=>v.trim().replace(/^\d+[.)]\s*|^[-•]\s*/, '')).filter(Boolean);
+  const instructions=normalizeExerciseDetailText(exercise.instructions);
   const prescription=dose?.prescription_json??dose??{};
   const kg=prescription.load_kg??dose?.load_kg;
   const load=kg!=null?`${kg} kg${prescription.load_scope==='per_implement'?' par élément':''}`:prescription.band_resistance_label?`Élastique ${prescription.band_resistance_label}`:null;
@@ -61,9 +63,9 @@ export default function ExerciseDetail({ visible=true, exercise, dose, doseLabel
         </View>
         {exercise.warning?<View style={styles.warning}><Ionicons name="alert-circle-outline" size={18} color={colors.secondaryAccent}/><Text style={[styles.body,{flex:1}]}>{exercise.recommendationReason||'Mouvement similaire déjà sélectionné'}</Text></View>:null}
         <View style={styles.panel}>
-          {exercise.description?<View style={styles.section}><Text style={styles.sectionTitle}>Objectif du mouvement</Text><Text style={styles.body}>{exercise.description}</Text></View>:null}
-          {steps.length?<View style={styles.section}><Text style={styles.sectionTitle}>Consignes</Text>{steps.map((step,i)=><View key={i} style={styles.step}><Text style={styles.number}>{i+1}.</Text><Text style={[styles.body,{flex:1}]}>{step}</Text></View>)}</View>:null}
-          {exercise.tips?<View style={styles.section}><Text style={styles.sectionTitle}>Point d’attention</Text><Text style={styles.body}>{exercise.tips}</Text></View>:null}
+          {exercise.description?<View style={styles.section}><Text style={styles.sectionTitle}>Objectif du mouvement</Text><ExerciseDetailText value={exercise.description} style={styles.body} markerStyle={styles.number}/></View>:null}
+          {instructions?<View style={styles.section}><Text style={styles.sectionTitle}>Consignes</Text><ExerciseDetailText value={instructions} style={styles.body} markerStyle={styles.number}/></View>:null}
+          {exercise.tips?<View style={styles.section}><Text style={styles.sectionTitle}>Point d’attention</Text><ExerciseDetailText value={exercise.tips} style={styles.body} markerStyle={styles.number}/></View>:null}
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Zones ciblées</Text>
             {muscleState==='loading'?<ActivityIndicator color={colors.accent}/>:muscleState==='error'?<Pressable onPress={()=>setRetry(v=>v+1)}><Text style={styles.link}>Zones indisponibles · Réessayer</Text></Pressable>:null}

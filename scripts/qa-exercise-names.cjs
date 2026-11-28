@@ -93,3 +93,24 @@ async function testBuilderSearch() {
   console.log('PASS complete bilingual candidate IDs, server eligibility preserved, no-query legacy path, old-environment fallback and forbidden error');
 }
 testBuilderSearch().catch(error=>{console.error(error);process.exitCode=1;});
+
+const detailSource=fs.readFileSync('src/utils/exerciseDetailText.js','utf8').replace(/export /g,'');
+const {parseExerciseDetailText}=new Function(detailSource+';return {parseExerciseDetailText};')();
+const expected=[
+  {marker:'1.',text:'Marche sur place.'},
+  {marker:'2.',text:'Monte les genoux à hauteur confortable.'},
+  {marker:'3.',text:'Garde un rythme facile et régulier.'},
+];
+for(const separator of ['\\n','\n','\\r\\n','\r\n']){
+  assert.deepEqual(parseExerciseDetailText(expected.map(r=>r.marker+' '+r.text).join(separator)),expected);
+}
+assert.deepEqual(parseExerciseDetailText('1.\nMarche sur place.\\n2. Monte les genoux à hauteur confortable.\\n3. Garde un rythme facile et régulier.'),expected);
+assert.deepEqual(parseExerciseDetailText('• Premier\n- Deuxième'),[{marker:'•',text:'Premier'},{marker:'•',text:'Deuxième'}]);
+assert.deepEqual(parseExerciseDetailText('30 secondes de maintien.\nRespire normalement.'),[{marker:null,text:'30 secondes de maintien.\nRespire normalement.'}]);
+assert.deepEqual(parseExerciseDetailText(''),[]);
+for(const p of ['app/exercise/[exerciseId].js','src/components/exercises/ExerciseDetail.js','src/components/workout/SessionOverviewSheet.js','app/workout/environment-session-core.js','app/workout/session-focused-core.js','app/workout/session-arena-core.js','src/components/workout/ComposerSkillPlayer.js']){
+  const body=fs.readFileSync(p,'utf8');
+  assert.match(body,/<ExerciseDetailText\b/,p);
+  parser.parse(body,{sourceType:'module',plugins:['jsx']});
+}
+console.log('PASS exercise detail formatting: escaped/real breaks, numbered rows, bullets, standalone marker, prose, all seven surfaces');

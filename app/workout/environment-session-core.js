@@ -1,3 +1,4 @@
+import ExerciseDetailText from '../../src/components/exercises/ExerciseDetailText';
 import ExerciseName from '../../src/components/exercises/ExerciseName';
 import { restoreRunningClock, isComposerWorkout } from '../../src/utils/composerPlayerProgress';
 import { deriveWodExerciseStatuses, protocolExercisePatch } from '../../src/services/wodRuntimeStatus';
@@ -409,9 +410,7 @@ function SimpleBlock({
             {exercise?.description ? (
               <>
                 <Text style={focusedStyles.detailsLabel}>Description</Text>
-                <Text style={focusedStyles.detailsText}>
-                  {normalizeDetailText(exercise.description)}
-                </Text>
+                <ExerciseDetailText value={exercise.description} style={focusedStyles.detailsText}/>
               </>
             ) : null}
             {exercise?.instructions ? (
@@ -424,9 +423,7 @@ function SimpleBlock({
                 >
                   Exécution
                 </Text>
-                <Text style={focusedStyles.detailsText}>
-                  {normalizeDetailText(exercise.instructions)}
-                </Text>
+                <ExerciseDetailText value={exercise.instructions} style={focusedStyles.detailsText}/>
               </>
             ) : null}
             {exercise?.tips ? (
@@ -434,9 +431,7 @@ function SimpleBlock({
                 <Text style={[focusedStyles.detailsLabel, { marginTop: 12 }]}>
                   Conseil UGEROD
                 </Text>
-                <Text style={focusedStyles.detailsText}>
-                  {normalizeDetailText(exercise.tips)}
-                </Text>
+                <ExerciseDetailText value={exercise.tips} style={focusedStyles.detailsText}/>
               </>
             ) : null}
             {!exercise?.description && !exercise?.instructions && !exercise?.tips ? (
@@ -772,25 +767,19 @@ function StrengthBlock({
                     {exercise?.description ? (
                       <>
                         <Text style={gymStyles.detailsLabel}>DESCRIPTION</Text>
-                        <Text style={gymStyles.detailsText}>
-                          {normalizeDetailText(exercise.description)}
-                        </Text>
+                        <ExerciseDetailText value={exercise.description} style={gymStyles.detailsText}/>
                       </>
                     ) : null}
                     {exercise?.instructions ? (
                       <>
                         <Text style={gymStyles.detailsLabel}>EXÉCUTION</Text>
-                        <Text style={gymStyles.detailsText}>
-                          {normalizeDetailText(exercise.instructions)}
-                        </Text>
+                        <ExerciseDetailText value={exercise.instructions} style={gymStyles.detailsText}/>
                       </>
                     ) : null}
                     {exercise?.tips ? (
                       <>
                         <Text style={gymStyles.detailsLabel}>CONSEIL UGEROD</Text>
-                        <Text style={gymStyles.detailsText}>
-                          {normalizeDetailText(exercise.tips)}
-                        </Text>
+                        <ExerciseDetailText value={exercise.tips} style={gymStyles.detailsText}/>
                       </>
                     ) : null}
                     {!exercise?.description && !exercise?.instructions && !exercise?.tips ? (
@@ -1075,25 +1064,19 @@ function ManualGymBlock({
                   {exercise?.description ? (
                     <>
                       <Text style={gymStyles.detailsLabel}>DESCRIPTION</Text>
-                      <Text style={gymStyles.detailsText}>
-                        {normalizeDetailText(exercise.description)}
-                      </Text>
+                      <ExerciseDetailText value={exercise.description} style={gymStyles.detailsText}/>
                     </>
                   ) : null}
                   {exercise?.instructions ? (
                     <>
                       <Text style={gymStyles.detailsLabel}>EXÉCUTION</Text>
-                      <Text style={gymStyles.detailsText}>
-                        {normalizeDetailText(exercise.instructions)}
-                      </Text>
+                      <ExerciseDetailText value={exercise.instructions} style={gymStyles.detailsText}/>
                     </>
                   ) : null}
                   {exercise?.tips ? (
                     <>
                       <Text style={gymStyles.detailsLabel}>CONSEIL UGEROD</Text>
-                      <Text style={gymStyles.detailsText}>
-                        {normalizeDetailText(exercise.tips)}
-                      </Text>
+                      <ExerciseDetailText value={exercise.tips} style={gymStyles.detailsText}/>
                     </>
                   ) : null}
                   {!exercise?.description && !exercise?.instructions && !exercise?.tips ? (

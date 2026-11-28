@@ -1,4 +1,6 @@
 import ExerciseName from '../../src/components/exercises/ExerciseName';
+import ExerciseDetailText from '../../src/components/exercises/ExerciseDetailText';
+import { normalizeExerciseDetailText as clean } from '../../src/utils/exerciseDetailText';
 import { router, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, SafeAreaView, ScrollView, Text, View } from 'react-native';
@@ -8,7 +10,6 @@ import { fontFamilies } from '../../src/constants/typography';
 import { getExerciseById, getExerciseFavorites, setExerciseFavorite } from '../../src/services/exerciseService';
 import ExerciseArtwork from '../../src/components/exercises/ExerciseArtwork';
 import { exerciseRegionLabel, exerciseMovementLabel } from '../../src/utils/exerciseCatalogue';
-const clean=value=>String(value??'').replace(/\\r\\n|\\n|\\r/g,'\n').trim();
 export default function ExerciseDetailScreen() {
   const {exerciseId}=useLocalSearchParams(),{colors}=useUgerodTheme();
   const [exercise,setExercise]=useState(null),[favorite,setFavorite]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState(''),[retry,setRetry]=useState(0),[open,setOpen]=useState('Description complète'),[busy,setBusy]=useState(false);
@@ -29,7 +30,7 @@ export default function ExerciseDetailScreen() {
       
       {[['Description complète',exercise.description],['Exécution',exercise.instructions],['Conseils',exercise.tips]].filter(([,value])=>Boolean(clean(value))).map(([title,value])=><View key={title} style={card}>
         <Pressable accessibilityRole="button" accessibilityState={{expanded:open===title}} onPress={()=>setOpen(open===title?null:title)} style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}><Text style={{...text,fontFamily:fontFamilies.semiBold}}>{title}</Text><Ionicons name={open===title?'chevron-up':'chevron-down'} size={20} color={colors.accent}/></Pressable>
-        {open===title?<Text style={text}>{clean(value)}</Text>:null}
+        {open===title?<ExerciseDetailText value={value} style={text} markerStyle={{color:colors.accent}}/>:null}
       </View>)}
       <Text style={{...text,color:colors.textSecondary,fontSize:13}}>Séries, répétitions et récupération sont adaptées dans ta séance.</Text>
       <Pressable accessibilityRole="checkbox" accessibilityState={{checked:favorite,disabled:busy}} disabled={busy} onPress={toggle} style={{...card,flexDirection:'row',alignItems:'center',justifyContent:'center'}}><Ionicons name={favorite?'heart':'heart-outline'} size={22} color={colors.accent}/><Text style={text}>{favorite?'Retirer des favoris':'Ajouter aux favoris'}</Text></Pressable>

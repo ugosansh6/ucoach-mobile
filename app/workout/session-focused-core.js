@@ -1,3 +1,4 @@
+import ExerciseDetailText from '../../src/components/exercises/ExerciseDetailText';
 import ExerciseName from '../../src/components/exercises/ExerciseName';
 import { restoreRunningClock } from '../../src/utils/composerPlayerProgress';
 import { router } from 'expo-router';
@@ -943,7 +944,7 @@ export default function SessionFocusedCore({
                   {activeExercise?.description ? (
                     <>
                       <Text style={styles.detailsLabel}>Description</Text>
-                      <Text style={styles.detailsText}>{normalizeDetailText(activeExercise.description)}</Text>
+                      <ExerciseDetailText value={activeExercise.description} style={styles.detailsText}/>
                     </>
                   ) : null}
                   {activeExercise?.instructions ? (
@@ -956,13 +957,13 @@ export default function SessionFocusedCore({
                       >
                         Exécution
                       </Text>
-                      <Text style={styles.detailsText}>{normalizeDetailText(activeExercise.instructions)}</Text>
+                      <ExerciseDetailText value={activeExercise.instructions} style={styles.detailsText}/>
                     </>
                   ) : null}
                   {activeExercise?.tips ? (
                     <>
                       <Text style={[styles.detailsLabel, { marginTop: 12 }]}>Conseil UGEROD</Text>
-                      <Text style={styles.detailsText}>{normalizeDetailText(activeExercise.tips)}</Text>
+                      <ExerciseDetailText value={activeExercise.tips} style={styles.detailsText}/>
                     </>
                   ) : null}
                   {!activeExercise?.description && !activeExercise?.instructions && !activeExercise?.tips ? (

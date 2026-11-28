@@ -1,3 +1,4 @@
+import ExerciseDetailText from '../exercises/ExerciseDetailText';
 import ExerciseName from '../exercises/ExerciseName';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Pressable, Text, TextInput, View } from 'react-native';
@@ -85,7 +86,7 @@ export default function ComposerSkillPlayer({ exercises, runtime, onRuntimeChang
       {button('Confirmer la série réalisée', confirm, !executionEnabled)}
     </>}
     <Pressable onPress={() => setDetails(!details)}><Text style={{ ...text, color: colors.accent }}>{details ? 'Masquer les consignes' : 'Voir les consignes'}</Text></Pressable>
-    {details ? <Text style={text}>{unit.exercise.instructions ?? unit.exercise.description ?? unit.exercise.prescription}</Text> : null}
+    {details ? <ExerciseDetailText value={unit.exercise.instructions ?? unit.exercise.description ?? unit.exercise.prescription} style={text} markerStyle={{color:colors.accent}}/> : null}
     {button(blockType === 'skill' ? 'Arrêter le Skill ici' : blockType === 'warmup' ? 'Arrêter l’échauffement ici' : 'Arrêter le renforcement ici', () => Alert.alert('Terminer ce bloc ?', 'Seules les séries confirmées seront enregistrées.', [{ text: 'Continuer', style: 'cancel' }, { text: 'Arrêter', onPress: () => finish(state.results ?? {}, false) }]), !executionEnabled)}
   </View>;
 }

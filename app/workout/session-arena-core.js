@@ -1,3 +1,4 @@
+import ExerciseDetailText from '../../src/components/exercises/ExerciseDetailText';
 import ExerciseName from '../../src/components/exercises/ExerciseName';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -865,9 +866,7 @@ export default function SessionArenaCore() {
                   {activeExercise?.instructions ? (
                     <>
                       <Text style={styles.detailsLabel}>Exécution</Text>
-                      <Text style={styles.detailsText}>
-                        {normalizeDetailText(activeExercise.instructions)}
-                      </Text>
+                      <ExerciseDetailText value={activeExercise.instructions} style={styles.detailsText}/>
                     </>
                   ) : null}
                   {activeExercise?.tips ? (
@@ -875,9 +874,7 @@ export default function SessionArenaCore() {
                       <Text style={[styles.detailsLabel, styles.detailsLabelSpaced]}>
                         Conseil UGEROD
                       </Text>
-                      <Text style={styles.detailsText}>
-                        {normalizeDetailText(activeExercise.tips)}
-                      </Text>
+                      <ExerciseDetailText value={activeExercise.tips} style={styles.detailsText}/>
                     </>
                   ) : null}
                   {!activeExercise?.instructions && !activeExercise?.tips ? (

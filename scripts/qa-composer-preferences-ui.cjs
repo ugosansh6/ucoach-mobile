@@ -120,3 +120,14 @@ for(const theme of Object.values(ugerodThemes)){
 }
 exerciseNameMode='bilingual';
 console.log('PASS '+nameCases+' real ExerciseName SSR cases: 3 modes, detail/compact, 2 themes, both editorial orders, identical, personal and legacy fallback');
+
+const DetailText=load('src/components/exercises/ExerciseDetailText.js').default;
+for(const theme of Object.values(ugerodThemes)){
+  const html=renderToStaticMarkup(React.createElement(DetailText,{value:'1. Marche sur place.\\n2. Monte les genoux à hauteur confortable.\\n3. Garde un rythme facile et régulier.',style:{color:theme.colors.text}}));
+  assert.doesNotMatch(html,/\\n/);
+  assert.match(html,/Marche sur place/);
+  assert.match(html,/Monte les genoux/);
+  assert.match(html,/Garde un rythme/);
+  assert.equal((html.match(/>[\d]\.<\/(?:div|span)>/g)||[]).length,3);
+}
+console.log('PASS actual exercise detail list render, two themes');

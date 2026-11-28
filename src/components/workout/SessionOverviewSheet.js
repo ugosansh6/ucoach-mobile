@@ -1,3 +1,4 @@
+import ExerciseDetailText from '../exercises/ExerciseDetailText';
 import ExerciseName from '../exercises/ExerciseName';
 import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -747,21 +748,21 @@ function ExerciseDetailModal({ visible, exercise, blockTitle, canSwap, onClose, 
           {description ? (
             <View style={styles.detailSection}>
               <Text style={styles.detailSectionLabel}>DESCRIPTION</Text>
-              <Text style={styles.detailBody}>{description}</Text>
+              <ExerciseDetailText value={description} style={styles.detailBody} markerStyle={{color:colors.accent}}/>
             </View>
           ) : null}
 
           {uniqueInstructions ? (
             <View style={styles.detailSection}>
               <Text style={styles.detailSectionLabel}>EXÉCUTION</Text>
-              <Text style={styles.detailBody}>{uniqueInstructions}</Text>
+              <ExerciseDetailText value={uniqueInstructions} style={styles.detailBody} markerStyle={{color:colors.accent}}/>
             </View>
           ) : null}
 
           {uniqueTips ? (
             <View style={styles.detailSection}>
               <Text style={styles.detailSectionLabel}>CONSEIL UGEROD</Text>
-              <Text style={styles.detailBody}>{uniqueTips}</Text>
+              <ExerciseDetailText value={uniqueTips} style={styles.detailBody} markerStyle={{color:colors.accent}}/>
             </View>
           ) : null}
 
