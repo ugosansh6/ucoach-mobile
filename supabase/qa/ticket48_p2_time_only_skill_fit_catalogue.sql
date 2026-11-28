@@ -1,3 +1,4 @@
+-- Updated after EX521 time classification: 19 time-only legacy types, 114 fixtures.
 -- #48 P2: postmigration checks, synthetic fixtures only.
 DO $qa$
 DECLARE
@@ -31,6 +32,6 @@ BEGIN
    END LOOP;
   END LOOP;
  END LOOP;
- IF changed<>108 OR metacount<>13 OR fitcount<>45 THEN RAISE EXCEPTION 'Fixture count mismatch % % %',changed,metacount,fitcount;END IF;
+ IF changed<>114 OR metacount<>13 OR fitcount<>45 THEN RAISE EXCEPTION 'Fixture count mismatch % % %',changed,metacount,fitcount;END IF;
 END $qa$;
-SELECT 'PASS 108 time-only C2, 13 metadata, 45 skill fit' AS result;
+SELECT 'PASS 114 time-only C2, 13 metadata, 45 skill fit' AS result;
