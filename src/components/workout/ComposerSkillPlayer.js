@@ -69,6 +69,7 @@ export default function ComposerSkillPlayer({ exercises, runtime, onRuntimeChang
     <Text style={{ ...text, color: colors.textSecondary }}>{blockType === 'skill' ? 'Skill' : blockType === 'warmup' ? 'Échauffement' : 'Renforcement'} · série {unit.setIndex} / {unit.sets}{unit.side ? ` · côté ${unit.side === 'left' ? 'gauche' : 'droit'}` : ''}</Text>
     <ExerciseName style={{ ...text, fontSize: 28, fontWeight: '700' }} exercise={unit.exercise}/>
     <Text style={text}>{unit.test ? 'Tentative · renseigne ton résultat' : unit.reps ? `${unit.reps} répétitions` : unit.seconds ? `${unit.seconds} secondes` : unit.count ? `${unit.count} ${unit.countUnit}` : `${unit.distance} mètres`}</Text>
+    {unit.alternating?<Text style={text}>Alterne les côtés pendant la série · quantité totale affichée.</Text>:null}
     {unit.instruction?<Text style={text}>{unit.instruction}</Text>:null}
     {unit.tempoDown||unit.tempoPause?<Text style={text}>{unit.tempoDown?'Descente '+unit.tempoDown+' s. ':''}{unit.tempoPause?'Pause '+unit.tempoPause+' s.':''}</Text>:null}
     {unit.rangeMin!=null?<Text style={text}>Fourchette : {unit.rangeMin}–{unit.rangeMax}</Text>:null}

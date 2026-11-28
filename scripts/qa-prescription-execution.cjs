@@ -1,0 +1,52 @@
+const assert=require('node:assert/strict'),fs=require('node:fs');
+const load=(path,names)=>new Function(fs.readFileSync(path,'utf8').replaceAll('export function ','function ')+';return {'+names+'};')();
+const {buildWodProtocolCompletion:complete}=load('src/services/wodProtocolOutcome.js','buildWodProtocolCompletion');
+const {skillExecutionUnits:units,skillExecutionUpdates:updates}=load('src/utils/composerSkillExecution.js','skillExecutionUnits,skillExecutionUpdates');
+const make=(p,id='a')=>({id,sessionExerciseId:id,blockKey:'wod',name:id,prescriptionJson:p});
+const run=(mechanic,exercises,extra={})=>complete({workout:{wodRuntime:{started:true,mechanic,finishReason:'manual_stop',elapsedSeconds:60,completedRounds:2,manualStep:3,currentItemIndex:1,parameters:{rounds:3,rungs:3,sets:3},...extra}},exercises});
+for(const mechanic of ['AMRAP','CIRCUIT','FOR_TIME']){
+ for(const [unit,p,metric,cap,quantity] of [
+  ['reps',{execution_target_reps:6},'repsCompleted','capability_reps',6],
+  ['duration',{execution_target_duration_seconds:30},'durationSeconds','capability_duration_seconds',30],
+  ['distance',{execution_target_distance_meters:20},'distanceMeters','capability_distance_meters',20],
+ ]){
+  for(const scope of ['per_side','total',undefined]){
+   const ex=make({...p,[unit+'_semantics']:scope});
+   const r=run(mechanic,[ex]).exercises[0];
+   assert.equal(r[metric],quantity*2*(scope==='per_side'?2:1));
+   assert.equal(r.performanceActualJson[cap],quantity);
+   assert.equal(r.prescriptionJson,ex.prescriptionJson);
+  }
+ }
+}
+for(const mechanic of ['LADDER','COUPLET','PYRAMID']){
+ const ex=make({reps_min:3,reps_max:3,reps_semantics:'per_side',mechanic_overlay:{start_reps:3,increment_reps:1,base_reps:3}});
+ const total=run(mechanic,[ex]).exercises[0],base=run(mechanic,[make({...ex.prescriptionJson,reps_semantics:'total'})]).exercises[0];
+ assert.equal(total.repsCompleted,base.repsCompleted*2);
+ assert.equal(total.performanceActualJson.capability_reps,base.performanceActualJson.capability_reps);
+}
+for(const [unit,p,metric,cap,n] of [['reps',{execution_target_reps:6},'repsCompleted','capability_reps',6],['duration',{execution_target_duration_seconds:30},'durationSeconds','capability_duration_seconds',30],['distance',{execution_target_distance_meters:20},'distanceMeters','capability_distance_meters',20]]){
+ const ex=make({...p,[unit+'_semantics']:'per_side'});
+ const r=run('SETS_REPS',[ex]).exercises[0];
+ assert.equal(r[metric],n*4);assert.equal(r.performanceActualJson[cap],n);
+}
+const global=[make({execution_target_reps:6,reps_semantics:'per_side'}),make({execution_target_reps:10,reps_semantics:'total'},'b')];
+for(const [target,expected] of [[22,12],[16,6]]){
+ const r=run('REP_TARGET',global,{parameters:{total_rep_target:target}});
+ assert.equal(r.exercises[0].repsCompleted,expected);assert.equal(r.outcome.reps_completed,expected);assert.equal(r.outcome.completion_ratio,expected/target);
+}
+assert.equal(run('DECK',global,{parameters:{deck_order:[{suit_index:1,reps:5}]}}).exercises[0].repsCompleted,5);
+assert.equal(run('HIIT',global,{parameters:{work_seconds:40,rest_seconds:20,rounds:2,exercise_count:2}}).exercises[0].repsCompleted,undefined);
+assert.equal(run('AMRAP',global,{completedRounds:0}).exercises[0].repsCompleted,undefined);
+const altern=make({sets:3,execution_target_reps:6,reps_semantics:'per_side',execution_side_mode:'alternating',rest_seconds:30});
+const a=units([altern]);assert.equal(a.length,3);assert.equal(a[0].reps,12);assert.equal(a[0].key,'a:1:both');
+const partial=updates([altern],a,{[a[0].key]:{reps:9}},false).a;
+assert.equal(partial.repsCompleted,9);assert.equal(partial.status,'adapted');assert.equal(partial.performanceActualJson.skill_sets[0].reps_semantics,'total');
+for(const side of ['left','right']){
+ const ex=make({sets:3,execution_target_duration_seconds:20,duration_semantics:'total',execution_side_mode:'single_side',execution_side:side});
+ const plan=units([ex]);assert.equal(plan.length,3);assert.ok(plan.every(u=>u.side===side&&u.seconds===20));
+ assert.equal(updates([ex],plan,Object.fromEntries(plan.map(u=>[u.key,{duration_seconds:20}])),true).a.durationSeconds,60);
+}
+assert.throws(()=>units([make({sets:3,execution_target_duration_seconds:20,duration_semantics:'per_side',execution_side_mode:'single_side',execution_side:'left'})]),/Côté imposé/);
+assert.throws(()=>units([make({sets:3,execution_target_duration_seconds:20,duration_semantics:'per_side',execution_side_mode:'alternating'})]),/Alternance continue/);
+console.log('PASS #48 WOD physical totals vs capability, partial global target and legacy, fixed protocols, explicit alternating and fixed side');

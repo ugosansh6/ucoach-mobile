@@ -14,16 +14,24 @@ export function skillExecutionUnits(exercises, { sets: blockSets = null, restSec
     if (!reps && !seconds && !distance && !countUnit && !test) throw new Error(`Prescription manquante pour ${exercise.name}.`);
     // Existing reps/hold keys remain unchanged. Distance splits only when it
     // is the active unit and explicitly prescribed per side.
-    const paired = p.reps_semantics === 'per_side' || p.duration_semantics === 'per_side'
+    const pairedLegacy = p.reps_semantics === 'per_side' || p.duration_semantics === 'per_side'
       || (distance != null && p.distance_semantics === 'per_side');
+    const mode=p.execution_side_mode;
+    const activeScope=reps?p.reps_semantics:seconds?p.duration_semantics:distance?p.distance_semantics:null;
+    const alternating=mode==='alternating';
+    const fixedSide=mode==='single_side';
+    if((alternating||fixedSide)&&(!['total','per_side'].includes(activeScope)||test||countUnit))throw new Error('Portée explicite requise pour le mode latéral.');
+    if(alternating&&activeScope==='per_side'&&!reps)throw new Error('Alternance continue par côté non prise en charge pour cette unité.');
+    if(fixedSide&&(activeScope!=='total'||!['left','right'].includes(p.execution_side)))throw new Error('Côté imposé et dose totale requis.');
+    const paired=pairedLegacy&&!alternating&&!fixedSide;
     const sides = paired ? ['left', 'right'] : [null];
-    const alternateSets = !paired && p.execution_side_mode === 'alternate_sets';
+    const alternateSets = !paired && mode === 'alternate_sets';
     return Array.from({ length: sets }, (_, index) => sides.map((side, sideIndex) => ({
       key: `${exercise.sessionExerciseId}:${index + 1}:${side ?? 'both'}`,
       sessionExerciseId: exercise.sessionExerciseId, exercise, setIndex: index + 1, sets,
       // Keep the existing :both key for single-unit sets, even when their side alternates.
-      side: alternateSets ? (index % 2 === 0 ? 'left' : 'right') : side, paired,
-      reps, seconds, distance, count:countUnit?count:null,countUnit,tempoDown:p.tempo_eccentric_seconds??0,tempoPause:p.tempo_pause_seconds??0,instruction:p.program_instruction,rangeMin:p.target_range_min,rangeMax:p.target_range_max,test, metric: p.test_metric,
+      side: fixedSide?p.execution_side:alternateSets ? (index % 2 === 0 ? 'left' : 'right') : side, paired, alternating,
+      reps: alternating&&activeScope==='per_side'?reps*2:reps, seconds, distance, count:countUnit?count:null,countUnit,tempoDown:p.tempo_eccentric_seconds??0,tempoPause:p.tempo_pause_seconds??0,instruction:p.program_instruction,rangeMin:p.target_range_min,rangeMax:p.target_range_max,test, metric: p.test_metric,
       restSeconds: sideIndex === sides.length - 1 ? Number(p.rest_between_sets_seconds ?? p.rest_seconds ?? blockRest ?? 0) : Number(p.rest_between_sides_seconds ?? 0),
     }))).flat();
   });
@@ -36,7 +44,7 @@ export function skillElapsed(runtime, now = Date.now()) {
 export function skillExecutionUpdates(exercises, units, results, protocolFinished, blockType = 'skill') {
   return Object.fromEntries(exercises.map((exercise) => {
     const rows = units.filter((u) => u.sessionExerciseId === exercise.sessionExerciseId && results[u.key])
-      .map((u) => ({ set_index: u.setIndex, side: u.side, ...results[u.key], status: 'completed' }));
+      .map((u) => ({ set_index: u.setIndex, side: u.side, ...results[u.key], ...(u.alternating?{execution_side_mode:'alternating',...(u.reps?{reps_semantics:'total'}:{})}:{}), status: 'completed' }));
     const complete = rows.length > 0 && rows.length === units.filter((u) => u.sessionExerciseId === exercise.sessionExerciseId).length;
     const status = complete ? 'completed' : rows.length ? 'adapted' : 'not_completed';
     const testMetric = exercise.prescriptionJson?.test_metric;

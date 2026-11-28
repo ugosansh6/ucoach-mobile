@@ -106,6 +106,12 @@ function setNumeric(current, field, value) {
   current[field] = numeric;
 }
 
+// Count only confirmed protocol units; the per-set capability observation
+// stays in the original prescription unit, not the cumulative physical volume.
+function physicalDose(exercise, unit, value) {
+  return value == null ? null : value * (prescriptionFor(exercise)[`${unit}_semantics`] === 'per_side' ? 2 : 1);
+}
+
 function addSessionTotals(
   actuals,
   exercise,
@@ -344,15 +350,15 @@ function addExactRoundObservation(
     reps:
       reps == null
         ? null
-        : reps * completedRounds,
+        : physicalDose(exercise,'reps',reps) * completedRounds,
     durationSeconds:
       duration == null
         ? null
-        : duration * completedRounds,
+        : physicalDose(exercise,'duration',duration) * completedRounds,
     distanceMeters:
       distance == null
         ? null
-        : distance * completedRounds,
+        : physicalDose(exercise,'distance',distance) * completedRounds,
   });
 
   if (
@@ -671,7 +677,7 @@ export function buildWodProtocolCompletion({
 
       if (exact) {
         addSessionTotals(actuals, exercise, {
-          reps: totalReps,
+          reps: physicalDose(exercise,'reps',totalReps),
         });
         setCapabilityObservation(actuals, exercise, {
           reps: maxSetReps,
@@ -740,7 +746,7 @@ export function buildWodProtocolCompletion({
 
       if (exact) {
         addSessionTotals(actuals, exercise, {
-          reps: totalReps,
+          reps: physicalDose(exercise,'reps',totalReps),
         });
         setCapabilityObservation(actuals, exercise, {
           reps: maxSetReps,
@@ -843,6 +849,14 @@ export function buildWodProtocolCompletion({
 
     let completedRepTarget = 0;
     let repTargetExact = true;
+    // Legacy Rep Target snapshots may contain inherited per_side despite a
+    // declared global target that is the raw sum. Only use a doubled count
+    // when the global target itself confirms that interpretation.
+    const sequencePhysicalReps = wodExercises.map(exercise => {
+      const p=prescriptionFor(exercise);
+      return physicalDose(exercise,'reps',executionTargetValue(p,'execution_target_reps','reps_min','reps_max'));
+    });
+    const repTargetScopeConfirmed = mechanic !== 'REP_TARGET' || (sequencePhysicalReps.every(v=>v!=null) && sequencePhysicalReps.reduce((a,b)=>a+b,0)===numberOrNull(parameters.total_rep_target));
 
     for (
       let index = 0;
@@ -877,7 +891,7 @@ export function buildWodProtocolCompletion({
 
       if (mechanic === 'REP_TARGET') {
         if (reps == null) repTargetExact = false;
-        else completedRepTarget += reps;
+        else completedRepTarget += repTargetScopeConfirmed ? physicalDose(exercise,'reps',reps) : reps;
       }
 
       if (
@@ -886,9 +900,9 @@ export function buildWodProtocolCompletion({
         distance != null
       ) {
         addSessionTotals(actuals, exercise, {
-          reps,
-          durationSeconds: duration,
-          distanceMeters: distance,
+          reps: repTargetScopeConfirmed ? physicalDose(exercise,'reps',reps) : reps,
+          durationSeconds: physicalDose(exercise,'duration',duration),
+          distanceMeters: physicalDose(exercise,'distance',distance),
         });
         setCapabilityObservation(actuals, exercise, {
           reps,
@@ -1012,7 +1026,7 @@ export function buildWodProtocolCompletion({
       completedStations / plannedStations
     );
 
-    const maxRepsByExercise = new Map();
+    const maxDoseByExercise = new Map();
 
     for (
       let station = 0;
@@ -1038,35 +1052,22 @@ export function buildWodProtocolCompletion({
         'reps_max'
       );
 
-      if (reps == null) {
-        continue;
-      }
-
-      addSessionTotals(actuals, exercise, {
-        reps,
+      const duration=executionTargetValue(prescription,'execution_target_duration_seconds','duration_seconds_min','duration_seconds_max');
+      const distance=executionTargetValue(prescription,'execution_target_distance_meters','distance_meters_min','distance_meters_max');
+      // Keep exactly one active unit, matching the execution display.
+      const dose=reps!=null?{reps}:duration!=null?{durationSeconds:duration}:distance!=null?{distanceMeters:distance}:null;
+      if(!dose)continue;
+      addSessionTotals(actuals,exercise,{
+        reps:physicalDose(exercise,'reps',dose.reps),
+        durationSeconds:physicalDose(exercise,'duration',dose.durationSeconds),
+        distanceMeters:physicalDose(exercise,'distance',dose.distanceMeters),
       });
-
-      const key = exerciseKey(exercise);
-      maxRepsByExercise.set(
-        key,
-        Math.max(
-          maxRepsByExercise.get(key) ?? 0,
-          reps
-        )
-      );
+      maxDoseByExercise.set(exerciseKey(exercise),dose);
     }
 
     for (const exercise of wodExercises) {
-      const reps = maxRepsByExercise.get(
-        exerciseKey(exercise)
-      );
-
-      if (reps != null && reps > 0) {
-        setCapabilityObservation(actuals, exercise, {
-          reps,
-          unit: 'set',
-        });
-      }
+      const dose=maxDoseByExercise.get(exerciseKey(exercise));
+      if(dose)setCapabilityObservation(actuals,exercise,{...dose,unit:'set'});
     }
   }
 
