@@ -1,0 +1,29 @@
+# #48 — Arbitrages complémentaires validés avant P5 (28/11/2026)
+
+Accord produit « Ok ça me va » sur les propositions précédentes. Ce document consigne les cibles, non une activation générale. Conserver les volumes historiques, les familles de capacité, le contrat C2/C3/C4 et les intervalles fixes. Aucun recalcul rétroactif. Les modifications de producteurs sont conditionnées aux tests de transport, estimation et Player.
+
+| IDs | Décision validée | Mise en œuvre |
+|---|---|---|
+| EX583 | Barreaux ou traversées | Comptage total manuel routines + programme personnel existant |
+| EXW011 | 1 cycle = Y + T + W | Comptage total manuel routines |
+| EX432 | Pas ou mètres, selon prescription | Comptage pas et distance manuels ; direction séparée à raccorder |
+| EXW026 | Pas ou durée, changement de bras indépendant | Comptage pas et temps manuels ; guidage du bras avec pas à raccorder |
+| EX159 | Maintien ou dynamique | Choix manuel déjà possible, génération à qualifier |
+| EX161, EX163, EX519, EX520 | Maintien par côté/jambe | Choix manuel déjà possible ; producteur automatique à tester, pas de doublement historique |
+| EX153, EX517, EX518, EXW008 | Alterné ou successif | Choix manuel déjà possible ; générateur à qualifier |
+| EX166 | Alterné total | Mode manuel disponible ; prescription automatique à tester |
+| EX481 | Une jambe par série, alternance | Modalité manuelle disponible ; producteur à qualifier comme EX474 |
+| GYM008, GYM021 | Bilatéral existant, variante alternée distincte | Pas de mutation de l'ID existant ; variante à définir |
+| EXW028 | Une jambe ou deux distinctes | Variantes à qualifier |
+| GYM013 | Bilatéral | Conserver fiche et dose |
+| EX040 | Rack asymétrique, reps totales | Conserver fiche et dose |
+| EX551 | Maintien total | Conserver fiche et dose |
+| EX426 | Côté de hanche et sens indépendants | Guidage explicite (5 par hanche et sens = 20 rotations si cette dose choisie), à raccorder |
+| EXW034, EXW039 | Les deux sens | Guidage directionnel à raccorder |
+| EXW035 | Avant/arrière | Guidage directionnel à raccorder |
+| EXW032 | Reps totales | Producteur à qualifier sans doublement |
+| EXW037 | Conserver actuel | Validation technique du geste avant changement |
+
+Coach : ne pas diviser une alternance impaire pour créer des références identiques ; kiné strictement manuelle ; capacités distinctes par membre et composition intelligente des routines restent au backlog. Les exemples de quantités ne sont pas des doses automatiques.
+
+Première intégration : migration DEV 20261128151845_ticket48_routine_specialized_counts, nouveaux comptages totaux en séries/circuit, ID et unité explicitement autorisés ; reprise existante, réutilisation de skillExecutionUnits, aucun comptage converti en reps ou mètres. Un seul côté compté ou un comptage combiné à un sens n'est pas encore pris en charge. La projection reps=1 sert exclusivement à la validation de structure héritée, pas au stockage ni à la performance. JS 10 parcours PASS et SQL avant/après 5 sauvegardes. Reste à qualifier les producteurs/variantes et le sens ; aucune activation automatique globale, aucun changement STAGING/PROD. P5 non démarré.

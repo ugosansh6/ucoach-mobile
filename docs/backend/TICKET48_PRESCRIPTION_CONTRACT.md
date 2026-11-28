@@ -191,3 +191,7 @@ Recette réelle de stockage v5 : quatre formats SETS_REPS/CIRCUIT/HIIT/TABATA, d
 ## P4.6/P4.7 — Qualification et recette cumulative
 
 Dernier build 46158041813 réussi. 30 fiches DEV relues (26 dispositions conditionnelles + EX160/162/474/583), qualification détaillée dans TICKET48_P4_ROUTINE_DISPOSITIONS.md. Repères éditoriaux spécifiques dans l’éditeur, aucune présélection de dose, aucune mutation du catalogue. 30 assertions conservation de dose et 114 parcours synthétiques JS (4 formats, séries/tours/blocs, durée connue, tous checkpoints) réussis. Les variantes, sens, unités spécialisées et choix thérapeutiques non arbitrés ne sont pas activés ; pas de composition intelligente. P4 socle technique prêt pour P5, sous réserve du build final et de la recette interactive. #48/#52 restent ouverts.
+
+## Complément validé avant P5
+
+Voir [TICKET48_APPROVED_ARBITRATIONS.md](TICKET48_APPROVED_ARBITRATIONS.md). Comptages spécialisés intégrés en routine manuelle, reste des variantes/producteurs et sens à traiter. Les capacités par membre et la composition intelligente restent distinctes. Pas de clôture #48/#52.

@@ -9,7 +9,7 @@ export function skillExecutionUnits(exercises, { sets: blockSets = null, restSec
     const seconds = reps ? null : positive(p.execution_target_duration_seconds ?? p.duration_seconds ?? p.duration_seconds_min);
     const distance = reps || seconds ? null : positive(p.execution_target_distance_meters ?? p.distance_meters ?? p.distance_meters_min);
     const count=positive(p.execution_target_count);
-    const countUnit=count&&['barreaux','traversées'].includes(p.count_unit)?p.count_unit:null;
+    const countUnit=count&&['barreaux','traversées','cycles','pas'].includes(p.count_unit)?p.count_unit:null;
     const test = p.test_score_required === true;
     if (!reps && !seconds && !distance && !countUnit && !test) throw new Error(`Prescription manquante pour ${exercise.name}.`);
     // Existing reps/hold keys remain unchanged. Distance splits only when it

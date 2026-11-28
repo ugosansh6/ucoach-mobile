@@ -17,10 +17,13 @@ export function tabataIndexForCycle(r,cycle){return tabataCycleExerciseIndices(r
 export function routineTimeLimit(minutes){return Math.min(30,Number(minutes)+2)*60;}
 const nonnegative=(v,max,label)=>String(v)==='0'?0:integer(v,max,label);
 // Routine-only extension of the shared prescription vocabulary; no inferred sides.
-export function routineDoseUnit(e){return e.doseMode==='DISTANCE'||(e.doseMode==null&&e.distance_meters!=null)?'distance':e.doseMode==='TIME'||(e.doseMode==null&&e.duration_seconds!=null)?'duration':'reps';}
+const ROUTINE_COUNT_UNITS=Object.freeze({EX583:['barreaux','traversées'],EXW011:['cycles'],EX432:['pas'],EXW026:['pas']});
+export function routineCountUnits(id){return Object.prototype.hasOwnProperty.call(ROUTINE_COUNT_UNITS,id)?[...ROUTINE_COUNT_UNITS[id]]:[];}
+export function routineDoseUnit(e){return e.doseMode==='COUNT'||(e.doseMode==null&&e.execution_target_count!=null)?'count':e.doseMode==='DISTANCE'||(e.doseMode==null&&e.distance_meters!=null)?'distance':e.doseMode==='TIME'||(e.doseMode==null&&e.duration_seconds!=null)?'duration':'reps';}
 export function routineSideConfig(e,unit=routineDoseUnit(e)){
  const mode=e.execution_side_mode??'';
  if(!mode)return {};
+ if(unit==='count')throw new Error('Ce comptage est total ; le côté doit être précisé séparément.');
  const scope=e[unit+'_semantics'];
  if(!['successive','alternating','single_side','alternate_sets'].includes(mode))throw new Error('Choisis un mode de travail disponible.');
  if(mode==='successive'){
@@ -65,6 +68,7 @@ export function routineExecutionUnits(e,ordinal=1,workSeconds=null){
  if(unit==='reps')p.reps=Number(e.reps);
  if(unit==='duration')p.duration_seconds=interval?Number(workSeconds):Number(e.duration_seconds);
  if(unit==='distance')p.distance_meters=Number(e.distance_meters);
+ if(unit==='count'){p.execution_target_count=Number(e.execution_target_count);p.count_unit=e.count_unit;}
  const units=skillExecutionUnits([{sessionExerciseId:'routine-unit',name:e.name,prescriptionJson:p}]);
  return mode==='alternate_sets'?units.filter(u=>u.setIndex===((ordinal-1)%2)+1):units;
 }
@@ -106,13 +110,15 @@ export function normalizeRoutineDraft(draft){
     if(!label||label.length>200)throw new Error('Renseigne le nom de l’exercice '+(i+1)+'.');
     const base={name:label,exercise_id:e.exercise_id??null};
     if(isIntervalRoutine(mechanic)){
+      if(routineDoseUnit(e)==='count')throw new Error('Choisis une dose chronométrée pour ce format à intervalles.');
       if(e.execution_side_mode==='successive'||(e.execution_side_mode&&e.duration_semantics!=='total'))throw new Error('Format à temps fixe : choisis une exécution compatible sans doubler le créneau.');
       return {...base,...(fixedTabata?{tabata_block:integer(e.tabata_block??1,parameters.blocks,'Bloc — '+label)}:{}),...routineSideConfig(e,'duration')};
     }
     const sets=mechanic==='CIRCUIT'?1:integer(e.sets,9999,'Séries — '+label);
-    const unit=routineDoseUnit(e),field=unit==='duration'?'duration_seconds':unit==='distance'?'distance_meters':'reps';
-    const value=integer(e[field],9999,(unit==='duration'?'Maintien':unit==='distance'?'Distance':'Répétitions')+' — '+label);
-    return {...base,sets,...routineSideConfig(e,unit),[field]:value};
+    const unit=routineDoseUnit(e),field=unit==='duration'?'duration_seconds':unit==='distance'?'distance_meters':unit==='count'?'execution_target_count':'reps';
+    if(unit==='count'&&!routineCountUnits(e.exercise_id).includes(e.count_unit))throw new Error('Choisis une unité de comptage autorisée pour ce mouvement.');
+    const value=integer(e[field],9999,(unit==='duration'?'Maintien':unit==='distance'?'Distance':unit==='count'?'Quantité':'Répétitions')+' — '+label);
+    return {...base,sets,...routineSideConfig(e,unit),[field]:value,...(unit==='count'?{count_unit:e.count_unit}:{})};
   });
   const routine={name,category:draft.category,mechanic,parameters,planned_minutes,recurrence_days,exercises};
   if(fixedTabata){for(let b=1;b<=parameters.blocks;b++){const count=tabataBlockExerciseIndices(routine,b).length;if(count<1||count>8)throw new Error('Tabata '+b+' : choisis entre 1 et 8 mouvements.');}}
@@ -237,7 +243,7 @@ const ROUTINE_CATALOG_GUIDANCE=Object.freeze({
   "EXW035": "Un sens de déplacement ou de rotation n’est pas un côté anatomique. Ne sélectionne pas « par côté » uniquement pour changer de sens.",
   "EXW039": "Un sens de déplacement ou de rotation n’est pas un côté anatomique. Ne sélectionne pas « par côté » uniquement pour changer de sens.",
   "EXW037": "La fiche ne définit pas de prescription détaillée par sens. Garde la consigne validée pour ton mouvement ; aucune nouvelle rotation n’est proposée ici.",
-  "EXW011": "La fiche enchaîne Y, T et W. Le comptage d’un cycle complet n’est pas défini par le Player de routines ; ne convertis pas automatiquement les répétitions en cycles.",
-  "EX583": "Barreaux et traversées sont des unités spécifiques. Le Player de routines ne les convertit pas en mètres ou répétitions. Le comptage spécialisé reste disponible dans le programme personnel prévu à cet effet."
+  "EXW011": "La fiche enchaîne Y, T et W. Choisis « Comptage » : un cycle correspond à l’enchaînement Y + T + W.",
+  "EX583": "Barreaux et traversées sont des unités spécifiques. Sélectionne le comptage puis les barreaux ou traversées ; aucune conversion en mètres ou répétitions."
 });
 export function routineCatalogGuidance(exerciseId){return Object.prototype.hasOwnProperty.call(ROUTINE_CATALOG_GUIDANCE,exerciseId)?ROUTINE_CATALOG_GUIDANCE[exerciseId]:'';}
