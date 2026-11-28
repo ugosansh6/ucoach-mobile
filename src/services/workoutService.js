@@ -1,3 +1,4 @@
+import { explicitScopedWork, hasSideMention, prescriptionScopeSuffix } from '../utils/prescriptionDisplay';
 import { supabase } from '../lib/supabase';
 import { getCurrentPrimaryGoal } from './goalsService';
 import { composerSessionPreferences } from '../utils/composerPreferences';
@@ -422,15 +423,13 @@ function formatExecutionTargetPrescription(exercise) {
   const prescription =
     readPrescriptionObject(exercise);
 
-  const reps = formatNumber(
-    prescription.execution_target_reps
-  );
+  const reps = prescription.execution_target_reps != null && Number(prescription.execution_target_reps)>0
+    ? formatNumber(prescription.execution_target_reps) : null;
   const duration = formatDurationSeconds(
     prescription.execution_target_duration_seconds
   );
-  const distance = formatNumber(
-    prescription.execution_target_distance_meters
-  );
+  const distance = prescription.execution_target_distance_meters != null && Number(prescription.execution_target_distance_meters)>0
+    ? formatNumber(prescription.execution_target_distance_meters) : null;
 
   if (!reps && !duration && !distance) {
     return null;
@@ -443,12 +442,7 @@ function formatExecutionTargetPrescription(exercise) {
   );
 
   if (reps) {
-    const repsLabel = `${reps} ${
-      prescription.reps_semantics ===
-      'per_side'
-        ? 'reps / côté'
-        : 'reps'
-    }`;
+    const repsLabel = `${reps} reps${prescriptionScopeSuffix(prescription,'reps', ['CHIPPER','REP_TARGET'].includes(normalizeMechanic(prescription.mechanic ?? prescription.block_mechanic)))}`;
 
     pieces.push(
       sets
@@ -459,10 +453,12 @@ function formatExecutionTargetPrescription(exercise) {
     if (sets) {
       pieces.push(`${sets} séries`);
     }
-    pieces.push(duration);
+    pieces.push(duration + prescriptionScopeSuffix(prescription,'duration'));
   } else if (distance) {
-    pieces.push(`${distance} m`);
+    if (sets && prescription.distance_semantics==='per_side') pieces.push(`${sets} séries`);
+    pieces.push(`${distance} m${prescriptionScopeSuffix(prescription,'distance')}`);
   }
+  if(prescription.execution_side_mode==='alternate_sets') pieces.push('alterner le côté à chaque série');
 
   const load = formatNumber(
     prescription.load_kg
@@ -667,18 +663,15 @@ function formatPrescription(exercise) {
     return executionTarget;
   }
 
-  if (
-    typeof exercise?.prescription ===
-    'string'
-  ) {
+  const legacyText = typeof exercise?.prescription==='string' ? exercise.prescription : prescription.text;
+  const scopedWork=explicitScopedWork(prescription,{showTotal:hasSideMention(legacyText)});
+  // Explicit side scope takes precedence over stale text. Unknown scope keeps
+  // the existing snapshot text verbatim.
+  if (!scopedWork && typeof exercise?.prescription === 'string') {
     return exercise.prescription;
   }
 
-  if (
-    typeof prescription.text ===
-      'string' &&
-    prescription.text.trim()
-  ) {
+  if (!scopedWork && typeof prescription.text === 'string' && prescription.text.trim()) {
     return stripRpeFromPrescription(prescription.text.trim());
   }
 
@@ -729,7 +722,8 @@ function formatPrescription(exercise) {
     'm'
   );
 
-  if (reps) {
+  if(scopedWork) pieces.push(scopedWork.label);
+  else if (reps) {
     pieces.push(reps);
   } else if (duration) {
     pieces.push(duration);

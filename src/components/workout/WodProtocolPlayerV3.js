@@ -1,3 +1,4 @@
+import { explicitScopedWork, hasSideMention, prescriptionScopeSuffix } from '../../utils/prescriptionDisplay';
 import ExerciseName from '../exercises/ExerciseName';
 import {
   useCallback,
@@ -78,15 +79,19 @@ function overlayForExercise(exercise) {
 }
 
 function exercisePrescription(exercise) {
-  if (typeof exercise?.prescription === 'string' && exercise.prescription.trim()) {
-    return exercise.prescription.trim();
-  }
   const p = prescriptionObject(exercise);
+  const legacy=typeof exercise?.prescription==='string'?exercise.prescription.trim():'';
+  const scoped=explicitScopedWork(p,{showTotal:hasSideMention(legacy)});
+  if(scoped && (scoped.scope==='total'||!hasSideMention(legacy))){
+    const load=Number(p.load_kg);
+    return scoped.label+(Number.isFinite(load)&&load>0?' · '+load+' kg':'');
+  }
+  if (legacy) return legacy;
   if (p.execution_target_reps != null) {
     return `${p.execution_target_reps} ${p.reps_semantics === 'per_side' ? 'reps / côté' : 'reps'}`;
   }
-  if (p.execution_target_duration_seconds != null) return `${p.execution_target_duration_seconds} sec`;
-  if (p.execution_target_distance_meters != null) return `${p.execution_target_distance_meters} m`;
+  if (p.execution_target_duration_seconds != null) return `${p.execution_target_duration_seconds} sec${prescriptionScopeSuffix(p,'duration')}`;
+  if (p.execution_target_distance_meters != null) return `${p.execution_target_distance_meters} m${prescriptionScopeSuffix(p,'distance')}`;
   return 'Prescription UGEROD';
 }
 
@@ -144,10 +149,10 @@ function singleDosePrescription(exercise) {
     return `${p.execution_target_reps} reps${repsSemanticsSuffix(exercise)}`;
   }
   if (p.execution_target_duration_seconds != null) {
-    return `${p.execution_target_duration_seconds} sec`;
+    return `${p.execution_target_duration_seconds} sec${prescriptionScopeSuffix(p,'duration')}`;
   }
   if (p.execution_target_distance_meters != null) {
-    return `${p.execution_target_distance_meters} m`;
+    return `${p.execution_target_distance_meters} m${prescriptionScopeSuffix(p,'distance')}`;
   }
   return exercisePrescription(exercise);
 }

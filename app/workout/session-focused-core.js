@@ -1,3 +1,4 @@
+import { prescriptionScopeSuffix } from '../../src/utils/prescriptionDisplay';
 import ExerciseDetailText from '../../src/components/exercises/ExerciseDetailText';
 import ExerciseName from '../../src/components/exercises/ExerciseName';
 import { restoreRunningClock } from '../../src/utils/composerPlayerProgress';
@@ -144,8 +145,9 @@ function buildBlockStructure(blockId, source, exercises) {
 
     const parts = [];
     if (sets != null) parts.push(`${sets} séries`);
-    if (reps != null) parts.push(`${reps} reps${prescription?.reps_semantics === 'per_side' ? ' / côté' : ''}`);
-    else if (work != null) parts.push(`${work}s`);
+    if (reps != null) parts.push(`${reps} reps${prescriptionScopeSuffix({...prescription,...patch},'reps')}`);
+    else if (work != null) parts.push(`${work}s${prescriptionScopeSuffix({...prescription,...patch},'duration')}`);
+    else if (firstFinite(patch?.execution_target_distance_meters,prescription?.execution_target_distance_meters,prescription?.distance_meters,prescription?.distance_meters_min) != null) parts.push(`${firstFinite(patch?.execution_target_distance_meters,prescription?.execution_target_distance_meters,prescription?.distance_meters,prescription?.distance_meters_min)} m${prescriptionScopeSuffix({...prescription,...patch},'distance')}`);
     if (rest != null) parts.push(`${rest}s repos`);
     return parts.join(' · ');
   }

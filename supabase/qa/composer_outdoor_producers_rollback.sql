@@ -9,7 +9,8 @@ declare
  report jsonb:='[]'; has_cardio boolean; has_gym boolean; has_wod boolean; wanted text[]; got text[];
  failed boolean; context jsonb:='{"place_code":"PARK","surface_code":"ROAD","running_allowed":true,"reliable_distance":false}';
 begin
- select array_agg(name),jsonb_agg(name) into equipment,eq from public.equipment_catalog_v2;
+ -- Outdoor fixture uses a bounded inventory, not all 52 catalogue items.
+ select array_agg(name order by id),jsonb_agg(name order by id) into equipment,eq from public.equipment_catalog_v2 where id in ('E01','E02','E03','E04','E05','E06','E07','E08','E09','E10','E11','E12','E13','E18','E19','E20','E21','E22','E29','E49','E50','E51','E52');
  for i in 1..8 loop
    u:=('00000000-0000-0000-0000-00009429010'||i)::uuid;
    perform set_config('request.jwt.claim.sub','',true);

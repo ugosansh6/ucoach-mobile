@@ -120,7 +120,7 @@ function composerProgressionDose(dose, block) {
   const overlay = p.mechanic_overlay ?? {};
   const params = block.parameters;
   const suffix = p.reps_semantics === 'per_side' ? ' / côté' : '';
-  if (block.mechanic === 'DECK') return `Répétitions données par chaque carte${suffix}`;
+  if (block.mechanic === 'DECK') return 'Répétitions données par chaque carte';
   const base = Number(overlay.start_reps ?? overlay.base_reps ?? p.execution_target_reps ?? p.reps_min);
   const increment = Number(overlay.increment_reps);
   if (['LADDER', 'COUPLET', 'PROGRESSIVE_INTERVAL'].includes(block.mechanic) && Number.isFinite(base) && Number.isFinite(increment)) {

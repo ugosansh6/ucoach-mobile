@@ -1,0 +1,28 @@
+
+const assert=require('node:assert/strict'),fs=require('node:fs');
+const source=fs.readFileSync('src/utils/prescriptionDisplay.js','utf8');
+const helper=new Function(source.replaceAll('export function ','function ')+';return {explicitScopedWork,hasSideMention,prescriptionScopeSuffix};')();
+const ws=fs.readFileSync('src/services/workoutService.js','utf8');
+const normalize=v=>String(v??'').trim().toUpperCase().replace(/[\s/-]+/g,'_');
+const deps={...helper,normalizeMechanic:normalize};
+const labels=new Function(...Object.keys(deps),ws.slice(ws.indexOf('function readPrescriptionObject('),ws.indexOf('function getBlockMechanic('))+';return {formatPrescription};')(...Object.values(deps));
+const wod=fs.readFileSync('src/components/workout/WodProtocolPlayerV3.js','utf8');
+const player=new Function(...Object.keys(helper),wod.slice(wod.indexOf('function prescriptionObject('),wod.indexOf('function repsSemanticsSuffix('))+';return {exercisePrescription};')(...Object.values(helper));
+const p={sets:3,execution_target_duration_seconds:30,duration_semantics:'per_side'};
+assert.equal(labels.formatPrescription({prescription_json:p,prescription:'30 sec'}),'3 séries · 30 sec / côté');
+assert.equal(labels.formatPrescription({prescription_json:{sets:3,execution_target_distance_meters:20,distance_semantics:'per_side'},prescription:'20 m'}),'3 séries · 20 m / côté');
+assert.equal(labels.formatPrescription({prescription_json:{sets:3,duration_seconds:30,duration_semantics:'per_side'},prescription:'30 s'}),'3 séries · 30 s / côté');
+assert.equal(labels.formatPrescription({prescription_json:{sets:3,distance_meters_min:20,distance_meters_max:25,distance_semantics:'per_side'},prescription:'20 m'}),'3 séries · 20–25 m / côté');
+assert.equal(labels.formatPrescription({prescription_json:{reps_min:80,reps_max:80,reps_semantics:'total'},prescription:'80 reps par côté'}),'80 reps au total');
+assert.equal(labels.formatPrescription({prescription_json:{execution_target_duration_seconds:20,duration_semantics:'total',execution_side_mode:'alternate_sets',sets:3}}),'3 séries · 20 sec · alterner le côté à chaque série');
+assert.equal(labels.formatPrescription({prescription_json:{duration_seconds:30},prescription:'Ancien texte libre'}),'Ancien texte libre');
+assert.equal(player.exercisePrescription({prescriptionJson:p,prescription:'30 sec'}),'30 s / côté');
+assert.equal(player.exercisePrescription({prescriptionJson:{distance_meters_min:20,distance_meters_max:25,distance_semantics:'per_side'},prescription:'20 m'}),'20–25 m / côté');
+assert.equal(player.exercisePrescription({prescriptionJson:{reps_min:80,reps_max:80,reps_semantics:'total'},prescription:'80 reps / côté'}),'80 reps au total');
+assert.equal(player.exercisePrescription({prescriptionJson:{},prescription:'Ancien texte libre'}),'Ancien texte libre');
+assert.equal(helper.explicitScopedWork({mechanic:'TABATA',duration_seconds:20,duration_semantics:'per_side'}),null);
+assert.equal(helper.explicitScopedWork({mechanic:'HIIT',duration_seconds:40,duration_semantics:'per_side'}),null);
+assert.equal(helper.explicitScopedWork({mechanic:'DECK',reps_min:6,reps_semantics:'per_side'}),null);
+assert.equal(helper.explicitScopedWork({reps_min:6,distance_meters:20,distance_semantics:'per_side'}),null);
+for(const file of ['src/services/workoutService.js','src/components/workout/WodProtocolPlayerV3.js','app/workout/session-focused-core.js','app/workout/session-arena-core.js','src/utils/composerPresentation.js'])require('@babel/parser').parse(fs.readFileSync(file,'utf8'),{sourceType:'module',plugins:['jsx']});
+console.log('PASS #48 explicit prescription display, scalar/range, alternate sets, stale total, historical fallback and fixed protocol guards');
