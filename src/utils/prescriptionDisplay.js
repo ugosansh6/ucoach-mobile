@@ -3,7 +3,7 @@ const positive = value => value != null && Number.isFinite(Number(value)) && Num
 
 export function prescriptionScopeSuffix(p,unit,showTotal=false){
   const scope=p?.[unit+'_semantics'];
-  return scope==='per_side'?' / côté':scope==='total'&&showTotal?' au total':'';
+  return scope==='per_side'?' / côté':scope==='total'&&(showTotal||(unit==='reps'&&p?.direction_semantics==='total'))?' au total':'';
 }
 
 export function explicitScopedWork(p,{showTotal=false}={}){
@@ -36,6 +36,6 @@ export function executionModeLabel(p){
     case 'alternating': return 'alterner les côtés pendant la série';
     case 'single_side': return p.execution_side==='left'?'côté gauche uniquement':p.execution_side==='right'?'côté droit uniquement':null;
     case 'successive': return 'un côté puis l’autre';
-    default: return null;
+    default: return p?.direction_semantics==='total'&&Array.isArray(p.execution_directions)&&p.execution_directions.length===2&&typeof p.direction_instruction==='string'?p.direction_instruction:null;
   }
 }
