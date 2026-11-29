@@ -1,9 +1,9 @@
 import ExerciseName from '../exercises/ExerciseName';
-import { composerRecordedInstanceIds } from '../../utils/composerPlayerProgress';
+import { composerSwapProtectedInstanceIds, composerCanSwapFutureWodStation } from '../../utils/composerPlayerProgress';
 import { checkpointComposerPlayerProgress } from '../../services/composerPlayerProgressService';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -117,6 +117,9 @@ export default function EnvironmentSwapOverlay({ variant = 'floating', targetExe
     hydrate();
   }, [hydrate]);
 
+  const workoutRef = useRef(workout);
+  workoutRef.current = workout;
+  const futureWodSwap = composerCanSwapFutureWodStation(workout, instanceId);
   const refreshAvailability = useCallback(async () => {
     if (!workout?.sessionId || !instanceId) {
       setAvailability({});
@@ -125,6 +128,7 @@ export default function EnvironmentSwapOverlay({ variant = 'floating', targetExe
 
     try {
       setLoading(true);
+      if (futureWodSwap) await checkpointComposerPlayerProgress(workoutRef.current);
       const result = await getWorkoutSwapAvailabilityForExercise(
         workout.sessionId,
         instanceId
@@ -139,7 +143,7 @@ export default function EnvironmentSwapOverlay({ variant = 'floating', targetExe
     } finally {
       setLoading(false);
     }
-  }, [instanceId, workout?.sessionId]);
+  }, [instanceId, workout?.sessionId, futureWodSwap]);
 
   useEffect(() => {
     refreshAvailability();
@@ -147,7 +151,7 @@ export default function EnvironmentSwapOverlay({ variant = 'floating', targetExe
 
   async function applySwap(reason, undo = false) {
     if (!swapExercise?.sessionExerciseId || busy) return;
-    if (composerRecordedInstanceIds(workout).includes(swapExercise.sessionExerciseId)) {
+    if (composerSwapProtectedInstanceIds(workout).includes(swapExercise.sessionExerciseId)) {
       Alert.alert('Exercice déjà commencé', 'Le réalisé est conservé. Ajuste uniquement un mouvement qui n’a pas encore commencé.'); return;
     }
 
