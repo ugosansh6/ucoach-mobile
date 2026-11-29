@@ -4,7 +4,7 @@ DO $verify$ BEGIN
  END $verify$;
 -- #48: share the existing Composer progressive-duration advisory, not a new sports threshold.
 CREATE FUNCTION public.c4_composer_progressive_underfill_advisory_v1(p_candidate jsonb,p_gate jsonb,p_minutes integer)
-RETURNS boolean LANGUAGE sql IMMUTABLE SET search_path TO 'public' AS $
+RETURNS boolean LANGUAGE sql IMMUTABLE SET search_path TO 'public' AS $fn$
  SELECT coalesce(
   upper(p_candidate->>'mechanic')='PROGRESSIVE_INTERVAL'
   AND NOT coalesce((p_candidate#>>'{c4_final,feasible}')::boolean,false)
@@ -17,7 +17,7 @@ RETURNS boolean LANGUAGE sql IMMUTABLE SET search_path TO 'public' AS $
   AND coalesce((p_candidate#>>'{c4_final,mechanic_json,parameters,interval_seconds}')::int,0)>0
   AND coalesce((p_candidate#>>'{c4_final,mechanic_json,parameters,time_limit_seconds}')::int,0)>=coalesce((p_candidate#>>'{c4_final,mechanic_json,parameters,interval_seconds}')::int,0)
   AND p_candidate#>>'{c4_final,mechanic_json,parameters,stop_rule}'='stop_when_full_prescribed_stage_cannot_finish_inside_interval',false)
-$;
+$fn$;
 DO $guard$
 DECLARE def text; patched text; anchor text; a int; b int;
 BEGIN
