@@ -44,7 +44,7 @@ BEGIN
 END $guard$;
 
 DO $qa$
-DECLARE def text; patched text; u uuid:='00000000-0000-4000-8000-000000004899'; eq text[]; opt jsonb; ex_id text; ctx jsonb; r jsonb; b jsonb; rec record; n int; count_ex int; chosen jsonb; report jsonb:='[]'; t int; preview jsonb; draft jsonb; item uuid; compiled jsonb; sid uuid; stored jsonb; generated jsonb; n_case int:=0; se uuid; before_block jsonb; after_block jsonb; prev jsonb; swapped jsonb; target_id text; old_rows jsonb; new_rows jsonb; rpe_before jsonb; rpe_after jsonb; estimated numeric; active numeric; transitions numeric; unchanged_count int:=0; base_user uuid:='00000000-0000-4000-8000-000000004899';
+DECLARE def text; patched text; u uuid:='00000000-0000-4000-8000-000000004899'; eq text[]; opt jsonb; ex_id text; ctx jsonb; r jsonb; b jsonb; rec record; n int; count_ex int; chosen jsonb; report jsonb:='[]'; t int; preview jsonb; draft jsonb; item uuid; compiled jsonb; sid uuid; stored jsonb; generated jsonb; n_case int:=0; se uuid; before_block jsonb; after_block jsonb; prev jsonb; swapped jsonb; target_id text; old_rows jsonb; new_rows jsonb; rpe_before jsonb; rpe_after jsonb; estimated numeric; active numeric; transitions numeric; undo_count int:=0; unchanged_count int:=0; base_user uuid:='00000000-0000-4000-8000-000000004899';
 BEGIN
  def:=pg_get_functiondef('public.c2_solver_prescription(uuid,text,jsonb,text,text,jsonb)'::regprocedure);
  IF md5(def)<>'eb51262876023989b9eb54b09fac17be' THEN RAISE EXCEPTION 'Unexpected C2 source';END IF;
@@ -120,7 +120,14 @@ BEGIN
      END IF;
    END IF;
    report:=report||jsonb_build_array(jsonb_build_object('mechanic',ctx->>'mechanic_key','variant',ctx->>'variant_key','preview',prev->>'status','apply',swapped->>'status','to',prev->>'new_exercise_id','mechanic_before',before_block->'mechanic','mechanic_after',after_block->'mechanic','budget_before',before_block->'duration_minutes','budget_after',after_block->'duration_minutes','parameters_equal',before_block#>'{mechanic_json,parameters}' IS NOT DISTINCT FROM after_block#>'{mechanic_json,parameters}','others_equal',old_rows IS NOT DISTINCT FROM new_rows,'other_dose_diff',(SELECT coalesce(jsonb_agg(jsonb_build_object('id',oa->>'id','before',(oa->'prescription')-ARRAY['target_rpe_min','target_rpe_max','block_parameters'],'after',(nb->'prescription')-ARRAY['target_rpe_min','target_rpe_max','block_parameters'])),'[]') FROM jsonb_array_elements(coalesce(old_rows,'[]')) oa JOIN jsonb_array_elements(coalesce(new_rows,'[]')) nb ON oa->>'id'=nb->>'id' WHERE (oa->'prescription')-ARRAY['target_rpe_min','target_rpe_max','block_parameters'] IS DISTINCT FROM (nb->'prescription')-ARRAY['target_rpe_min','target_rpe_max','block_parameters']), 'other_rpe_diff',(SELECT coalesce(jsonb_agg(jsonb_build_object('id',oa->>'id','before',jsonb_build_array(oa#>'{prescription,target_rpe_min}',oa#>'{prescription,target_rpe_max}'),'after',jsonb_build_array(nb#>'{prescription,target_rpe_min}',nb#>'{prescription,target_rpe_max}'))),'[]') FROM jsonb_array_elements(coalesce(old_rows,'[]')) oa JOIN jsonb_array_elements(coalesce(new_rows,'[]')) nb ON oa->>'id'=nb->>'id' WHERE jsonb_build_array(oa#>'{prescription,target_rpe_min}',oa#>'{prescription,target_rpe_max}') IS DISTINCT FROM jsonb_build_array(nb#>'{prescription,target_rpe_min}',nb#>'{prescription,target_rpe_max}'))));
+   IF ctx->>'mechanic_key'='PROGRESSIVE_INTERVAL' THEN
+     swapped:=public.c4_swap_session_exercise_v3(u,se,'equivalent',ARRAY[]::text[],true);
+     IF swapped->>'status' IS DISTINCT FROM 'APPLIED' OR swapped->>'new_exercise_id' IS DISTINCT FROM 'EX153' THEN RAISE EXCEPTION 'Progressive undo failed % %',ctx->>'variant_key',swapped->>'status';END IF;
+     IF (SELECT jsonb_agg(jsonb_build_object('id',exercise_id,'prescription',prescription_json-ARRAY['block_parameters']) ORDER BY position) FROM public.workout_session_exercises WHERE session_id=sid AND id<>se) IS DISTINCT FROM (SELECT jsonb_agg(jsonb_build_object('id',z->>'id','prescription',(z->'prescription')-ARRAY['block_parameters']) ORDER BY ord) FROM jsonb_array_elements(old_rows) WITH ORDINALITY t(z,ord)) THEN RAISE EXCEPTION 'Progressive undo changed another station';END IF;
+     undo_count:=undo_count+1;
+   END IF;
  END LOOP;
+ IF undo_count<>4 THEN RAISE EXCEPTION 'Progressive undo coverage changed';END IF;
  IF unchanged_count<>20 OR jsonb_array_length(report)<>20 THEN RAISE EXCEPTION 'Fixture coverage changed %',unchanged_count;END IF;
  PERFORM set_config('qa.report',report::text,true);
 END $qa$;
