@@ -10,7 +10,7 @@ BEGIN
   INSERT INTO auth.users(id,instance_id,aud,role,email,created_at,updated_at) VALUES(u,'00000000-0000-0000-0000-000000000000','authenticated','authenticated','qa-tab48-'||i||'@example.invalid',now(),now());
   INSERT INTO public.profiles(id,weight,experience,subscription_tier) VALUES(u,80,'advanced','PREMIUM') ON CONFLICT(id) DO UPDATE SET weight=80,experience='advanced',subscription_tier='PREMIUM';
   PERFORM set_config('request.jwt.claim.sub',u::text,true);
-  oldid:=(ARRAY['EX095','EX087','EX095','EX087'])[i];newid:=(ARRAY['EX081','EX095','EX081','EX095'])[i];
+  oldid:=(ARRAY['EX095','EX414','EX095','EX414'])[i];newid:=(ARRAY['EX414','EX095','EX414','EX095'])[i];
   selected:=jsonb_build_array(jsonb_build_object('id',oldid))||'[{"id":"EX084"}]'::jsonb;
   draft:=jsonb_build_object('version','w11-composer-draft-v1','structure_stable',true,'skill_engine_version','C4_COMPOSER_SKILL_V1','duration_minutes',45,'environment_code','HOME','progression_intent','MAINTAIN','intent',jsonb_build_object('key','STRENGTH','focus','Strength'),'architecture',jsonb_build_object('key','warm-swap-qa','blocks',jsonb_build_array(jsonb_build_object('type','TABATA','minutes',4,'exercises',selected))));
   INSERT INTO public.user_training_plan_items(user_id,sequence_index,recommended_date,status,planned_duration_minutes,planned_focus,planned_progression_intent,planning_context_json) VALUES(u,0,current_date,'available',45,'Strength','MAINTAIN','{"w11":{}}') RETURNING id INTO it;
