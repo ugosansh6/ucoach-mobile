@@ -16,13 +16,16 @@ export function skillExecutionUnits(exercises, { sets: blockSets = null, restSec
     const count=positive(p.execution_target_count);
     const countUnit=count&&['barreaux','traversées','cycles','pas'].includes(p.count_unit)?p.count_unit:null;
     const test = p.test_score_required === true;
+    const explicitCount=countUnit&&['total','per_side'].includes(p.count_semantics);
+    if(explicitCount&&(!Number.isInteger(count)||reps||seconds||distance||test))throw new Error('Une prescription de comptage exige une unité unique et une quantité entière.');
+    if(explicitCount&&p.count_semantics==='per_side'&&(countUnit!=='pas'||p.execution_side_mode!=='successive'||(exercise.exerciseId??exercise.id)!=='EXW026'))throw new Error('Comptage par côté non qualifié pour ce mouvement.');
     if (!reps && !seconds && !distance && !countUnit && !test) throw new Error(`Prescription manquante pour ${exercise.name}.`);
     // Existing reps/hold keys remain unchanged. Distance splits only when it
     // is the active unit and explicitly prescribed per side.
     const pairedLegacy = p.reps_semantics === 'per_side' || p.duration_semantics === 'per_side'
-      || (distance != null && p.distance_semantics === 'per_side');
+      || (distance != null && p.distance_semantics === 'per_side') || (explicitCount&&p.count_semantics==='per_side');
     const mode=p.execution_side_mode;
-    const activeScope=reps?p.reps_semantics:seconds?p.duration_semantics:distance?p.distance_semantics:null;
+    const activeScope=reps?p.reps_semantics:seconds?p.duration_semantics:distance?p.distance_semantics:explicitCount?p.count_semantics:null;
     const alternating=mode==='alternating';
     const fixedSide=mode==='single_side';
     if(mode==='alternate_sets'&&activeScope!=='total')throw new Error('Une alternance entre séries exige une dose totale par série.');
@@ -39,7 +42,8 @@ export function skillExecutionUnits(exercises, { sets: blockSets = null, restSec
       sessionExerciseId: exercise.sessionExerciseId, exercise, setIndex: index + 1, sets,
       // Keep the existing :both key for single-unit sets, even when their side alternates.
       side: fixedSide?p.execution_side:alternateSets ? (index % 2 === 0 ? 'left' : 'right') : side, paired, alternating,
-      ...(reps&&activeScope==='total'&&p.direction_semantics==='total'&&Array.isArray(p.execution_directions)&&p.execution_directions.length===2&&typeof p.direction_instruction==='string'?{directionInstruction:p.direction_instruction}:{}),
+      ...((reps||explicitCount)&&['total','per_side'].includes(activeScope)&&p.direction_semantics==='total'&&Array.isArray(p.execution_directions)&&p.execution_directions.length===2&&typeof p.direction_instruction==='string'?{directionInstruction:p.direction_instruction}:{}),
+      ...(explicitCount&&typeof p.movement_instruction==='string'?{movementInstruction:p.movement_instruction}:{}),
       reps: alternating&&activeScope==='per_side'?reps*2:reps, seconds, distance, count:countUnit?count:null,countUnit,tempoDown:p.tempo_eccentric_seconds??0,tempoPause:p.tempo_pause_seconds??0,instruction:p.program_instruction,rangeMin:p.target_range_min,rangeMax:p.target_range_max,test, metric: p.test_metric,
       restSeconds: sideIndex === sides.length - 1 ? Number(p.rest_between_sets_seconds ?? p.rest_seconds ?? blockRest ?? 0) : Number(p.rest_between_sides_seconds ?? 0),
     }))).flat();
