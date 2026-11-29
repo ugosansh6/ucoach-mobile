@@ -53,10 +53,12 @@ BEGIN
  def:=pg_get_functiondef('public.gym_strength_swap_candidate_v1(uuid,uuid,text,text[],text)'::regprocedure);
  IF md5(def)<>'6c9a2c0794e56e12279f54ac2469de11' THEN RAISE EXCEPTION 'Unexpected strength candidate';END IF;
  patched:=replace(def,'v_saved jsonb; v_progress jsonb;','v_saved jsonb; v_progress jsonb; v_partial boolean:=false;');
+ patched:=replace(patched,$x$if v_structured and coalesce(target.user_execution_status,'pending')<>'pending' then$x$,$x$if v_structured and (coalesce(target.user_execution_status,'pending')<>'pending' OR coalesce(target.status,'pending')<>'pending') then$x$);
  anchor:=$x$        ))) then return jsonb_build_object('status','NO_SAFE_SWAP','reason','STRENGTH_SWAP_REALIZED_BLOCK_PROTECTED','mutated',false);end if;$x$;
  IF (length(def)-length(replace(def,anchor,'')))/length(anchor)<>1 THEN RAISE EXCEPTION 'Candidate progress anchor';END IF;
  patched:=replace(patched,anchor,$x$        ))) then v_partial:=true;end if;
-      if v_progress#>'{strengthRuntime,index}' is not null and (coalesce((v_progress#>>'{strengthRuntime,index}')::numeric,0)>0 or v_progress#>>'{strengthRuntime,runningSince}' is not null or v_progress#>>'{strengthRuntime,actual}' is not null or nullif(v_progress#>>'{strengthRuntime,load}','') is not null) then v_partial:=true;end if;$x$);
+      if v_progress#>'{strengthRuntime,index}' is not null and (coalesce((v_progress#>>'{strengthRuntime,index}')::numeric,0)>0 or v_progress#>>'{strengthRuntime,runningSince}' is not null or v_progress#>>'{strengthRuntime,actual}' is not null or nullif(v_progress#>>'{strengthRuntime,load}','') is not null or coalesce((v_progress#>>'{strengthRuntime,elapsedSeconds}')::numeric,0)>0 or v_progress#>>'{strengthRuntime,restUntil}' is not null) then v_partial:=true;end if;
+      if v_progress#>'{environmentPartialProgress,sessionExerciseIds}' ? target.id::text then v_partial:=true;end if;$x$);
  anchor:=$x$    v_pres:=public.week_composer_manual_exercise_v1(v_candidate.id,v_pres,null,'STRENGTH',null);$x$;
  IF (length(def)-length(replace(def,anchor,'')))/length(anchor)<>1 THEN RAISE EXCEPTION 'Candidate prescription anchor';END IF;
  patched:=replace(patched,anchor,anchor||$x$
@@ -92,6 +94,10 @@ BEGIN
    end if;
  end loop;
  select jsonb_agg$x$);
+ patched:=replace(patched,$x$if b is distinct from oldblock and exists(select 1 from jsonb_array_elements(stored->'contract_instances') e
+      where e->>'block_key'=oldblock->>'block_key' and e->>'id'=any(protected)) then$x$,$x$if b is distinct from oldblock and (exists(select 1 from jsonb_array_elements(stored->'contract_instances') e
+      where e->>'block_key'=oldblock->>'block_key' and e->>'id'=any(protected)) OR (oldblock->>'block_key'='strength' and
+        (coalesce((p#>>'{strengthRuntime,index}')::numeric,0)>0 OR p#>>'{strengthRuntime,runningSince}' is not null OR p#>>'{strengthRuntime,actual}' is not null OR nullif(p#>>'{strengthRuntime,load}','') is not null OR coalesce((p#>>'{strengthRuntime,elapsedSeconds}')::numeric,0)>0 OR p#>>'{strengthRuntime,restUntil}' is not null))) then$x$);
  patched:=replace(patched,$x$if oldblock->>'block_key'='strength' then newp:=jsonb_set(newp,'{strengthRuntime}','null'); end if;$x$,$x$if oldblock->>'block_key'='strength' and not partial_strength then newp:=jsonb_set(newp,'{strengthRuntime}','null'); end if;$x$);
  EXECUTE patched;
 END $guard$;
@@ -100,7 +106,7 @@ DO $fixture$
 DECLARE u uuid; eq text[]; draft jsonb; it uuid; co jsonb; sid uuid; se uuid; i int; oldid text; newid text; prev jsonb; selected jsonb; t int; strength jsonb; v_budget int; report jsonb:='[]'; decision jsonb;
 BEGIN
  SELECT array_agg(name) INTO eq FROM public.equipment_catalog_v2;
- FOR i IN 1..9 LOOP
+ FOR i IN 1..11 LOOP
   u:=('00000000-0000-4000-8000-0000000493'||lpad(i::text,2,'0'))::uuid;
   PERFORM set_config('request.jwt.claim.sub','',true);
   INSERT INTO auth.users(id,instance_id,aud,role,email,created_at,updated_at) VALUES(u,'00000000-0000-0000-0000-000000000000','authenticated','authenticated','qa-strength48-'||i||'@example.invalid',now(),now());
@@ -142,7 +148,7 @@ BEGIN
    player:=public.composer_player_progress_read_v1(x.sid);
    SELECT id INTO otherid FROM public.workout_session_exercises WHERE session_id=x.sid AND id<>x.se ORDER BY position LIMIT 1;
    progress:=jsonb_build_object('version','composer-player-progress-v1','sessionId',x.sid,'exercises',(SELECT jsonb_agg(jsonb_build_object('sessionExerciseId',id,'status','pending','userExecutionStatus','pending') ORDER BY position) FROM public.workout_session_exercises WHERE session_id=x.sid),
-     'playerCursor',jsonb_build_object('sessionExerciseId',CASE WHEN case_no=9 THEN x.se ELSE otherid END),'strengthRuntime',jsonb_build_object('index',CASE WHEN case_no=9 THEN 4 WHEN case_no>=6 THEN 1 ELSE 0 END,'results',CASE WHEN case_no>=6 THEN jsonb_build_object((CASE WHEN case_no=8 THEN x.se ELSE otherid END)::text||':1:both',jsonb_build_object('reps',5,'load_kg',8)) ELSE '{}'::jsonb END),
+     'playerCursor',jsonb_build_object('sessionExerciseId',CASE WHEN case_no IN (9,11) THEN x.se ELSE otherid END),'strengthRuntime',jsonb_build_object('index',CASE WHEN case_no=9 THEN 4 WHEN case_no>=6 THEN 1 ELSE 0 END,'results',CASE WHEN case_no BETWEEN 6 AND 9 THEN jsonb_build_object((CASE WHEN case_no=8 THEN x.se ELSE otherid END)::text||':1:both',jsonb_build_object('reps',5,'load_kg',8)) ELSE '{}'::jsonb END),
      'strengthDrafts','{}'::jsonb,'timedRuntimes','{}'::jsonb);
    saved:=public.composer_player_progress_save_v1(x.sid,player->>'contract_key',(player->>'revision')::int,progress);
    IF saved->>'status' IS DISTINCT FROM 'SAVED' THEN RAISE EXCEPTION 'Save failed';END IF;
@@ -156,8 +162,8 @@ BEGIN
   IF av#>>'{item,block_key}' IS DISTINCT FROM 'strength' OR allav#>ARRAY['items',x.se::text] IS DISTINCT FROM av->'item' THEN RAISE EXCEPTION 'Availability missing %',av;END IF;
   SELECT array_agg(id) INTO exclusions FROM public.exercises WHERE id<>x.newid;
   r:=public.gym_strength_swap_candidate_v1(x.u,x.se,'equivalent',exclusions,NULL);
-  IF x.budget=11 OR case_no IN (6,8,9) THEN
-   IF r->>'status' IS DISTINCT FROM 'NO_SAFE_SWAP' OR r->>'reason' IS DISTINCT FROM (CASE WHEN case_no IN (6,8,9) THEN 'STRENGTH_SWAP_REALIZED_BLOCK_PROTECTED' ELSE 'STRENGTH_SWAP_DOSE_NOT_FEASIBLE' END) THEN RAISE EXCEPTION 'Tight budget not refused %',r->>'status';END IF;
+  IF x.budget=11 OR case_no IN (6,8,9,11) THEN
+   IF r->>'status' IS DISTINCT FROM 'NO_SAFE_SWAP' OR r->>'reason' IS DISTINCT FROM (CASE WHEN case_no IN (6,8,9,11) THEN 'STRENGTH_SWAP_REALIZED_BLOCK_PROTECTED' ELSE 'STRENGTH_SWAP_DOSE_NOT_FEASIBLE' END) THEN RAISE EXCEPTION 'Tight budget not refused %',r->>'status';END IF;
    r:=public.c4_swap_session_exercise_v3(x.u,x.se,'equivalent',exclusions,false);
    IF r->>'status' IS DISTINCT FROM 'NO_SAFE_SWAP' OR (SELECT to_jsonb(w) FROM public.workout_session_exercises w WHERE id=x.se) IS DISTINCT FROM oldrow OR (SELECT generated_workout FROM public.workout_sessions WHERE id=x.sid) IS DISTINCT FROM oldblock OR (SELECT planning_context_json->'composer_player_progress_v1' FROM public.workout_sessions WHERE id=x.sid) IS DISTINCT FROM progress_before OR EXISTS(SELECT 1 FROM public.workout_session_swap_history WHERE session_exercise_id=x.se) THEN RAISE EXCEPTION 'Rejected swap mutated session';END IF;
    report:=report||jsonb_build_array(jsonb_build_object('from',x.oldid,'to',x.newid,'budget',x.budget,'status','REFUSED_AS_EXPECTED','reason',r->>'reason'));
@@ -175,7 +181,7 @@ BEGIN
   IF (SELECT generated_workout#>'{blocks,0,mechanic_json,parameters,time}' FROM public.workout_sessions WHERE id=x.sid) IS DISTINCT FROM time_before OR (time_before->>'prescribed_seconds')::numeric>x.budget*60 THEN RAISE EXCEPTION 'Budget metadata mismatch';END IF;
   IF (SELECT jsonb_agg(e ORDER BY e->>'session_exercise_id') FROM public.workout_sessions s CROSS JOIN LATERAL jsonb_array_elements(s.generated_workout#>'{blocks,0,exercises}') e WHERE s.id=x.sid AND e->>'session_exercise_id'<>x.se::text) IS DISTINCT FROM (SELECT jsonb_agg(e ORDER BY e->>'session_exercise_id') FROM jsonb_array_elements(oldblock#>'{blocks,0,exercises}') e WHERE e->>'session_exercise_id'<>x.se::text) THEN RAISE EXCEPTION 'Other JSON station modified';END IF;
   IF (SELECT coalesce(jsonb_agg(to_jsonb(o) ORDER BY o.id),'[]') FROM public.workout_session_exercises o WHERE o.session_id=x.sid AND o.id<>x.se) IS DISTINCT FROM x.others THEN RAISE EXCEPTION 'Other rows changed';END IF;
-  IF case_no IN (5,7) THEN player:=public.composer_player_progress_read_v1(x.sid); IF player->>'status'<>'READY' OR (player->>'revision')::int<>2 THEN RAISE EXCEPTION 'Player rebase missing %',player->>'status';END IF;IF case_no=7 AND player#>'{progress,strengthRuntime}' IS DISTINCT FROM progress->'strengthRuntime' THEN RAISE EXCEPTION 'Realized runtime lost';END IF;END IF;
+  IF case_no IN (5,7,10) THEN player:=public.composer_player_progress_read_v1(x.sid); IF player->>'status'<>'READY' OR (player->>'revision')::int<>2 THEN RAISE EXCEPTION 'Player rebase missing %',player->>'status';END IF;IF case_no IN (7,10) AND player#>'{progress,strengthRuntime}' IS DISTINCT FROM progress->'strengthRuntime' THEN RAISE EXCEPTION 'Realized runtime lost';END IF;END IF;
   av:=public.get_workout_swap_availability_for_exercise_v1(x.se);
   IF av#>>'{item,can_undo}' IS DISTINCT FROM 'true' THEN RAISE EXCEPTION 'Undo availability missing %',av;END IF;
   r:=public.c4_swap_session_exercise_v3(x.u,x.se,'equivalent',ARRAY[]::text[],true);
@@ -183,10 +189,10 @@ BEGIN
   SELECT prescription_json INTO stored FROM public.workout_session_exercises WHERE id=x.se AND exercise_id=x.oldid;
   IF stored->'sets' IS DISTINCT FROM x.oldpres->'sets' OR stored->'rest_seconds' IS DISTINCT FROM x.oldpres->'rest_seconds' THEN RAISE EXCEPTION 'Undo structure drift';END IF;
   IF (SELECT coalesce(jsonb_agg(to_jsonb(o) ORDER BY o.id),'[]') FROM public.workout_session_exercises o WHERE o.session_id=x.sid AND o.id<>x.se) IS DISTINCT FROM x.others THEN RAISE EXCEPTION 'Other rows changed';END IF;
-  IF case_no=5 THEN player:=public.composer_player_progress_read_v1(x.sid); IF player->>'status'<>'READY' OR (player->>'revision')::int<>3 THEN RAISE EXCEPTION 'Player undo rebase missing';END IF;IF case_no=7 AND player#>'{progress,strengthRuntime}' IS DISTINCT FROM progress->'strengthRuntime' THEN RAISE EXCEPTION 'Undo lost realized runtime';END IF;END IF;
+  IF case_no=5 THEN player:=public.composer_player_progress_read_v1(x.sid); IF player->>'status'<>'READY' OR (player->>'revision')::int<>3 THEN RAISE EXCEPTION 'Player undo rebase missing';END IF;IF case_no IN (7,10) AND player#>'{progress,strengthRuntime}' IS DISTINCT FROM progress->'strengthRuntime' THEN RAISE EXCEPTION 'Undo lost realized runtime';END IF;END IF;
   after_evidence:=jsonb_build_object('logs',(SELECT coalesce(jsonb_agg(to_jsonb(z) ORDER BY z.id),'[]') FROM public.exercise_logs z WHERE z.user_id=x.u),'capabilities',(SELECT coalesce(jsonb_agg(to_jsonb(z) ORDER BY z.exercise_id),'[]') FROM public.user_exercise_capabilities z WHERE z.user_id=x.u),'progress',(SELECT coalesce(jsonb_agg(to_jsonb(z) ORDER BY z.exercise_id),'[]') FROM public.user_exercise_progress z WHERE z.user_id=x.u));
   IF evidence IS DISTINCT FROM after_evidence THEN RAISE EXCEPTION 'Swap created sport evidence';END IF;
-  report:=report||jsonb_build_array(jsonb_build_object('from',x.oldid,'to',x.newid,'time',time_before->'prescribed_seconds','sets',pr->'sets','rest',pr->'rest_seconds','reps',pr->'reps_min','scope',pr->'load_scope','budget',x.budget,'status','PASS','started',case_no IN (5,7),'partial',case_no=7));
+  report:=report||jsonb_build_array(jsonb_build_object('from',x.oldid,'to',x.newid,'time',time_before->'prescribed_seconds','sets',pr->'sets','rest',pr->'rest_seconds','reps',pr->'reps_min','scope',pr->'load_scope','budget',x.budget,'status','PASS','started',case_no IN (5,7,10),'partial',case_no IN (7,10)));
  END LOOP;
  IF has_function_privilege('anon','public.gym_strength_swap_candidate_v1(uuid,uuid,text,text[],text)','EXECUTE') OR has_function_privilege('anon','public.gym_swap_session_exercise_v1(uuid,uuid,text,text[],boolean)','EXECUTE') OR NOT has_function_privilege('authenticated','public.gym_swap_session_exercise_v1(uuid,uuid,text,text[],boolean)','EXECUTE') THEN RAISE EXCEPTION 'Invalid execution grants';END IF;
  PERFORM set_config('qa.report',report::text,true);
