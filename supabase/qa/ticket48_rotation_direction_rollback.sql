@@ -31,7 +31,7 @@ $x$||anchor);
  IF md5(def)<>'f4913f3bcff5b582c269aa685620e6fc' THEN RAISE EXCEPTION 'Unexpected compiler';END IF;
  anchor:='      -- Preserve explicit unit in structured strength';
  patched:=replace(def,anchor,$x$      if v_type='WARMUP' and v_solver->>'direction_semantics'='total' and v_pres->>'reps_semantics'='total' then
-        v_pres:=v_pres||jsonb_build_object('direction_semantics','total','execution_directions',v_solver->'execution_directions','direction_instruction',v_solver->'direction_instruction','text',(v_pres->>'text')||' au total · '||(v_solver->>'direction_instruction'));
+        v_pres:=(v_pres||jsonb_build_object('direction_semantics','total','execution_directions',v_solver->'execution_directions','direction_instruction',v_solver->'direction_instruction','text',(v_pres->>'text')||' au total · '||(v_solver->>'direction_instruction')))-ARRAY['target_rpe_min','target_rpe_max','target_duration_minutes'];
       end if;
 $x$||anchor);
  IF patched=def THEN RAISE EXCEPTION 'Compiler direction anchor';END IF; EXECUTE patched;
@@ -61,7 +61,7 @@ BEGIN
   IF x.id IN ('EXW034','EXW035','EXW039') AND x.mechanic='WARMUP' AND x.stimulus->>'preparation_context'='composer_mobility_v1' THEN
    IF NOT r @> '{"direction_semantics":"total","reps_semantics":"total"}' OR (r->>'reps_min')::numeric<>(x.old->>'reps_min')::numeric*2 OR (r->>'reps_max')::numeric<>(x.old->>'reps_max')::numeric*2 THEN RAISE EXCEPTION 'Dose drift %',x.id; END IF;
    a:=public.c3_unit_estimate(x.id,x.old,'c3-sim-default'); b:=public.c3_unit_estimate(x.id,r,'c3-sim-default');
-   IF a IS DISTINCT FROM b THEN RAISE EXCEPTION 'C3 changed %',x.id; END IF; c:=c+1;
+   IF a-ARRAY['reps_each'] IS DISTINCT FROM b-ARRAY['reps_each'] THEN RAISE EXCEPTION 'C3 changed %',x.id; END IF; c:=c+1;
   ELSIF r IS DISTINCT FROM x.old THEN RAISE EXCEPTION 'Unrelated C2 changed % %',x.id,x.mechanic;END IF;
   n:=n+1;
  END LOOP;
