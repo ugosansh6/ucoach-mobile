@@ -283,7 +283,7 @@ BEGIN
   result:=public.complete_workout_session_v3(x.session_id,6,4,NULL,payload,NULL,'HOME',NULL,NULL,NULL);
   IF result->>'status' IS DISTINCT FROM 'COMPLETED' THEN RAISE EXCEPTION 'Count completion failed %',result->>'status';END IF;
   SELECT id,actual_json,reps_completed INTO lid,actual,saved_reps FROM public.exercise_logs WHERE session_exercise_id=x.id AND source_kind='internal';
-  IF lid IS NULL OR saved_reps IS NOT NULL OR actual->'warmup_sets' IS DISTINCT FROM rows THEN RAISE EXCEPTION 'Count history changed % %',x.exercise_id,actual;END IF;
+  IF lid IS NULL OR saved_reps IS NOT NULL OR actual->'warmup_sets' IS DISTINCT FROM jsonb_strip_nulls(rows) THEN RAISE EXCEPTION 'Count history changed % reps % %',x.exercise_id,saved_reps,actual;END IF;
   adapter:=public.build_capability_observation_inputs(lid);
   IF adapter->>'excluded' IS DISTINCT FROM 'true' THEN RAISE EXCEPTION 'Prep count promoted to capacity';END IF;
   report:=report||jsonb_build_array(jsonb_build_object('id',x.exercise_id,'scope',x.prescription_json->'count_semantics','rows',jsonb_array_length(rows),'reps',saved_reps,'status','PASS'));
