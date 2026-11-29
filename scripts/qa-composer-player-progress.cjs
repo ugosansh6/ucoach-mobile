@@ -112,3 +112,29 @@ for(const sets of [1,2,3,4]){
  assert.equal(result.durationSeconds,sets*20);assert.equal(result.performanceActualJson.skill_sets.length,sets);
 }
 console.log('PASS #48 P3 distance per side, partial/resume, total/legacy, odd/even alternate sets, physical actual totals');
+
+
+// #48: real overview route flushes progress before mutation, and the sequential
+// strength Player cannot switch to the ordinary draft Player after a swap.
+const overviewSwapSource=fs.readFileSync('src/components/workout/SessionOverviewSheet.js','utf8');
+const overviewSwap=overviewSwapSource.slice(overviewSwapSource.indexOf('async function applySwap(reason)'),overviewSwapSource.indexOf('const selectedAvailability'));
+assert.ok(overviewSwap.includes('recordedInstances.has(swapExercise.sessionExerciseId)'));
+assert.ok(overviewSwap.indexOf('await checkpointComposerPlayerProgress(workout)')>=0 && overviewSwap.indexOf('await checkpointComposerPlayerProgress(workout)')<overviewSwap.indexOf('await adaptSessionExercise('));
+assert.ok(overviewSwap.includes('confirmComposerProgressRebase: true'));
+const envStrengthSource=fs.readFileSync('app/workout/environment-session-core.js','utf8');
+const routeStart=envStrengthSource.indexOf('structuredStrength && isComposerWorkout(workout) && (Number.isInteger(workout?.strengthRuntime?.index)');
+assert.ok(routeStart>=0);
+const routeEnd=envStrengthSource.indexOf(' ? (',routeStart);
+const route=new Function('structuredStrength','isComposerWorkout','workout','currentExercises','usesReps','return '+envStrengthSource.slice(routeStart,routeEnd));
+const ordinary={prescriptionJson:{sets:2,reps_min:5,reps_semantics:'total'}};
+const alternating={prescriptionJson:{sets:2,reps_min:8,reps_semantics:'per_side',execution_side_mode:'alternating'}};
+const composer={meta:{source:'w11_composer'}};
+const repsExercise=e=>Boolean(e.prescriptionJson?.reps_min);
+const choose=(w,es)=>route(true,x=>x.meta.source==='w11_composer',w,es,repsExercise);
+assert.equal(choose(composer,[ordinary]),false);
+assert.equal(choose(composer,[ordinary,alternating]),true);
+assert.equal(choose({...composer,strengthRuntime:{index:1,results:{'a:1:both':{reps:5}}}},[ordinary]),true);
+assert.equal(choose({...composer,strengthDrafts:{a:{sets:[{done:true}]}}},[ordinary]),false);
+assert.equal(choose({meta:{source:'other'},strengthRuntime:{index:1}},[alternating]),false);
+for(const source of [overviewSwapSource,envStrengthSource]) require('@babel/parser').parse(source,{sourceType:'module',plugins:['jsx']});
+console.log('PASS #48 stable sequential strength route and overview swap checkpoint/reload integration');
