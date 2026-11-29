@@ -98,3 +98,35 @@ export function composerRecordedInstanceIds(workout) {
   }
   return [...ids].filter(Boolean);
 }
+
+
+// Only the swap flow may distinguish future stations in an engaged single-pass
+// WOD. Keep composerRecordedInstanceIds unchanged for all other mutations.
+export function composerCanSwapFutureWodStation(workout, instanceId) {
+  const rt = workout?.wodRuntime;
+  if (!isComposerWorkout(workout) || !instanceId ||
+      rt?.version !== 'play-013-wod-player-v3' ||
+      !['CHIPPER', 'REP_TARGET'].includes(rt.mechanic) ||
+      rt.started !== true || rt.paused !== true || rt.finished !== false ||
+      rt.finishReason != null || !Number.isInteger(rt.currentItemIndex) ||
+      rt.currentItemIndex < 0 || !Number.isFinite(rt.elapsedSeconds) || rt.elapsedSeconds < 0 ||
+      workout?.timedRuntimes?.wod?.started ||
+      workout?.environmentPartialProgress?.sessionExerciseIds?.includes(instanceId)) return false;
+  const stations = (workout.exercises ?? []).filter(e => String(e.blockKey ?? e.block ?? '').toLowerCase() === 'wod');
+  const targetIndex = stations.findIndex(e => e.sessionExerciseId === instanceId);
+  if (targetIndex <= rt.currentItemIndex || stations.filter(e => e.sessionExerciseId === instanceId).length !== 1) return false;
+  const e = stations[targetIndex];
+  if ((e.status ?? 'pending') !== 'pending' || (e.userExecutionStatus ?? 'pending') !== 'pending' ||
+      ['repsCompleted', 'durationSeconds', 'distanceMeters', 'performanceActualJson', 'rpe'].some(k => e[k] != null)) return false;
+  const events = rt.executionEvents;
+  if (!Array.isArray(events) || !events.some(x => x.event_type === 'WOD_STARTED') || events.some(x => x.event_type === 'WOD_FINISHED')) return false;
+  const completed = events.filter(x => x.event_type === 'ITEM_COMPLETED');
+  if (completed.length !== rt.currentItemIndex || completed.some((x, i) => x.payload?.item_index !== i)) return false;
+  if (Object.hasOwn(rt.sideConfirmations?.entries ?? {}, instanceId) ||
+      Object.keys(rt.holdTimers?.entries ?? {}).some(k => k.split(':')[0] === instanceId)) return false;
+  return true;
+}
+
+export function composerSwapProtectedInstanceIds(workout) {
+  return composerRecordedInstanceIds(workout).filter(id => !composerCanSwapFutureWodStation(workout, id));
+}
