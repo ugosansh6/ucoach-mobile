@@ -169,3 +169,37 @@ for(const mechanic of ['CHIPPER','REP_TARGET']){
 }
 assert.equal(finiteSwapChecks,50);
 console.log('PASS #48 50 paused single-pass WOD swap protections and realized-prefix outcome checks');
+
+
+// #48: direction is not an anatomical side. Confirm only the real total once.
+{
+ const {formatComposerDose}=load('src/utils/composerPresentation.js','formatComposerDose');
+ const {prescriptionScopeSuffix,executionModeLabel}=load('src/utils/prescriptionDisplay.js','prescriptionScopeSuffix,executionModeLabel');
+ let checks=0;
+ for(const [id,directions,instruction] of [
+  ['EXW034',['clockwise','counterclockwise'],'Répartir les répétitions dans les deux sens.'],
+  ['EXW035',['forward','backward'],'Répartir les répétitions vers l’avant et vers l’arrière.'],
+  ['EXW039',['clockwise','counterclockwise'],'Répartir les répétitions dans les deux sens.'],
+ ]) for(const reps of [7,16,24]) for(const sets of [1,3]){
+  const p={sets,reps_min:reps,reps_max:reps,reps_semantics:'total',direction_semantics:'total',execution_directions:directions,direction_instruction:instruction};
+  const e=make(p,id), plan=units([e],{rounds:true});
+  assert.equal(plan.length,sets);
+  assert.ok(plan.every(u=>u.reps===reps&&u.side===null&&u.directionInstruction===instruction));
+  assert.deepEqual(plan.map(u=>u.key),Array.from({length:sets},(_,i)=>id+':'+(i+1)+':both'));
+  for(let n=0;n<=sets;n++){
+   const result=updates([e],plan,Object.fromEntries(plan.slice(0,n).map(u=>[u.key,{reps:u.reps}])),n===sets,'warmup')[id];
+   assert.equal(result.repsCompleted,n?reps*n:null);
+   assert.equal(result.status,n===sets?'completed':n?'adapted':'not_completed');
+   assert.equal(result.performanceActualJson.warmup_sets.length,n);
+   checks++;
+  }
+  for(const dose of [{...p,reps},{reps,sets,prescription_json:p}]){
+   const label=formatComposerDose(dose,'WARMUP');
+   assert.ok(label.includes(reps+' reps au total')&&label.includes(instruction)&&!label.includes('/ côté'));
+  }
+  assert.equal(prescriptionScopeSuffix(p,'reps'),' au total');
+  assert.equal(executionModeLabel(p),instruction);
+ }
+ assert.equal(checks,54);
+ console.log('PASS #48 54 rotation direction outcomes with total physical reps and unchanged legacy keys');
+}
