@@ -69,7 +69,7 @@ BEGIN
   SELECT prescription_json INTO stored FROM public.workout_session_exercises WHERE session_id=sid AND exercise_id=e;
   SELECT coalesce(generated_workout#>'{blocks,0,exercises,0,prescription_json}',generated_workout#>'{blocks,0,exercises,0,prescription}') INTO gen FROM public.workout_sessions WHERE id=sid;
   IF stored->>'load_scope' IS DISTINCT FROM scope OR gen->>'load_scope' IS DISTINCT FROM scope OR stored?'load_kg' OR gen?'load_kg' THEN RAISE EXCEPTION 'Persist scope %',e;END IF;
-  report:=report||jsonb_build_array(jsonb_build_object('id',e,'scope',scope,'budget',t,'status','PASS'));
+  report:=report||jsonb_build_array(jsonb_build_object('id',e,'scope',scope,'budget',b#>'{architecture,blocks,0,minutes}','status','PASS'));
  END LOOP;
  PERFORM set_config('qa.report',jsonb_build_object('checked',n,'changed',changed,'unchanged',n-changed,'flows',report)::text,true);
 END $test$;
