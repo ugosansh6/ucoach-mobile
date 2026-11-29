@@ -55,3 +55,22 @@ assert.throws(()=>units([make({sets:3,execution_target_reps:6,reps_semantics:'pe
 assert.throws(()=>units([make({sets:3,execution_target_reps:6,reps_semantics:'per_side',execution_side_mode:'alternating',rest_between_sides_seconds:5})]),/repos entre côtés/);
 assert.throws(()=>units([make({sets:3,execution_target_reps:6,reps_semantics:'total',execution_side_mode:'successive'})]),/dose par côté/);
 assert.equal(units([make({sets:3,execution_target_reps:6,reps_semantics:'per_side',execution_side_mode:'successive'})]).length,6);
+
+
+// #48: automatic one-leg L-sit practice uses the same canonical set units as authored programs.
+let alternateSetChecks=0;
+for(const id of ['EX474','EX481']) for(const seconds of [16,35]) for(const sets of [1,2,3,4]){
+ const e={...make({sets,execution_target_duration_seconds:seconds,duration_semantics:'total',execution_side_mode:'alternate_sets',rest_seconds:60},id),blockKey:'skill'};
+ const plan=units([e]);
+ assert.equal(plan.length,sets);
+ assert.ok(plan.every((x,i)=>x.seconds===seconds&&x.side===(i%2?'right':'left')&&x.key===id+':'+(i+1)+':both'));
+ for(let done=0;done<=sets;done++){
+  const result=updates([e],plan,Object.fromEntries(plan.slice(0,done).map(x=>[x.key,{duration_seconds:seconds}])),done===sets)[id];
+  assert.equal(result.durationSeconds??0,done*seconds);
+  assert.equal(result.performanceActualJson.skill_sets.length,done);
+  assert.deepEqual(result.performanceActualJson.skill_sets.map(x=>x.side),plan.slice(0,done).map(x=>x.side));
+  alternateSetChecks++;
+ }
+}
+assert.equal(alternateSetChecks,56);
+console.log('PASS #48 automatic one-leg L-sit, alternating series, 56 full/partial outcome checks, no doubled holds');
