@@ -203,3 +203,46 @@ console.log('PASS #48 50 paused single-pass WOD swap protections and realized-pr
  assert.equal(checks,54);
  console.log('PASS #48 54 rotation direction outcomes with total physical reps and unchanged legacy keys');
 }
+
+
+// #48: explicit counts do not create fake rep or time results. Direction stays
+// independent of the side, and a count per arm uses the ordinary side keys.
+{
+ const {formatComposerDose}=load('src/utils/composerPresentation.js','formatComposerDose');
+ let checks=0;
+ for(const sets of [1,2,3])for(const amount of [5,7,16]){
+  for(const [id,p,paired] of [
+   ['EX426',{reps_min:amount*2,reps_semantics:'per_side',direction_semantics:'total',execution_directions:['clockwise','counterclockwise'],direction_instruction:amount+' rotations dans chaque sens, pour la hanche indiquée.'},true],
+   ['EX432',{execution_target_count:amount,count_unit:'pas',count_semantics:'total',direction_semantics:'total',execution_directions:['left','right'],direction_instruction:'Répartir les pas vers la gauche et vers la droite.'},false],
+   ['EXW026',{execution_target_count:amount,count_unit:'pas',count_semantics:'total',movement_instruction:'Changer de bras pendant le comptage des pas.'},false],
+   ['EXW026',{execution_target_count:amount,count_unit:'pas',count_semantics:'per_side',execution_side_mode:'successive',movement_instruction:'Effectuer les pas avec le bras indiqué, puis changer de bras.'},true],
+  ]){
+   const ex=make({...p,sets},id), plan=units([ex],{rounds:true});
+   assert.equal(plan.length,sets*(paired?2:1));
+   assert.deepEqual(plan.map(u=>u.key),Array.from({length:sets},(_,i)=>(paired?['left','right']:['both']).map(s=>id+':'+(i+1)+':'+s)).flat());
+   if(p.execution_target_count){assert.ok(plan.every(u=>u.count===amount&&u.reps===null&&u.seconds===null&&u.distance===null));}
+   else assert.ok(plan.every(u=>u.reps===amount*2&&u.directionInstruction===p.direction_instruction));
+   for(let n=0;n<=plan.length;n++){
+    const result=updates([ex],plan,Object.fromEntries(plan.slice(0,n).map(u=>[u.key,u.count?{count_actual:u.count,count_unit:u.countUnit}:{reps:u.reps}])),n===plan.length,'warmup')[id];
+    assert.equal(result.status,n===plan.length?'completed':n?'adapted':'not_completed');
+    assert.equal(result.repsCompleted,p.execution_target_count||!n?null:amount*2*n);
+    assert.equal(result.durationSeconds,null);assert.equal(result.distanceMeters,null);
+    assert.equal(result.performanceActualJson.warmup_sets.length,n);
+    if(p.execution_target_count)assert.ok(result.performanceActualJson.warmup_sets.every(row=>row.count_actual===amount&&row.count_unit==='pas'&&row.reps==null));
+    checks++;
+   }
+   for(const dose of [{...p,sets,reps:p.reps_min},{sets,reps:p.reps_min,prescription_json:p}]){
+    const label=formatComposerDose(dose,'WARMUP');
+    assert.ok(label.includes(p.execution_target_count?amount+' pas':amount*2+' reps'));
+    if(p.execution_target_count)assert.ok(!label.includes(' reps'));
+   }
+  }
+ }
+ for(const p of [
+  {sets:1,execution_target_count:7,count_unit:'pas',count_semantics:'total',reps_min:7},
+  {sets:1,execution_target_count:7,count_unit:'pas',count_semantics:'per_side',execution_side_mode:'successive'},
+  {sets:1,execution_target_count:7.5,count_unit:'pas',count_semantics:'total'},
+ ]) assert.throws(()=>units([make(p,'EX432')]));
+ assert.equal(checks,144);
+ console.log('PASS #48 144 combined direction/count outcomes and 3 invalid dose refusals');
+}
