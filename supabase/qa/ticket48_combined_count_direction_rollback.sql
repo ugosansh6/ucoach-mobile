@@ -128,6 +128,7 @@ $x$||anchor);
  IF p_id in ('EX474','EX481') AND mode='time' THEN$x$);
  patched:=replace(patched,$x$ IF mode='count' THEN work:=n*CASE WHEN unit='barreaux' THEN 4 ELSE 30 END; trans:=10;$x$,$x$ IF mode='count' AND p_id='EX583' THEN work:=n*CASE WHEN unit='barreaux' THEN 4 ELSE 30 END; trans:=10;$x$);
  patched:=replace(patched,$x$n*(tempo_down+tempo_pause+1)*CASE$x$,$x$(r->>'execution_target_reps')::numeric*(tempo_down+tempo_pause+1)*CASE$x$);
+ patched:=replace(patched,$x$r:=r||jsonb_build_object('target_range_min',lo,'target_range_max',hi);$x$,$x$r:=r||jsonb_build_object('target_range_min',lo*case when p_id='EX426' and p_dose->'per_direction'='true'::jsonb then 2 else 1 end,'target_range_max',hi*case when p_id='EX426' and p_dose->'per_direction'='true'::jsonb then 2 else 1 end);$x$);
  IF patched=def THEN RAISE EXCEPTION 'Personal count anchor';END IF; EXECUTE patched;
  def:=pg_get_functiondef('public.routine_configuration_valid_v6(text,jsonb,jsonb,integer)'::regprocedure);
  IF md5(def)<>'ef1b48d62210a8bb6e98abd39783c582' THEN RAISE EXCEPTION 'Unexpected routine count validator';END IF;
@@ -166,8 +167,18 @@ BEGIN
  IF NOT r @> '{"execution_target_count":7,"count_semantics":"per_side","execution_side_mode":"successive"}' OR a->>'count_total' IS DISTINCT FROM '14.00' OR r?'reps_min' THEN RAISE EXCEPTION 'Explicit count scope % %',r,a;END IF;
  r:=public.week_personal_program_prescription_v1('EX432','{"sets":2,"rest_seconds":0,"target":7,"mode":"count","count_unit":"pas"}','WARMUP');
  IF NOT r @> '{"execution_target_count":7,"count_semantics":"total"}' OR r?'reps_min' THEN RAISE EXCEPTION 'Manual step total';END IF;
+ r:=public.week_personal_program_prescription_v1('EX426','{"sets":2,"rest_seconds":0,"target":5,"mode":"reps","per_direction":true,"range_min":4,"range_max":6}','WARMUP');
+ IF NOT r @> '{"target_range_min":8,"target_range_max":12,"execution_target_reps":10}' THEN RAISE EXCEPTION 'Directional range drift';END IF;
+ BEGIN
+  PERFORM public.week_personal_program_prescription_v1('EX426','{"sets":2,"rest_seconds":0,"target":5,"mode":"reps","per_direction":true,"per_side":false}','WARMUP');
+  RAISE EXCEPTION 'Contradictory hip scope accepted';
+ EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'PERSONAL_PROGRAM_INVALID_DIRECTION' THEN RAISE;END IF; END;
+ BEGIN
+  PERFORM public.week_personal_program_prescription_v1('EX432','{"sets":2,"rest_seconds":0,"target":7,"mode":"count","count_unit":"pas","per_side":true}','WARMUP');
+  RAISE EXCEPTION 'Travel direction treated as anatomical side';
+ EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'PERSONAL_PROGRAM_INVALID_SIDE' THEN RAISE;END IF; END;
  IF c<>3 THEN RAISE EXCEPTION 'Coverage %',c;END IF;
- PERFORM set_config('qa.report',jsonb_build_object('matrix',n,'changed',c,'explicit_manual',4)::text,true);
+ PERFORM set_config('qa.report',jsonb_build_object('matrix',n,'changed',c,'explicit_manual',7)::text,true);
 END $qa$;
 DO $flow$
 DECLARE i int; e text; uid uuid; draft jsonb; pr jsonb; co jsonb; it uuid; sid uuid; actual jsonb; gen jsonb; eq text[]; report jsonb:='[]'; se uuid; replacement text; exclusions text[]; preview jsonb; swapped jsonb;
