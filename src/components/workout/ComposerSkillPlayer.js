@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Pressable, Text, TextInput, View } from 'react-native';
 import { useUgerodTheme } from '../../contexts/UgerodThemeContext';
 import { fontFamilies } from '../../constants/typography';
-import { skillElapsed, skillExecutionUnits, skillExecutionUpdates } from '../../utils/composerSkillExecution';
+import { skillElapsed, skillExecutionUnits, skillExecutionUpdates, confirmedSeriesLoad } from '../../utils/composerSkillExecution';
 import { prescriptionLoadUnit } from '../../utils/composerPresentation';
 
 export default function ComposerSkillPlayer({ exercises, runtime, onRuntimeChange, onComplete, onActiveExerciseChange, executionEnabled, blockType = 'skill', blockSets = null, blockRestSeconds = null }) {
@@ -42,7 +42,7 @@ export default function ComposerSkillPlayer({ exercises, runtime, onRuntimeChang
       Alert.alert('Résultat manquant', 'Indique le réalisé avant de confirmer.'); return;
     }
     const row = { reps: unit.reps ? actual : null, duration_seconds: unit.seconds ? actual : null,
-      distance_meters: unit.distance ? actual : null, load_kg: load, rest_shortened_before_set: state.restShortened === true,
+      distance_meters: unit.distance ? actual : null, ...confirmedSeriesLoad(unit, load), rest_shortened_before_set: state.restShortened === true,
       ...(unit.count?{count_actual:actual,count_unit:unit.countUnit}:{}),
       ...(unit.tempoDown||unit.tempoPause?{tempo:[unit.tempoDown?'descente '+unit.tempoDown+' s':null,unit.tempoPause?'pause '+unit.tempoPause+' s':null].filter(Boolean).join(' · ')}:{}),
       ...(unit.test ? { score: actual, test_metric: unit.metric } : {}) };
