@@ -161,5 +161,48 @@ BEGIN
  IF c<>3 THEN RAISE EXCEPTION 'Coverage %',c;END IF;
  PERFORM set_config('qa.report',jsonb_build_object('matrix',n,'changed',c,'explicit_manual',4)::text,true);
 END $qa$;
-SELECT current_setting('qa.report')::jsonb report;
+DO $flow$
+DECLARE i int; e text; uid uuid; draft jsonb; pr jsonb; co jsonb; it uuid; sid uuid; actual jsonb; gen jsonb; eq text[]; report jsonb:='[]'; se uuid; replacement text; exclusions text[]; preview jsonb; swapped jsonb;
+BEGIN
+ SELECT array_agg(name) INTO eq FROM public.equipment_catalog_v2;
+ FOR i IN 1..3 LOOP
+  e:=(ARRAY['EX426','EX432','EXW026'])[i];
+  uid:=('00000000-0000-4000-8000-0000000499'||lpad(i::text,2,'0'))::uuid;
+  PERFORM set_config('request.jwt.claim.sub','',true);
+  INSERT INTO auth.users(id,instance_id,aud,role,email,created_at,updated_at) VALUES(uid,'00000000-0000-0000-0000-000000000000','authenticated','authenticated','qa-count-direction-'||i||'@example.invalid',now(),now());
+  INSERT INTO public.profiles(id,weight,experience,subscription_tier) VALUES(uid,80,'advanced','PREMIUM') ON CONFLICT(id) DO UPDATE SET weight=80,experience='advanced',subscription_tier='PREMIUM';
+  PERFORM set_config('request.jwt.claim.sub',uid::text,true);
+  draft:=jsonb_build_object('version','w11-composer-draft-v1','structure_stable',true,'skill_engine_version','C4_COMPOSER_SKILL_V1','duration_minutes',45,'environment_code','HOME','progression_intent','MAINTAIN','intent',jsonb_build_object('key','STRENGTH','focus','Strength'),'architecture',jsonb_build_object('key','direction-qa','blocks',jsonb_build_array(jsonb_build_object('type','WARMUP','minutes',6,'exercises',jsonb_build_array(jsonb_build_object('id',e))))));
+  pr:=public.week_composer_prescription_preview_v1(uid,draft,eq);
+  IF pr->>'status' IS DISTINCT FROM 'PREVIEW' OR (i=1 AND pr#>>'{blocks,0,exercises,0,direction_semantics}' IS DISTINCT FROM 'total') OR (i>1 AND pr#>>'{blocks,0,exercises,0,count_semantics}' IS DISTINCT FROM 'total') THEN RAISE EXCEPTION 'Preview direction missing %',e; END IF;
+  INSERT INTO public.user_training_plan_items(user_id,sequence_index,recommended_date,status,planned_duration_minutes,planned_focus,planned_progression_intent,planning_context_json) VALUES(uid,0,current_date,'available',45,'Strength','MAINTAIN','{"w11":{}}') RETURNING id INTO it;
+  PERFORM public.week_save_composer_draft_v1(uid,it,draft);
+  co:=public.week_compile_composer_day_j_v1(uid,it,current_date,6,ARRAY['Aucune'],eq,'HOME');
+  IF co->>'status' IS DISTINCT FROM 'READY' THEN RAISE EXCEPTION 'Compile failed % %',e,co->>'status';END IF;
+  sid:=(co->>'session_id')::uuid;
+  SELECT prescription_json INTO actual FROM public.workout_session_exercises WHERE session_id=sid AND exercise_id=e;
+  SELECT generated_workout#>'{blocks,0,exercises,0,prescription_json}' INTO gen FROM public.workout_sessions WHERE id=sid;
+  IF actual IS DISTINCT FROM gen THEN RAISE EXCEPTION 'Transport drift % % %',e,actual,gen;END IF;
+  IF i=1 THEN
+   IF NOT actual @> '{"direction_semantics":"total","reps_semantics":"per_side","reps_min":8}' OR actual->'reps_min' IS DISTINCT FROM pr#>'{blocks,0,exercises,0,reps}' THEN RAISE EXCEPTION 'Hip dose drift %',actual;END IF;
+  ELSE
+   IF NOT actual @> '{"count_semantics":"total","count_unit":"pas","execution_target_count":16}' OR actual?'reps_min' OR actual?'reps_semantics' OR actual->'execution_target_count' IS DISTINCT FROM pr#>'{blocks,0,exercises,0,execution_target_count}' THEN RAISE EXCEPTION 'Step transport drift %',actual;END IF;
+  END IF;
+  SELECT id INTO se FROM public.workout_session_exercises WHERE session_id=sid AND exercise_id=e;
+  replacement:=(ARRAY['EX432','EXW026','EX426'])[i];
+  SELECT array_agg(id) INTO exclusions FROM public.exercises WHERE id<>replacement;
+  preview:=public.c4_non_wod_swap_candidate_v3(uid,se,'equivalent',exclusions,NULL);
+  IF preview->>'status' IS DISTINCT FROM 'AVAILABLE' OR preview->>'new_exercise_id' IS DISTINCT FROM replacement THEN RAISE EXCEPTION 'Count swap preview % % %',e,preview->>'status',preview->>'reason';END IF;
+  IF i<3 AND NOT preview#>'{substitute,prescription_json}' @> '{"count_semantics":"total","count_unit":"pas","execution_target_count":16}'::jsonb THEN RAISE EXCEPTION 'Count swap lost unit';END IF;
+  IF i=3 AND NOT preview#>'{substitute,prescription_json}' @> '{"direction_semantics":"total","reps_semantics":"per_side","reps_min":8}'::jsonb THEN RAISE EXCEPTION 'Hip swap lost scope';END IF;
+  swapped:=public.c4_swap_session_exercise_v3(uid,se,'equivalent',exclusions,false);
+  IF swapped->>'status' IS DISTINCT FROM 'APPLIED' THEN RAISE EXCEPTION 'Count apply % %',e,swapped->>'status';END IF;
+  IF (SELECT prescription_json FROM public.workout_session_exercises WHERE id=se) IS DISTINCT FROM preview#>'{substitute,prescription_json}' THEN RAISE EXCEPTION 'Count swap transport';END IF;
+  swapped:=public.c4_swap_session_exercise_v3(uid,se,'equivalent',ARRAY[]::text[],true);
+  IF swapped->>'status' IS DISTINCT FROM 'APPLIED' OR swapped->>'new_exercise_id' IS DISTINCT FROM e THEN RAISE EXCEPTION 'Count undo % %',e,swapped->>'status';END IF;
+  report:=report||jsonb_build_array(jsonb_build_object('id',e,'count',actual->'execution_target_count','reps',actual->'reps_min','swap',replacement,'undo','PASS'));
+ END LOOP;
+ PERFORM set_config('qa.flow',report::text,true);
+END $flow$;
+SELECT current_setting('qa.report')::jsonb report,current_setting('qa.flow')::jsonb flow;
 ROLLBACK;
