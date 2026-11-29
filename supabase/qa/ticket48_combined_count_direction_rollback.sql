@@ -222,17 +222,17 @@ BEGIN
   per_side:=i=2;scope:=CASE WHEN per_side THEN 'per_side' ELSE 'total' END;
   e:=CASE WHEN i=1 THEN 'EX586' ELSE 'EX587' END;
   INSERT INTO public.personal_workout_models(user_id,name,origin,source_key,source_payload) VALUES(u,'QA alternance','PROGRAM','qa-alt-'||i,jsonb_build_object('environment_code','HOME','exercises',jsonb_build_array(jsonb_build_object('candidate_ids',jsonb_build_array(e)),jsonb_build_object('candidate_ids',jsonb_build_array('EX517'))))) RETURNING id INTO model;
-  d:=jsonb_build_object('creation_request_id','qa-alt-'||i,'personal_program_version','PERSONAL_PROGRAM_V1','environment_code','HOME','target_region','Upper','intent',jsonb_build_object('focus','Strength'),'equipment_ids','["E03","E11"]'::jsonb,'architecture',jsonb_build_object('title','QA alternance','blocks',jsonb_build_array(
+  d:=jsonb_build_object('creation_request_id','qa-alt-'||i,'personal_program_version','PERSONAL_PROGRAM_V1','environment_code','HOME','target_region','Upper','intent',jsonb_build_object('focus','Strength'),'equipment_ids','["E03","E11","E05"]'::jsonb,'architecture',jsonb_build_object('title','QA alternance','blocks',jsonb_build_array(
   jsonb_build_object('type','WARMUP','minutes',5,'exercises',jsonb_build_array(jsonb_build_object('id',(ARRAY['EX426','EX432','EXW026','EXW026'])[i],'authored_dose',CASE WHEN i=1 THEN '{"sets":2,"target":5,"mode":"reps","per_direction":true,"rest_seconds":0}'::jsonb ELSE jsonb_build_object('sets',2,'target',7,'mode','count','count_unit','pas','per_side',i=4,'rest_seconds',0) END))),
   jsonb_build_object('type','STRENGTH','minutes',85,'exercises',jsonb_build_array(jsonb_build_object('id',e,'authored_dose',jsonb_build_object('sets',3,'target',7,'mode','reps','rest_seconds',60,'per_side',per_side)),jsonb_build_object('id','EX517','authored_dose',jsonb_build_object('sets',3,'target',7,'mode','reps','rest_seconds',60)))))));
-  pr:=public.week_composer_prescription_preview_v1(u,d,ARRAY['E03','E11']);
+  pr:=public.week_composer_prescription_preview_v1(u,d,ARRAY['E03','E11','E05']);
   IF pr->>'status'<>'PREVIEW' THEN RAISE EXCEPTION 'Preview failed';END IF;
   IF NOT pr#>'{blocks,0,exercises,0,prescription_json}' @> (CASE WHEN i=1 THEN '{"direction_semantics":"total","reps_semantics":"per_side","execution_target_reps":10}'::jsonb ELSE jsonb_build_object('count_unit','pas','count_semantics',CASE WHEN i=4 THEN 'per_side' ELSE 'total' END,'execution_target_count',7) END) OR NOT pr#>'{blocks,1,exercises,0,prescription_json}' @> jsonb_build_object('execution_side_mode','alternating','reps_semantics',scope,'execution_target_reps',7,'load_scope','per_implement') THEN RAISE EXCEPTION 'Preview lost scope';END IF;
   IF NOT pr#>'{blocks,1,exercises,1,prescription_json}' @> '{"execution_side_mode":"alternating","reps_semantics":"total","execution_target_reps":7}'::jsonb THEN RAISE EXCEPTION 'Historical step-up dose changed';END IF;
   co:=public.week_plan_personal_program_v1(model,current_date,d,NULL);
   IF co->>'status'<>'SAVED' THEN RAISE EXCEPTION 'Planning failed %',co->>'status';END IF;
   item:=(co->>'plan_item_id')::uuid;
-  co:=public.week_compile_composer_day_j_v1(u,item,current_date,6,ARRAY['Aucune'],ARRAY['E03','E11'],'HOME');
+  co:=public.week_compile_composer_day_j_v1(u,item,current_date,6,ARRAY['Aucune'],ARRAY['E03','E11','E05'],'HOME');
   IF co->>'status'<>'READY' THEN RAISE EXCEPTION 'Compile failed %',co->>'status';END IF;
   sid:=(co->>'session_id')::uuid;
   FOR x IN SELECT ex FROM jsonb_array_elements(pr->'blocks') b CROSS JOIN LATERAL jsonb_array_elements(b->'exercises') ex LOOP
