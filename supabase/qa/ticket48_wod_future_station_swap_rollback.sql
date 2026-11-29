@@ -30,7 +30,7 @@ BEGIN
  OR EXISTS(SELECT 1 FROM jsonb_array_elements(events) e WHERE e->>'event_type'='WOD_FINISHED')
  OR (SELECT coalesce(jsonb_agg(e#>'{payload,item_index}' ORDER BY ord),'[]') FROM jsonb_array_elements(events) WITH ORDINALITY t(e,ord) WHERE e->>'event_type'='ITEM_COMPLETED')
  IS DISTINCT FROM (SELECT coalesce(jsonb_agg(to_jsonb(g) ORDER BY g),'[]') FROM generate_series(0,idx-1) g) THEN RETURN false;END IF;
- IF coalesce(rt#>'{sideConfirmations,entries}','{}') ? p_instance THEN RETURN false;END IF;
+ IF coalesce(rt#>'{sideConfirmations,entries}','{}') ? p_instance OR EXISTS(SELECT 1 FROM jsonb_object_keys(case when jsonb_typeof(rt#>'{holdTimers,entries}')='object' then rt#>'{holdTimers,entries}' else '{}'::jsonb end) k WHERE split_part(k,':',1)=p_instance) THEN RETURN false;END IF;
  RETURN true;
 END $fn$;
 DO $guard$
@@ -170,7 +170,7 @@ BEGIN
  END LOOP;
  PERFORM set_config('request.jwt.claim.sub','',true);
  PERFORM set_config('request.jwt.claim.sub',u::text,true);
- FOR rec IN SELECT c.*,g.case_no FROM t48_context c CROSS JOIN generate_series(1,5) g(case_no) LOOP
+ FOR rec IN SELECT c.*,g.case_no FROM t48_context c CROSS JOIN generate_series(1,8) g(case_no) LOOP
    u:=base_user; PERFORM set_config('request.jwt.claim.sub',u::text,true);
    ctx:=rec.ctx;b:=rec.b;r:=public.week_composer_wod_authority_v2(u,ctx);
    IF r->>'status' IS DISTINCT FROM b->>'status' OR r->'time' IS DISTINCT FROM b->'time' OR r->'parameters' IS DISTINCT FROM b->'parameters' OR r->'reasons' IS DISTINCT FROM b->'reasons' THEN RAISE EXCEPTION 'Protocol changed % % before % after %',ctx->>'mechanic_key',ctx->>'variant_key',b->'reasons',r->'reasons';END IF;
@@ -203,14 +203,19 @@ BEGIN
        IF public.mark_wod_started(sid)->>'status'<>'WOD_STARTED' THEN RAISE EXCEPTION 'WOD start failed';END IF;
      END IF;
      player:=public.composer_player_progress_read_v1(sid);
-     progress:=jsonb_build_object('version','composer-player-progress-v1','sessionId',sid,'exercises',(SELECT jsonb_agg(jsonb_build_object('sessionExerciseId',id,'status','pending','userExecutionStatus','pending') ORDER BY position) FROM public.workout_session_exercises WHERE session_id=sid),'wodRuntime',case when rec.case_no=2 then jsonb_build_object('started',false) else jsonb_build_object('version','play-013-wod-player-v3','mechanic',ctx->>'mechanic_key','started',true,'paused',rec.case_no<>5,'finished',false,'finishReason',null,'elapsedSeconds',60,'parameters',before_block#>'{mechanic_json,parameters}','currentItemIndex',case when rec.case_no=4 then 3 else 1 end,'executionEvents',jsonb_build_array(jsonb_build_object('event_type','WOD_STARTED','payload',jsonb_build_object('elapsed_seconds',0)),jsonb_build_object('event_type','ITEM_COMPLETED','payload',jsonb_build_object('item_index',0,'elapsed_seconds',40)))||case when rec.case_no=4 then '[{"event_type":"ITEM_COMPLETED","payload":{"item_index":1}},{"event_type":"ITEM_COMPLETED","payload":{"item_index":2}}]'::jsonb else '[]'::jsonb end) end);
+     progress:=jsonb_build_object('version','composer-player-progress-v1','sessionId',sid,'exercises',(SELECT jsonb_agg(jsonb_build_object('sessionExerciseId',id,'status','pending','userExecutionStatus','pending') ORDER BY position) FROM public.workout_session_exercises WHERE session_id=sid),'wodRuntime',case when rec.case_no=2 then jsonb_build_object('started',false) else jsonb_build_object('version','play-013-wod-player-v3','mechanic',ctx->>'mechanic_key','started',true,'paused',rec.case_no<>5,'finished',false,'finishReason',null,'elapsedSeconds',60,'parameters',before_block#>'{mechanic_json,parameters}','currentItemIndex',case when rec.case_no=4 then 3 else 1 end,'sideConfirmations',case when rec.case_no=6 then jsonb_build_object('entries',jsonb_build_object(se::text,jsonb_build_object('left',true))) else null end,'holdTimers',case when rec.case_no=7 then jsonb_build_object('entries',jsonb_build_object(se::text||':both',jsonb_build_object('completedAt',60))) else null end,'executionEvents',jsonb_build_array(jsonb_build_object('event_type','WOD_STARTED','payload',jsonb_build_object('elapsed_seconds',0)),jsonb_build_object('event_type','ITEM_COMPLETED','payload',jsonb_build_object('item_index',0,'elapsed_seconds',40)))||case when rec.case_no=4 then '[{"event_type":"ITEM_COMPLETED","payload":{"item_index":1}},{"event_type":"ITEM_COMPLETED","payload":{"item_index":2}}]'::jsonb else '[]'::jsonb end) end);
      IF public.composer_player_progress_save_v1(sid,player->>'contract_key',(player->>'revision')::int,progress)->>'status'<>'SAVED' THEN RAISE EXCEPTION 'Save failed';END IF;
 
+   END IF;
+   IF rec.case_no=8 THEN
+     progress:=jsonb_set(progress,'{wodRuntime,executionEvents}','[{"event_type":"WOD_STARTED"}]'::jsonb);
+     player:=public.composer_player_progress_read_v1(sid);
+     IF public.composer_player_progress_save_v1(sid,player->>'contract_key',(player->>'revision')::int,progress)->>'status'<>'SAVED' THEN RAISE EXCEPTION 'Save malformed fixture failed';END IF;
    END IF;
    SELECT planning_context_json->'composer_player_progress_v1' INTO oldprogress FROM public.workout_sessions WHERE id=sid;
    SELECT jsonb_agg(to_jsonb(w) ORDER BY w.id) INTO before_rows FROM public.workout_session_exercises w WHERE session_id=sid;
    prev:=public.c4_wod_swap_candidate_v3(u,se,'equivalent',ARRAY[]::text[],NULL);
-   IF rec.case_no IN (4,5) THEN
+   IF rec.case_no IN (4,5,6,7,8) THEN
      IF prev->>'reason' IS DISTINCT FROM 'WOD_SWAP_REALIZED_BLOCK_PROTECTED' THEN RAISE EXCEPTION 'Engaged WOD not protected %',prev->>'reason';END IF;
      swapped:=public.c4_swap_session_exercise_v3(u,se,'equivalent',ARRAY[]::text[],false);
      SELECT jsonb_agg(to_jsonb(w) ORDER BY w.id) INTO after_rows FROM public.workout_session_exercises w WHERE session_id=sid;
@@ -221,6 +226,7 @@ BEGIN
    IF prev->>'status'<>'AVAILABLE' THEN RAISE EXCEPTION 'Prestart denied %',prev->>'reason';END IF;
    target_id:=prev->>'new_exercise_id';
    IF rec.case_no=3 AND prev->>'future_station_swap' IS DISTINCT FROM 'true' THEN RAISE EXCEPTION 'Missing targeted route';END IF;
+   IF rec.case_no=3 AND public.get_workout_swap_availability_for_exercise_v1(se)#>>'{item,directions,equivalent,available}' IS DISTINCT FROM 'true' THEN RAISE EXCEPTION 'Future availability missing';END IF;
    swapped:=public.c4_swap_session_exercise_v3(u,se,'equivalent',(SELECT array_agg(id) FROM public.exercises WHERE id<>target_id),false);
    IF swapped->>'status'<>'APPLIED' THEN RAISE EXCEPTION 'Apply failed %',swapped->>'status';END IF;
    IF rec.case_no=3 THEN
@@ -228,6 +234,9 @@ BEGIN
      IF (SELECT jsonb_agg(z ORDER BY z->>'id') FROM jsonb_array_elements(before_rows) z WHERE z->>'id'<>se::text) IS DISTINCT FROM (SELECT jsonb_agg(z ORDER BY z->>'id') FROM jsonb_array_elements(after_rows) z WHERE z->>'id'<>se::text) THEN RAISE EXCEPTION 'Unchanged station mutated';END IF;
      IF (SELECT (generated_workout#>'{blocks,0}')-'exercises' FROM public.workout_sessions WHERE id=sid) IS DISTINCT FROM before_block-'exercises' THEN RAISE EXCEPTION 'Live protocol changed';END IF;
      IF public.composer_player_progress_read_v1(sid)#>'{progress,wodRuntime}' IS DISTINCT FROM progress->'wodRuntime' THEN RAISE EXCEPTION 'Live runtime lost';END IF;
+     IF swapped->>'full_wod_resimulated' IS DISTINCT FROM 'false' OR public.get_workout_swap_availability_for_exercise_v1(se)#>>'{item,can_undo}' IS DISTINCT FROM 'true' THEN RAISE EXCEPTION 'Targeted route or undo availability incorrect';END IF;
+     IF (SELECT generated_workout#>'{blocks,0,exercises,3,prescription_json}' FROM public.workout_sessions WHERE id=sid) IS DISTINCT FROM (SELECT prescription_json FROM public.workout_session_exercises WHERE id=se) THEN RAISE EXCEPTION 'Transport drift';END IF;
+     IF (SELECT mechanic_json FROM public.workout_sessions WHERE id=sid) IS DISTINCT FROM before_block->'mechanic_json' THEN RAISE EXCEPTION 'Session protocol drift';END IF;
    END IF;
    IF rec.case_no IN (2,3) AND (public.composer_player_progress_read_v1(sid)->>'revision')::int<>2 THEN RAISE EXCEPTION 'Rebase not saved';END IF;
    swapped:=public.c4_swap_session_exercise_v3(u,se,'equivalent',ARRAY[]::text[],true);
