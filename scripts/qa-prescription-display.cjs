@@ -34,3 +34,119 @@ const composer=new Function(fs.readFileSync('src/utils/composerPresentation.js',
 assert.equal(composer.formatComposerDose({reps:6,sets:3,reps_semantics:'per_side',execution_side_mode:'alternating'},'STRENGTH'),'3 × 6 reps / côté · alterner les côtés pendant la série');
 assert.equal(composer.formatComposerDose({reps:6,sets:3,prescription_json:{reps_semantics:'total',execution_side_mode:'single_side',execution_side:'right'}},'STRENGTH'),'3 × 6 reps · côté droit uniquement');
 assert.match(fs.readFileSync('app/workout/environment-session-core.js','utf8'),/\['alternating','single_side','alternate_sets','successive'\]\.includes\(p\.execution_side_mode\)/);
+
+
+// #48: explicit load scope must remain visible without inventing a numeric load.
+const loadPresentation=new Function(fs.readFileSync('src/utils/composerPresentation.js','utf8').replaceAll('export function ','function ')+';return {formatComposerDose,prescriptionLoadUnit};')();
+const loadExamples=[
+  [
+    {
+      "reps": 8,
+      "sets": 3,
+      "load_kg": 10,
+      "load_scope": "per_implement"
+    },
+    "3 × 8 reps · 10 kg / haltère"
+  ],
+  [
+    {
+      "reps": 8,
+      "sets": 3,
+      "load_kg": 10,
+      "prescription_json": {
+        "load_scope": "per_implement"
+      }
+    },
+    "3 × 8 reps · 10 kg / haltère"
+  ],
+  [
+    {
+      "reps": 8,
+      "sets": 3,
+      "load_kg": null,
+      "load_scope": "per_implement"
+    },
+    "3 × 8 reps · Charge à renseigner (kg / haltère)"
+  ],
+  [
+    {
+      "reps": 8,
+      "sets": 3,
+      "load_kg": 40,
+      "load_scope": "total_external"
+    },
+    "3 × 8 reps · 40 kg au total"
+  ],
+  [
+    {
+      "reps": 8,
+      "sets": 3,
+      "load_kg": null,
+      "load_scope": "total_external"
+    },
+    "3 × 8 reps · Charge à renseigner (kg au total)"
+  ],
+  [
+    {
+      "reps": 8,
+      "sets": 3,
+      "load_kg": 10,
+      "load_scope": "single_implement"
+    },
+    "3 × 8 reps · 10 kg"
+  ],
+  [
+    {
+      "reps": 8,
+      "sets": 3,
+      "load_kg": 10
+    },
+    "3 × 8 reps · 10 kg"
+  ],
+  [
+    {
+      "reps": 8,
+      "sets": 3,
+      "load_kg": null
+    },
+    "3 × 8 reps"
+  ],
+  [
+    {
+      "reps": 8,
+      "sets": 3,
+      "load_kg": null,
+      "band_resistance_label": "Moyen"
+    },
+    "3 × 8 reps · Élastique Moyen"
+  ],
+  [
+    {
+      "reps": 8,
+      "sets": 3,
+      "load_kg": null,
+      "load_scope": "per_implement",
+      "band_resistance_label": "Moyen"
+    },
+    "3 × 8 reps · Élastique Moyen"
+  ],
+  [
+    {
+      "reps": 8,
+      "sets": 3,
+      "load_kg": 0,
+      "load_scope": "total_external"
+    },
+    "3 × 8 reps · 0 kg au total"
+  ]
+];
+for(const [dose,expected] of loadExamples){
+ assert.equal(loadPresentation.formatComposerDose(dose,'STRENGTH'),expected);
+ assert.equal(loadPresentation.formatComposerDose(dose,'STRENGTH',null,{compactCard:true}),'3 séries × 8 reps');
+}
+for(const [scope,label] of [['per_implement','kg / haltère'],['total_external','kg au total'],['single_implement','kg'],[undefined,'kg']])assert.equal(loadPresentation.prescriptionLoadUnit(scope),label);
+const skillPlayerLoadSource=fs.readFileSync('src/components/workout/ComposerSkillPlayer.js','utf8');
+assert.ok(skillPlayerLoadSource.includes('prescriptionLoadUnit(unit?.exercise?.prescriptionJson?.load_scope)'));
+assert.ok(skillPlayerLoadSource.includes('placeholder={`Charge (${loadUnit}) · facultatif`}'));
+require('@babel/parser').parse(skillPlayerLoadSource,{sourceType:'module',plugins:['jsx']});
+console.log('PASS #48 explicit load scope, 11 detailed and 11 compact displays, 4 input units; no numeric load inferred');
