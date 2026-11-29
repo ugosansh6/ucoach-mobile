@@ -74,3 +74,35 @@ for(const id of ['EX474','EX481']) for(const seconds of [16,35]) for(const sets 
 }
 assert.equal(alternateSetChecks,56);
 console.log('PASS #48 automatic one-leg L-sit, alternating series, 56 full/partial outcome checks, no doubled holds');
+
+
+// #48: preserve the scope of each newly confirmed series, never infer it on resume.
+const {confirmedSeriesLoad}=load('src/utils/composerSkillExecution.js','confirmedSeriesLoad');
+let alternatingLoadChecks=0;
+for(const id of ['EX586','EX587','EX588']) for(const scope of ['per_side','total']) for(const reps of [5,6]) for(const weight of [null,0,8,10]){
+ const e={...make({sets:3,reps_min:reps,reps_max:reps,reps_semantics:scope,execution_side_mode:'alternating',rest_seconds:75,...(id==='EX588'?{}:{load_scope:'per_implement'})},id),blockKey:id==='EX588'?'warmup':'strength'};
+ const plan=units([e]);const physical=scope==='per_side'?2*reps:reps;
+ assert.equal(plan.length,3);assert.ok(plan.every(u=>u.reps===physical&&!u.paired&&u.alternating));
+ for(let done=0;done<=3;done++){
+  const results=Object.fromEntries(plan.slice(0,done).map(u=>[u.key,{reps:physical,...confirmedSeriesLoad(u,weight)}]));
+  const v=updates([e],plan,results,done===3,e.blockKey)[id];
+  const rows=v.performanceActualJson[id==='EX588'?'warmup_sets':'gym_sets'];
+  assert.equal(v.repsCompleted??0,physical*done);assert.equal(rows.length,done);
+  assert.ok(rows.every(z=>z.reps_semantics==='total'&&z.load_kg===weight&&z.load_scope===(id!=='EX588'&&weight!==null?'per_implement':undefined)));
+  alternatingLoadChecks++;
+ }
+}
+assert.equal(alternatingLoadChecks,192);
+for(const scope of ['single_implement','total_external','per_implement',undefined,'unknown']){
+ const row=confirmedSeriesLoad({exercise:{prescriptionJson:{load_scope:scope}}},12);
+ assert.equal(row.load_kg,12);
+ assert.equal(row.load_scope,['single_implement','total_external','per_implement'].includes(scope)?scope:undefined);
+}
+const scopeResume=make({sets:2,reps_min:5,reps_semantics:'per_side',execution_side_mode:'alternating',load_scope:'per_implement'},'resume');
+const scopeResumeUnits=units([scopeResume]);
+const resumed=updates([scopeResume],scopeResumeUnits,{[scopeResumeUnits[0].key]:{reps:10,load_kg:8},[scopeResumeUnits[1].key]:{reps:10,...confirmedSeriesLoad(scopeResumeUnits[1],10)}},true,'strength').resume.performanceActualJson.gym_sets;
+assert.equal(resumed[0].load_scope,undefined);assert.equal(resumed[1].load_scope,'per_implement');
+const skillPlayerScopeSource=require('node:fs').readFileSync('src/components/workout/ComposerSkillPlayer.js','utf8');
+assert.ok(skillPlayerScopeSource.includes('...confirmedSeriesLoad(unit, load)'));
+require('@babel/parser').parse(skillPlayerScopeSource,{sourceType:'module',plugins:['jsx']});
+console.log('PASS #48 192 alternating series full/partial comparisons, explicit per-set load scope, no retroactive scope on resumed rows');
