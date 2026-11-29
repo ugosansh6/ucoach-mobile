@@ -5,15 +5,16 @@ DECLARE u uuid; e text; i int; j int; k int; eq text[]; selected jsonb; draft js
 BEGIN
  SELECT array_agg(name) INTO eq FROM public.equipment_catalog_v2;
  FOR e IN SELECT unnest(ARRAY['EX586','EX587']) LOOP
-  u:=CASE WHEN e='EX586' THEN '00000000-0000-4000-8000-000000050101'::uuid ELSE '00000000-0000-4000-8000-000000050102'::uuid END;
+ FOR k IN 0..1 LOOP
+  u:=('00000000-0000-4000-8000-00000005010'||(CASE WHEN e='EX586' THEN 1 ELSE 3 END+k)::text)::uuid;
   PERFORM set_config('request.jwt.claim.sub','',true);
-  INSERT INTO auth.users(id,instance_id,aud,role,email,created_at,updated_at) VALUES(u,'00000000-0000-0000-0000-000000000000','authenticated','authenticated','qa-variable-'||e||'@example.invalid',now(),now());
+  INSERT INTO auth.users(id,instance_id,aud,role,email,created_at,updated_at) VALUES(u,'00000000-0000-0000-0000-000000000000','authenticated','authenticated','qa-variable-'||e||'-'||k||'@example.invalid',now(),now());
   INSERT INTO public.profiles(id,weight,experience,subscription_tier) VALUES(u,80,'advanced','PREMIUM') ON CONFLICT(id) DO UPDATE SET weight=80,experience='advanced',subscription_tier='PREMIUM';
   PERFORM set_config('request.jwt.claim.sub',u::text,true);
   INSERT INTO public.user_equipment_inventory(user_id,equipment_id,inventory_mode,quantity,load_kg) VALUES(u,'E03','fixed_load',2,8),(u,'E03','fixed_load',2,10),(u,'E03','fixed_load',2,12);
   INSERT INTO public.personal_workout_models(user_id,name,origin,source_key,source_payload) VALUES(u,'QA charges variables','PROGRAM','qa-variable-'||e,jsonb_build_object('environment_code','HOME','exercises',jsonb_build_array(jsonb_build_object('candidate_ids',jsonb_build_array(e)),jsonb_build_object('candidate_ids',jsonb_build_array('EX517'))))) RETURNING id INTO model;
-  FOR i IN 1..8 LOOP
-   day:=current_date+(i-1)*7;
+  FOR i IN (1+k*4)..(4+k*4) LOOP
+   day:=current_date;
    draft:=jsonb_build_object('creation_request_id','qa-variable-'||i,'personal_program_version','PERSONAL_PROGRAM_V1','environment_code','HOME','target_region','Upper','intent',jsonb_build_object('focus','Strength'),'equipment_ids','["E03","E11"]'::jsonb,'architecture',jsonb_build_object('title','QA variable','blocks',jsonb_build_array(
     jsonb_build_object('type','WARMUP','minutes',5,'exercises',jsonb_build_array(jsonb_build_object('id','EX588','authored_dose',jsonb_build_object('sets',2,'target',7,'mode','reps','rest_seconds',0)))),
     jsonb_build_object('type','STRENGTH','minutes',85,'exercises',jsonb_build_array(jsonb_build_object('id',e,'authored_dose',jsonb_build_object('sets',3,'target',8,'mode','reps','rest_seconds',60,'per_side',true)),jsonb_build_object('id','EX517','authored_dose',jsonb_build_object('sets',3,'target',7,'mode','reps','rest_seconds',60)))))));
@@ -45,6 +46,7 @@ BEGIN
    SELECT id,actual_json INTO lid,raw FROM public.exercise_logs WHERE session_exercise_id=se AND source_kind='internal';
    INSERT INTO qa_variable VALUES(u,e,sid,se,lid,i,raw,public.build_capability_observation_inputs(lid));
   END LOOP;
+ END LOOP;
  END LOOP;
 END $fixture$;
 -- #48: variable alternating loads, exact completed pairs only.
@@ -147,10 +149,10 @@ BEGIN
   fresh_after:=coalesce((public.c2_capability_read_context_v1(x.u,x.e,'load_reps','fresh',now())->>'valid_evidence_count')::int,0);
   IF repeat_after<>repeat_before+case when x.case_no<=3 then 1 else 0 end OR fresh_after<>fresh_before+case when x.case_no<=4 then 1 else 0 end THEN RAISE EXCEPTION 'Evidence drift % % % %',x.case_no,repeat_after,fresh_after,result;END IF;
   dose:=public.c2_solver_prescription(x.u,x.e,'{}','STRENGTH','MAINTAIN',inv);
-  IF (x.case_no=1 AND dose?'load_kg') OR (x.case_no>=2 AND ((dose->>'load_kg')::numeric IS DISTINCT FROM 8::numeric OR dose->>'load_scope' IS DISTINCT FROM 'per_implement')) THEN RAISE EXCEPTION 'Unsafe load suggestion % %',x.case_no,dose;END IF;
+  IF ((x.case_no=1 OR x.case_no>=5) AND dose?'load_kg') OR (x.case_no BETWEEN 2 AND 4 AND ((dose->>'load_kg')::numeric IS DISTINCT FROM 8::numeric OR dose->>'load_scope' IS DISTINCT FROM 'per_implement')) THEN RAISE EXCEPTION 'Unsafe load suggestion % %',x.case_no,dose;END IF;
   SELECT load_envelope INTO state FROM public.user_exercise_capabilities WHERE user_id=x.u AND exercise_id=x.e;
   IF x.case_no<=4 AND NOT coalesce(state#>'{fresh,frontier}' @> '[{"load_kg":12,"reps":8}]'::jsonb,false) THEN RAISE EXCEPTION 'Fresh envelope missing % %',x.case_no,state;END IF;
-  IF NOT coalesce(state#>'{repeatable,frontier}' @> '[{"load_kg":8,"reps":8}]'::jsonb,false) THEN RAISE EXCEPTION 'Repeatable envelope missing %',state;END IF;
+  IF x.case_no<=4 AND NOT coalesce(state#>'{repeatable,frontier}' @> '[{"load_kg":8,"reps":8}]'::jsonb,false) THEN RAISE EXCEPTION 'Repeatable envelope missing %',state;END IF;
   IF EXISTS(SELECT 1 FROM jsonb_array_elements(state#>'{repeatable,frontier}') z WHERE (z->>'load_kg')::numeric>8) THEN RAISE EXCEPTION 'Unsafe repeatable frontier';END IF;
   result:=public.run_capability_live_session(x.sid);
   IF result->>'applied_proposals'<>'0' OR (result->>'skipped_existing_proposals')::int<>case when x.case_no<=3 then 2 when x.case_no=4 then 1 else 0 end THEN RAISE EXCEPTION 'Replay drift';END IF;
