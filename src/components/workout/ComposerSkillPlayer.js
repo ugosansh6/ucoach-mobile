@@ -5,6 +5,7 @@ import { Alert, Pressable, Text, TextInput, View } from 'react-native';
 import { useUgerodTheme } from '../../contexts/UgerodThemeContext';
 import { fontFamilies } from '../../constants/typography';
 import { skillElapsed, skillExecutionUnits, skillExecutionUpdates } from '../../utils/composerSkillExecution';
+import { prescriptionLoadUnit } from '../../utils/composerPresentation';
 
 export default function ComposerSkillPlayer({ exercises, runtime, onRuntimeChange, onComplete, onActiveExerciseChange, executionEnabled, blockType = 'skill', blockSets = null, blockRestSeconds = null }) {
   const { colors } = useUgerodTheme();
@@ -13,6 +14,7 @@ export default function ComposerSkillPlayer({ exercises, runtime, onRuntimeChang
   const plan = useMemo(() => { try { return { units: skillExecutionUnits(exercises, { sets: blockSets, restSeconds: blockRestSeconds, rounds: blockType === 'warmup' }) }; } catch (error) { return { error: error.message, units: [] }; } }, [exercises, blockSets, blockRestSeconds, blockType]);
   const state = { index: 0, results: {}, elapsedSeconds: 0, runningSince: null, restUntil: null, ...(runtime ?? {}) };
   const unit = plan.units[state.index ?? 0];
+  const loadUnit = prescriptionLoadUnit(unit?.exercise?.prescriptionJson?.load_scope);
   const confirmation = useRef(null);
   const completion = useRef(false);
   const elapsed = unit?.seconds ? Math.min(unit.seconds, skillElapsed(state, now)) : skillElapsed(state, now);
@@ -89,7 +91,7 @@ export default function ComposerSkillPlayer({ exercises, runtime, onRuntimeChang
       </> : null}
       <Text style={text}>Réalisé{unit.reps ? ' · répétitions' : unit.seconds ? ' · secondes' : unit.distance ? ' · mètres' : unit.count ? ' · '+unit.countUnit : ' · score'}</Text>
       <TextInput accessibilityLabel="Résultat de la série" keyboardType="decimal-pad" value={String(state.actual ?? (unit.reps || unit.distance || unit.count || (unit.test ? '' : Math.floor(elapsed))))} onChangeText={(actual) => change({ actual })} style={{ ...text, borderColor: colors.border, borderWidth: 1, padding: 12, borderRadius: 10 }} editable={executionEnabled} />
-      {(unit.exercise.trackingModes ?? unit.exercise.prescriptionJson?.tracking_modes ?? []).includes('load') ? <TextInput accessibilityLabel="Charge facultative en kilogrammes" placeholder="Charge (kg) · facultatif" placeholderTextColor={colors.textSecondary} keyboardType="decimal-pad" value={state.load ?? ''} onChangeText={(load) => change({ load })} editable={executionEnabled} style={{ ...text, padding: 12, borderColor: colors.border, borderWidth: 1, borderRadius: 10 }} /> : null}
+      {(unit.exercise.trackingModes ?? unit.exercise.prescriptionJson?.tracking_modes ?? []).includes('load') ? <TextInput accessibilityLabel={`Charge facultative (${loadUnit})`} placeholder={`Charge (${loadUnit}) · facultatif`} placeholderTextColor={colors.textSecondary} keyboardType="decimal-pad" value={state.load ?? ''} onChangeText={(load) => change({ load })} editable={executionEnabled} style={{ ...text, padding: 12, borderColor: colors.border, borderWidth: 1, borderRadius: 10 }} /> : null}
       {button(unit.paired ? 'Confirmer ce côté' : 'Confirmer la série réalisée', confirm, !executionEnabled)}
     </>}
     <Pressable onPress={() => setDetails(!details)}><Text style={{ ...text, color: colors.accent }}>{details ? 'Masquer les consignes' : 'Voir les consignes'}</Text></Pressable>
