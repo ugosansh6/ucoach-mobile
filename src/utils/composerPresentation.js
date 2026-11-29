@@ -38,7 +38,10 @@ export function formatComposerDose(dose, blockType, block = null, { compactCard 
     if (protocolDose) return modeLabel ? protocolDose+' · '+modeLabel : protocolDose;
     if (block.mechanic==='HIIT' && modeLabel && Number(block.parameters.work_seconds)>0) return `${block.parameters.work_seconds} s effort · ${modeLabel}`;
   }
-  if(dose.prescription_json?.execution_target_count!=null)work=`${dose.prescription_json.execution_target_count} ${dose.prescription_json.count_unit}`;
+  const count=p.execution_target_count??dose.execution_target_count;
+  const countUnit=p.count_unit??dose.count_unit;
+  const countScope=p.count_semantics??dose.count_semantics;
+  if(count!=null&&countUnit)work=`${count} ${countUnit}${countScope==='per_side'?' / côté':countScope==='total'?' au total':''}`;
   else if (dose.reps != null && Number.isFinite(Number(dose.reps))) {
     work = `${dose.reps} reps${(p.reps_semantics ?? dose.reps_semantics) === 'per_side' ? ' / côté' : directionLabel ? ' au total' : ''}`;
   } else if (dose.duration_seconds != null) work = `${dose.duration_seconds} s${(p.duration_semantics ?? dose.duration_semantics)==='per_side'?' / côté':''}`;
@@ -47,6 +50,8 @@ export function formatComposerDose(dose, blockType, block = null, { compactCard 
   if (work) parts.push(sets ? `${sets}${compactCard ? ` série${Number(sets) === 1 ? '' : 's'}` : ''} × ${work}` : work);
   if(work&&modeLabel)parts.push(modeLabel);
   if(work&&directionLabel)parts.push(directionLabel);
+  const movementLabel=p.movement_instruction??dose.movement_instruction;
+  if(work&&movementLabel)parts.push(movementLabel);
   if (!compactCard) {
     const loadScope = p.load_scope ?? dose.load_scope;
     const loadUnit = prescriptionLoadUnit(loadScope);
