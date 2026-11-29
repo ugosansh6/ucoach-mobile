@@ -1,7 +1,7 @@
 import ExerciseDetailText from '../exercises/ExerciseDetailText';
 import ExerciseName from '../exercises/ExerciseName';
 import { Ionicons } from '@expo/vector-icons';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -17,7 +17,7 @@ import {
 import { useUgerodTheme } from '../../contexts/UgerodThemeContext';
 import { useWorkout } from '../../contexts/WorkoutContext';
 import { adaptSessionExercise } from '../../services/sessionAdaptationService';
-import { composerRecordedInstanceIds } from '../../utils/composerPlayerProgress';
+import { composerSwapProtectedInstanceIds, composerCanSwapFutureWodStation } from '../../utils/composerPlayerProgress';
 import { checkpointComposerPlayerProgress } from '../../services/composerPlayerProgressService';
 import {
   getWorkoutSwapAvailability,
@@ -318,9 +318,11 @@ export default function SessionOverviewSheet({
   const [swapBusy, setSwapBusy] = useState(false);
   const [swapError, setSwapError] = useState('');
   const [detailExercise, setDetailExercise] = useState(null);
-  const recordedInstances = useMemo(() => new Set(composerRecordedInstanceIds(workout)), [workout]);
+  const recordedInstances = useMemo(() => new Set(composerSwapProtectedInstanceIds(workout)), [workout]);
 
-  const refreshAvailability = useCallback(async () => {
+  const workoutRef = useRef(workout);
+  workoutRef.current = workout;
+  const refreshAvailability = useCallback(async ({ checkpoint = true } = {}) => {
     if (!visible || !workout?.sessionId || !lifecycleReady) {
       setAvailability({});
       return;
@@ -328,6 +330,10 @@ export default function SessionOverviewSheet({
     try {
       setLoadingAvailability(true);
       setAvailabilityError('');
+      const current = workoutRef.current;
+      if (checkpoint && (current?.exercises ?? []).some(e => composerCanSwapFutureWodStation(current, e.sessionExerciseId))) {
+        await checkpointComposerPlayerProgress(current);
+      }
       const result = await getWorkoutSwapAvailability(workout.sessionId);
       setAvailability(result?.items ?? {});
     } catch (error) {
@@ -337,7 +343,7 @@ export default function SessionOverviewSheet({
     } finally {
       setLoadingAvailability(false);
     }
-  }, [lifecycleReady, visible, workout?.sessionId]);
+  }, [lifecycleReady, visible, workout?.sessionId, workout?.wodRuntime?.paused, workout?.wodRuntime?.currentItemIndex]);
 
   useEffect(() => {
     refreshAvailability();
@@ -396,7 +402,7 @@ export default function SessionOverviewSheet({
 
       setGeneratedWorkoutPreservingProgress(nextWorkout);
       setSwapExercise(null);
-      await refreshAvailability();
+      await refreshAvailability({ checkpoint: false });
     } catch (error) {
       setSwapError(error?.message ?? 'Aucune alternative sûre n’a été trouvée.');
     } finally {
