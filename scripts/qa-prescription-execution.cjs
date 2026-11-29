@@ -131,3 +131,41 @@ for(const sets of [2,3,4]) for(const sideScope of ['per_side','total']) {
 }
 assert.equal(futureStrengthChecks,36);
 console.log('PASS #48 36 future strength swaps preserve unit keys, current index and previous results');
+
+
+// #48: preserve the realized prefix of a paused single-pass WOD and its
+// execution clock, while only the untouched future station can be replaced.
+const {composerCanSwapFutureWodStation,composerSwapProtectedInstanceIds,composerRecordedInstanceIds}=new Function(fs.readFileSync('src/utils/composerPlayerProgress.js','utf8').replaceAll('export const ','const ').replaceAll('export function ','function ')+';return {composerCanSwapFutureWodStation,composerSwapProtectedInstanceIds,composerRecordedInstanceIds};')();
+let finiteSwapChecks=0;
+for(const mechanic of ['CHIPPER','REP_TARGET']){
+ const reps=mechanic==='CHIPPER'?37:50;
+ const base=['a','b','c','d'].map(id=>({...make({execution_target_reps:reps,reps_min:reps,reps_max:reps,reps_semantics:'total'},id),status:'pending',userExecutionStatus:'pending'}));
+ const wodRuntime={version:'play-013-wod-player-v3',mechanic,started:true,paused:true,finished:false,finishReason:null,elapsedSeconds:60,currentItemIndex:1,parameters:mechanic==='REP_TARGET'?{total_rep_target:200}:{single_pass:true},executionEvents:[{event_type:'WOD_STARTED',payload:{elapsed_seconds:0}},{event_type:'ITEM_COMPLETED',payload:{item_index:0,elapsed_seconds:40}}]};
+ const workout={meta:{source:'w11_composer'},exercises:base,wodRuntime};
+ assert.deepEqual(composerRecordedInstanceIds(workout),['a','b','c','d']);
+ assert.deepEqual(composerSwapProtectedInstanceIds(workout),['a','b']);
+ for(const id of ['a','b','c','d']) {assert.equal(composerCanSwapFutureWodStation(workout,id),['c','d'].includes(id));finiteSwapChecks++;}
+ for(const patch of [
+  {paused:false},{finished:true},{finishReason:'manual_stop'},{mechanic:'AMRAP'},{version:'other'},
+  {currentItemIndex:3},{currentItemIndex:1.5},{executionEvents:[{event_type:'WOD_STARTED'}]},
+  {sideConfirmations:{entries:{d:{left:true}}}},{holdTimers:{entries:{'d:both':{completedAt:60}}}},
+ ]) {assert.equal(composerCanSwapFutureWodStation({...workout,wodRuntime:{...wodRuntime,...patch}},'d'),false);finiteSwapChecks++;}
+ for(const patch of [{status:'completed'},{userExecutionStatus:'adapted'},{repsCompleted:1},{performanceActualJson:{reps:1}}]) {
+  assert.equal(composerCanSwapFutureWodStation({...workout,exercises:base.map(e=>e.id==='d'?{...e,...patch}:e)},'d'),false);finiteSwapChecks++;
+ }
+ assert.equal(composerCanSwapFutureWodStation({...workout,meta:{source:'other'}},'d'),false);finiteSwapChecks++;
+ assert.equal(composerCanSwapFutureWodStation({...workout,environmentPartialProgress:{sessionExerciseIds:['d']}},'d'),false);finiteSwapChecks++;
+ const newReps=mechanic==='CHIPPER'?11:50;
+ const replacement=base.map(e=>e.id==='d'?{...e,id:'EX051',exerciseId:'EX051',prescriptionJson:{...e.prescriptionJson,execution_target_reps:newReps,reps_min:newReps,reps_max:newReps,execution_side_mode:'alternating'}}:e);
+ const before=complete({workout:{...workout,wodRuntime:{...wodRuntime,finishReason:'manual_stop'}},exercises:base});
+ const after=complete({workout:{...workout,wodRuntime:{...wodRuntime,finishReason:'manual_stop'}},exercises:replacement});
+ assert.deepEqual(before.exercises.slice(0,3),after.exercises.slice(0,3));
+ assert.equal(before.exercises[0].repsCompleted,reps);
+ assert.equal(after.exercises[3].repsCompleted??0,0);
+ const finished=complete({workout:{...workout,wodRuntime:{...wodRuntime,finished:true,finishReason:'sequence_complete',currentItemIndex:3}},exercises:replacement});
+ assert.equal(finished.exercises[0].repsCompleted,reps);
+ assert.equal(finished.exercises[3].repsCompleted,newReps);
+ finiteSwapChecks+=5;
+}
+assert.equal(finiteSwapChecks,50);
+console.log('PASS #48 50 paused single-pass WOD swap protections and realized-prefix outcome checks');
