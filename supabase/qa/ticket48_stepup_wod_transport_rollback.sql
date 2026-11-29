@@ -1,0 +1,30 @@
+BEGIN;
+DO $qa$ DECLARE u uuid; ctx jsonb; r jsonb; m text; e text; eq text[]; env text; draft jsonb; preview jsonb; item uuid; compiled jsonb; sid uuid; stored jsonb; generated jsonb; report jsonb:='[]'; i int; BEGIN
+select array_agg(name) into eq from public.equipment_catalog_v2;
+for i in 1..6 loop
+ u:=('00000000-0000-4000-8000-00000000480'||i)::uuid;
+ perform set_config('request.jwt.claim.sub','',true);
+ insert into auth.users(id,instance_id,aud,role,email,created_at,updated_at) values(u,'00000000-0000-0000-0000-000000000000','authenticated','authenticated','qa-stepup-'||i||'@example.invalid',now(),now());
+ insert into public.profiles(id,weight,experience,subscription_tier) values(u,80,'advanced','PREMIUM') on conflict(id) do update set weight=80,experience='advanced',subscription_tier='PREMIUM';
+ perform set_config('request.jwt.claim.sub',u::text,true);
+ e:=case when i<=3 then 'EX153' else 'EX517' end; env:='BOX';
+ m:=(array['AMRAP','FOR_TIME','CIRCUIT'])[(i-1)%3+1];
+ ctx:=jsonb_build_object('mechanic_key',m,'session_minutes',45,'block_minutes',12,'exercises',jsonb_build_array(jsonb_build_object('id',e),jsonb_build_object('id','EX006'))||case when m='CIRCUIT' then '[{"id":"EX087"},{"id":"EX104"}]'::jsonb else '[]'::jsonb end,'equipment_names',to_jsonb(eq),'environment_code',env,'focus','Conditioning','progression_intent','MAINTAIN','readiness','normal','pain_zones','["Aucune"]'::jsonb);
+ r:=public.week_composer_wod_authority_v2(u,ctx);
+ if r->>'status'<>'READY' or not coalesce((r#>'{candidate,exercises,0,prescription}') @> '{"reps_semantics":"total","execution_side_mode":"alternating"}',false) then raise exception 'C4 transport % %',e,m;end if;
+ draft:=jsonb_build_object('version','w11-composer-draft-v1','structure_stable',true,'wod_engine_version','C4_COMPOSER_V2','mechanic',jsonb_build_object('key',m),'duration_minutes',45,'environment_code',env,'progression_intent','MAINTAIN','intent',jsonb_build_object('key','CONDITIONING','focus','Conditioning'),'architecture',jsonb_build_object('key','stepup-qa','blocks',jsonb_build_array(jsonb_build_object('type','WOD','minutes',12,'exercises',ctx->'exercises'))));
+ preview:=public.week_composer_prescription_preview_v1(u,draft,eq);
+ if preview->>'status' <> 'PREVIEW' or not coalesce((preview#>'{blocks,0,exercises,0,prescription_json}') @> '{"reps_semantics":"total","execution_side_mode":"alternating"}',false) then raise exception 'Preview transport % %',e,preview;end if;
+ insert into public.user_training_plan_items(user_id,sequence_index,recommended_date,status,planned_duration_minutes,planned_focus,planned_progression_intent,planning_context_json) values(u,0,current_date,'available',45,'Conditioning','MAINTAIN','{"w11":{}}') returning id into item;
+ perform public.week_save_composer_draft_v1(u,item,draft);
+ compiled:=public.week_compile_composer_day_j_v1(u,item,current_date,6,array['Aucune'],eq,env);
+ if compiled->>'status' <> 'READY' then raise exception 'compile % %',e,compiled;end if;
+ sid:=(compiled->>'session_id')::uuid;
+ select prescription_json into stored from public.workout_session_exercises where session_id=sid and exercise_id=e;
+ select coalesce(generated_workout#>'{blocks,0,exercises,0,prescription_json}',generated_workout#>'{blocks,0,exercises,0,prescription}') into generated from public.workout_sessions where id=sid;
+ if not coalesce(stored @> '{"reps_semantics":"total","execution_side_mode":"alternating"}',false) or not coalesce(generated @> '{"reps_semantics":"total","execution_side_mode":"alternating"}',false) then raise exception 'Persist transport % % %',e,stored,generated;end if;
+ report:=report||jsonb_build_array(jsonb_build_object('id',e,'m',m,'reps',stored->'execution_target_reps','status','PASS'));
+end loop;
+perform set_config('qa.report',report::text,true); end $qa$;
+select current_setting('qa.report')::jsonb report;
+ROLLBACK;
