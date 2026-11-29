@@ -1,7 +1,7 @@
 BEGIN;
 CREATE TEMP TABLE qa_variable(u uuid,e text,sid uuid,se uuid,lid bigint,case_no int,raw jsonb,old jsonb) ON COMMIT DROP;
 DO $fixture$
-DECLARE u uuid; e text; i int; j int; k int; eq text[]; selected jsonb; draft jsonb; pr jsonb; co jsonb; it uuid; sid uuid; se uuid; pres jsonb; rows jsonb; payload jsonb; result jsonb; lid bigint; raw jsonb; rowp jsonb; kg numeric; reps int; status text; model uuid;
+DECLARE u uuid; e text; i int; j int; k int; eq text[]; selected jsonb; draft jsonb; pr jsonb; co jsonb; it uuid; sid uuid; se uuid; pres jsonb; rows jsonb; payload jsonb; result jsonb; lid bigint; raw jsonb; rowp jsonb; kg numeric; reps int; v_exec_status text; model uuid;
 BEGIN
  SELECT array_agg(name) INTO eq FROM public.equipment_catalog_v2;
  FOR e IN SELECT unnest(ARRAY['EX586','EX587']) LOOP
@@ -37,8 +37,8 @@ BEGIN
     IF i=7 AND j=2 THEN rowp:=rowp||'{"load_kg":0}'::jsonb;END IF;
     rows:=rows||jsonb_build_array(rowp);
    END LOOP;
-   status:=CASE WHEN i=8 THEN 'adapted' ELSE 'completed' END;
-   SELECT jsonb_agg(CASE WHEN w.id=se THEN jsonb_build_object('session_exercise_id',w.id,'user_execution_status',status,'reps_completed',(SELECT sum((z->>'reps')::int) FROM jsonb_array_elements(rows) z),'performance_actual_json',jsonb_build_object('gym_sets',rows,'protocol_completed',i<>8,'source','composer_skill_player_v1')) ELSE jsonb_build_object('session_exercise_id',w.id,'user_execution_status','not_completed') END ORDER BY w.id) INTO payload FROM public.workout_session_exercises w WHERE w.session_id=sid;
+   v_exec_status:=CASE WHEN i=8 THEN 'adapted' ELSE 'completed' END;
+   SELECT jsonb_agg(CASE WHEN w.id=se THEN jsonb_build_object('session_exercise_id',w.id,'user_execution_status',v_exec_status,'reps_completed',(SELECT sum((z->>'reps')::int) FROM jsonb_array_elements(rows) z),'performance_actual_json',jsonb_build_object('gym_sets',rows,'protocol_completed',i<>8,'source','composer_skill_player_v1')) ELSE jsonb_build_object('session_exercise_id',w.id,'user_execution_status','not_completed') END ORDER BY w.id) INTO payload FROM public.workout_session_exercises w WHERE w.session_id=sid;
    result:=public.complete_workout_session_v3(sid,6,4,NULL,payload,NULL,'HOME',NULL,NULL,NULL);
    IF result->>'status' IS DISTINCT FROM 'COMPLETED' THEN RAISE EXCEPTION 'Completion failed %',result->>'status';END IF;
    SELECT id,actual_json INTO lid,raw FROM public.exercise_logs WHERE session_exercise_id=se AND source_kind='internal';
