@@ -23,7 +23,10 @@ export function routineDoseUnit(e){return e.doseMode==='COUNT'||(e.doseMode==nul
 export function routineSideConfig(e,unit=routineDoseUnit(e)){
  const mode=e.execution_side_mode??'';
  if(!mode)return {};
- if(unit==='count')throw new Error('Ce comptage est total ; le côté doit être précisé séparément.');
+ if(unit==='count'){
+   if(e.exercise_id==='EXW026'&&mode==='successive'&&e.count_semantics==='per_side'&&e.count_unit==='pas')return {execution_side_mode:'successive',count_semantics:'per_side',rest_between_sides_seconds:nonnegative(e.rest_between_sides_seconds??0,9999,'Repos entre bras')};
+   throw new Error('Ce comptage est total ; le côté doit être précisé séparément.');
+ }
  const scope=e[unit+'_semantics'];
  if(!['successive','alternating','single_side','alternate_sets'].includes(mode))throw new Error('Choisis un mode de travail disponible.');
  if(mode==='successive'){
@@ -40,7 +43,7 @@ export function routineSideConfig(e,unit=routineDoseUnit(e)){
 }
 export function routineSideChoice(e,choice){
  const unit=routineDoseUnit(e);
- const clean={execution_side_mode:undefined,execution_side:undefined,reps_semantics:undefined,duration_semantics:undefined,distance_semantics:undefined,rest_between_sides_seconds:undefined};
+ const clean={execution_side_mode:undefined,execution_side:undefined,reps_semantics:undefined,duration_semantics:undefined,distance_semantics:undefined,count_semantics:undefined,rest_between_sides_seconds:undefined};
  if(choice==='successive')return {...clean,execution_side_mode:'successive',[unit+'_semantics']:'per_side',rest_between_sides_seconds:e.rest_between_sides_seconds??'0'};
  if(choice==='left'||choice==='right')return {...clean,execution_side_mode:'single_side',[unit+'_semantics']:'total',execution_side:choice};
  if(choice==='alternate_sets')return {...clean,execution_side_mode:'alternate_sets',[unit+'_semantics']:'total'};
@@ -53,7 +56,7 @@ export function routineSideChoiceValue(e){
  return e.execution_side_mode??'total';
 }
 export function routineSideLabel(e){
- if(e.execution_side_mode==='successive')return ' / côté';
+ if(e.execution_side_mode==='successive')return routineDoseUnit(e)==='count'?' / bras':' / côté';
  if(e.execution_side_mode==='alternate_sets')return ' · changer de côté à chaque passage';
  if(e.execution_side_mode==='single_side')return e.execution_side==='left'?' · gauche uniquement':' · droite uniquement';
  if(e.execution_side_mode==='alternating')return e.reps_semantics==='per_side'?' / côté, en alternant':' au total, en alternant';
@@ -69,7 +72,7 @@ export function routineExecutionUnits(e,ordinal=1,workSeconds=null){
  if(unit==='duration')p.duration_seconds=interval?Number(workSeconds):Number(e.duration_seconds);
  if(unit==='distance')p.distance_meters=Number(e.distance_meters);
  if(unit==='count'){p.execution_target_count=Number(e.execution_target_count);p.count_unit=e.count_unit;}
- const units=skillExecutionUnits([{sessionExerciseId:'routine-unit',name:e.name,prescriptionJson:p}]);
+ const units=skillExecutionUnits([{sessionExerciseId:'routine-unit',exerciseId:e.exercise_id,name:e.name,prescriptionJson:p}]);
  return mode==='alternate_sets'?units.filter(u=>u.setIndex===((ordinal-1)%2)+1):units;
 }
 export function routineStepReps(e){return routineExecutionUnits(e)[0].reps;}
@@ -237,7 +240,7 @@ const ROUTINE_CATALOG_GUIDANCE=Object.freeze({
   "EX551": "La fiche décrit une suspension. Un maintien ne doit pas être doublé simplement parce que les deux bras travaillent.",
   "EX426": "Le côté de la hanche et le sens de rotation sont deux choses distinctes. Précise le sens dans ta consigne personnelle ; ne le compte pas comme un côté supplémentaire.",
   "EX432": "Les pas latéraux ne sont ni des mètres ni des répétitions par jambe. Si tu as une distance prescrite, indique-la explicitement ; sinon conserve le comptage prévu.",
-  "EXW026": "Distingue les pas de marche et le changement de bras. Si nécessaire, sépare les deux consignes en mouvements personnels.",
+  "EXW026": "Distingue les pas de marche et le changement de bras. Choisis une quantité totale ou une quantité par bras si elle est prescrite.",
   "EXW032": "Un sens de déplacement ou de rotation n’est pas un côté anatomique. Ne sélectionne pas « par côté » uniquement pour changer de sens.",
   "EXW034": "Un sens de déplacement ou de rotation n’est pas un côté anatomique. Ne sélectionne pas « par côté » uniquement pour changer de sens.",
   "EXW035": "Un sens de déplacement ou de rotation n’est pas un côté anatomique. Ne sélectionne pas « par côté » uniquement pour changer de sens.",
