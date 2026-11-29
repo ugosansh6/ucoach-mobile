@@ -18,10 +18,17 @@ export function formatComposerDose(dose, blockType, block = null, { compactCard 
     : '20 s effort / 10 s repos';
   const parts = [];
   const p = dose.prescription_json ?? {};
+  const mode=p.execution_side_mode??dose.execution_side_mode;
+  const side=p.execution_side??dose.execution_side;
+  const modeLabel=mode==='alternate_sets'?'alterner le côté à chaque série'
+    :mode==='alternating'?(blockType==='WOD'?'alterner les côtés':'alterner les côtés pendant la série')
+    :mode==='single_side'&&['left','right'].includes(side)?(side==='left'?'côté gauche uniquement':'côté droit uniquement')
+    :mode==='successive'?'un côté puis l’autre':null;
   let work = '';
   if (blockType === 'WOD' && block?.parameters) {
     const protocolDose = composerProgressionDose(dose, block);
-    if (protocolDose) return protocolDose;
+    if (protocolDose) return modeLabel ? protocolDose+' · '+modeLabel : protocolDose;
+    if (block.mechanic==='HIIT' && modeLabel && Number(block.parameters.work_seconds)>0) return `${block.parameters.work_seconds} s effort · ${modeLabel}`;
   }
   if(dose.prescription_json?.execution_target_count!=null)work=`${dose.prescription_json.execution_target_count} ${dose.prescription_json.count_unit}`;
   else if (dose.reps != null && Number.isFinite(Number(dose.reps))) {
@@ -30,14 +37,7 @@ export function formatComposerDose(dose, blockType, block = null, { compactCard 
   else if (dose.distance_meters != null) work = `${dose.distance_meters} m${(p.distance_semantics ?? dose.distance_semantics)==='per_side'?' / côté':''}`;
   const sets = dose.sets ?? (block?.mechanic === 'SETS_REPS' ? block.parameters?.sets : null);
   if (work) parts.push(sets ? `${sets}${compactCard ? ` série${Number(sets) === 1 ? '' : 's'}` : ''} × ${work}` : work);
-  const mode=p.execution_side_mode??dose.execution_side_mode;
-  const side=p.execution_side??dose.execution_side;
-  if(work){
-    if(mode==='alternate_sets')parts.push('alterner le côté à chaque série');
-    else if(mode==='alternating')parts.push('alterner les côtés pendant la série');
-    else if(mode==='single_side'&&['left','right'].includes(side))parts.push(side==='left'?'côté gauche uniquement':'côté droit uniquement');
-    else if(mode==='successive')parts.push('un côté puis l’autre');
-  }
+  if(work&&modeLabel)parts.push(modeLabel);
   if (!compactCard) {
     if (dose.load_kg != null) parts.push(`${dose.load_kg} kg`);
     else if (dose.band_resistance_label) parts.push(`Élastique ${dose.band_resistance_label}`);
