@@ -17,6 +17,8 @@ import {
 import { useUgerodTheme } from '../../contexts/UgerodThemeContext';
 import { useWorkout } from '../../contexts/WorkoutContext';
 import { adaptSessionExercise } from '../../services/sessionAdaptationService';
+import { composerRecordedInstanceIds } from '../../utils/composerPlayerProgress';
+import { checkpointComposerPlayerProgress } from '../../services/composerPlayerProgressService';
 import {
   getWorkoutSwapAvailability,
   reloadWorkoutSession,
@@ -316,6 +318,7 @@ export default function SessionOverviewSheet({
   const [swapBusy, setSwapBusy] = useState(false);
   const [swapError, setSwapError] = useState('');
   const [detailExercise, setDetailExercise] = useState(null);
+  const recordedInstances = useMemo(() => new Set(composerRecordedInstanceIds(workout)), [workout]);
 
   const refreshAvailability = useCallback(async () => {
     if (!visible || !workout?.sessionId || !lifecycleReady) {
@@ -351,6 +354,9 @@ export default function SessionOverviewSheet({
   async function applySwap(reason) {
     if (!swapExercise?.sessionExerciseId || !workout?.sessionId || swapBusy) return;
 
+    if (recordedInstances.has(swapExercise.sessionExerciseId)) {
+      setSwapError('Cet exercice a déjà commencé. Les résultats restent conservés.'); return;
+    }
     const oldExerciseId = swapExercise.exerciseId ?? swapExercise.id;
     const block = blocks.find((item) =>
       item.exercises.some((exercise) => exercise.sessionExerciseId === swapExercise.sessionExerciseId)
@@ -359,6 +365,7 @@ export default function SessionOverviewSheet({
     try {
       setSwapBusy(true);
       setSwapError('');
+      await checkpointComposerPlayerProgress(workout);
       const result = await adaptSessionExercise({
         sessionId: workout.sessionId,
         sessionExerciseId: swapExercise.sessionExerciseId,
@@ -379,6 +386,7 @@ export default function SessionOverviewSheet({
       }
 
       const refreshed = await reloadWorkoutSession({
+        confirmComposerProgressRebase: true,
         sessionId: workout.sessionId,
         preparationSnapshot: workout.preparationSnapshot ?? null,
       });
@@ -499,7 +507,7 @@ export default function SessionOverviewSheet({
                             ? availability?.[exercise.sessionExerciseId] ?? null
                             : null;
                           const canSwap =
-                            status === 'pending' && Boolean(exercise.sessionExerciseId);
+                            status === 'pending' && Boolean(exercise.sessionExerciseId) && !recordedInstances.has(exercise.sessionExerciseId);
 
                           return (
                             <View
