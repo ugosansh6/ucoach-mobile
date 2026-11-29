@@ -10,6 +10,13 @@ export function composerDurationSummary(assessment, budgetMinutes) {
   return `${budgetMinutes} min prévues · environ ${estimate} min estimées, récupérations et installation comprises. ${status}`;
 }
 
+// Match the explicit load semantics already used by the workout service.
+export function prescriptionLoadUnit(scope) {
+  if (scope === 'per_implement') return 'kg / haltère';
+  if (scope === 'total_external') return 'kg au total';
+  return 'kg';
+}
+
 export function formatComposerDose(dose, blockType, block = null, { compactCard = false } = {}) {
   if (!dose) return '';
   if (blockType === 'CARDIO') return dose.text ?? dose.prescription_json?.text ?? 'Protocole cardio';
@@ -39,8 +46,11 @@ export function formatComposerDose(dose, blockType, block = null, { compactCard 
   if (work) parts.push(sets ? `${sets}${compactCard ? ` série${Number(sets) === 1 ? '' : 's'}` : ''} × ${work}` : work);
   if(work&&modeLabel)parts.push(modeLabel);
   if (!compactCard) {
-    if (dose.load_kg != null) parts.push(`${dose.load_kg} kg`);
+    const loadScope = p.load_scope ?? dose.load_scope;
+    const loadUnit = prescriptionLoadUnit(loadScope);
+    if (dose.load_kg != null) parts.push(`${dose.load_kg} ${loadUnit}`);
     else if (dose.band_resistance_label) parts.push(`Élastique ${dose.band_resistance_label}`);
+    else if (loadScope === 'per_implement' || loadScope === 'total_external') parts.push(`Charge à renseigner (${loadUnit})`);
   }
   if (dose.rest_seconds && ['STRENGTH', 'SKILL'].includes(blockType)) {
     parts.push(compactCard ? `repos ${dose.rest_seconds} s` : `${dose.rest_seconds} s repos`);
