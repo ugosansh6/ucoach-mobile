@@ -33,17 +33,24 @@ BEGIN
  INSERT INTO public.exercise_environment_compatibility(exercise_id,environment_code,compatibility,reason_code,source)
  SELECT c.id,e.environment_code,e.compatibility,e.reason_code,e.source FROM ticket48_variant_candidates c JOIN public.exercise_environment_compatibility e ON e.exercise_id=c.parent_id;
  def:=pg_get_functiondef('public.c2_solver_prescription(uuid,text,jsonb,text,text,jsonb)'::regprocedure);
- IF md5(def)<>'b910cc8e6a15de79fb74b12579794492' THEN RAISE EXCEPTION 'Unexpected C2 source';END IF;
- EXECUTE replace(def,'  return r;',$patch$  if p_exercise_id in ('EX586','EX587') and upper(p_mechanic_key) in ('STRENGTH','SETS_REPS','CIRCUIT')
-       and r->>'reps_semantics'='total' and r?'reps_min' and r?'reps_max' then
-    r:=r||'{"execution_side_mode":"alternating","load_scope":"per_implement"}'::jsonb;
-  elsif p_exercise_id='EX588' and upper(p_mechanic_key)='WARMUP'
-       and r->>'reps_semantics'='total' and r?'reps_min' and r?'reps_max' then
-    r:=r||'{"execution_side_mode":"alternating"}'::jsonb;
+ IF md5(def)<>'817a89935f6eae9cede48e998eeebda8' THEN RAISE EXCEPTION 'Unexpected C2 source';END IF;
+ -- Extend the same reviewed modality rule, not separate rules per mechanic.
+ IF (length(def)-length(replace(def,$anchor$('EX153','EX517','EX166','EX518','EXW008')$anchor$,'')))/length($anchor$('EX153','EX517','EX166','EX518','EXW008')$anchor$)<>1 THEN RAISE EXCEPTION 'Missing common modality anchor'; END IF;
+ def:=replace(def,$anchor$('EX153','EX517','EX166','EX518','EXW008')$anchor$,$anchor$('EX153','EX517','EX166','EX518','EXW008','EX586','EX587','EX588')$anchor$);
+ EXECUTE replace(def,'  return r;',$patch$  -- Load unit is independent of the mechanic and numeric load availability.
+  if p_exercise_id in ('EX586','EX587') and 'load'=ANY(ARRAY(SELECT jsonb_array_elements_text(coalesce(r->'tracking_modes','[]'::jsonb)))) then
+    r:=r||jsonb_build_object('load_scope','per_implement');
   end if;
   return r;$patch$);
+ -- Exact equipment gate: paired symmetric implements, not any two unmatched weights.
+ FOR v IN SELECT * FROM ticket48_variant_candidates WHERE id IN ('EX586','EX587') LOOP
+   IF public.exercise_equipment_compatible(v.id,'[]') OR public.exercise_equipment_compatible(v.id,'[{"equipment_id":"E03","quantity":1,"inventory_mode":"fixed_load","load_kg":8}]') OR public.exercise_equipment_compatible(v.id,'[{"equipment_id":"E03","quantity":1,"inventory_mode":"fixed_load","load_kg":8},{"equipment_id":"E03","quantity":1,"inventory_mode":"fixed_load","load_kg":10}]') OR NOT public.exercise_equipment_compatible(v.id,'[{"equipment_id":"E03","quantity":2,"inventory_mode":"fixed_load","load_kg":8}]') THEN RAISE EXCEPTION 'Equipment gate %',v.id;END IF;
+   dose:=public.c4_resolve_numeric_load(v.id,'[{"equipment_id":"E03","quantity":2,"inventory_mode":"fixed_load","load_kg":8,"load_confidence":"confirmed"}]','{"repeatable":{"numeric_load_confirmed_max_kg":10}}');
+   IF NOT dose @> '{"confirmed":true,"load_scope":"per_implement","load_kg":8,"total_external_load_kg":16}' THEN RAISE EXCEPTION 'Confirmed load mismatch %',dose;END IF;
+   IF public.c4_resolve_numeric_load(v.id,'[{"equipment_id":"E03","quantity":2,"inventory_mode":"fixed_load","load_kg":8,"load_confidence":"confirmed"}]','{}')->>'confirmed'<>'false' THEN RAISE EXCEPTION 'Invented load %',v.id;END IF;
+ END LOOP;
  FOR v IN SELECT * FROM ticket48_variant_candidates LOOP
-   FOR m IN SELECT unnest(CASE WHEN v.id IN ('EX586','EX587') THEN ARRAY['STRENGTH','SETS_REPS','CIRCUIT'] ELSE ARRAY['WARMUP'] END) LOOP
+   FOR m IN SELECT DISTINCT mechanic_key FROM public.workout_mechanic_composition_contracts WHERE active UNION SELECT unnest(ARRAY['WARMUP','SKILL','STRENGTH','TABATA']) LOOP
     FOR i IN SELECT unnest(ARRAY['MAINTAIN','PROGRESS','DELOAD']) LOOP
      FOR d IN SELECT unnest(ARRAY[50,75]) LOOP
       dose:=public.c2_solver_prescription(u,v.id,jsonb_build_object('density',jsonb_build_object('score',d)),m,i,'[]');
