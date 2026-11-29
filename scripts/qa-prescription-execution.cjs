@@ -106,3 +106,28 @@ const skillPlayerScopeSource=require('node:fs').readFileSync('src/components/wor
 assert.ok(skillPlayerScopeSource.includes('...confirmedSeriesLoad(unit, load)'));
 require('@babel/parser').parse(skillPlayerScopeSource,{sourceType:'module',plugins:['jsx']});
 console.log('PASS #48 192 alternating series full/partial comparisons, explicit per-set load scope, no retroactive scope on resumed rows');
+
+
+// #48: replacing a future repetition station must preserve the stable Player keys,
+// previous execution results and the active index, including a bilateral -> alternating swap.
+let futureStrengthChecks=0;
+for(const sets of [2,3,4]) for(const sideScope of ['per_side','total']) {
+ const base=[
+  {...make({sets,reps_min:5,reps_semantics:'total',rest_seconds:75},'first'),blockKey:'strength'},
+  {...make({sets,reps_min:6,reps_semantics:'total',rest_seconds:75},'second'),blockKey:'strength'},
+  {...make({sets,reps_min:5,reps_semantics:'total',rest_seconds:75},'future'),blockKey:'strength'},
+ ];
+ const replacement=base.map(e=>e.sessionExerciseId==='future'?{...e,id:'EX586',exerciseId:'EX586',prescriptionJson:{...e.prescriptionJson,reps_min:8,reps_semantics:sideScope,execution_side_mode:'alternating',load_scope:'per_implement'}}:e);
+ const oldPlan=units(base),newPlan=units(replacement);
+ assert.deepEqual(oldPlan.map(u=>u.key),newPlan.map(u=>u.key));
+ for(let index=0;index<2*sets;index++){
+  const results=Object.fromEntries(oldPlan.slice(0,index).map(u=>[u.key,{reps:u.reps,load_kg:8}]));
+  const before=updates(base,oldPlan,results,false,'strength'),after=updates(replacement,newPlan,results,false,'strength');
+  assert.deepEqual(before,after);
+  assert.deepEqual(oldPlan[index],newPlan[index]);
+  assert.equal(newPlan[2*sets].reps,sideScope==='per_side'?16:8);
+  futureStrengthChecks++;
+ }
+}
+assert.equal(futureStrengthChecks,36);
+console.log('PASS #48 36 future strength swaps preserve unit keys, current index and previous results');
