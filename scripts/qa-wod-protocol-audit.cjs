@@ -123,3 +123,24 @@ for(const [mechanic,parameters,count,finishReason,seconds] of specs) for(const r
 assert.equal(sideCases,60);
 require('@babel/parser').parse(player,{sourceType:'module',plugins:['jsx']});
 console.log('PASS #48 all 15 WOD families: explicit alternating display, 60 odd/even partial/full outcome comparisons, no side double count');
+
+
+// #48: series are a structure; time/distance/reps share the existing Player.
+const mixedSeries = [
+ {id:'EX095',sessionExerciseId:'hold',blockKey:'wod',prescriptionJson:{execution_target_duration_seconds:35,duration_seconds_min:30,duration_seconds_max:40}},
+ {id:'EX301',sessionExerciseId:'carry',blockKey:'wod',prescriptionJson:{execution_target_distance_meters:25,distance_meters_min:15,distance_meters_max:30}},
+ {id:'EX006',sessionExerciseId:'reps',blockKey:'wod',prescriptionJson:{execution_target_reps:7,reps_min:5,reps_max:8,reps_semantics:'total'}}
+];
+for(const mechanic of ['SETS_REPS','STRENGTH']) for(let stations=0;stations<=6;stations++){
+ const full=stations===6;
+ const runtime={started:true,finished:true,mechanic,parameters:{sets:2,rest_between_exercises_seconds:75},manualStep:full?6:stations+1,finishReason:full?'sets_complete':'manual_stop',elapsedSeconds:400};
+ const result=api.buildWodProtocolCompletion({workout:{wodRuntime:runtime},exercises:mixedSeries});
+ for(let i=0;i<3;i++){
+  const metric=['durationSeconds','distanceMeters','repsCompleted'][i],cap=['capability_duration_seconds','capability_distance_meters','capability_reps'][i],dose=[35,25,7][i],done=Math.floor((stations+2-i)/3);
+  assert.equal(result.exercises[i][metric]??0,done*dose);
+  assert.equal(result.exercises[i].performanceActualJson?.[cap]??0,done?dose:0);
+  for(const other of ['durationSeconds','distanceMeters','repsCompleted'].filter(x=>x!==metric)) assert.equal(result.exercises[i][other]??null,null);
+ }
+}
+assert.deepEqual(mixedSeries.map(e=>sidePlayer.previewPrescriptionForMechanic('SETS_REPS',{sets:2},e)),['35 sec','25 m','7 reps']);
+console.log('PASS #48 mixed series time/distance/reps, 42 per-exercise full/partial outcome comparisons, exact per-set observations');
