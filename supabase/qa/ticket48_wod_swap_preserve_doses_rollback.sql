@@ -6,7 +6,7 @@ BEGIN
  FOR n IN SELECT unnest(ARRAY['c4_finalize_chipper_candidate_m41','c4_finalize_rep_target_candidate_m41']) LOOP
   def:=pg_get_functiondef(('public.'||n||'(jsonb,jsonb,integer,integer,text,text)')::regprocedure);
   IF md5(def) IS DISTINCT FROM (CASE WHEN n='c4_finalize_chipper_candidate_m41' THEN '462a642c7f4325843a9b8fbde599768a' ELSE 'd156a9c293182ba84b42d3b88c52d2f2' END) THEN RAISE EXCEPTION 'Unexpected finite workload finalizer %',n;END IF;
-  patched:=replace(def,'  v_cfg jsonb; v_c3_cfg jsonb;','  v_cfg jsonb; v_c3_cfg jsonb; v_locked jsonb; v_fixed_active numeric:=0; v_fixed_transition numeric:=0;');
+  patched:=replace(def,'  v_cfg jsonb; v_c3_cfg jsonb;','  v_cfg jsonb; v_c3_cfg jsonb; v_locked jsonb;');
   anchor:=$a$    v_unit:=public.c3_unit_estimate(v_ex->>'exercise_id',v_pres,p_c3_policy_key);$a$;
   IF (length(def)-length(replace(def,anchor,'')))/length(anchor)<>1 THEN RAISE EXCEPTION 'Unexpected finite dose anchor %',n;END IF;
   patched:=replace(patched,anchor,anchor||$a$
@@ -88,7 +88,7 @@ $a$||anchor);
  EXECUTE patched;
 END $guard$;
 DO $qa$
-DECLARE def text; patched text; u uuid:='00000000-0000-4000-8000-000000004899'; eq text[]; opt jsonb; ex_id text; ctx jsonb; r jsonb; b jsonb; rec record; n int; count_ex int; chosen jsonb; report jsonb:='[]'; t int; preview jsonb; draft jsonb; item uuid; compiled jsonb; sid uuid; stored jsonb; generated jsonb; n_case int:=0; se uuid; before_block jsonb; after_block jsonb; prev jsonb; swapped jsonb; target_id text; old_rows jsonb; new_rows jsonb; base_user uuid:='00000000-0000-4000-8000-000000004899';
+DECLARE def text; patched text; u uuid:='00000000-0000-4000-8000-000000004899'; eq text[]; opt jsonb; ex_id text; ctx jsonb; r jsonb; b jsonb; rec record; n int; count_ex int; chosen jsonb; report jsonb:='[]'; t int; preview jsonb; draft jsonb; item uuid; compiled jsonb; sid uuid; stored jsonb; generated jsonb; n_case int:=0; se uuid; before_block jsonb; after_block jsonb; prev jsonb; swapped jsonb; target_id text; old_rows jsonb; new_rows jsonb; rpe_before jsonb; rpe_after jsonb; estimated numeric; active numeric; transitions numeric; unchanged_count int:=0; base_user uuid:='00000000-0000-4000-8000-000000004899';
 BEGIN
  def:=pg_get_functiondef('public.c2_solver_prescription(uuid,text,jsonb,text,text,jsonb)'::regprocedure);
  IF md5(def)<>'eb51262876023989b9eb54b09fac17be' THEN RAISE EXCEPTION 'Unexpected C2 source';END IF;
@@ -134,6 +134,7 @@ BEGIN
    SELECT id INTO se FROM public.workout_session_exercises WHERE session_id=sid AND exercise_id='EX153';
    SELECT generated_workout#>'{blocks,0}' INTO before_block FROM public.workout_sessions WHERE id=sid;
    SELECT jsonb_agg(jsonb_build_object('id',exercise_id,'prescription',prescription_json) ORDER BY position) INTO old_rows FROM public.workout_session_exercises WHERE session_id=sid AND id<>se;
+   SELECT jsonb_agg(jsonb_build_object('id',id,'min',expected_rpe_min,'max',expected_rpe_max) ORDER BY position) INTO rpe_before FROM public.workout_session_exercises WHERE session_id=sid AND id<>se;
    prev:=public.c4_wod_swap_candidate_v3(u,se,'equivalent',ARRAY[]::text[],NULL);
    IF prev->>'status'='AVAILABLE' THEN
      target_id:=prev->>'new_exercise_id';
@@ -143,12 +144,25 @@ BEGIN
    ELSE swapped:='{}'; after_block:=before_block; new_rows:=old_rows; END IF;
    IF prev->>'status'='AVAILABLE' THEN
      IF swapped->>'status' IS DISTINCT FROM 'APPLIED' THEN RAISE EXCEPTION 'Apply failed %',ctx->>'mechanic_key';END IF;
+     IF before_block->'mechanic' IS DISTINCT FROM after_block->'mechanic' OR before_block->'duration_minutes' IS DISTINCT FROM after_block->'duration_minutes' THEN RAISE EXCEPTION 'Mechanic or budget drift';END IF;
+     SELECT jsonb_agg(jsonb_build_object('id',id,'min',expected_rpe_min,'max',expected_rpe_max) ORDER BY position) INTO rpe_after FROM public.workout_session_exercises WHERE session_id=sid AND id<>se;
+     IF rpe_before IS DISTINCT FROM rpe_after THEN RAISE EXCEPTION 'RPE row drift %',ctx->>'mechanic_key';END IF;
+     IF ctx->>'mechanic_key' IN ('CHIPPER','REP_TARGET') THEN
+       SELECT sum((est.unit->>'estimated_active_work_seconds')::numeric),sum((est.unit->>'estimated_transition_seconds')::numeric) INTO active,transitions
+       FROM public.workout_session_exercises w CROSS JOIN LATERAL public.c3_unit_estimate(w.exercise_id,w.prescription_json,'c3-sim-default') est(unit) WHERE w.session_id=sid AND w.block_key='wod';
+       estimated:=(after_block#>>'{mechanic_json,predicted_elapsed_seconds}')::numeric;
+       IF estimated IS NULL OR abs(estimated-active-transitions)>0.1 OR estimated>(before_block->>'duration_minutes')::int*60*1.05 THEN RAISE EXCEPTION 'Finite workload metrics mismatch % % % %',ctx->>'mechanic_key',estimated,active,transitions;END IF;
+     END IF;
+     IF ctx->>'mechanic_key'='CHIPPER' AND EXISTS(SELECT 1 FROM jsonb_array_elements(new_rows) z WHERE z#>>'{prescription,reps_min}' IS DISTINCT FROM '37') THEN RAISE EXCEPTION 'Chipper re-scaled';END IF;
+     IF EXISTS(SELECT 1 FROM public.workout_session_exercises w CROSS JOIN LATERAL jsonb_array_elements(after_block->'exercises') e WHERE w.session_id=sid AND w.id<>se AND e->>'session_exercise_id'=w.id::text AND (e->'prescription_json')-ARRAY['block_parameters'] IS DISTINCT FROM w.prescription_json-ARRAY['block_parameters']) THEN RAISE EXCEPTION 'Generated prescription drift';END IF;
+     unchanged_count:=unchanged_count+1;
      IF EXISTS(SELECT 1 FROM jsonb_array_elements(old_rows) oa JOIN jsonb_array_elements(new_rows) nb ON oa->>'id'=nb->>'id' WHERE (oa->'prescription')-ARRAY['block_parameters'] IS DISTINCT FROM (nb->'prescription')-ARRAY['block_parameters']) THEN
        RAISE EXCEPTION 'Other dose drift % %',ctx->>'mechanic_key', (SELECT jsonb_agg(jsonb_build_object('id',oa->>'id','keys',(SELECT jsonb_agg(k) FROM (SELECT jsonb_object_keys((oa->'prescription')||(nb->'prescription')) k) z WHERE k<>'block_parameters' AND oa->'prescription'->k IS DISTINCT FROM nb->'prescription'->k))) FROM jsonb_array_elements(old_rows) oa JOIN jsonb_array_elements(new_rows) nb ON oa->>'id'=nb->>'id' WHERE (oa->'prescription')-ARRAY['block_parameters'] IS DISTINCT FROM (nb->'prescription')-ARRAY['block_parameters']);
      END IF;
    END IF;
    report:=report||jsonb_build_array(jsonb_build_object('mechanic',ctx->>'mechanic_key','variant',ctx->>'variant_key','preview',prev->>'status','apply',swapped->>'status','to',prev->>'new_exercise_id','mechanic_before',before_block->'mechanic','mechanic_after',after_block->'mechanic','budget_before',before_block->'duration_minutes','budget_after',after_block->'duration_minutes','parameters_equal',before_block#>'{mechanic_json,parameters}' IS NOT DISTINCT FROM after_block#>'{mechanic_json,parameters}','others_equal',old_rows IS NOT DISTINCT FROM new_rows,'other_dose_diff',(SELECT coalesce(jsonb_agg(jsonb_build_object('id',oa->>'id','before',(oa->'prescription')-ARRAY['target_rpe_min','target_rpe_max','block_parameters'],'after',(nb->'prescription')-ARRAY['target_rpe_min','target_rpe_max','block_parameters'])),'[]') FROM jsonb_array_elements(coalesce(old_rows,'[]')) oa JOIN jsonb_array_elements(coalesce(new_rows,'[]')) nb ON oa->>'id'=nb->>'id' WHERE (oa->'prescription')-ARRAY['target_rpe_min','target_rpe_max','block_parameters'] IS DISTINCT FROM (nb->'prescription')-ARRAY['target_rpe_min','target_rpe_max','block_parameters']), 'other_rpe_diff',(SELECT coalesce(jsonb_agg(jsonb_build_object('id',oa->>'id','before',jsonb_build_array(oa#>'{prescription,target_rpe_min}',oa#>'{prescription,target_rpe_max}'),'after',jsonb_build_array(nb#>'{prescription,target_rpe_min}',nb#>'{prescription,target_rpe_max}'))),'[]') FROM jsonb_array_elements(coalesce(old_rows,'[]')) oa JOIN jsonb_array_elements(coalesce(new_rows,'[]')) nb ON oa->>'id'=nb->>'id' WHERE jsonb_build_array(oa#>'{prescription,target_rpe_min}',oa#>'{prescription,target_rpe_max}') IS DISTINCT FROM jsonb_build_array(nb#>'{prescription,target_rpe_min}',nb#>'{prescription,target_rpe_max}'))));
  END LOOP;
+ IF unchanged_count<>17 OR jsonb_array_length(report)<>20 THEN RAISE EXCEPTION 'Fixture coverage changed %',unchanged_count;END IF;
  PERFORM set_config('qa.report',report::text,true);
 END $qa$;
 SELECT current_setting('qa.report')::jsonb report;
