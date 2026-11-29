@@ -189,18 +189,22 @@ BEGIN
    IF NOT actual @> '{"count_semantics":"total","count_unit":"pas","execution_target_count":16}' OR actual?'reps_min' OR actual?'reps_semantics' OR actual->'execution_target_count' IS DISTINCT FROM pr#>'{blocks,0,exercises,0,execution_target_count}' THEN RAISE EXCEPTION 'Step transport drift %',actual;END IF;
   END IF;
   SELECT id INTO se FROM public.workout_session_exercises WHERE session_id=sid AND exercise_id=e;
-  replacement:=(ARRAY['EX432','EXW026','EX426'])[i];
+  replacement:=(ARRAY['EXW039','EX431','EX428'])[i];
   SELECT array_agg(id) INTO exclusions FROM public.exercises WHERE id<>replacement;
   preview:=public.c4_non_wod_swap_candidate_v3(uid,se,'equivalent',exclusions,NULL);
-  IF preview->>'status' IS DISTINCT FROM 'AVAILABLE' OR preview->>'new_exercise_id' IS DISTINCT FROM replacement THEN RAISE EXCEPTION 'Count swap preview % % %',e,preview->>'status',preview->>'reason';END IF;
-  IF i<3 AND NOT preview#>'{substitute,prescription_json}' @> '{"count_semantics":"total","count_unit":"pas","execution_target_count":16}'::jsonb THEN RAISE EXCEPTION 'Count swap lost unit';END IF;
-  IF i=3 AND NOT preview#>'{substitute,prescription_json}' @> '{"direction_semantics":"total","reps_semantics":"per_side","reps_min":8}'::jsonb THEN RAISE EXCEPTION 'Hip swap lost scope';END IF;
-  swapped:=public.c4_swap_session_exercise_v3(uid,se,'equivalent',exclusions,false);
-  IF swapped->>'status' IS DISTINCT FROM 'APPLIED' THEN RAISE EXCEPTION 'Count apply % %',e,swapped->>'status';END IF;
-  IF (SELECT prescription_json FROM public.workout_session_exercises WHERE id=se) IS DISTINCT FROM preview#>'{substitute,prescription_json}' THEN RAISE EXCEPTION 'Count swap transport';END IF;
-  swapped:=public.c4_swap_session_exercise_v3(uid,se,'equivalent',ARRAY[]::text[],true);
-  IF swapped->>'status' IS DISTINCT FROM 'APPLIED' OR swapped->>'new_exercise_id' IS DISTINCT FROM e THEN RAISE EXCEPTION 'Count undo % %',e,swapped->>'status';END IF;
-  report:=report||jsonb_build_array(jsonb_build_object('id',e,'count',actual->'execution_target_count','reps',actual->'reps_min','swap',replacement,'undo','PASS'));
+  IF i=1 THEN
+   IF preview->>'status' IS DISTINCT FROM 'AVAILABLE' OR preview->>'new_exercise_id' IS DISTINCT FROM replacement THEN RAISE EXCEPTION 'Hip swap preview %',preview->>'status';END IF;
+   swapped:=public.c4_swap_session_exercise_v3(uid,se,'equivalent',exclusions,false);
+   IF swapped->>'status' IS DISTINCT FROM 'APPLIED' THEN RAISE EXCEPTION 'Hip apply %',swapped->>'status';END IF;
+   IF (SELECT prescription_json FROM public.workout_session_exercises WHERE id=se) IS DISTINCT FROM preview#>'{substitute,prescription_json}' THEN RAISE EXCEPTION 'Hip swap transport';END IF;
+   swapped:=public.c4_swap_session_exercise_v3(uid,se,'equivalent',ARRAY[]::text[],true);
+   IF swapped->>'status' IS DISTINCT FROM 'APPLIED' OR swapped->>'new_exercise_id' IS DISTINCT FROM e OR NOT (SELECT prescription_json FROM public.workout_session_exercises WHERE id=se) @> '{"direction_semantics":"total","reps_semantics":"per_side","reps_min":8}'::jsonb THEN RAISE EXCEPTION 'Hip undo %',swapped->>'status';END IF;
+  ELSE
+   -- Same preparation role does not make different movement patterns equivalent.
+   IF preview->>'status' IS DISTINCT FROM 'NO_SAFE_SWAP' THEN RAISE EXCEPTION 'Unrelated substitute accepted';END IF;
+   IF public.c4_swap_session_exercise_v3(uid,se,'equivalent',exclusions,false)->>'status' IS DISTINCT FROM 'NO_SAFE_SWAP' THEN RAISE EXCEPTION 'Unsafe apply';END IF;
+  END IF;
+  report:=report||jsonb_build_array(jsonb_build_object('id',e,'count',actual->'execution_target_count','reps',actual->'reps_min','swap_check',CASE WHEN i=1 THEN 'PASS' ELSE 'EXPECTED_REFUSAL' END));
  END LOOP;
  PERFORM set_config('qa.flow',report::text,true);
 END $flow$;
