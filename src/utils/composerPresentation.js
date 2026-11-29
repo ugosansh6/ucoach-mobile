@@ -31,6 +31,7 @@ export function formatComposerDose(dose, blockType, block = null, { compactCard 
     :mode==='alternating'?(blockType==='WOD'?'alterner les côtés':'alterner les côtés pendant la série')
     :mode==='single_side'&&['left','right'].includes(side)?(side==='left'?'côté gauche uniquement':'côté droit uniquement')
     :mode==='successive'?'un côté puis l’autre':null;
+  const directionLabel=(p.direction_semantics??dose.direction_semantics)==='total'?(p.direction_instruction??dose.direction_instruction):null;
   let work = '';
   if (blockType === 'WOD' && block?.parameters) {
     const protocolDose = composerProgressionDose(dose, block);
@@ -39,12 +40,13 @@ export function formatComposerDose(dose, blockType, block = null, { compactCard 
   }
   if(dose.prescription_json?.execution_target_count!=null)work=`${dose.prescription_json.execution_target_count} ${dose.prescription_json.count_unit}`;
   else if (dose.reps != null && Number.isFinite(Number(dose.reps))) {
-    work = `${dose.reps} reps${(p.reps_semantics ?? dose.reps_semantics) === 'per_side' ? ' / côté' : ''}`;
+    work = `${dose.reps} reps${(p.reps_semantics ?? dose.reps_semantics) === 'per_side' ? ' / côté' : directionLabel ? ' au total' : ''}`;
   } else if (dose.duration_seconds != null) work = `${dose.duration_seconds} s${(p.duration_semantics ?? dose.duration_semantics)==='per_side'?' / côté':''}`;
   else if (dose.distance_meters != null) work = `${dose.distance_meters} m${(p.distance_semantics ?? dose.distance_semantics)==='per_side'?' / côté':''}`;
   const sets = dose.sets ?? (block?.mechanic === 'SETS_REPS' ? block.parameters?.sets : null);
   if (work) parts.push(sets ? `${sets}${compactCard ? ` série${Number(sets) === 1 ? '' : 's'}` : ''} × ${work}` : work);
   if(work&&modeLabel)parts.push(modeLabel);
+  if(work&&directionLabel)parts.push(directionLabel);
   if (!compactCard) {
     const loadScope = p.load_scope ?? dose.load_scope;
     const loadUnit = prescriptionLoadUnit(loadScope);
