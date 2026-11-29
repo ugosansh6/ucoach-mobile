@@ -1,7 +1,7 @@
 BEGIN;
 CREATE TEMP TABLE qa_variable(u uuid,e text,sid uuid,se uuid,lid bigint,case_no int,raw jsonb,old jsonb) ON COMMIT DROP;
 DO $fixture$
-DECLARE u uuid; e text; i int; j int; k int; eq text[]; selected jsonb; draft jsonb; pr jsonb; co jsonb; it uuid; sid uuid; se uuid; pres jsonb; rows jsonb; payload jsonb; result jsonb; lid bigint; raw jsonb; rowp jsonb; kg numeric; reps int; status text;
+DECLARE u uuid; e text; i int; j int; k int; eq text[]; selected jsonb; draft jsonb; pr jsonb; co jsonb; it uuid; sid uuid; se uuid; pres jsonb; rows jsonb; payload jsonb; result jsonb; lid bigint; raw jsonb; rowp jsonb; kg numeric; reps int; status text; model uuid;
 BEGIN
  SELECT array_agg(name) INTO eq FROM public.equipment_catalog_v2;
  FOR e IN SELECT unnest(ARRAY['EX586','EX587']) LOOP
@@ -11,14 +11,17 @@ BEGIN
   INSERT INTO public.profiles(id,weight,experience,subscription_tier) VALUES(u,80,'advanced','PREMIUM') ON CONFLICT(id) DO UPDATE SET weight=80,experience='advanced',subscription_tier='PREMIUM';
   PERFORM set_config('request.jwt.claim.sub',u::text,true);
   INSERT INTO public.user_equipment_inventory(user_id,equipment_id,inventory_mode,quantity,load_kg) VALUES(u,'E03','fixed_load',2,8),(u,'E03','fixed_load',2,10),(u,'E03','fixed_load',2,12);
-  selected:=jsonb_build_array(jsonb_build_object('id',e,'manual_dose',jsonb_build_object('sets',3,'reps',8)),jsonb_build_object('id','GYM009'),jsonb_build_object('id','GYM010'));
+  INSERT INTO public.personal_workout_models(user_id,name,origin,source_key,source_payload) VALUES(u,'QA charges variables','PROGRAM','qa-variable-'||e,jsonb_build_object('environment_code','HOME','exercises',jsonb_build_array(jsonb_build_object('candidate_ids',jsonb_build_array(e)),jsonb_build_object('candidate_ids',jsonb_build_array('EX517'))))) RETURNING id INTO model;
   FOR i IN 1..8 LOOP
-   draft:=jsonb_build_object('version','w11-composer-draft-v1','structure_stable',true,'duration_minutes',45,'environment_code','GYM','progression_intent','MAINTAIN','intent',jsonb_build_object('key','STRENGTH','focus','Strength'),'architecture',jsonb_build_object('key','variable-qa','blocks',jsonb_build_array(jsonb_build_object('type','STRENGTH','minutes',25,'exercises',selected))));
-   pr:=public.week_composer_prescription_preview_v1(u,draft,eq);
+   draft:=jsonb_build_object('creation_request_id','qa-variable-'||i,'personal_program_version','PERSONAL_PROGRAM_V1','environment_code','HOME','target_region','Upper','intent',jsonb_build_object('focus','Strength'),'equipment_ids','["E03","E11"]'::jsonb,'architecture',jsonb_build_object('title','QA variable','blocks',jsonb_build_array(
+    jsonb_build_object('type','WARMUP','minutes',5,'exercises',jsonb_build_array(jsonb_build_object('id','EX588','authored_dose',jsonb_build_object('sets',2,'target',7,'mode','reps','rest_seconds',0)))),
+    jsonb_build_object('type','STRENGTH','minutes',85,'exercises',jsonb_build_array(jsonb_build_object('id',e,'authored_dose',jsonb_build_object('sets',3,'target',8,'mode','reps','rest_seconds',60,'per_side',true)),jsonb_build_object('id','EX517','authored_dose',jsonb_build_object('sets',3,'target',7,'mode','reps','rest_seconds',60)))))));
+   pr:=public.week_composer_prescription_preview_v1(u,draft,ARRAY['E03','E11']);
    IF pr->>'status' IS DISTINCT FROM 'PREVIEW' THEN RAISE EXCEPTION 'No feasible preview % %',e,pr->>'status';END IF;
-   INSERT INTO public.user_training_plan_items(user_id,sequence_index,recommended_date,status,planned_duration_minutes,planned_focus,planned_progression_intent,planning_context_json) VALUES(u,i,current_date,'available',45,'Strength','MAINTAIN','{"w11":{}}') RETURNING id INTO it;
-   PERFORM public.week_save_composer_draft_v1(u,it,draft);
-   co:=public.week_compile_composer_day_j_v1(u,it,current_date,6,ARRAY['Aucune'],eq,'GYM');
+   co:=public.week_plan_personal_program_v1(model,current_date,draft,NULL);
+   IF co->>'status' IS DISTINCT FROM 'SAVED' THEN RAISE EXCEPTION 'Plan failed % %',e,co->>'status';END IF;
+   it:=(co->>'plan_item_id')::uuid;
+   co:=public.week_compile_composer_day_j_v1(u,it,current_date,6,ARRAY['Aucune'],ARRAY['E03','E11'],'HOME');
    IF co->>'status' IS DISTINCT FROM 'READY' THEN RAISE EXCEPTION 'Compile failed % %',e,co->>'status';END IF;
    sid:=(co->>'session_id')::uuid;
    SELECT id,prescription_json INTO se,pres FROM public.workout_session_exercises WHERE session_id=sid AND exercise_id=e;
@@ -36,7 +39,7 @@ BEGIN
    END LOOP;
    status:=CASE WHEN i=8 THEN 'adapted' ELSE 'completed' END;
    SELECT jsonb_agg(CASE WHEN w.id=se THEN jsonb_build_object('session_exercise_id',w.id,'user_execution_status',status,'reps_completed',(SELECT sum((z->>'reps')::int) FROM jsonb_array_elements(rows) z),'performance_actual_json',jsonb_build_object('gym_sets',rows,'protocol_completed',i<>8,'source','composer_skill_player_v1')) ELSE jsonb_build_object('session_exercise_id',w.id,'user_execution_status','not_completed') END ORDER BY w.id) INTO payload FROM public.workout_session_exercises w WHERE w.session_id=sid;
-   result:=public.complete_workout_session_v3(sid,6,4,NULL,payload,NULL,'GYM',NULL,NULL,NULL);
+   result:=public.complete_workout_session_v3(sid,6,4,NULL,payload,NULL,'HOME',NULL,NULL,NULL);
    IF result->>'status' IS DISTINCT FROM 'COMPLETED' THEN RAISE EXCEPTION 'Completion failed %',result->>'status';END IF;
    SELECT id,actual_json INTO lid,raw FROM public.exercise_logs WHERE session_exercise_id=se AND source_kind='internal';
    INSERT INTO qa_variable VALUES(u,e,sid,se,lid,i,raw,public.build_capability_observation_inputs(lid));
