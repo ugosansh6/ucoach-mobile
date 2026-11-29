@@ -3615,5 +3615,43 @@
       "Smith Machine Romanian Deadlift (RDL)",
       "Soulevé de terre roumain barre guidée"
     ]
+  },
+  "EX586": {
+    "fr": "Curl biceps alterné",
+    "en": "Alternating Dumbbell Biceps Curl",
+    "priority": "fr",
+    "aliases": [
+      "Curl biceps alterné haltères",
+      "Curl haltères alterné",
+      "Alternating DB Biceps Curl"
+    ]
+  },
+  "EX587": {
+    "fr": "Curl marteau alterné",
+    "en": "Alternating Dumbbell Hammer Curl",
+    "priority": "fr",
+    "aliases": [
+      "Curl marteau alterné haltères",
+      "Alternating Hammer Curl"
+    ]
+  },
+  "EX588": {
+    "fr": "Relevés de jambes en position assise alternés",
+    "en": "Alternating Seated Compression Lift",
+    "priority": "fr",
+    "aliases": [
+      "Compression assise alternée",
+      "Relevé de jambe assis alterné"
+    ]
+  },
+  "EX589": {
+    "fr": "Relevés de jambes en position assise simultanés",
+    "en": "Bilateral Seated Compression Lift",
+    "priority": "fr",
+    "aliases": [
+      "Compression assise deux jambes",
+      "Compression assise bilatérale",
+      "Relevé des deux jambes assis"
+    ]
   }
 }

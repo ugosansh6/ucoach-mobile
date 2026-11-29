@@ -1,4 +1,4 @@
-// #48 candidate nomenclature only: no active catalogue entry until the DB migration is approved.
+// #48 published variant nomenclature: explicit names/aliases, parent names unchanged.
 const assert=require('node:assert/strict'),fs=require('node:fs');
 const catalogue=require('../src/constants/exerciseNamesV6.json');
 const candidates={
@@ -43,10 +43,11 @@ const candidates={
 };
 const source=fs.readFileSync('src/utils/exerciseNames.js','utf8').replace(/^import .*?;\s*/,'').replace(/export /g,'');
 const build=c=>new Function('catalogue',source+';return {resolveExerciseNames,matchingExerciseNameIds};')(c);
-const old=build(catalogue),next=build({...catalogue,...candidates});
+const legacy=Object.fromEntries(Object.entries(catalogue).filter(([id])=>!candidates[id]));
+const old=build(legacy),next=build(catalogue);
 let checks=0;
 for(const [id,e] of Object.entries(candidates)){
- assert.ok(!catalogue[id],id+' candidate already active: retire this fixture on catalogue activation');
+ assert.deepEqual(catalogue[id],e);
  for(const q of [e.fr,e.en,...e.aliases]){
   assert.ok(next.matchingExerciseNameIds(q).includes(id),q);
   checks++;
@@ -56,5 +57,5 @@ for(const [id,e] of Object.entries(candidates)){
   checks++;
  }
 }
-for(const id of Object.keys(catalogue))for(const mode of ['fr','en','bilingual'])assert.deepEqual(old.resolveExerciseNames(id,mode),next.resolveExerciseNames(id,mode));
-console.log('PASS candidate names and aliases: '+checks+' checks, '+Object.keys(catalogue).length*3+' historical labels unchanged');
+for(const id of Object.keys(legacy))for(const mode of ['fr','en','bilingual'])assert.deepEqual(old.resolveExerciseNames(id,mode),next.resolveExerciseNames(id,mode));
+console.log('PASS published variant names and aliases: '+checks+' checks, '+Object.keys(legacy).length*3+' historical labels unchanged');

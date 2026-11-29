@@ -1,6 +1,6 @@
 const fs=require('node:fs'),assert=require('node:assert/strict'),parser=require('@babel/parser');
 const catalogue=require('../src/constants/exerciseNamesV6.json');
-assert.equal(Object.keys(catalogue).length,356);
+assert.equal(Object.keys(catalogue).length,360);
 assert.ok(Object.values(catalogue).every(e=>e.fr&&e.en&&['fr','en'].includes(e.priority)));
 const source=fs.readFileSync('src/utils/exerciseNames.js','utf8').replace(/^import .*?;\s*/,'').replace(/export /g,'');
 const {resolveExerciseNames,exerciseSearchMatches,normalizeExerciseNameMode,matchingExerciseNameIds,exerciseNameText}=new Function('catalogue',source+';return {resolveExerciseNames,exerciseSearchMatches,normalizeExerciseNameMode,matchingExerciseNameIds,exerciseNameText};')(catalogue);
@@ -37,7 +37,7 @@ for(const id of Object.keys(catalogue)){
 }
 const files=['app/_layout.js','app/profile/index.js','app/(tabs)/library.js','app/exercise/[exerciseId].js','src/components/exercises/ExerciseName.js','src/components/exercises/ExerciseDetail.js','src/contexts/ExerciseNameContext.js','src/workout/ComposerExercisePickerPage.js','src/components/routines/RoutinePresentation.js','src/components/workout/ComposerSkillPlayer.js','src/components/workout/WodProtocolPlayerV3.js','src/components/workout/WodProtocolPlayer.js','app/workout/session-focused-core.js','app/workout/session-arena-core.js','app/workout/environment-session-core.js','src/components/workout/SessionOverviewSheet.js','src/workout/WeekComposerV7.js','src/workout/PersonalModelsPage.js','app/workout/[sessionId].js','app/workout/completion-core.js','app/progression/detail.js','app/(tabs)/progression.js','app/progression/records.js','app/workout/external.js','app/(tabs)/planning.js','app/workout/debrief.js','src/components/workout/EnvironmentSwapOverlay.js','src/services/performanceRecordService.js','src/services/externalSessionService.js','src/services/userSessionBuilderService.js','src/utils/exerciseNames.js'];
 for(const p of files){const body=fs.readFileSync(p,'utf8');parser.parse(body,{sourceType:'module',plugins:['jsx']});}
-console.log('PASS 356 bilingual catalogue entries, mode switching, detail, no duplicate identical labels, personal/legacy fallback, accents and aliases, JSX syntax');
+console.log('PASS 360 bilingual catalogue entries, mode switching, detail, no duplicate identical labels, personal/legacy fallback, accents and aliases, JSX syntax');
 
 // Secondary screen coverage: keep identifiers through the actual render paths.
 const coverage = [
