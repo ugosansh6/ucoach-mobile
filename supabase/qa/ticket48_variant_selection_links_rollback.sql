@@ -155,5 +155,30 @@ BEGIN
 END $links$;
 SELECT current_setting('qa.links')::jsonb links_report;
 
-ROLLBACK;
 
+-- Existing real candidate context: equipment and usage remain authoritative.
+DO $selection$
+DECLARE u uuid:='00000000-0000-4000-8000-000000005804'; e text; i int; inv jsonb; ctx jsonb; checks int:=0; results jsonb:='[]';
+BEGIN
+ FOR e IN SELECT unnest(ARRAY['EX586','EX587']) LOOP
+  FOR i IN 1..4 LOOP
+   inv:=(ARRAY['[]','[{"equipment_id":"E03","quantity":1,"inventory_mode":"fixed_load","load_kg":8}]','[{"equipment_id":"E03","quantity":1,"inventory_mode":"fixed_load","load_kg":8},{"equipment_id":"E03","quantity":1,"inventory_mode":"fixed_load","load_kg":10}]','[{"equipment_id":"E03","quantity":2,"inventory_mode":"fixed_load","load_kg":8}]'])[i]::jsonb;
+   ctx:=public.user_session_builder_candidate_context_v1(u,e,'STRENGTH','GYM',NULL,ARRAY[]::text[],inv,'normal',5,'Avancé');
+   IF (ctx->>'selectable')::boolean IS DISTINCT FROM (i=4) THEN RAISE EXCEPTION 'Unexpected strength eligibility % % %',e,i,ctx;END IF;
+   checks:=checks+1;
+   results:=results||jsonb_build_array(jsonb_build_object('id',e,'inventory_case',i,'selectable',ctx->'selectable'));
+  END LOOP;
+ END LOOP;
+ FOR e IN SELECT unnest(ARRAY['EX588','EX589']) LOOP
+  ctx:=public.user_session_builder_candidate_context_v1(u,e,'WARMUP','HOME',NULL,ARRAY[]::text[],'[]','normal',5,'Avancé');
+  IF ctx->>'selectable' IS DISTINCT FROM 'true' THEN RAISE EXCEPTION 'Preparation gate % %',e,ctx;END IF;
+  checks:=checks+1;
+  ctx:=public.user_session_builder_candidate_context_v1(u,e,'STRENGTH','HOME',NULL,ARRAY[]::text[],'[]','normal',5,'Avancé');
+  IF ctx->>'selectable' IS DISTINCT FROM 'false' THEN RAISE EXCEPTION 'Preparation only gate % %',e,ctx;END IF;
+  checks:=checks+1;
+ END LOOP;
+ PERFORM set_config('qa.selection',jsonb_build_object('candidate_context_checks',checks,'curl_inventory',results)::text,true);
+END $selection$;
+SELECT current_setting('qa.selection')::jsonb selection_report;
+
+ROLLBACK;
