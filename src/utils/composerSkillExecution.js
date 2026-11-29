@@ -1,5 +1,10 @@
 // Execute the canonical prescription; never choose exercises or increase dosage.
 const positive = (value) => Number.isFinite(Number(value)) && Number(value) > 0 ? Number(value) : null;
+// Preserve the unit actually shown when a series load is confirmed.
+export function confirmedSeriesLoad(unit, load) {
+  const scope=unit?.exercise?.prescriptionJson?.load_scope;
+  return {load_kg:load,...(typeof load==='number'&&Number.isFinite(load)&&load>=0&&['per_implement','single_implement','total_external'].includes(scope)?{load_scope:scope}:{})};
+}
 export function skillExecutionUnits(exercises, { sets: blockSets = null, restSeconds: blockRest = null, rounds = false } = {}) {
   const units = (exercises ?? []).flatMap((exercise) => {
     const p = exercise.prescriptionJson ?? {};
