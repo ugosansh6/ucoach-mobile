@@ -33,15 +33,12 @@ BEGIN
  INSERT INTO public.exercise_environment_compatibility(exercise_id,environment_code,compatibility,reason_code,source)
  SELECT c.id,e.environment_code,e.compatibility,e.reason_code,e.source FROM ticket48_variant_candidates c JOIN public.exercise_environment_compatibility e ON e.exercise_id=c.parent_id;
  def:=pg_get_functiondef('public.c2_solver_prescription(uuid,text,jsonb,text,text,jsonb)'::regprocedure);
- IF md5(def)<>'817a89935f6eae9cede48e998eeebda8' THEN RAISE EXCEPTION 'Unexpected C2 source';END IF;
+ IF md5(def)<>'53f012ccee7e00ff283cd67cc9e74243' THEN RAISE EXCEPTION 'Unexpected C2 source';END IF;
  -- Extend the same reviewed modality rule, not separate rules per mechanic.
  IF (length(def)-length(replace(def,$anchor$('EX153','EX517','EX166','EX518','EXW008')$anchor$,'')))/length($anchor$('EX153','EX517','EX166','EX518','EXW008')$anchor$)<>1 THEN RAISE EXCEPTION 'Missing common modality anchor'; END IF;
  def:=replace(def,$anchor$('EX153','EX517','EX166','EX518','EXW008')$anchor$,$anchor$('EX153','EX517','EX166','EX518','EXW008','EX586','EX587','EX588')$anchor$);
- EXECUTE replace(def,'  return r;',$patch$  -- Load unit is independent of the mechanic and numeric load availability.
-  if p_exercise_id in ('EX586','EX587') and 'load'=ANY(ARRAY(SELECT jsonb_array_elements_text(coalesce(r->'tracking_modes','[]'::jsonb)))) then
-    r:=r||jsonb_build_object('load_scope','per_implement');
-  end if;
-  return r;$patch$);
+ -- The live shared catalogue scope now handles all explicitly declared loads.
+ EXECUTE def;
  -- Exact equipment gate: paired symmetric implements, not any two unmatched weights.
  FOR v IN SELECT * FROM ticket48_variant_candidates WHERE id IN ('EX586','EX587') LOOP
    IF public.exercise_equipment_compatible(v.id,'[]') OR public.exercise_equipment_compatible(v.id,'[{"equipment_id":"E03","quantity":1,"inventory_mode":"fixed_load","load_kg":8}]') OR public.exercise_equipment_compatible(v.id,'[{"equipment_id":"E03","quantity":1,"inventory_mode":"fixed_load","load_kg":8},{"equipment_id":"E03","quantity":1,"inventory_mode":"fixed_load","load_kg":10}]') OR NOT public.exercise_equipment_compatible(v.id,'[{"equipment_id":"E03","quantity":2,"inventory_mode":"fixed_load","load_kg":8}]') THEN RAISE EXCEPTION 'Equipment gate %',v.id;END IF;
@@ -74,18 +71,7 @@ BEGIN
 END $qa$;
 SELECT current_setting('qa.report')::jsonb report;
 
--- Candidate scoped transport fix, also rolled back with the catalogue fixture.
-DO $transport$
-DECLARE def text; anchor text:='      -- Numeric loads only from confirmed engine prescriptions (never inferred).';
-BEGIN
- def:=pg_get_functiondef('public.week_compile_composer_day_j_v1(uuid,uuid,date,integer,text[],text[],text)'::regprocedure);
- IF md5(def)<>'fd0d06403417f5376ee790050e4f9110' OR (length(def)-length(replace(def,anchor,'')))/length(anchor)<>1 THEN RAISE EXCEPTION 'Unexpected Composer source'; END IF;
- EXECUTE replace(def,anchor,$patch$      -- New alternating curls: load scope describes the implement even if kg is not yet known.
-      if v_type='STRENGTH' and v_id in ('EX586','EX587') and v_solver->>'load_scope'='per_implement' then
-        v_pres:=v_pres||jsonb_build_object('load_scope','per_implement');
-      end if;
-      -- Numeric loads only from confirmed engine prescriptions (never inferred).$patch$);
-END $transport$;
+-- Live shared Composer transport preserves load scope without a numeric load.
 DO $flow$
 DECLARE u uuid; env text; eq text[]; d jsonb; pr jsonb; co jsonb; ex_id text; sid uuid; it uuid; i int; dose jsonb; gen jsonb; result jsonb:='[]'; t int; strength jsonb; b jsonb; selected jsonb; expected jsonb; found_budget int;
 BEGIN
