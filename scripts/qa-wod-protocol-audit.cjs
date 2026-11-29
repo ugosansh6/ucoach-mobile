@@ -91,3 +91,35 @@ const enrich=new Function('supabase',ws.slice(ws.indexOf('const exerciseMetadata
  assert.equal(next.exercises[0].description,'a');
  console.log('PASS structured format refusal, double-click guard, catalogue cache only');
 })().catch(error=>{console.error(error);process.exitCode=1;});
+
+
+// #48: explicit alternating is a movement modality, not a new mechanic.
+const sideDisplay = new Function(fs.readFileSync('src/utils/prescriptionDisplay.js','utf8').replaceAll('export function ','function ')+';return {explicitScopedWork,hasSideMention,prescriptionScopeSuffix,executionModeLabel};')();
+const sidePlayer = new Function(...Object.keys(sideDisplay),'numberOr',player.slice(player.indexOf('function prescriptionObject('),player.indexOf('function playerTitle('))+';return {wodDoseWithMode,previewPrescriptionForMechanic};')(...Object.values(sideDisplay),(n,f=0)=>Number.isFinite(Number(n))?Number(n):f);
+const sideComposer = new Function(fs.readFileSync('src/utils/composerPresentation.js','utf8').replaceAll('export function ','function ')+';return {formatComposerDose};')();
+const sideOutcome = new Function(fs.readFileSync('src/services/wodProtocolOutcome.js','utf8').replaceAll('export function ','function ')+';return {buildWodProtocolCompletion,wodPartialSideDose};')();
+let sideCases=0;
+for(const [mechanic,parameters,count,finishReason,seconds] of specs) for(const reps of [9,10]){
+ const p={reps_min:reps,reps_max:reps,execution_target_reps:reps,reps_semantics:'total',mechanic_overlay:{start_reps:reps,base_reps:reps,increment_reps:1},mechanic};
+ const e={id:'x0',sessionExerciseId:'instance-0',blockKey:'wod',prescriptionJson:p};
+ const alt={...e,prescriptionJson:{...p,execution_side_mode:'alternating'}};
+ const original=sidePlayer.previewPrescriptionForMechanic(mechanic,parameters,e);
+ assert.equal(sidePlayer.wodDoseWithMode(e,original),original);
+ assert.equal(sidePlayer.wodDoseWithMode(alt,sidePlayer.previewPrescriptionForMechanic(mechanic,parameters,alt)),original+' · alterner les côtés');
+ assert.match(sideComposer.formatComposerDose({reps,prescription_json:alt.prescriptionJson},'WOD',{mechanic,parameters}),/alterner les côtés/);
+ assert.equal(sidePlayer.wodDoseWithMode(alt,'Récupération'),'Récupération');
+ assert.equal(sidePlayer.wodDoseWithMode(alt,original+' · alterner les côtés'),original+' · alterner les côtés');
+ for(const full of [false,true]){
+  const exercises=Array.from({length:count},(_,i)=>({...e,id:'x'+i,sessionExerciseId:'instance-'+i}));
+  const changed=exercises.map((x,i)=>i===0?{...x,prescriptionJson:alt.prescriptionJson}:x);
+  const rt={started:true,finished:true,mechanic,parameters,controlledWindow:true,finishReason:full?finishReason:'manual_stop',elapsedSeconds:full?(seconds??600):90,completedRounds:full?4:1,manualStep:full?(mechanic==='PYRAMID'?5:4):2,currentItemIndex:full?count-1:1,currentStage:full?20:2};
+  const args={workout:{wodRuntime:rt,durationMinutes:20}};
+  const strip=x=>JSON.stringify(x,(k,v)=>k==='execution_side_mode'?undefined:v);
+  assert.equal(strip(sideOutcome.buildWodProtocolCompletion({...args,exercises:changed})),strip(sideOutcome.buildWodProtocolCompletion({...args,exercises})),mechanic);
+  assert.equal(sideOutcome.wodPartialSideDose(changed[0],rt,changed),null);
+  sideCases++;
+ }
+}
+assert.equal(sideCases,60);
+require('@babel/parser').parse(player,{sourceType:'module',plugins:['jsx']});
+console.log('PASS #48 all 15 WOD families: explicit alternating display, 60 odd/even partial/full outcome comparisons, no side double count');
