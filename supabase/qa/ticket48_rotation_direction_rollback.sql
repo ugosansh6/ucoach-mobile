@@ -52,9 +52,14 @@ $x$||anchor);
  END IF;
 $x$||anchor);
  IF patched=def THEN RAISE EXCEPTION 'Authored direction anchor';END IF; EXECUTE patched;
+ def:=pg_get_functiondef('public.c4_non_wod_swap_candidate_v3_base(uuid,uuid,text,text[],text)'::regprocedure);
+ IF md5(def)<>'27d91278d32993a08573fbcc91948f2c' THEN RAISE EXCEPTION 'Unexpected warmup swap';END IF;
+ anchor:=$x$v_pres:=v_pres||jsonb_build_object('text',public.c4_prescription_text(v_pres)||case when v_pres->>'duration_semantics'='per_side' or v_pres->>'distance_semantics'='per_side' then ' par côté' else '' end);$x$;
+ patched:=replace(def,anchor,$x$v_pres:=v_pres||jsonb_build_object('text',public.c4_prescription_text(v_pres)||case when v_pres->>'direction_semantics'='total' then ' au total · '||(v_pres->>'direction_instruction') when v_pres->>'duration_semantics'='per_side' or v_pres->>'distance_semantics'='per_side' then ' par côté' else '' end);$x$);
+ IF patched=def THEN RAISE EXCEPTION 'Swap direction anchor';END IF; EXECUTE patched;
 END $guard$;
 DO $qa$
-DECLARE x record; r jsonb; a jsonb; b jsonb; n int:=0; c int:=0; i int; e text; uid uuid; draft jsonb; pr jsonb; co jsonb; it uuid; sid uuid; actual jsonb; gen jsonb; eq text[]; report jsonb:='[]';
+DECLARE x record; r jsonb; a jsonb; b jsonb; n int:=0; c int:=0; i int; e text; uid uuid; draft jsonb; pr jsonb; co jsonb; it uuid; sid uuid; actual jsonb; gen jsonb; eq text[]; report jsonb:='[]'; se uuid; replacement text; exclusions text[]; preview jsonb; swapped jsonb;
 BEGIN
  FOR x IN SELECT * FROM qa_rotation LOOP
   r:=public.c2_solver_prescription(NULL,x.id,x.stimulus,x.mechanic,'MAINTAIN','[]');
@@ -86,7 +91,17 @@ BEGIN
   IF actual IS DISTINCT FROM gen OR actual->'reps_min' IS DISTINCT FROM pr#>'{blocks,0,exercises,0,reps}' OR actual->'execution_directions' IS DISTINCT FROM pr#>'{blocks,0,exercises,0,execution_directions}' OR actual->>'direction_semantics' IS DISTINCT FROM 'total' OR actual->>'reps_semantics' IS DISTINCT FROM 'total' THEN RAISE EXCEPTION 'Transport drift %',e;END IF;
   r:=public.week_personal_program_prescription_v1(e,'{"sets":2,"rest_seconds":0,"target":7,"mode":"reps"}','WARMUP');
   IF r->>'execution_target_reps' IS DISTINCT FROM '7' OR NOT r @> '{"direction_semantics":"total","reps_semantics":"total"}' THEN RAISE EXCEPTION 'Authored dose changed %',e;END IF;
-  report:=report||jsonb_build_array(jsonb_build_object('id',e,'reps',actual->'reps_min','sets',actual->'sets','directions',actual->'execution_directions','manual_reps',r->'execution_target_reps'));
+  SELECT id INTO se FROM public.workout_session_exercises WHERE session_id=sid AND exercise_id=e;
+  replacement:=(ARRAY['EXW035','EXW039','EXW034'])[i];
+  SELECT array_agg(id) INTO exclusions FROM public.exercises WHERE id<>replacement;
+  preview:=public.c4_non_wod_swap_candidate_v3(uid,se,'equivalent',exclusions,NULL);
+  IF preview->>'status' IS DISTINCT FROM 'AVAILABLE' OR preview->>'new_exercise_id' IS DISTINCT FROM replacement OR NOT preview#>'{substitute,prescription_json}' @> '{"direction_semantics":"total","reps_semantics":"total"}'::jsonb OR preview#>>'{substitute,prescription_json,reps_min}' IS DISTINCT FROM '16' THEN RAISE EXCEPTION 'Direction swap preview % %',e,preview->>'status';END IF;
+  swapped:=public.c4_swap_session_exercise_v3(uid,se,'equivalent',exclusions,false);
+  IF swapped->>'status' IS DISTINCT FROM 'APPLIED' THEN RAISE EXCEPTION 'Direction apply % %',e,swapped->>'status';END IF;
+  IF (SELECT prescription_json FROM public.workout_session_exercises WHERE id=se) IS DISTINCT FROM preview#>'{substitute,prescription_json}' THEN RAISE EXCEPTION 'Direction swap transport';END IF;
+  swapped:=public.c4_swap_session_exercise_v3(uid,se,'equivalent',ARRAY[]::text[],true);
+  IF swapped->>'status' IS DISTINCT FROM 'APPLIED' OR swapped->>'new_exercise_id' IS DISTINCT FROM e THEN RAISE EXCEPTION 'Direction undo % %',e,swapped->>'status';END IF;
+  report:=report||jsonb_build_array(jsonb_build_object('swap',replacement,'undo','PASS','id',e,'reps',actual->'reps_min','sets',actual->'sets','directions',actual->'execution_directions','manual_reps',r->'execution_target_reps'));
  END LOOP;
  IF c<>3 THEN RAISE EXCEPTION 'Unexpected changed count %',c;END IF;
  PERFORM set_config('qa.report',jsonb_build_object('matrix',n,'changed',c,'paths',report)::text,true);
