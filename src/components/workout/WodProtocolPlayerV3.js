@@ -1,5 +1,5 @@
 import { wodSideContext, wodPartialSideDose, toggleWodSideConfirmation } from '../../services/wodProtocolOutcome';
-import { explicitScopedWork, hasSideMention, prescriptionScopeSuffix } from '../../utils/prescriptionDisplay';
+import { explicitScopedWork, hasSideMention, prescriptionScopeSuffix, executionModeLabel } from '../../utils/prescriptionDisplay';
 import ExerciseName from '../exercises/ExerciseName';
 import {
   useCallback,
@@ -94,6 +94,16 @@ function exercisePrescription(exercise) {
   if (p.execution_target_duration_seconds != null) return `${p.execution_target_duration_seconds} sec${prescriptionScopeSuffix(p,'duration')}`;
   if (p.execution_target_distance_meters != null) return `${p.execution_target_distance_meters} m${prescriptionScopeSuffix(p,'distance')}`;
   return 'Prescription UGEROD';
+}
+
+// The protocol owns the dose; explicit movement modality is independent of it.
+function wodDoseWithMode(exercise, label) {
+  const p = prescriptionObject(exercise);
+  const mode = executionModeLabel(p);
+  if (!mode || !label || label === 'Récupération') return label;
+  const hint = p.execution_side_mode === 'alternating' ? 'alterner les côtés' : mode;
+  if (String(label).toLowerCase().includes(hint.toLowerCase())) return label;
+  return label + ' · ' + hint;
 }
 
 function repsSemanticsSuffix(exercise) {
@@ -772,7 +782,7 @@ function StartPanel({
             <View style={styles.previewCopy}>
               <ExerciseName style={styles.previewName} exercise={exercise} fallback={exercise?.name ?? 'Exercice'}/>
               <Text style={styles.previewPrescription}>
-                {previewPrescriptionForMechanic(mechanic, params, exercise)}
+                {wodDoseWithMode(exercise, previewPrescriptionForMechanic(mechanic, params, exercise))}
               </Text>
             </View>
           </View>
@@ -921,7 +931,7 @@ function RuntimeBody(props) {
       <Metric value={`×${multiplier}`} label={`Étape ${manualStep} / ${totalSteps}`} styles={styles} large />
       <View style={styles.sequenceStrip}>{multipliers.map((value, idx) => <View key={`${idx}-${value}`} style={[styles.sequenceItem, idx === index && styles.sequenceItemActive]}><Text style={[styles.sequenceText, idx === index && styles.sequenceTextActive]}>×{value}</Text></View>)}</View>
       <View style={styles.workList}>{exercises.map((exercise, idx) => <View key={exercise?._uiKey ?? exercise?.id ?? idx} style={styles.workRow}><ExerciseName style={styles.workName} exercise={exercise}/><Text style={styles.workPrescription}>
-          {pyramidReps(exercise, multiplier)} reps{repsSemanticsSuffix(exercise)}
+          {wodDoseWithMode(exercise, `${pyramidReps(exercise, multiplier)} reps${repsSemanticsSuffix(exercise)}`)}
         </Text><WodSideConfirmations exercise={exercise} {...sideProps}/></View>)}</View>
       <Action label={manualStep >= totalSteps ? 'Terminer le protocole' : 'Étape terminée'} icon="arrow-forward" onPress={() => onStep(totalSteps)} styles={styles} colors={colors} />
     </>;
@@ -948,7 +958,7 @@ function RuntimeBody(props) {
       <View style={styles.deckCard}>
         <Text style={styles.deckRank}>{symbols[suitIndex - 1] ?? '•'} {card.rank}</Text>
         <ExerciseName style={styles.deckName} exercise={exercise} fallback={exercise?.name ?? 'Exercice'}/>
-        <Text style={styles.deckReps}>{numberOr(card.reps, 1)} reps</Text>
+        <Text style={styles.deckReps}>{wodDoseWithMode(exercise, `${numberOr(card.reps, 1)} reps`)}</Text>
       </View>
       <Action label={currentItemIndex >= deck.length - 1 ? 'Terminer le deck' : 'Carte suivante'} icon="layers-outline" onPress={onDeckNext} styles={styles} colors={colors} />
     </>;
@@ -1022,7 +1032,7 @@ function CurrentExercise({ exercise, nextExercise, prescriptionOverride = null, 
     <Text style={styles.currentLabel}>À faire maintenant</Text>
     <ExerciseName style={styles.currentName} exercise={exercise}/>
     <Text style={styles.currentPrescription}>
-      {prescriptionOverride ?? exercisePrescription(exercise)}
+      {wodDoseWithMode(exercise, prescriptionOverride ?? exercisePrescription(exercise))}
     </Text>
     {holdTimerProps?<><ExerciseHoldTimers exercise={exercise} {...holdTimerProps}/><WodSideConfirmations exercise={exercise} {...holdTimerProps}/></>:null}
     {nextExercise ? <ExerciseName exercise={nextExercise} prefix="Ensuite · " style={styles.nextText}/> : null}
@@ -1123,7 +1133,7 @@ function WorkList({exercises,styles,...timerProps}){
   return <View style={styles.workList}>{exercises.map((exercise,index)=><View key={exercise?._uiKey??exercise?.sessionExerciseId??exercise?.id??index} style={styles.workRow}>
     <ExerciseName style={styles.workName} exercise={exercise} fallback={exercise?.name??'Exercice'}/>
     <View style={{gap:8,alignItems:'flex-end'}}>
-      <Text style={styles.workPrescription}>{exercisePrescription(exercise)}</Text>
+      <Text style={styles.workPrescription}>{wodDoseWithMode(exercise, exercisePrescription(exercise))}</Text>
       <ExerciseHoldTimers exercise={exercise} styles={styles} {...timerProps}/>
       <WodSideConfirmations exercise={exercise} styles={styles} {...timerProps}/>
     </View>
@@ -1142,7 +1152,7 @@ function WodSideConfirmations({exercise,sideRuntime,sideContext,sideConfirmation
 }
 
 function StageList({ exercises, stage, direction, stageCount = null, styles,sideProps }) {
-  return <View style={styles.workList}>{exercises.map((exercise, index) => <View key={exercise?._uiKey ?? exercise?.id ?? index} style={styles.workRow}><ExerciseName style={styles.workName} exercise={exercise} fallback={exercise?.name ?? 'Exercice'}/><Text style={styles.workPrescription}>{repsForStage(exercise, stage, direction, stageCount)} reps{repsSemanticsSuffix(exercise)}</Text>{sideProps?<WodSideConfirmations exercise={exercise} {...sideProps}/>:null}</View>)}</View>;
+  return <View style={styles.workList}>{exercises.map((exercise, index) => <View key={exercise?._uiKey ?? exercise?.id ?? index} style={styles.workRow}><ExerciseName style={styles.workName} exercise={exercise} fallback={exercise?.name ?? 'Exercice'}/><Text style={styles.workPrescription}>{wodDoseWithMode(exercise, `${repsForStage(exercise, stage, direction, stageCount)} reps${repsSemanticsSuffix(exercise)}`)}</Text>{sideProps?<WodSideConfirmations exercise={exercise} {...sideProps}/>:null}</View>)}</View>;
 }
 
 function Action({ label, icon, onPress, disabled = false, styles, colors }) {
