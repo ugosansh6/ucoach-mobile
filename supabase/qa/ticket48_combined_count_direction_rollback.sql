@@ -129,6 +129,13 @@ $x$||anchor);
  patched:=replace(patched,$x$ IF mode='count' THEN work:=n*CASE WHEN unit='barreaux' THEN 4 ELSE 30 END; trans:=10;$x$,$x$ IF mode='count' AND p_id='EX583' THEN work:=n*CASE WHEN unit='barreaux' THEN 4 ELSE 30 END; trans:=10;$x$);
  patched:=replace(patched,$x$n*(tempo_down+tempo_pause+1)*CASE$x$,$x$(r->>'execution_target_reps')::numeric*(tempo_down+tempo_pause+1)*CASE$x$);
  IF patched=def THEN RAISE EXCEPTION 'Personal count anchor';END IF; EXECUTE patched;
+ def:=pg_get_functiondef('public.routine_configuration_valid_v6(text,jsonb,jsonb,integer)'::regprocedure);
+ IF md5(def)<>'ef1b48d62210a8bb6e98abd39783c582' THEN RAISE EXCEPTION 'Unexpected routine count validator';END IF;
+ patched:=replace(def,$x$(e-array['name','exercise_id','sets','execution_target_count','count_unit'])<>'{}'::jsonb$x$,$x$(e-array['name','exercise_id','sets','execution_target_count','count_unit','execution_side_mode','count_semantics','rest_between_sides_seconds'])<>'{}'::jsonb
+       or ((e?'execution_side_mode' or e?'count_semantics' or e?'rest_between_sides_seconds') and not coalesce(e->>'exercise_id'='EXW026' AND e->>'execution_side_mode'='successive' AND e->>'count_semantics'='per_side',false))$x$);
+ patched:=replace(patched,$x$     x:=(e-array['execution_target_count','count_unit'])||'{"reps":1}'::jsonb;$x$,$x$     x:=(e-array['execution_target_count','count_unit','count_semantics'])||'{"reps":1}'::jsonb;
+     if e->>'count_semantics'='per_side' then x:=x||'{"reps_semantics":"per_side"}'::jsonb;end if;$x$);
+ IF patched=def THEN RAISE EXCEPTION 'Routine count anchor';END IF; EXECUTE patched;
 END $guard$;
 DO $qa$
 DECLARE x record;r jsonb;a jsonb;b jsonb;c int:=0;n int:=0; e text;
@@ -240,9 +247,49 @@ BEGIN
    SELECT coalesce(ex->'prescription_json',ex->'prescription') INTO gen FROM public.workout_sessions ws CROSS JOIN LATERAL jsonb_array_elements(ws.generated_workout->'blocks') b CROSS JOIN LATERAL jsonb_array_elements(b->'exercises') ex WHERE ws.id=sid AND coalesce(ex->>'exercise_id',ex->>'id')=x->>'id';
    IF a IS DISTINCT FROM x->'prescription_json' OR gen IS DISTINCT FROM a THEN RAISE EXCEPTION 'Persisted program drift %',x->>'id';END IF;
   END LOOP;
-  report:=report||jsonb_build_array(jsonb_build_object('rotation',(ARRAY['EXW034','EXW035','EXW039'])[i],'reps',7,'exercises',3,'status','PASS'));
+  report:=report||jsonb_build_array(jsonb_build_object('exercise',(ARRAY['EX426','EX432','EXW026','EXW026'])[i],'case',i,'exercises',3,'status','PASS'));
  END LOOP;
  PERFORM set_config('qa.program',report::text,true);
 END $program$;
-SELECT current_setting('qa.report')::jsonb report,current_setting('qa.flow')::jsonb flow,current_setting('qa.program')::jsonb programs;
+DO $routine$
+DECLARE e jsonb:='{"name":"Marche","exercise_id":"EXW026","sets":3,"execution_target_count":7,"count_unit":"pas","count_semantics":"per_side","execution_side_mode":"successive","rest_between_sides_seconds":5}'; x jsonb; m text; params jsonb; n int:=0;
+BEGIN
+ FOR m IN SELECT unnest(ARRAY['SETS_REPS','CIRCUIT']) LOOP
+  params:=CASE WHEN m='CIRCUIT' THEN '{"rounds":3,"rest_seconds":10}'::jsonb ELSE '{}'::jsonb END;
+  x:=e||jsonb_build_object('sets',CASE WHEN m='CIRCUIT' THEN 1 ELSE 3 END);
+  IF NOT public.routine_configuration_valid_v6(m,params,jsonb_build_array(x),10) THEN RAISE EXCEPTION 'Explicit routine rejected %',m;END IF;
+  IF NOT public.routine_configuration_valid_v6(m,params,jsonb_build_array(x-ARRAY['count_semantics','execution_side_mode','rest_between_sides_seconds']),10) THEN RAISE EXCEPTION 'Legacy routine rejected %',m;END IF;
+  FOR x IN SELECT * FROM (VALUES(e||'{"exercise_id":"EX432"}'),(e||'{"count_semantics":"total"}'),(e||'{"execution_side_mode":"alternating"}'),(e||'{"rest_between_sides_seconds":9999}'),(e-'count_semantics'),(e||'{"reps":7}')) t(v) LOOP
+   IF public.routine_configuration_valid_v6(m,params,jsonb_build_array(x),10) THEN RAISE EXCEPTION 'Invalid routine accepted %',x;END IF;n:=n+1;
+  END LOOP;
+ END LOOP;
+ IF public.routine_configuration_valid_v6('HIIT','{"rounds":3,"work_seconds":20,"rest_seconds":10}',jsonb_build_array(e),10) THEN RAISE EXCEPTION 'Fixed interval count accepted';END IF;
+ PERFORM set_config('qa.routine',jsonb_build_object('valid',4,'invalid',n+1)::text,true);
+END $routine$;
+DO $completion$
+DECLARE x record; rows jsonb; j int; sides text[]; side text; payload jsonb; result jsonb; actual jsonb; lid bigint; saved_reps int; adapter jsonb; report jsonb:='[]';
+BEGIN
+ FOR x IN SELECT w.id,w.session_id,w.exercise_id,w.prescription_json,ws.user_id FROM public.workout_session_exercises w JOIN public.workout_sessions ws ON ws.id=w.session_id
+ WHERE ws.user_id IN ('00000000-0000-4000-8000-000000050002','00000000-0000-4000-8000-000000050003','00000000-0000-4000-8000-000000050004') AND w.exercise_id IN ('EX432','EXW026') LOOP
+  PERFORM set_config('request.jwt.claim.sub',x.user_id::text,true);
+  IF public.e_mark_session_started(x.session_id,current_date)->>'status'<>'IN_PROGRESS' THEN RAISE EXCEPTION 'Start failed';END IF;
+  rows:='[]'; sides:=CASE WHEN x.prescription_json->>'count_semantics'='per_side' THEN ARRAY['left','right'] ELSE ARRAY[NULL::text] END;
+  FOR j IN 1..(x.prescription_json->>'sets')::int LOOP
+   FOREACH side IN ARRAY sides LOOP
+    rows:=rows||jsonb_build_array(jsonb_build_object('set_index',j,'side',side,'count_actual',(x.prescription_json->>'execution_target_count')::int,'count_unit','pas','status','completed'));
+   END LOOP;
+  END LOOP;
+  SELECT jsonb_agg(CASE WHEN w.id=x.id THEN jsonb_build_object('session_exercise_id',w.id,'user_execution_status','completed','performance_actual_json',jsonb_build_object('warmup_sets',rows,'protocol_completed',true,'source','composer_skill_player_v1')) ELSE jsonb_build_object('session_exercise_id',w.id,'user_execution_status','not_completed') END ORDER BY w.id) INTO payload FROM public.workout_session_exercises w WHERE w.session_id=x.session_id;
+  result:=public.complete_workout_session_v3(x.session_id,6,4,NULL,payload,NULL,'HOME',NULL,NULL,NULL);
+  IF result->>'status' IS DISTINCT FROM 'COMPLETED' THEN RAISE EXCEPTION 'Count completion failed %',result->>'status';END IF;
+  SELECT id,actual_json,reps_completed INTO lid,actual,saved_reps FROM public.exercise_logs WHERE session_exercise_id=x.id AND source_kind='internal';
+  IF lid IS NULL OR saved_reps IS NOT NULL OR actual->'warmup_sets' IS DISTINCT FROM rows THEN RAISE EXCEPTION 'Count history changed % %',x.exercise_id,actual;END IF;
+  adapter:=public.build_capability_observation_inputs(lid);
+  IF adapter->>'excluded' IS DISTINCT FROM 'true' THEN RAISE EXCEPTION 'Prep count promoted to capacity';END IF;
+  report:=report||jsonb_build_array(jsonb_build_object('id',x.exercise_id,'scope',x.prescription_json->'count_semantics','rows',jsonb_array_length(rows),'reps',saved_reps,'status','PASS'));
+ END LOOP;
+ IF jsonb_array_length(report)<>3 THEN RAISE EXCEPTION 'Count closure fixture missing %',report;END IF;
+ PERFORM set_config('qa.complete',report::text,true);
+END $completion$;
+SELECT current_setting('qa.report')::jsonb report,current_setting('qa.flow')::jsonb flow,current_setting('qa.program')::jsonb programs,current_setting('qa.routine')::jsonb routines,current_setting('qa.complete')::jsonb completion;
 ROLLBACK;
