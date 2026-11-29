@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const load = (path, names) => new Function(fs.readFileSync(path,'utf8').replaceAll('export const ','const ').replaceAll('export function ','function ') + `\nreturn {${names}};`)();
-const api = load('src/utils/composerSkillExecution.js','skillExecutionUnits,skillElapsed,skillExecutionUpdates');
+const api = load('src/utils/composerSkillExecution.js','skillExecutionUnits,skillElapsed,skillExecutionUpdates,confirmedSeriesLoad');
 const ex = {sessionExerciseId:'instance-a',exerciseId:'EX1',name:'Hold',prescriptionJson:{sets:2,execution_target_duration_seconds:35,rest_between_sets_seconds:60,duration_semantics:'per_side'}};
 const units=api.skillExecutionUnits([ex]);
 assert.equal(units.length,4);assert.deepEqual(units.map(u=>u.side),['left','right','left','right']);
@@ -39,7 +39,7 @@ assert.deepEqual(prep.map(u=>u.sessionExerciseId+u.setIndex),['a1','b1','a2','b2
 async function verifySeriesConfirmation(){
  const source=require('node:fs').readFileSync('src/components/workout/ComposerSkillPlayer.js','utf8');
  const handlers=source.slice(source.indexOf('  function confirm()'),source.indexOf('  const box ='));
- const make=new Function('unit','state','plan',`
+ const make=new Function('unit','state','plan','confirmedSeriesLoad',`
  const executionEnabled=true,confirmation={current:null},completion={current:false},exercises=[],blockType='strength';
  const skillElapsed=()=>43;
  let writes=[],alerts=0,finishes=0,release;
@@ -48,25 +48,33 @@ async function verifySeriesConfirmation(){
  `+handlers+`
  return {confirm,finish,state:()=>({writes,alerts,finishes}),release:()=>release?.()};
  `);
+ const makeWithLoad=(unit,state,plan)=>make(unit,state,plan,api.confirmedSeriesLoad);
  const timed={key:'hold:1:left',seconds:20,setIndex:1,restSeconds:0};
- const x=make(timed,{index:0,results:{}},{units:[timed]});
+ const x=makeWithLoad(timed,{index:0,results:{}},{units:[timed]});
  x.confirm();x.confirm();await x.finish({},true);
  assert.equal(x.state().writes.length,1);
  assert.equal(x.state().writes[0].results[timed.key].duration_seconds,20);
  assert.equal(x.state().finishes,1);x.release();
- const explicit=make(timed,{index:0,results:{},actual:'12'},{units:[timed,{}]});explicit.confirm();
+ const explicit=makeWithLoad(timed,{index:0,results:{},actual:'12'},{units:[timed,{}]});explicit.confirm();
  assert.equal(explicit.state().writes[0].results[timed.key].duration_seconds,12);
  for(const unit of [{key:'reps',reps:8},{key:'count',count:6,countUnit:'barreaux'}]){
-  const y=make(unit,{index:0,results:{},actual:'2.5'},{units:[unit]});y.confirm();
+  const y=makeWithLoad(unit,{index:0,results:{},actual:'2.5'},{units:[unit]});y.confirm();
   assert.equal(y.state().alerts,1);assert.equal(y.state().writes.length,0);
  }
- const rest=make(timed,{index:0,results:{},restUntil:Date.now()+10000},{units:[timed]});rest.confirm();assert.equal(rest.state().writes.length,0);
+ const rest=makeWithLoad(timed,{index:0,results:{},restUntil:Date.now()+10000},{units:[timed]});rest.confirm();assert.equal(rest.state().writes.length,0);
  const first={key:'a:1:both',sessionExerciseId:'a',reps:6,setIndex:1,restSeconds:30,exercise:{prescriptionJson:{}}};
  const second={key:'b:1:both',sessionExerciseId:'b',reps:6,setIndex:1};
- const transition=make(first,{index:0,results:{}},{units:[first,second]});transition.confirm();assert.equal(transition.state().writes[0].restUntil,null);
+ const transition=makeWithLoad(first,{index:0,results:{}},{units:[first,second]});transition.confirm();assert.equal(transition.state().writes[0].restUntil,null);
  const authored={...first,exercise:{prescriptionJson:{rest_between_exercises_seconds:10}}};
- const explicitTransition=make(authored,{index:0,results:{}},{units:[authored,second]});explicitTransition.confirm();assert.ok(explicitTransition.state().writes[0].restUntil>Date.now());
- const same=make(first,{index:0,results:{}},{units:[first,{...second,sessionExerciseId:'a'}]});same.confirm();assert.ok(same.state().writes[0].restUntil>Date.now());
+ const explicitTransition=makeWithLoad(authored,{index:0,results:{}},{units:[authored,second]});explicitTransition.confirm();assert.ok(explicitTransition.state().writes[0].restUntil>Date.now());
+ const same=makeWithLoad(first,{index:0,results:{}},{units:[first,{...second,sessionExerciseId:'a'}]});same.confirm();assert.ok(same.state().writes[0].restUntil>Date.now());
+ const loaded={...first,exercise:{prescriptionJson:{load_scope:'per_implement'}}};
+ const loadedConfirmation=makeWithLoad(loaded,{index:0,results:{},load:'8,5'},{units:[loaded,second]});
+ loadedConfirmation.confirm();assert.equal(loadedConfirmation.state().writes[0].results[loaded.key].load_kg,8.5);
+ assert.equal(loadedConfirmation.state().writes[0].results[loaded.key].load_scope,'per_implement');
+ const noLoad=makeWithLoad(loaded,{index:0,results:{}},{units:[loaded,second]});noLoad.confirm();
+ assert.equal(noLoad.state().writes[0].results[loaded.key].load_kg,null);
+ assert.equal(noLoad.state().writes[0].results[loaded.key].load_scope,undefined);
  console.log('PASS duplicate set confirmation, bounded automatic hold, explicit partial result, integer reps/count and recovery lock');
 }
 verifySeriesConfirmation().catch(e=>{console.error(e);process.exitCode=1;});
