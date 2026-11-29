@@ -39,6 +39,7 @@ export function skillExecutionUnits(exercises, { sets: blockSets = null, restSec
       sessionExerciseId: exercise.sessionExerciseId, exercise, setIndex: index + 1, sets,
       // Keep the existing :both key for single-unit sets, even when their side alternates.
       side: fixedSide?p.execution_side:alternateSets ? (index % 2 === 0 ? 'left' : 'right') : side, paired, alternating,
+      ...(reps&&activeScope==='total'&&p.direction_semantics==='total'&&Array.isArray(p.execution_directions)&&p.execution_directions.length===2&&typeof p.direction_instruction==='string'?{directionInstruction:p.direction_instruction}:{}),
       reps: alternating&&activeScope==='per_side'?reps*2:reps, seconds, distance, count:countUnit?count:null,countUnit,tempoDown:p.tempo_eccentric_seconds??0,tempoPause:p.tempo_pause_seconds??0,instruction:p.program_instruction,rangeMin:p.target_range_min,rangeMax:p.target_range_max,test, metric: p.test_metric,
       restSeconds: sideIndex === sides.length - 1 ? Number(p.rest_between_sets_seconds ?? p.rest_seconds ?? blockRest ?? 0) : Number(p.rest_between_sides_seconds ?? 0),
     }))).flat();
