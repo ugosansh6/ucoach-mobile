@@ -1,7 +1,7 @@
 BEGIN;
 CREATE TEMP TABLE qa_strength48(u uuid,sid uuid,se uuid,oldid text,newid text,oldpres jsonb,others jsonb,budget int) ON COMMIT DROP;
 DO $verify2$ BEGIN
- IF md5(pg_get_functiondef('public.gym_strength_swap_candidate_v1(uuid,uuid,text,text[],text)'::regprocedure))<>'4884db930efe1368a3b34b7fa9160810' OR md5(pg_get_functiondef('public.composer_player_progress_rebase_v1(uuid,text)'::regprocedure))<>'a99292307c4db8b3d645bf70b587e126' OR md5(pg_get_functiondef('public.composer_strength_future_station_v1(jsonb,jsonb,text,jsonb)'::regprocedure))<>'922135a568e3d47d3ac6afc2384faeeb' THEN RAISE EXCEPTION 'Unexpected live strength future swap';END IF;
+ IF md5(pg_get_functiondef('public.gym_strength_swap_candidate_v1(uuid,uuid,text,text[],text)'::regprocedure))<>'4884db930efe1368a3b34b7fa9160810' OR md5(pg_get_functiondef('public.composer_player_progress_rebase_v1(uuid,text)'::regprocedure))<>'2ff4b58beb063bf982c66af07d4a2fef' OR md5(pg_get_functiondef('public.composer_strength_future_station_v1(jsonb,jsonb,text,jsonb)'::regprocedure))<>'922135a568e3d47d3ac6afc2384faeeb' THEN RAISE EXCEPTION 'Unexpected live strength future swap';END IF;
  END $verify2$;
 DO $fixture$
 DECLARE u uuid; eq text[]; draft jsonb; it uuid; co jsonb; sid uuid; se uuid; i int; oldid text; newid text; prev jsonb; selected jsonb; t int; strength jsonb; v_budget int; report jsonb:='[]'; decision jsonb;

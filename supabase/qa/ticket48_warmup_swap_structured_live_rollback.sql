@@ -24,7 +24,7 @@ BEGIN
   INSERT INTO qa_warm48 VALUES(u,sid,se,oldid,newid,oldpres,(SELECT coalesce(jsonb_agg(to_jsonb(w) ORDER BY w.id),'[]') FROM public.workout_session_exercises w WHERE w.session_id=sid AND w.id<>se));
  END LOOP;
 END $fixture$;
-DO $verify$ BEGIN IF md5(pg_get_functiondef('public.c4_non_wod_swap_candidate_v3_base(uuid,uuid,text,text[],text)'::regprocedure))<>'7e89704dcc8608cbdcddaf982161e7ee' THEN RAISE EXCEPTION 'Unexpected live swap';END IF;END $verify$;
+DO $verify$ BEGIN IF md5(pg_get_functiondef('public.c4_non_wod_swap_candidate_v3_base(uuid,uuid,text,text[],text)'::regprocedure))<>'d907c9bcf37aef298cc5e3f19582742d' THEN RAISE EXCEPTION 'Unexpected live swap';END IF;END $verify$;
 DO $test$
 DECLARE x record; r jsonb; pr jsonb; stored jsonb; gen jsonb; report jsonb:='[]'; exclusions text[];
 BEGIN
