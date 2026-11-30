@@ -73,6 +73,14 @@ function numeric(value, fallback = 0) {
   return Number.isFinite(parsed) ? parsed : fallback;
 }
 
+function limitWodTrace(events) {
+  if (events.length <= 200) return events;
+  const required = event => ['WOD_STARTED', 'WOD_PLAYER_START', 'ITEM_COMPLETED'].includes(event?.event_type) ||
+    event?.payload?.occurrence?.version === 'wod-occurrences-v1';
+  const recent = new Set(events.filter(event => !required(event)).slice(-200));
+  return events.filter(event => required(event) || recent.has(event));
+}
+
 function appendUniqueEvent(
   events,
   event,
@@ -109,7 +117,8 @@ function appendUniqueEvent(
     });
   }
 
-  return [...list, event].slice(-200);
+  const next = [...list, event];
+  return blockKey === 'wod' ? limitWodTrace(next) : next.slice(-200);
 }
 
 function runtimeEvent(
@@ -152,7 +161,7 @@ function enrichControlledWodRuntime(
   }
   const next = {
     ...incomingRuntime,
-    executionEvents: executionEvents.slice(-200),
+    executionEvents: limitWodTrace(executionEvents),
     roundSplits:
       Array.isArray(previous.roundSplits)
         ? previous.roundSplits

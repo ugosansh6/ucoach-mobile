@@ -6,7 +6,7 @@ DECLARE
   enabled boolean:=to_regprocedure('public.wod_manual_unvisited_station_v1(jsonb,jsonb,text)') IS NOT NULL;
   mechanic text; u uuid; equipment text[]; draft jsonb; item uuid; compiled jsonb; exercise_count integer; chosen jsonb;
   sid uuid; block jsonb; params jsonb; player jsonb; progress jsonb; rt jsonb;
-  schedule integer[]; confirmed record; target record;
+  schedule integer[]; confirmed record; target record; active_id uuid;
   events jsonb; saved jsonb; candidate jsonb; change jsonb; undo jsonb; completion jsonb; payload jsonb;
   other_rows jsonb; report jsonb:='[]'; invalid_progress jsonb; deck_covered boolean:=false;
 BEGIN
@@ -72,7 +72,10 @@ BEGIN
         FROM public.workout_session_exercises WHERE session_id=sid));
     saved:=public.composer_player_progress_save_v1(sid,player->>'contract_key',(player->>'revision')::int,progress);
     IF saved->>'status' IS DISTINCT FROM 'SAVED' THEN RAISE EXCEPTION 'Checkpoint failed'; END IF;
-    IF public.composer_wod_future_station_v1(block,progress,confirmed.id::text) THEN RAISE EXCEPTION 'Confirmed station accepted'; END IF;
+    SELECT id INTO STRICT active_id FROM public.workout_session_exercises
+      WHERE session_id=sid AND block_key='wod' AND position=schedule[2];
+    IF public.composer_wod_future_station_v1(block,progress,active_id::text)
+    THEN RAISE EXCEPTION 'Active station accepted'; END IF;
     candidate:=NULL;
     FOR target IN SELECT id,exercise_id FROM public.workout_session_exercises
       WHERE session_id=sid AND block_key='wod' AND array_position(schedule,position)>2

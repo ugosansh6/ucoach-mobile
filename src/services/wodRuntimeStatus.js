@@ -63,8 +63,11 @@ export function deriveWodExerciseStatuses(block, runtime) {
   const elapsed = Math.max(0, numberOr(runtime?.elapsedSeconds, 0));
 
   if (['AMRAP', 'CIRCUIT', 'FOR_TIME'].includes(mechanic)) {
-    if (numberOr(runtime?.completedRounds, 0) > 0) {
-      for (let index = 0; index < count; index += 1) performed.add(index);
+    const completedRounds = numberOr(runtime?.completedRounds, 0);
+    if (completedRounds > 0) {
+      for (let index = 0; index < count; index += 1) {
+        if (currentManualAssignment(exercises[index], completedRounds - 1)) performed.add(index);
+      }
     }
   } else if (mechanic === 'EMOM') {
     const stationSeconds = Math.max(1, numberOr(params.station_seconds, 60));

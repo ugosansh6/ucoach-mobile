@@ -55,6 +55,23 @@ for (const mechanic of ['SETS_REPS', 'DECK']) {
   assert.equal(result.exercises[0].repsCompleted, 12);
 }
 console.log('PASS: DECK/SETS_REPS preserve three assignments, units and state across a late Undo');
+const circuitExercises = [{ sessionExerciseId: 'a', id: 'EX-B', blockKey: 'wod',
+  prescriptionJson: { execution_target_reps: 5, wod_occurrence_assignments: [{
+    archive_id: 'circuit-old-a', exercise_id: 'EX-A', first_slot: 0, until_slot: 1,
+    prescription: { execution_target_reps: 8, reps_semantics: 'per_side' },
+  }] },
+}];
+const circuitRuntime = { started: true, mechanic: 'CIRCUIT', parameters: { rounds: 3 },
+  finishReason: 'manual_stop', finished: true, completedRounds: 1, restRemaining: 10 };
+const beforeRound = buildWodProtocolCompletion({ workout: { wodRuntime: circuitRuntime }, exercises: circuitExercises });
+assert.equal(beforeRound.exercises[0].repsCompleted, undefined);
+assert.equal(deriveWodExerciseStatuses({ exercises: circuitExercises }, circuitRuntime).get('a'), 'not_completed');
+assert.deepEqual(beforeRound.outcome.exercise_actuals.map(x => [x.exercise_id, x.session_total_reps]), [['EX-A', 16]]);
+const afterRound = buildWodProtocolCompletion({
+  workout: { wodRuntime: { ...circuitRuntime, completedRounds: 2 } }, exercises: circuitExercises,
+});
+assert.deepEqual(afterRound.outcome.exercise_actuals.map(x => [x.exercise_id, x.session_total_reps]), [['EX-A', 16], ['EX-B', 5]]);
+console.log('PASS: circuit recovery keeps the completed round with its original movement');
 if (!process.argv[2]) process.exit(0);
 const data=JSON.parse(fs.readFileSync(process.argv[2],'utf8'));
 const player=fs.readFileSync('src/components/workout/WodProtocolPlayerV3.js','utf8');

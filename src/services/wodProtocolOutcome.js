@@ -392,6 +392,17 @@ function addExactRoundObservation(
   }
 }
 
+function addRoundAssignmentObservations(actuals, exercise, rounds) {
+  const assignments = prescriptionFor(exercise).wod_occurrence_assignments;
+  let currentStart = 0;
+  for (const assignment of Array.isArray(assignments) ? assignments : []) {
+    const previousRounds = Math.min(rounds, assignment.until_slot) - assignment.first_slot;
+    addExactRoundObservation(actuals, exerciseAtOccurrence(exercise, assignment.first_slot), previousRounds, 'per_round');
+    currentStart = assignment.until_slot;
+  }
+  addExactRoundObservation(actuals, exercise, rounds - currentStart, 'per_round');
+}
+
 // Optional, explicit confirmation of a prescribed side in the current manual unit.
 // Never infer completion from elapsed time or anatomy. The full-unit counter
 // remains authoritative once the round/station/item/step is confirmed.
@@ -573,12 +584,7 @@ export function buildWodProtocolCompletion({
           : 0;
 
     for (const exercise of wodExercises) {
-      addExactRoundObservation(
-        actuals,
-        exercise,
-        rounds,
-        'per_round'
-      );
+      addRoundAssignmentObservations(actuals, exercise, rounds);
     }
   } else if (
     mechanic === 'CIRCUIT' ||
@@ -618,12 +624,7 @@ export function buildWodProtocolCompletion({
     }
 
     for (const exercise of wodExercises) {
-      addExactRoundObservation(
-        actuals,
-        exercise,
-        rounds,
-        'per_round'
-      );
+      addRoundAssignmentObservations(actuals, exercise, rounds);
     }
   } else if (
     mechanic === 'EMOM' ||

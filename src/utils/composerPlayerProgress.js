@@ -133,7 +133,14 @@ export function hasFutureManualWodStation(runtime, exercises, targetIndex) {
   if (runtime?.occurrenceVersion !== 'wod-occurrences-v1' || !exercises[targetIndex]) return false;
   let cursor, order, eventType;
   const params = runtime.parameters ?? {};
-  if (runtime.mechanic === 'DECK') {
+  if (runtime.mechanic === 'CIRCUIT') {
+    cursor = runtime.completedRounds;
+    if (!Number.isSafeInteger(params.rounds) || params.rounds < 1 || params.rounds > 32767 ||
+        !Number.isFinite(runtime.restRemaining) || runtime.restRemaining <= 0 ||
+        !(runtime.restRemaining <= params.rest_between_rounds_seconds) || cursor < 1) return false;
+    order = Array(params.rounds).fill(-1);
+    eventType = 'ROUND_COMPLETED';
+  } else if (runtime.mechanic === 'DECK') {
     cursor = runtime.currentItemIndex;
     if (!Array.isArray(params.deck_order)) return false;
     order = params.deck_order.map(card => card?.suit_index - 1);
@@ -147,23 +154,28 @@ export function hasFutureManualWodStation(runtime, exercises, targetIndex) {
   } else {
     return false;
   }
-  if (!Number.isInteger(cursor) || cursor < 0 || cursor >= order.length ||
-      !order.every(position => Number.isInteger(position) && exercises[position]) ||
-      order[cursor] === targetIndex || order.indexOf(targetIndex, cursor + 1) < 0) return false;
+  if (!Number.isInteger(cursor) || cursor < 0 || cursor >= order.length) return false;
+  if (runtime.mechanic !== 'CIRCUIT' &&
+      (!order.every(position => Number.isInteger(position) && exercises[position]) ||
+        order[cursor] === targetIndex || order.indexOf(targetIndex, cursor + 1) < 0)) return false;
 
   if (!Array.isArray(runtime.executionEvents)) return false;
   const confirmations = runtime.executionEvents.filter(event => event?.event_type === eventType);
   return confirmations.length === cursor && confirmations.every((event, index) => {
     const occurrence = event.payload?.occurrence;
-    const exercise = exercises[order[index]];
-    const prior = exercise.prescriptionJson?.wod_occurrence_assignments?.find(
-      assignment => assignment.first_slot <= index && index < assignment.until_slot
-    );
-    const expected = wodOccurrenceConfirmation(index, [prior ? { ...exercise, exerciseId: prior.exercise_id } : exercise]);
+    const stations = (order[index] === -1 ? exercises : [exercises[order[index]]]).map(exercise => {
+      const scopes = exercise.prescriptionJson?.wod_occurrence_assignments;
+      const prior = Array.isArray(scopes) && scopes.find(
+        assignment => assignment.first_slot <= index && index < assignment.until_slot
+      );
+      return prior ? { ...exercise, exerciseId: prior.exercise_id } : exercise;
+    });
+    const expected = wodOccurrenceConfirmation(index, stations);
     return expected && occurrence?.version === expected.version && occurrence.ordinal === index &&
-      occurrence.stations?.length === 1 &&
-      occurrence.stations[0]?.session_exercise_id === expected.stations[0].session_exercise_id &&
-      occurrence.stations[0]?.exercise_id === expected.stations[0].exercise_id;
+      occurrence.stations?.length === expected.stations.length &&
+      expected.stations.every((station, slot) =>
+        occurrence.stations[slot]?.session_exercise_id === station.session_exercise_id &&
+        occurrence.stations[slot]?.exercise_id === station.exercise_id);
   });
 }
 
@@ -202,7 +214,7 @@ export function composerCanSwapFutureWodStation(workout, instanceId) {
   const rt = workout?.wodRuntime;
   const hasOccurrences = rt?.occurrenceVersion === 'wod-occurrences-v1' &&
     ['EMOM', 'ODD_EVEN', 'HIIT'].includes(rt.mechanic);
-  const manualSequence = ['DECK', 'SETS_REPS', 'STRENGTH'].includes(rt?.mechanic);
+  const manualSequence = ['CIRCUIT', 'DECK', 'SETS_REPS', 'STRENGTH'].includes(rt?.mechanic);
   if (!isComposerWorkout(workout) || !instanceId ||
       rt?.version !== 'play-013-wod-player-v3' ||
       (!hasOccurrences && !manualSequence && !['CHIPPER', 'REP_TARGET', 'EMOM'].includes(rt.mechanic)) ||

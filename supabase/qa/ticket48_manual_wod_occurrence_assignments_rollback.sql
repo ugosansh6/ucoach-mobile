@@ -2,7 +2,9 @@
 BEGIN;
 DO $qa$
 DECLARE
-  enabled boolean:=to_regprocedure('public.wod_manual_occurrence_cutover_v1(jsonb,jsonb,text)') IS NOT NULL;
+  circuit boolean:=coalesce(current_setting('qa.manual_circuit',true),'')='on';
+  enabled boolean:=CASE WHEN circuit THEN to_regprocedure('public.wod_manual_next_slot_v1(integer[],integer,integer)') IS NOT NULL
+    ELSE to_regprocedure('public.wod_manual_occurrence_cutover_v1(jsonb,jsonb,text)') IS NOT NULL END;
   late boolean:=coalesce(current_setting('qa.manual_late_undo',true),'')='on';
   mechanic text; u uuid; item uuid; draft jsonb; compiled jsonb; sid uuid; equipment text[];
   block jsonb; params jsonb; schedule int[]; target record; position_after int; later_position int; boundary int;
@@ -11,7 +13,8 @@ DECLARE
   final jsonb; n int; elapsed int; covered boolean:=false; report jsonb:='[]'; undo_scopes jsonb;
 BEGIN
   SELECT array_agg(name) INTO equipment FROM public.equipment_catalog_v2;
-  FOREACH mechanic IN ARRAY ARRAY['SETS_REPS','DECK','DECK','DECK','DECK','DECK','DECK'] LOOP
+  FOREACH mechanic IN ARRAY (CASE WHEN circuit THEN ARRAY['CIRCUIT']
+    ELSE ARRAY['SETS_REPS','DECK','DECK','DECK','DECK','DECK','DECK'] END) LOOP
     IF mechanic='DECK' AND covered THEN CONTINUE; END IF;
     u:=gen_random_uuid();
     PERFORM set_config('request.jwt.claim.sub','',true);
@@ -42,16 +45,26 @@ BEGIN
     IF mechanic='DECK' THEN
       SELECT array_agg((value->>'suit_index')::int ORDER BY ord) INTO schedule
       FROM jsonb_array_elements(params->'deck_order') WITH ORDINALITY c(value,ord);
+    ELSIF circuit THEN
+      schedule:=array_fill(0,ARRAY[(params->>'rounds')::int]);
+      IF coalesce((params->>'rest_between_rounds_seconds')::int,0)<=0 OR cardinality(schedule)<3
+      THEN RAISE EXCEPTION 'Fixture requires a real recovery and at least three rounds: %',params; END IF;
     ELSE
       SELECT array_agg(mod(i,3)+1 ORDER BY i) INTO schedule FROM generate_series(0,(params->>'sets')::int*3-1) i;
     END IF;
-    SELECT min(i) INTO position_after FROM generate_subscripts(schedule,1) i
-      WHERE i>array_position(schedule,target.position) AND schedule[i]<>target.position
-      AND array_position(schedule,target.position,i+1) IS NOT NULL;
+    IF circuit THEN
+      position_after:=2;
+      later_position:=3;
+      boundary:=1;
+    ELSE
+      SELECT min(i) INTO position_after FROM generate_subscripts(schedule,1) i
+        WHERE i>array_position(schedule,target.position) AND schedule[i]<>target.position
+        AND array_position(schedule,target.position,i+1) IS NOT NULL;
+      boundary:=array_position(schedule,target.position,position_after+1)-1;
+    END IF;
     IF position_after IS NULL AND mechanic='DECK' THEN CONTINUE; END IF;
     IF position_after IS NULL THEN RAISE EXCEPTION 'No valid synthetic cursor for %',mechanic; END IF;
-    boundary:=array_position(schedule,target.position,position_after+1)-1;
-    IF late THEN
+    IF late AND NOT circuit THEN
       SELECT min(i) INTO later_position FROM generate_subscripts(schedule,1) i
         WHERE i>boundary+1 AND schedule[i]<>target.position AND array_position(schedule,target.position,i+1) IS NOT NULL;
       IF later_position IS NULL AND mechanic='DECK' THEN CONTINUE; END IF;
@@ -64,14 +77,16 @@ BEGIN
     runtime:=jsonb_build_object('version','play-013-wod-player-v3','occurrenceVersion','wod-occurrences-v1',
       'mechanic',mechanic,'started',true,'paused',true,'finished',false,'elapsedSeconds',59,'parameters',params,
       'currentItemIndex',case when mechanic='DECK' then position_after-1 else 0 end,
-      'manualStep',case when mechanic='DECK' then 1 else position_after end);
+      'manualStep',case when mechanic='DECK' or circuit then 1 else position_after end,
+      'completedRounds',case when circuit then position_after-1 else 0 end,
+      'restRemaining',case when circuit then (params->>'rest_between_rounds_seconds')::int else 0 end);
     SELECT '[{"event_type":"WOD_STARTED"}]'::jsonb||jsonb_agg(jsonb_build_object(
-      'event_type',case when mechanic='DECK' then 'CARD_COMPLETED' else 'SET_COMPLETED' end,
+      'event_type',case when circuit then 'ROUND_COMPLETED' when mechanic='DECK' then 'CARD_COMPLETED' else 'SET_COMPLETED' end,
       'idempotency_key','qa-occurrence-'||(i-1),'payload',jsonb_build_object('occurrence',
-        jsonb_build_object('version','wod-occurrences-v1','ordinal',i-1,'stations',jsonb_build_array(
-          jsonb_build_object('exercise_id',w.exercise_id,'session_exercise_id',w.id))))) ORDER BY i)
+        jsonb_build_object('version','wod-occurrences-v1','ordinal',i-1,'stations',stations))) ORDER BY i)
     INTO events FROM generate_series(1,position_after-1) i
-    JOIN public.workout_session_exercises w ON w.session_id=sid AND w.position=schedule[i];
+    CROSS JOIN LATERAL (SELECT jsonb_agg(jsonb_build_object('exercise_id',w.exercise_id,'session_exercise_id',w.id) ORDER BY w.position) stations
+      FROM public.workout_session_exercises w WHERE w.session_id=sid AND schedule[i] IN (0,w.position)) stable;
     runtime:=runtime||jsonb_build_object('executionEvents',events);
     player:=public.composer_player_progress_read_v1(sid);
     progress:=jsonb_build_object('version','composer-player-progress-v1','sessionId',sid,'wodRuntime',runtime,
@@ -81,6 +96,8 @@ BEGIN
     THEN RAISE EXCEPTION 'Checkpoint failed'; END IF;
     IF public.composer_wod_future_station_v1(block,progress,target.id::text) IS DISTINCT FROM enabled
     THEN RAISE EXCEPTION 'Unexpected decision for %',mechanic; END IF;
+    IF circuit AND public.composer_wod_future_station_v1(block,jsonb_set(progress,'{wodRuntime,restRemaining}','0'),target.id::text)
+    THEN RAISE EXCEPTION 'An active circuit round was replaceable'; END IF;
     FOREACH direction IN ARRAY ARRAY['equivalent','easier','harder'] LOOP
       candidate:=public.c4_wod_swap_candidate_v3(u,target.id,direction,ARRAY[]::text[],NULL);
       EXIT WHEN candidate->>'status'='AVAILABLE';
@@ -88,7 +105,7 @@ BEGIN
     IF NOT enabled THEN
       IF candidate->>'reason' IS DISTINCT FROM 'WOD_SWAP_REALIZED_BLOCK_PROTECTED' THEN RAISE EXCEPTION 'Expected baseline refusal'; END IF;
       report:=report||jsonb_build_array(jsonb_build_object('mechanic',mechanic,'status','BASELINE_PROTECTED'));
-      IF mechanic='DECK' THEN covered:=true; END IF;
+      IF mechanic='DECK' OR circuit THEN covered:=true; END IF;
       CONTINUE;
     END IF;
     IF candidate->>'status' IS DISTINCT FROM 'AVAILABLE' AND mechanic='DECK' THEN CONTINUE; END IF;
@@ -110,17 +127,18 @@ BEGIN
     IF late THEN
       -- Confirm the substitute's first real visit before Undo.
       SELECT events||jsonb_agg(jsonb_build_object(
-        'event_type',case when mechanic='DECK' then 'CARD_COMPLETED' else 'SET_COMPLETED' end,
+        'event_type',case when circuit then 'ROUND_COMPLETED' when mechanic='DECK' then 'CARD_COMPLETED' else 'SET_COMPLETED' end,
         'idempotency_key','qa-occurrence-'||(i-1),'payload',jsonb_build_object('occurrence',
-          jsonb_build_object('version','wod-occurrences-v1','ordinal',i-1,'stations',jsonb_build_array(
-            jsonb_build_object('exercise_id',w.exercise_id,'session_exercise_id',w.id))))) ORDER BY i)
+          jsonb_build_object('version','wod-occurrences-v1','ordinal',i-1,'stations',stations))) ORDER BY i)
       INTO events FROM generate_series(position_after,later_position-1) i
-      JOIN public.workout_session_exercises w ON w.session_id=sid AND w.position=schedule[i];
+      CROSS JOIN LATERAL (SELECT jsonb_agg(jsonb_build_object('exercise_id',w.exercise_id,'session_exercise_id',w.id) ORDER BY w.position) stations
+        FROM public.workout_session_exercises w WHERE w.session_id=sid AND schedule[i] IN (0,w.position)) stable;
       position_after:=later_position;
       elapsed:=111;
       runtime:=runtime||jsonb_build_object('elapsedSeconds',elapsed,'executionEvents',events,
         'currentItemIndex',case when mechanic='DECK' then position_after-1 else 0 end,
-        'manualStep',case when mechanic='DECK' then 1 else position_after end);
+        'manualStep',case when mechanic='DECK' or circuit then 1 else position_after end,
+        'completedRounds',case when circuit then position_after-1 else 0 end);
       player:=public.composer_player_progress_read_v1(sid);
       progress:=jsonb_set(player->'progress','{wodRuntime}',runtime);
       IF public.composer_player_progress_save_v1(sid,player->>'contract_key',(player->>'revision')::int,progress)->>'status'
@@ -145,7 +163,7 @@ BEGIN
       'exercise_id',undo_scopes#>>'{1,exercise_id}','session_total_reps',5,'capability_reps',5)); END IF;
     outcome:=jsonb_build_object('mechanic_key',mechanic,'elapsed_seconds',elapsed,'finish_reason','manual_stop',
       'execution_events',events,'manual_occurrence_scopes',manifest,'exercise_actuals',actuals,
-      case when mechanic='DECK' then 'cards_completed' else 'set_stations_completed' end,n);
+      case when circuit then 'rounds_completed' when mechanic='DECK' then 'cards_completed' else 'set_stations_completed' end,n);
     SELECT jsonb_agg(jsonb_build_object('session_exercise_id',id,'exercise_id',exercise_id,'user_execution_status','not_completed'))
     INTO payload FROM public.workout_session_exercises WHERE session_id=sid;
     BEGIN
@@ -167,7 +185,7 @@ BEGIN
     IF public.complete_workout_session_v2(sid,6,3,NULL,payload,outcome)->>'status' IS DISTINCT FROM 'ALREADY_COMPLETED'
     THEN RAISE EXCEPTION 'Closure retry changed the outcome'; END IF;
     report:=report||jsonb_build_array(jsonb_build_object('mechanic',mechanic,'late_undo',late,'status','PASS'));
-    IF mechanic='DECK' THEN covered:=true; END IF;
+    IF mechanic='DECK' OR circuit THEN covered:=true; END IF;
   END LOOP;
   IF NOT covered THEN RAISE EXCEPTION 'No compiled Deck fixture supplied a safe target with two visits'; END IF;
   PERFORM set_config('qa.manual_assignment_report',report::text,true);

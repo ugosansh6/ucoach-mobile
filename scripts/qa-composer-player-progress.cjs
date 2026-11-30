@@ -110,6 +110,27 @@ const groupEvents = ['ROUND_COMPLETED', 'STEP_COMPLETED'].map(event => appendWod
 const groupRuntime = reduceWodRuntime(null, { ...runtimeInput, executionEvents: groupEvents }, 'fixture');
 const groupResumed = reduceWodRuntime(groupRuntime, { ...runtimeInput, executionEvents: groupEvents }, 'fixture');
 assert.deepEqual(groupResumed.executionEvents.filter(event => event.payload?.occurrence), groupEvents);
+const lifecycleNoise = Array.from({ length: 215 }, (_, i) => ({
+  event_type: 'WOD_PLAYER_PAUSE', idempotency_key: 'pause:' + i, payload: {},
+}));
+const longTrace = reduceWodRuntime({ ...runtimeInput, executionEvents: [playerStart, ...groupEvents, ...lifecycleNoise] },
+  runtimeInput, 'fixture');
+assert.ok(longTrace.executionEvents.includes(playerStart));
+assert.deepEqual(longTrace.executionEvents.filter(event => event.payload?.occurrence), groupEvents);
+assert.equal(longTrace.executionEvents.filter(event => event.event_type === 'WOD_PLAYER_PAUSE').length, 200);
+const round = appendWodEvent([playerStart], 'ROUND_COMPLETED', 25, {},
+  p.wodOccurrenceConfirmation(0, manualStations));
+const circuit = { ...workout, exercises: manualStations, wodRuntime: { ...runtimeInput,
+  mechanic: 'CIRCUIT', paused: true, finished: false, completedRounds: 1, restRemaining: 10, currentItemIndex: 0,
+  parameters: { rounds: 3, rest_between_rounds_seconds: 15 }, executionEvents: round,
+} };
+assert.equal(p.composerCanSwapFutureWodStation(circuit, 'a'), true);
+assert.equal(p.composerCanSwapFutureWodStation({
+  ...circuit, wodRuntime: { ...circuit.wodRuntime, restRemaining: 0 },
+}, 'a'), false);
+assert.equal(p.composerCanSwapFutureWodStation({
+  ...circuit, wodRuntime: { ...circuit.wodRuntime, executionEvents: round.slice(0, 1) },
+}, 'a'), false);
 console.log('PASS manual occurrence identity, checkpoint and resumed station protections');
 
 const running=p.restoreRunningClock({started:true,paused:false,elapsedSeconds:10,totalSeconds:240,completedRounds:2,restRemaining:30},1000,61000);
