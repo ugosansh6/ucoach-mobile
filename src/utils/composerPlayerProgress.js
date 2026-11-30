@@ -129,7 +129,7 @@ export function wodOccurrenceConfirmation(ordinal, exercises) {
   return { version: 'wod-occurrences-v1', ordinal, stations };
 }
 
-export function hasUnvisitedManualWodStation(runtime, exercises, targetIndex) {
+export function hasFutureManualWodStation(runtime, exercises, targetIndex) {
   if (runtime?.occurrenceVersion !== 'wod-occurrences-v1' || !exercises[targetIndex]) return false;
   let cursor, order, eventType;
   const params = runtime.parameters ?? {};
@@ -149,13 +149,17 @@ export function hasUnvisitedManualWodStation(runtime, exercises, targetIndex) {
   }
   if (!Number.isInteger(cursor) || cursor < 0 || cursor >= order.length ||
       !order.every(position => Number.isInteger(position) && exercises[position]) ||
-      order.indexOf(targetIndex) <= cursor) return false;
+      order[cursor] === targetIndex || order.indexOf(targetIndex, cursor + 1) < 0) return false;
 
   if (!Array.isArray(runtime.executionEvents)) return false;
   const confirmations = runtime.executionEvents.filter(event => event?.event_type === eventType);
   return confirmations.length === cursor && confirmations.every((event, index) => {
     const occurrence = event.payload?.occurrence;
-    const expected = wodOccurrenceConfirmation(index, [exercises[order[index]]]);
+    const exercise = exercises[order[index]];
+    const prior = exercise.prescriptionJson?.wod_occurrence_assignments?.find(
+      assignment => assignment.first_slot <= index && index < assignment.until_slot
+    );
+    const expected = wodOccurrenceConfirmation(index, [prior ? { ...exercise, exerciseId: prior.exercise_id } : exercise]);
     return expected && occurrence?.version === expected.version && occurrence.ordinal === index &&
       occurrence.stations?.length === 1 &&
       occurrence.stations[0]?.session_exercise_id === expected.stations[0].session_exercise_id &&
@@ -216,7 +220,7 @@ export function composerCanSwapFutureWodStation(workout, instanceId) {
   const targetIndex = stations.findIndex(e => e.sessionExerciseId === instanceId);
   if (stations.filter(e => e.sessionExerciseId === instanceId).length !== 1) return false;
   if (manualSequence) {
-    if (!hasUnvisitedManualWodStation(rt, stations, targetIndex)) return false;
+    if (!hasFutureManualWodStation(rt, stations, targetIndex)) return false;
   } else if (hasOccurrences ? timedWodNextOccurrence(rt, stations.length, targetIndex) == null :
     targetIndex <= (isEmom ? Math.floor(rt.elapsedSeconds / stationSeconds) : rt.currentItemIndex)) return false;
   const e = stations[targetIndex];

@@ -37,6 +37,19 @@ function prescriptionFor(exercise) {
   );
 }
 
+function exerciseAtOccurrence(exercise, ordinal) {
+  const assignments = prescriptionFor(exercise).wod_occurrence_assignments;
+  const assignment = Array.isArray(assignments) && assignments.find(
+    scope => scope.first_slot <= ordinal && ordinal < scope.until_slot
+  );
+  return assignment ? {
+    ...exercise,
+    id: assignment.exercise_id,
+    sessionExerciseId: assignment.archive_id,
+    prescriptionJson: assignment.prescription,
+  } : exercise;
+}
+
 function overlayFor(exercise) {
   return prescriptionFor(exercise)?.mechanic_overlay ?? {};
 }
@@ -528,6 +541,14 @@ export function buildWodProtocolCompletion({
     protocol_completed: false,
     completion_ratio: 0,
   };
+  const assignmentManifest = wodExercises.flatMap(exercise => {
+    const assignments = prescriptionFor(exercise).wod_occurrence_assignments;
+    return Array.isArray(assignments) && assignments.length ? [{
+      session_exercise_id: exercise.sessionExerciseId,
+      archive_ids: assignments.map(assignment => assignment.archive_id),
+    }] : [];
+  });
+  if (assignmentManifest.length) outcome.manual_occurrence_scopes = assignmentManifest;
 
   if (runtime.finishReason === 'manual_stop') {
     outcome.ended_by_user = true;
@@ -1031,8 +1052,6 @@ export function buildWodProtocolCompletion({
           )
         : 0;
 
-    const maxCardByExercise = new Map();
-
     for (
       let index = 0;
       index <
@@ -1044,8 +1063,7 @@ export function buildWodProtocolCompletion({
         1,
         numberOr(card?.suit_index, 1)
       );
-      const exercise =
-        wodExercises[suitIndex - 1];
+      const exercise = exerciseAtOccurrence(wodExercises[suitIndex - 1], index);
 
       if (!exercise) {
         continue;
@@ -1060,22 +1078,8 @@ export function buildWodProtocolCompletion({
         reps,
       });
 
-      const key = exerciseKey(exercise);
-      maxCardByExercise.set(
-        key,
-        Math.max(
-          maxCardByExercise.get(key) ?? 0,
-          reps
-        )
-      );
-    }
-
-    for (const exercise of wodExercises) {
-      const maxCard = maxCardByExercise.get(
-        exerciseKey(exercise)
-      );
-
-      if (maxCard != null && maxCard > 0) {
+      const maxCard = Math.max(actuals.get(exerciseKey(exercise))?.capability_reps ?? 0, reps);
+      if (maxCard > 0) {
         setCapabilityObservation(actuals, exercise, {
           reps: maxCard,
           unit: 'deck_card',
@@ -1109,18 +1113,12 @@ export function buildWodProtocolCompletion({
       completedStations / plannedStations
     );
 
-    const maxDoseByExercise = new Map();
-
     for (
       let station = 0;
       station < completedStations;
       station += 1
     ) {
-      const exercise =
-        wodExercises[
-          station %
-            Math.max(1, wodExercises.length)
-        ];
+      const exercise = exerciseAtOccurrence(wodExercises[station % Math.max(1, wodExercises.length)], station);
 
       if (!exercise) {
         continue;
@@ -1145,12 +1143,7 @@ export function buildWodProtocolCompletion({
         durationSeconds:physicalDose(exercise,'duration',dose.durationSeconds),
         distanceMeters:physicalDose(exercise,'distance',dose.distanceMeters),
       });
-      maxDoseByExercise.set(exerciseKey(exercise),dose);
-    }
-
-    for (const exercise of wodExercises) {
-      const dose=maxDoseByExercise.get(exerciseKey(exercise));
-      if(dose)setCapabilityObservation(actuals,exercise,{...dose,unit:'set'});
+      setCapabilityObservation(actuals,exercise,{...dose,unit:'set'});
     }
   }
 

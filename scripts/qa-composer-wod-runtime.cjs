@@ -22,6 +22,39 @@ assert.match(present.composerWodDurationAdvisory({time:{advisories:['LADDER_ATHL
 assert.match(present.composerWodDurationAdvisory({time:{advisories:['PROGRESSIVE_EXPECTED_FAILURE_TOO_EARLY_FOR_BUDGET']}}),/sans augmenter le volume/);
 assert.equal(present.composerWodDurationAdvisory({time:{advisories:['PYRAMID_NO_COMPLETE_CYCLE']}}),null);
 console.log('PASS: variant identities, progression dose, WOD errors and honest duration semantics');
+
+// A → B → A on one station. The first and last exercise IDs coincide but
+// represent distinct assignments, and only performed slots feed each result.
+for (const mechanic of ['SETS_REPS', 'DECK']) {
+  const scopes = [
+    { archive_id: 'old-a', exercise_id: 'EX-A', first_slot: 0, until_slot: 2,
+      prescription: { execution_target_reps: 8, reps_semantics: 'per_side' } },
+    { archive_id: 'old-b', exercise_id: 'EX-B', first_slot: 2, until_slot: 4,
+      prescription: { execution_target_reps: 5 } },
+  ];
+  const exercises = [
+    { sessionExerciseId: 'a', blockKey: 'wod', id: 'EX-A',
+      prescriptionJson: { execution_target_reps: 12, wod_occurrence_assignments: scopes } },
+    { sessionExerciseId: 'b', blockKey: 'wod', id: 'EX-C', prescriptionJson: { execution_target_reps: 4 } },
+  ];
+  const parameters = { sets: 3, deck_order: [8, 4, 5, 4, 12, 4].map((reps,i) => ({ reps, suit_index: i%2+1 })) };
+  const runtime = { mechanic, started: true, finished: true, finishReason: 'manual_stop', parameters };
+  const before = { ...runtime, manualStep: 5, currentItemIndex: 4 };
+  const initial = buildWodProtocolCompletion({ workout: { wodRuntime: before }, exercises });
+  assert.equal(initial.exercises[0].repsCompleted, undefined);
+  assert.equal(deriveWodExerciseStatuses({ exercises }, before).get('a'), 'not_completed');
+  const after = { ...runtime, manualStep: 6, currentItemIndex: 5 };
+  const result = buildWodProtocolCompletion({ workout: { wodRuntime: after }, exercises });
+  const byInstance = new Map(result.outcome.exercise_actuals.map(actual => [actual.session_exercise_id, actual]));
+  assert.deepEqual(result.outcome.manual_occurrence_scopes, [{ session_exercise_id: 'a', archive_ids: ['old-a','old-b'] }]);
+  assert.equal(byInstance.get('old-a').session_total_reps, mechanic === 'SETS_REPS' ? 16 : 8);
+  assert.equal(byInstance.get('old-a').capability_reps, 8);
+  assert.equal(byInstance.get('old-b').exercise_id, 'EX-B');
+  assert.equal(byInstance.get('old-b').session_total_reps, 5);
+  assert.equal(byInstance.get('a').session_total_reps, 12);
+  assert.equal(result.exercises[0].repsCompleted, 12);
+}
+console.log('PASS: DECK/SETS_REPS preserve three assignments, units and state across a late Undo');
 if (!process.argv[2]) process.exit(0);
 const data=JSON.parse(fs.readFileSync(process.argv[2],'utf8'));
 const player=fs.readFileSync('src/components/workout/WodProtocolPlayerV3.js','utf8');

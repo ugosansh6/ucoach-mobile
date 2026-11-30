@@ -91,7 +91,8 @@ for (const [mechanic, event, parameters, cursor] of [
   const rt = { ...runtimeInput, mechanic, parameters, ...cursor, paused: true, finished: false, executionEvents: events };
   const base = { ...workout, exercises: manualStations, wodRuntime: reduceWodRuntime(null, rt, 'fixture') };
   assert.equal(p.composerCanSwapFutureWodStation(base, 'c'), true);
-  for (const protectedId of ['a', 'b']) assert.equal(p.composerCanSwapFutureWodStation(base, protectedId), false);
+  assert.equal(p.composerCanSwapFutureWodStation(base, 'a'), mechanic === 'SETS_REPS');
+  assert.equal(p.composerCanSwapFutureWodStation(base, 'b'), false);
   const replacement = { ...manualStations[2], exerciseId: 'EX5' };
   const progress = p.composerPlayerSnapshot(base, 3000);
   const resumed = p.hydrateComposerPlayerProgress({ ...base, exercises: [manualStations[0], manualStations[1], replacement, manualStations[3]] },

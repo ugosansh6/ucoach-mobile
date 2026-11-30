@@ -30,6 +30,11 @@ function addIndex(set, index, count) {
   set.add(safe);
 }
 
+function currentManualAssignment(exercise, ordinal) {
+  const scopes = (exercise?.prescriptionJson ?? exercise?.prescription_json)?.wod_occurrence_assignments;
+  return !scopes?.length || scopes.at(-1).until_slot <= ordinal;
+}
+
 export function deriveWodExerciseStatuses(block, runtime) {
   const exercises = Array.isArray(block?.exercises) ? block.exercises : [];
   const result = new Map();
@@ -127,14 +132,16 @@ export function deriveWodExerciseStatuses(block, runtime) {
     const cardsCompleted = Math.max(0, numberOr(runtime?.currentItemIndex, 0));
     for (let index = 0; index < Math.min(cardsCompleted, deck.length); index += 1) {
       const card = deck[index];
-      addIndex(performed, Math.max(1, numberOr(card?.suit_index, 1)) - 1, count);
+      const position = (Math.max(1, numberOr(card?.suit_index, 1)) - 1) % count;
+      if (currentManualAssignment(exercises[position], index)) performed.add(position);
     }
   } else if (['STRENGTH', 'SETS_REPS'].includes(mechanic)) {
     const completedStations = Math.max(0, numberOr(runtime?.manualStep, 1) - 1);
     const sets = Math.max(1, numberOr(params.sets, 1));
     const stationCounts = Array(count).fill(0);
     for (let station = 0; station < completedStations; station += 1) {
-      stationCounts[station % count] += 1;
+      const position = station % count;
+      if (currentManualAssignment(exercises[position], station)) stationCounts[position] += 1;
     }
     stationCounts.forEach((value, index) => {
       if (value >= sets) definitelyCompleted.add(index);
