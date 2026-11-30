@@ -378,3 +378,70 @@ async function verifyOverviewSwapUndo(overviewSource) {
   console.log('PASS #48 overview Undo and Swap: checkpoint, target, rebase and failure protections (8 scenarios)');
 }
 verifyOverviewSwapUndo(overviewSwapSource).catch(e=>{console.error(e);process.exitCode=1;});
+
+ 
+// #48: an explicit full unit replaces its transient side/hold controls.
+// Preserve unconfirmed controls, the confirmed occurrence and exact totals.
+{
+  const {buildWodProtocolCompletion}=load('src/services/wodProtocolOutcome.js','buildWodProtocolCompletion');
+  const handlers=playerSource.slice(playerSource.indexOf('  function recordConfirmedUnit('),
+    playerSource.indexOf('  if (!mechanic) {',playerSource.indexOf('  function completeSet()')));
+  const stations=['a','b','c'].map((id,i)=>({sessionExerciseId:id,id:'EX'+i,exerciseId:'EX'+i,blockKey:'wod',
+    prescriptionJson:{execution_target_reps:8,reps_semantics:'total'}}));
+  const preparation={sessionExerciseId:'warm',id:'EX429',blockKey:'warmup',
+    prescriptionJson:{preparation_execution_version:'preparation-execution-v1'}};
+  const cases=[
+    ['SETS_REPS','completeSet',{sets:3},'a'],
+    ['CIRCUIT','completeRound',{rounds:3,rest_between_rounds_seconds:15},'a'],
+    ['AMRAP','completeRound',{duration_minutes:15},'a'],
+    ['FOR_TIME','completeRound',{rounds:3,cap_seconds:180},'a'],
+    ['LADDER','completeStep',{rungs:4},'a'],
+    ['COUPLET','completeStep',{rungs:4},'a'],
+    ['PYRAMID','completeStep',{multipliers:[1,2,1],cycles:2},'a'],
+    ['CHIPPER','completeItem',{},'c'],
+    ['REP_TARGET','completeItem',{total_rep_target:24},'c'],
+  ];
+  for (const [mechanic,handler,params,target] of cases) {
+    const original={version:'play-013-wod-player-v3',occurrenceVersion:'wod-occurrences-v1',
+      mechanic,started:true,paused:true,finished:false,elapsedSeconds:30,currentItemIndex:0,
+      manualStep:1,completedRounds:0,parameters:params,restRemaining:0,roundSplits:[],
+      executionEvents:[{event_type:'WOD_STARTED',idempotency_key:'start',payload:{}}],
+      holdTimers:{context:'old',entries:{'a:both':{seconds:8,offset:8,startAt:null,completedAt:8}}},
+      sideConfirmations:{context:'old',entries:{a:{left:true}}}};
+    const next=JSON.parse(JSON.stringify(original));
+    const set=k=>v=>{next[k]=typeof v==='function'?v(next[k]):v;};
+    const funcs=new Function('appendRuntimeEvent','wodOccurrenceConfirmation','setEvents','setHoldTimers',
+      'setSideConfirmations','elapsed','restRemaining','finished','completedRounds','setCompletedRounds',
+      'setRoundSplits','activeExercises','params','mechanic','numberOr','finish','setRestRemaining',
+      'manualStep','setManualStep','currentItemIndex','setCurrentItemIndex','exercises',
+      handlers+'\nreturn {completeRound,completeStep,completeItem,completeSet,recordConfirmedUnit};')(
+      appendWodEvent,p.wodOccurrenceConfirmation,set('executionEvents'),set('holdTimers'),set('sideConfirmations'),
+      30,0,false,0,set('completedRounds'),set('roundSplits'),stations,params,mechanic,Number,
+      ()=>{throw Error('unexpected final unit');},set('restRemaining'),1,set('manualStep'),0,set('currentItemIndex'),stations);
+    funcs[handler](4);
+    funcs[handler](4);
+    assert.equal(next.holdTimers,null,mechanic);
+    assert.equal(next.sideConfirmations,null,mechanic);
+    assert.equal(next.executionEvents.filter(x=>x.payload?.occurrence).length,1,mechanic);
+    const workout={sessionId:'fixture',sessionStarted:true,meta:{source:'automatic'},exercises:[preparation,...stations],
+      composerPlayerProgress:{loaded:true,contractKey:'fixture'},wodRuntime:next};
+    const resumed=p.hydrateComposerPlayerProgress(workout,{revision:1,contract_key:'fixture',
+      progress:p.composerPlayerSnapshot(workout,1)},2);
+    assert.equal(resumed.wodRuntime.holdTimers,null,mechanic);
+    assert.equal(resumed.wodRuntime.sideConfirmations,null,mechanic);
+    assert.equal(p.composerCanSwapFutureWodStation(resumed,target),true,mechanic);
+    if(['SETS_REPS','CIRCUIT'].includes(mechanic)) {
+      const stale={...resumed,wodRuntime:{...resumed.wodRuntime,holdTimers:original.holdTimers,sideConfirmations:original.sideConfirmations}};
+      assert.equal(p.composerCanSwapFutureWodStation(stale,target),false,mechanic+' stale guard');
+    }
+    const result=buildWodProtocolCompletion({workout:{wodRuntime:{...next,finished:true,finishReason:'manual_stop'}},exercises:stations});
+    assert.ok(result.outcome.exercise_actuals?.some(x=>x.exercise_id==='EX0'&&x.session_total_reps===8),mechanic);
+    assert.ok(!result.outcome.exercise_actuals.some(x=>x.wod_partial_sides),mechanic);
+    next.holdTimers=original.holdTimers;
+    next.sideConfirmations=original.sideConfirmations;
+    funcs.recordConfirmedUnit('ROUND_COMPLETED',{},null);
+    assert.deepEqual(next.holdTimers,original.holdTimers,mechanic+' no identity proof');
+    assert.deepEqual(next.sideConfirmations,original.sideConfirmations,mechanic+' no identity proof');
+  }
+  console.log('PASS #48 transient WOD controls retire only after explicit unit confirmation (9 mechanics)');
+}
