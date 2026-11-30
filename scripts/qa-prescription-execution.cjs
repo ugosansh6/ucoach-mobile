@@ -135,7 +135,7 @@ console.log('PASS #48 36 future strength swaps preserve unit keys, current index
 
 // #48: preserve the realized prefix of a paused single-pass WOD and its
 // execution clock, while only the untouched future station can be replaced.
-const {composerCanSwapFutureWodStation,composerSwapProtectedInstanceIds,composerRecordedInstanceIds}=new Function(fs.readFileSync('src/utils/composerPlayerProgress.js','utf8').replaceAll('export const ','const ').replaceAll('export function ','function ')+';return {composerCanSwapFutureWodStation,composerSwapProtectedInstanceIds,composerRecordedInstanceIds};')();
+const {composerCanSwapFutureWodStation,composerSwapProtectedInstanceIds,composerRecordedInstanceIds,timedWodNextOccurrence}=new Function(fs.readFileSync('src/utils/composerPlayerProgress.js','utf8').replaceAll('export const ','const ').replaceAll('export function ','function ')+';return {composerCanSwapFutureWodStation,composerSwapProtectedInstanceIds,composerRecordedInstanceIds,timedWodNextOccurrence};')();
 let finiteSwapChecks=0;
 for(const mechanic of ['CHIPPER','REP_TARGET']){
  const reps=mechanic==='CHIPPER'?37:50;
@@ -198,6 +198,29 @@ console.log('PASS #48 50 paused single-pass WOD swap protections and realized-pr
  assert.equal(finished.exercises[2].repsCompleted ?? null, null);
  console.log('PASS paused EMOM future station, protected occurrences and unchanged realized prefix');
 }
+
+for (const [mechanic, parameters, order, seconds] of [
+ ['EMOM', {station_seconds:60,cycles:4}, [0,1,2], 60],
+ ['ODD_EVEN', {station_seconds:90,cycles:4,odd_position:2,even_position:1}, [1,0], 90],
+ ['HIIT', {work_seconds:40,rest_seconds:20,rounds:4,exercise_count:3}, [0,1,2], 60],
+]) {
+ const exercises = order.map((_, i) => ({...make({execution_target_reps:8}, String(i)), status:'pending'}));
+ const slots = Array.from({length:order.length*4}, (_, slot) => order[slot % order.length]);
+ for (let current = 0; current <= slots.length; current++) {
+  const runtime = {version:'play-013-wod-player-v3', occurrenceVersion:'wod-occurrences-v1', mechanic, parameters,
+    started:true, paused:true, finished:false, currentItemIndex:0,
+    elapsedSeconds:current*seconds, executionEvents:[{event_type:'WOD_STARTED'}]};
+  const workout = {meta:{source:'w11_composer'}, exercises, wodRuntime:runtime};
+  for (const target of order) {
+   const next = slots.findIndex((position, slot) => slot>current && position===target);
+   const expected = slots[current] === target || next<0 ? null : next;
+   assert.equal(timedWodNextOccurrence(runtime, exercises.length, target), expected);
+   assert.equal(composerCanSwapFutureWodStation(workout, String(target)), expected!=null);
+   assert.equal(composerCanSwapFutureWodStation({ ...workout,wodRuntime:{...runtime,paused:false}}, String(target)), false);
+  }
+ }
+}
+console.log('PASS ordinal occurrences for EMOM, ODD_EVEN and HIIT, active and exhausted slots protected');
 
 // #48: direction is not an anatomical side. Confirm only the real total once.
 {

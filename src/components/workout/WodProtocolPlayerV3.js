@@ -549,6 +549,7 @@ export default function WodProtocolPlayerV3({
     phaseRemainingSeconds: derived.phaseRemaining ?? null,
     parameters: params,
     controlledWindow: timedMechanics.has(mechanic),
+    occurrenceVersion: 'wod-occurrences-v1',
     restRemaining,
     executionEvents: events,
     roundSplits,

@@ -135,12 +135,21 @@ function enrichControlledWodRuntime(
   }
 
   const previous = previousRuntime ?? {};
+  // The V3 Player owns the events that delimit a station. Preserve those events
+  // in the same checkpoint as the controller's lifecycle trace.
+  const executionEvents = Array.isArray(previous.executionEvents) ? [...previous.executionEvents] : [];
+  if (incomingRuntime.version === 'play-013-wod-player-v3' && Array.isArray(incomingRuntime.executionEvents)) {
+    const keys = new Set(executionEvents.map((event) => event?.idempotency_key));
+    for (const event of incomingRuntime.executionEvents) {
+      const key = event?.idempotency_key;
+      if (!key || keys.has(key) || !['WOD_STARTED', 'ITEM_COMPLETED', 'WOD_FINISHED'].includes(event.event_type)) continue;
+      keys.add(key);
+      executionEvents.push(event);
+    }
+  }
   const next = {
     ...incomingRuntime,
-    executionEvents:
-      Array.isArray(previous.executionEvents)
-        ? previous.executionEvents
-        : [],
+    executionEvents: executionEvents.slice(-200),
     roundSplits:
       Array.isArray(previous.roundSplits)
         ? previous.roundSplits

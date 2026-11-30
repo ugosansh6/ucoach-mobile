@@ -53,6 +53,23 @@ for (const route of ['environment-session-core', 'session-focused-core']) {
 }
 console.log('PASS historical Unlock checkpoint, paired hold, partial actual and shared Player entry points');
 
+const contextSource = fs.readFileSync('src/contexts/WorkoutContext.js', 'utf8');
+const reduceWodRuntime = new Function('recordSessionExecutionEventQuietly',
+  contextSource.slice(contextSource.indexOf('function numeric('), contextSource.indexOf('function appendSkillCompletionEvents('))
+    + '\nreturn enrichControlledWodRuntime;'
+)(() => {});
+const playerStart = { event_type:'WOD_STARTED', idempotency_key:'play013:WOD_STARTED:0:0', payload:{elapsed_seconds:0} };
+const playerPast = { event_type:'ITEM_COMPLETED', idempotency_key:'play013:ITEM_COMPLETED:1:15', payload:{item_index:0} };
+const runtimeInput = { version:'play-013-wod-player-v3', occurrenceVersion:'wod-occurrences-v1', mechanic:'CHIPPER',
+  started:true, paused:false, elapsedSeconds:15, currentItemIndex:1, executionEvents:[playerStart, playerPast] };
+const runningRuntime = reduceWodRuntime(null, runtimeInput, 'fixture');
+const pausedRuntime = reduceWodRuntime(runningRuntime, { ...runtimeInput, paused:true }, 'fixture');
+assert.deepEqual(pausedRuntime.executionEvents.filter(event => event.idempotency_key.startsWith('play013:')), [playerStart, playerPast]);
+assert.equal(pausedRuntime.occurrenceVersion, runtimeInput.occurrenceVersion);
+const savedRuntime = p.composerPlayerSnapshot({ sessionId:'fixture', wodRuntime:pausedRuntime }).wodRuntime;
+assert.equal(savedRuntime.executionEvents.at(1).payload.item_index, 0);
+console.log('PASS V3 station events and occurrence version reach the persisted checkpoint once');
+
 const running=p.restoreRunningClock({started:true,paused:false,elapsedSeconds:10,totalSeconds:240,completedRounds:2,restRemaining:30},1000,61000);
 assert.equal(running.elapsedSeconds,70);assert.equal(running.completedRounds,2);assert.equal(running.restRemaining,0);
 assert.equal(p.restoreRunningClock({started:true,paused:true,elapsedSeconds:10},1000,61000).elapsedSeconds,10);
