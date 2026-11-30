@@ -4,7 +4,7 @@ BEGIN;
 DO $verify$ BEGIN
  IF md5(pg_get_functiondef('public.c4_wod_swap_candidate_v3_base(uuid,uuid,text,text[],text)'::regprocedure))<>'1b1d4f927a5f5a0e9fc07bded8d01623' OR md5(pg_get_functiondef('public.c4_swap_session_exercise_v3_pre_provenance_roundtrip(uuid,uuid,text,text[],boolean)'::regprocedure))<>'1b4e95109b39ea6e3f1bdd66068209c0' OR md5(pg_get_functiondef('public.composer_player_progress_rebase_v1(uuid,text)'::regprocedure))<>'2ff4b58beb063bf982c66af07d4a2fef' OR md5(pg_get_functiondef('public.c4_finalize_chipper_candidate_m41(jsonb,jsonb,integer,integer,text,text)'::regprocedure))<>'29c5ddd76bfba032b6d512423dde842b' OR md5(pg_get_functiondef('public.c4_finalize_rep_target_candidate_m41(jsonb,jsonb,integer,integer,text,text)'::regprocedure))<>'9bbddf4f604e46d1d4f58201f16664af' OR md5(pg_get_functiondef('public.composer_wod_future_station_v1(jsonb,jsonb,text)'::regprocedure))<>'e34b6e5a7144a5730a4221aa444c0fa0' THEN RAISE EXCEPTION 'Unexpected live WOD future swap';END IF;END $verify$;
 DO $qa$
-DECLARE def text; patched text; u uuid:='00000000-0000-4000-8000-000000004959'; eq text[]; opt jsonb; ex_id text; ctx jsonb; r jsonb; b jsonb; rec record; n int; count_ex int; chosen jsonb; report jsonb:='[]'; t int; preview jsonb; draft jsonb; item uuid; compiled jsonb; sid uuid; stored jsonb; generated jsonb; n_case int:=0; station_count int; stage_grid jsonb; slot_seconds int; target_phase int; checkpoint_slot int; cutover_slot int; finish_clock int; payload jsonb; completed jsonb; archive uuid; first_station uuid; substitute_archive uuid; se uuid; before_block jsonb; after_block jsonb; prev jsonb; swapped jsonb; target_id text; old_rows jsonb; new_rows jsonb; player jsonb; progress jsonb; oldprogress jsonb; before_rows jsonb; after_rows jsonb; base_user uuid:='00000000-0000-4000-8000-000000004959';
+DECLARE def text; patched text; u uuid:='00000000-0000-4000-8000-000000004959'; eq text[]; opt jsonb; ex_id text; ctx jsonb; r jsonb; b jsonb; rec record; n int; count_ex int; chosen jsonb; report jsonb:='[]'; t int; preview jsonb; draft jsonb; item uuid; compiled jsonb; sid uuid; stored jsonb; generated jsonb; n_case int:=0; station_count int; stage_grid jsonb; slot_seconds int; target_phase int; checkpoint_slot int; cutover_slot int; finish_clock int; payload jsonb; completed jsonb; archive uuid; first_station uuid; stale_payload jsonb; substitute_archive uuid; se uuid; before_block jsonb; after_block jsonb; prev jsonb; swapped jsonb; target_id text; old_rows jsonb; new_rows jsonb; player jsonb; progress jsonb; oldprogress jsonb; before_rows jsonb; after_rows jsonb; base_user uuid:='00000000-0000-4000-8000-000000004959';
 BEGIN
  def:=pg_get_functiondef('public.c2_solver_prescription(uuid,text,jsonb,text,text,jsonb)'::regprocedure);
  IF md5(def)<>'9bd4cea3bba88ec9f0d649d555dce9eb' THEN RAISE EXCEPTION 'Unexpected C2 source';END IF;
@@ -136,6 +136,21 @@ BEGIN
        'user_execution_status',case when id=se OR id=first_station then 'adapted' else 'not_completed' end,
        'reps_completed',case when id=first_station then 7 when rec.case_no=10 AND id=se then 4 end))
      INTO payload FROM public.workout_session_exercises WHERE session_id=sid;
+     IF rec.case_no=10 THEN
+       SELECT jsonb_agg(CASE WHEN value->>'session_exercise_id'=se::text THEN jsonb_set(value,'{exercise_id}','"EX153"') ELSE value END)
+       INTO stale_payload FROM jsonb_array_elements(payload);
+       BEGIN
+         PERFORM public.complete_workout_session_v2(sid,6,3,NULL,stale_payload,
+           jsonb_build_object('mechanic_key',ctx->>'mechanic_key','elapsed_seconds',finish_clock,'finish_reason','manual_stop'));
+         RAISE EXCEPTION 'Stale exercise identity was accepted';
+       EXCEPTION WHEN raise_exception THEN
+         IF SQLERRM<>'WOD_OCCURRENCE_EXERCISE_CHANGED' THEN RAISE; END IF;
+       END;
+       IF EXISTS(SELECT 1 FROM public.exercise_logs WHERE session_id=sid)
+          OR EXISTS(SELECT 1 FROM public.workout_session_exercises WHERE id=archive) THEN
+         RAISE EXCEPTION 'Refused stale closure mutated history';
+       END IF;
+     END IF;
      BEGIN
        PERFORM public.complete_workout_session_v1(sid,6,3,NULL,payload,NULL);
        RAISE EXCEPTION 'Legacy direct closure bypassed occurrence protection';
