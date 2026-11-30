@@ -90,6 +90,41 @@ const stage = {started:true,finished:true,mechanic:'LADDER',finishReason:'manual
 const ladder = buildWodProtocolCompletion({workout:{wodRuntime:stage},exercises:deferred});
 assert.deepEqual(ladder.outcome.exercise_actuals.map(a=>[a.exercise_id,a.session_total_reps]),[['EX-A',16],['EX-B',5]]);
 console.log('PASS: deferred round and stage keep their effective exercise and scoped partial side');
+
+ 
+// #48: partial side on the current group belongs to the assignment actually
+// performed. A confirmed old unit and a partial new unit must not be fused.
+for (const mechanic of ['AMRAP','CIRCUIT','FOR_TIME','LADDER','COUPLET','PYRAMID']) {
+  const round=['AMRAP','CIRCUIT','FOR_TIME'].includes(mechanic);
+  for (const unit of round?['reps','duration','distance']:['reps']) {
+    const field={reps:'execution_target_reps',duration:'execution_target_duration_seconds',distance:'execution_target_distance_meters'}[unit];
+    const total={reps:'session_total_reps',duration:'session_total_duration_seconds',distance:'session_total_distance_meters'}[unit];
+    const cap={reps:'capability_reps',duration:'capability_duration_seconds',distance:'capability_distance_meters'}[unit];
+    const dose=v=>({[field]:v,[unit+'_semantics']:'per_side',execution_side_mode:'successive'});
+    const exercises=[{sessionExerciseId:'a',id:'EX-B',blockKey:'wod',
+      prescriptionJson:{...dose(5),wod_occurrence_assignments:[{
+        archive_id:'old-a',exercise_id:'EX-A',first_slot:0,until_slot:2,prescription:dose(8),
+      }]}}];
+    for (const cursor of [0,1,2]) {
+      const runtime={started:true,finished:true,finishReason:'manual_stop',mechanic,elapsedSeconds:35,
+        parameters:{rounds:4,rungs:4,multipliers:[1,2,1],cycles:2},
+        ...(round?{completedRounds:cursor}:{manualStep:cursor+1})};
+      runtime.sideConfirmations={context:mechanic+':'+(round?cursor:cursor+1),entries:{a:{left:true}}};
+      const {outcome}=buildWodProtocolCompletion({workout:{wodRuntime:runtime},exercises});
+      const rows=outcome.exercise_actuals??[];
+      const old=rows.find(x=>x.session_exercise_id==='old-a'),current=rows.find(x=>x.session_exercise_id==='a');
+      assert.equal(old?.[total],(mechanic==='PYRAMID'?[8,32,48]:[8,24,32])[cursor]);
+      assert.equal(current?.[total],cursor===2?5:undefined);
+      assert.equal(old?.exercise_id,'EX-A');
+      assert.equal(current?.exercise_id,cursor===2?'EX-B':undefined);
+      assert.equal(old?.[cap],cursor===0?undefined:mechanic==='PYRAMID'&&cursor===2?16:8);
+      assert.equal(current?.[cap],undefined);
+      assert.equal((cursor<2?old:current)?.wod_partial_sides?.sides?.[0],'left');
+    }
+  }
+}
+console.log('PASS: 36 group partial-side cases preserve the active assignment and no partial-only capacity proof');
+
 const progressive = { started:true,finished:true,mechanic:'PROGRESSIVE_INTERVAL',finishReason:'observed_failure',
   currentStage:1,elapsedSeconds:20,parameters:{interval_seconds:60,time_limit_seconds:120} };
 const earlyFailure = buildWodProtocolCompletion({workout:{wodRuntime:progressive},exercises:deferred,
