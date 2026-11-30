@@ -384,6 +384,7 @@ verifyOverviewSwapUndo(overviewSwapSource).catch(e=>{console.error(e);process.ex
 // Preserve unconfirmed controls, the confirmed occurrence and exact totals.
 {
   const {buildWodProtocolCompletion}=load('src/services/wodProtocolOutcome.js','buildWodProtocolCompletion');
+  const numberOr=(value,fallback=0)=>Number.isFinite(Number(value))?Number(value):fallback;
   const handlers=playerSource.slice(playerSource.indexOf('  function recordConfirmedUnit('),
     playerSource.indexOf('  if (!mechanic) {',playerSource.indexOf('  function completeSet()')));
   const stations=['a','b','c'].map((id,i)=>({sessionExerciseId:id,id:'EX'+i,exerciseId:'EX'+i,blockKey:'wod',
@@ -416,7 +417,7 @@ verifyOverviewSwapUndo(overviewSwapSource).catch(e=>{console.error(e);process.ex
       'manualStep','setManualStep','currentItemIndex','setCurrentItemIndex','exercises',
       handlers+'\nreturn {completeRound,completeStep,completeItem,completeSet,recordConfirmedUnit};')(
       appendWodEvent,p.wodOccurrenceConfirmation,set('executionEvents'),set('holdTimers'),set('sideConfirmations'),
-      30,0,false,0,set('completedRounds'),set('roundSplits'),stations,params,mechanic,Number,
+      30,0,false,0,set('completedRounds'),set('roundSplits'),stations,params,mechanic,numberOr,
       ()=>{throw Error('unexpected final unit');},set('restRemaining'),1,set('manualStep'),0,set('currentItemIndex'),stations);
     funcs[handler](4);
     funcs[handler](4);
