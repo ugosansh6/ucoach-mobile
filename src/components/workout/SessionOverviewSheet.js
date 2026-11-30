@@ -22,6 +22,7 @@ import { checkpointComposerPlayerProgress } from '../../services/composerPlayerP
 import {
   getWorkoutSwapAvailability,
   reloadWorkoutSession,
+  swapWorkoutExercise,
 } from '../../services/workoutService';
 import {
   hydrateEnvironmentSessionExerciseIds,
@@ -262,6 +263,7 @@ function buildBlocks(workout) {
 
 function anySwapDirection(item) {
   return Boolean(
+    item?.can_undo === true ||
     item?.directions?.equivalent?.available ||
       item?.directions?.easier?.available ||
       item?.directions?.harder?.available
@@ -363,6 +365,8 @@ export default function SessionOverviewSheet({
     if (recordedInstances.has(swapExercise.sessionExerciseId)) {
       setSwapError('Cet exercice a déjà commencé. Les résultats restent conservés.'); return;
     }
+    const undo = reason === 'undo';
+    if (undo && availability?.[swapExercise.sessionExerciseId]?.can_undo !== true) return;
     const oldExerciseId = swapExercise.exerciseId ?? swapExercise.id;
     const block = blocks.find((item) =>
       item.exercises.some((exercise) => exercise.sessionExerciseId === swapExercise.sessionExerciseId)
@@ -372,12 +376,21 @@ export default function SessionOverviewSheet({
       setSwapBusy(true);
       setSwapError('');
       await checkpointComposerPlayerProgress(workout);
-      const result = await adaptSessionExercise({
-        sessionId: workout.sessionId,
-        sessionExerciseId: swapExercise.sessionExerciseId,
-        currentExerciseId: oldExerciseId,
-        reason,
-      });
+      const result = undo
+        ? await swapWorkoutExercise({
+            sessionId: workout.sessionId,
+            sessionExerciseId: swapExercise.sessionExerciseId,
+            currentExerciseId: oldExerciseId,
+            direction: 'equivalent',
+            undo: true,
+            excludedExerciseIds: [],
+          })
+        : await adaptSessionExercise({
+            sessionId: workout.sessionId,
+            sessionExerciseId: swapExercise.sessionExerciseId,
+            currentExerciseId: oldExerciseId,
+            reason,
+          });
 
       const manualEnvironmentBlock =
         ['GYM', 'OUTDOOR'].includes(code) &&
@@ -664,6 +677,26 @@ export default function SessionOverviewSheet({
               <Text style={styles.swapError}>Aucune alternative compatible avec le matériel, le niveau et les contraintes de cette séance.</Text>
             ) : null}
 
+            {selectedAvailability?.can_undo === true ? (
+              <Pressable
+                disabled={swapBusy || loadingAvailability || recordedInstances.has(swapExercise?.sessionExerciseId)}
+                onPress={() => applySwap('undo')}
+                style={({ pressed }) => [styles.swapOption,
+                  (swapBusy || loadingAvailability || recordedInstances.has(swapExercise?.sessionExerciseId)) && styles.swapOptionDisabled,
+                  pressed && styles.pressed]}
+              >
+                <Ionicons name="arrow-undo-outline" size={20} color={colors.secondaryAccent} />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.swapOptionText}>Revenir au précédent</Text>
+                  {selectedAvailability.undo_exercise_id || selectedAvailability.undo_exercise_name ? (
+                    <ExerciseName exercise={{ exercise_id: selectedAvailability.undo_exercise_id ?? null,
+                      name: selectedAvailability.undo_exercise_name ?? 'Exercice précédent' }}
+                      style={{ color: colors.textSecondary, fontSize: 13 }}/>
+                  ) : null}
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={colors.secondaryAccent} />
+              </Pressable>
+            ) : null}
             {[
               ['equivalent', 'equivalent', 'Un équivalent', 'swap-horizontal-outline'],
               ['easier', 'too_hard', 'Plus facile', 'arrow-down-circle-outline'],
