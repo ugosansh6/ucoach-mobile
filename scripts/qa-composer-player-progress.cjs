@@ -145,6 +145,56 @@ for (const [mechanic,parameters] of [
 }
 console.log('PASS manual occurrence identity, checkpoint and resumed station protections');
 
+ 
+// #48: the same paused WOD must qualify regardless of producer when the
+// automatic session has a real shared checkpoint contract. No legacy bypass.
+{
+  const preparation={sessionExerciseId:'warm',exerciseId:'EX429',blockKey:'warmup',
+    prescriptionJson:{preparation_execution_version:'preparation-execution-v1'}};
+  const stations=manualStations;
+  const event=(event_type,ordinal,ex,payload={})=>({event_type,payload:{...payload,
+    occurrence:p.wodOccurrenceConfirmation(ordinal,ex)}});
+  const baseRuntime={...runtimeInput,paused:true,finished:false,elapsedSeconds:15,
+    currentItemIndex:0,executionEvents:[playerStart]};
+  const cases=[
+    ['CHIPPER',{currentItemIndex:1,executionEvents:[playerStart,event('ITEM_COMPLETED',0,[stations[0]],{item_index:0})]},'c'],
+    ['REP_TARGET',{currentItemIndex:1,executionEvents:[playerStart,event('ITEM_COMPLETED',0,[stations[0]],{item_index:0})]},'c'],
+    ['EMOM',{parameters:{station_seconds:60,cycles:3}},'c'],
+    ['HIIT',{parameters:{work_seconds:40,rest_seconds:20,exercise_count:4,rounds:3}},'c'],
+    ['ODD_EVEN',{parameters:{station_seconds:60,cycles:3,odd_position:1,even_position:2}},'b',stations.slice(0,2)],
+    ['DECK',{currentItemIndex:1,parameters:{deck_order:[1,2,3,1,4].map(suit_index=>({suit_index}))},executionEvents:[playerStart,event('CARD_COMPLETED',0,[stations[0]])]},'a'],
+    ['SETS_REPS',{manualStep:2,parameters:{sets:3},executionEvents:[playerStart,event('SET_COMPLETED',0,[stations[0]])]},'a'],
+    ['CIRCUIT',{completedRounds:1,restRemaining:0,parameters:{rounds:3,rest_between_rounds_seconds:15},executionEvents:[playerStart,event('ROUND_COMPLETED',0,stations)]},'a'],
+    ['AMRAP',{completedRounds:1,parameters:{duration_minutes:15},executionEvents:[playerStart,event('ROUND_COMPLETED',0,stations)]},'a'],
+    ['FOR_TIME',{completedRounds:1,parameters:{rounds:3,cap_seconds:180},executionEvents:[playerStart,event('ROUND_COMPLETED',0,stations)]},'a'],
+    ['LADDER',{manualStep:2,parameters:{rungs:4},executionEvents:[playerStart,event('STEP_COMPLETED',0,stations)]},'a'],
+    ['COUPLET',{manualStep:2,parameters:{rungs:4},executionEvents:[playerStart,event('STEP_COMPLETED',0,stations)]},'a'],
+    ['PYRAMID',{manualStep:2,parameters:{multipliers:[1,2,1],cycles:2},executionEvents:[playerStart,event('STEP_COMPLETED',0,stations)]},'a'],
+    ['EVERY_X_MINUTES',{parameters:{interval_seconds:60,cycles:3}},'a'],
+    ['PROGRESSIVE_INTERVAL',{parameters:{interval_seconds:60,time_limit_seconds:180}},'a'],
+  ];
+  for (const [mechanic,patch,id,custom] of cases) {
+    const planned={sessionId:'fixture',sessionStarted:true,meta:{source:'w11_composer'},
+      exercises:[preparation,...(custom??stations)],composerPlayerProgress:{loaded:true,contractKey:'fixture-contract',revision:2},
+      wodRuntime:{...baseRuntime,...patch,mechanic}};
+    const today={...planned,meta:{source:'automatic'}};
+    assert.equal(p.composerCanSwapFutureWodStation(planned,id),true,mechanic+' Composer');
+    assert.equal(p.composerCanSwapFutureWodStation(today,id),true,mechanic+' Today');
+    for (const refused of [
+      {...today,composerPlayerProgress:{loaded:false,contractKey:'fixture-contract'}},
+      {...today,composerPlayerProgress:{loaded:true}},
+      {...today,composerPlayerProgress:undefined},
+      {...today,exercises:today.exercises.filter(x=>x.blockKey==='wod')},
+      {...today,wodRuntime:{...today.wodRuntime,paused:false}},
+      {...today,sessionClosed:true},
+      {...today,sessionStarted:false},
+      {...today,exercises:today.exercises.map(x=>x.sessionExerciseId===id?{...x,repsCompleted:2}:x)},
+    ]) assert.equal(p.composerCanSwapFutureWodStation(refused,id),false,mechanic+' protected');
+  }
+  console.log('PASS #48 15 WOD mechanics: shared Today/Composer checkpoint eligibility and preserved refusals');
+}
+
+
 const running=p.restoreRunningClock({started:true,paused:false,elapsedSeconds:10,totalSeconds:240,completedRounds:2,restRemaining:30},1000,61000);
 assert.equal(running.elapsedSeconds,70);assert.equal(running.completedRounds,2);assert.equal(running.restRemaining,0);
 assert.equal(p.restoreRunningClock({started:true,paused:true,elapsedSeconds:10},1000,61000).elapsedSeconds,10);
