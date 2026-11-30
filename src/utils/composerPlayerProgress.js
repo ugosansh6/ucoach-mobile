@@ -238,7 +238,14 @@ export function composerCanSwapFutureWodStation(workout, instanceId) {
     ['EMOM', 'ODD_EVEN', 'HIIT'].includes(rt.mechanic);
   const group = groupedWodSwapBoundary(rt);
   const manualSequence = Boolean(group) || ['DECK', 'SETS_REPS', 'STRENGTH'].includes(rt?.mechanic);
-  if (!isComposerWorkout(workout) || !instanceId ||
+  // Automatic sessions may use the same owner-checked persisted checkpoint.
+  // The backend remains authoritative for the protocol, revision and candidate.
+  const sharedCheckpoint = supportsPlayerCheckpoint(workout) &&
+    workout?.composerPlayerProgress?.loaded === true &&
+    typeof workout.composerPlayerProgress.contractKey === 'string' &&
+    workout.composerPlayerProgress.contractKey.length > 0 &&
+    workout.sessionStarted === true && !workout.sessionClosed;
+  if ((!isComposerWorkout(workout) && !sharedCheckpoint) || !instanceId ||
       rt?.version !== 'play-013-wod-player-v3' ||
       (!hasOccurrences && !manualSequence && !['CHIPPER', 'REP_TARGET', 'EMOM'].includes(rt.mechanic)) ||
       rt.started !== true || rt.paused !== true || rt.finished !== false ||
