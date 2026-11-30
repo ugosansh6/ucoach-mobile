@@ -4,7 +4,7 @@ BEGIN;
 DO $verify$ BEGIN
  IF md5(pg_get_functiondef('public.c4_wod_swap_candidate_v3_base(uuid,uuid,text,text[],text)'::regprocedure))<>'1b1d4f927a5f5a0e9fc07bded8d01623' OR md5(pg_get_functiondef('public.c4_swap_session_exercise_v3_pre_provenance_roundtrip(uuid,uuid,text,text[],boolean)'::regprocedure))<>'1b4e95109b39ea6e3f1bdd66068209c0' OR md5(pg_get_functiondef('public.composer_player_progress_rebase_v1(uuid,text)'::regprocedure))<>'2ff4b58beb063bf982c66af07d4a2fef' OR md5(pg_get_functiondef('public.c4_finalize_chipper_candidate_m41(jsonb,jsonb,integer,integer,text,text)'::regprocedure))<>'29c5ddd76bfba032b6d512423dde842b' OR md5(pg_get_functiondef('public.c4_finalize_rep_target_candidate_m41(jsonb,jsonb,integer,integer,text,text)'::regprocedure))<>'9bbddf4f604e46d1d4f58201f16664af' OR md5(pg_get_functiondef('public.composer_wod_future_station_v1(jsonb,jsonb,text)'::regprocedure))<>'e34b6e5a7144a5730a4221aa444c0fa0' THEN RAISE EXCEPTION 'Unexpected live WOD future swap';END IF;END $verify$;
 DO $qa$
-DECLARE def text; patched text; u uuid:='00000000-0000-4000-8000-000000004959'; eq text[]; opt jsonb; ex_id text; ctx jsonb; r jsonb; b jsonb; rec record; n int; count_ex int; chosen jsonb; report jsonb:='[]'; t int; preview jsonb; draft jsonb; item uuid; compiled jsonb; sid uuid; stored jsonb; generated jsonb; n_case int:=0; station_count int; stage_grid jsonb; slot_seconds int; target_phase int; checkpoint_slot int; cutover_slot int; finish_clock int; payload jsonb; completed jsonb; archive uuid; first_station uuid; stale_payload jsonb; substitute_archive uuid; se uuid; before_block jsonb; after_block jsonb; prev jsonb; swapped jsonb; target_id text; old_rows jsonb; new_rows jsonb; player jsonb; progress jsonb; oldprogress jsonb; before_rows jsonb; after_rows jsonb; base_user uuid:='00000000-0000-4000-8000-000000004959';
+DECLARE def text; patched text; u uuid:='00000000-0000-4000-8000-000000004959'; eq text[]; opt jsonb; ex_id text; ctx jsonb; r jsonb; b jsonb; rec record; n int; count_ex int; chosen jsonb; report jsonb:='[]'; t int; preview jsonb; draft jsonb; item uuid; compiled jsonb; sid uuid; stored jsonb; generated jsonb; n_case int:=0; station_count int; stage_grid jsonb; slot_seconds int; target_phase int; checkpoint_slot int; cutover_slot int; finish_clock int; payload jsonb; completed jsonb; archive uuid; first_station uuid; stale_payload jsonb; saved_log jsonb; substitute_archive uuid; se uuid; before_block jsonb; after_block jsonb; prev jsonb; swapped jsonb; target_id text; old_rows jsonb; new_rows jsonb; player jsonb; progress jsonb; oldprogress jsonb; before_rows jsonb; after_rows jsonb; base_user uuid:='00000000-0000-4000-8000-000000004959';
 BEGIN
  def:=pg_get_functiondef('public.c2_solver_prescription(uuid,text,jsonb,text,text,jsonb)'::regprocedure);
  IF md5(def)<>'9bd4cea3bba88ec9f0d649d555dce9eb' THEN RAISE EXCEPTION 'Unexpected C2 source';END IF;
@@ -151,6 +151,18 @@ BEGIN
          RAISE EXCEPTION 'Refused stale closure mutated history';
        END IF;
      END IF;
+     IF rec.case_no=9 THEN
+       SELECT jsonb_agg(CASE WHEN value->>'session_exercise_id'=se::text
+         THEN value||'{"performance_actual_json":{"session_total_reps":4}}'::jsonb ELSE value END)
+       INTO stale_payload FROM jsonb_array_elements(payload);
+       BEGIN
+         PERFORM public.complete_workout_session_v2(sid,6,3,NULL,stale_payload,
+           jsonb_build_object('mechanic_key',ctx->>'mechanic_key','elapsed_seconds',finish_clock,'finish_reason','manual_stop'));
+         RAISE EXCEPTION 'Nested metric before the first window was accepted';
+       EXCEPTION WHEN raise_exception THEN
+         IF SQLERRM<>'WOD_OCCURRENCE_METRIC_BEFORE_FIRST_WINDOW' THEN RAISE; END IF;
+       END;
+     END IF;
      BEGIN
        PERFORM public.complete_workout_session_v1(sid,6,3,NULL,payload,NULL);
        RAISE EXCEPTION 'Legacy direct closure bypassed occurrence protection';
@@ -162,6 +174,7 @@ BEGIN
      IF completed->>'status' IS DISTINCT FROM 'COMPLETED' THEN RAISE EXCEPTION 'Occurrence completion failed %',completed; END IF;
      IF NOT EXISTS(SELECT 1 FROM public.exercise_logs WHERE session_exercise_id=archive AND exercise_id='EX153'
        AND reps_completed IS NULL AND weight_kg IS NULL AND duration_seconds IS NULL AND distance_meters IS NULL
+       AND observation_quality IS NULL AND NOT capability_eligible
        AND actual_json#>>'{wod_occurrence_scope,observation}'='timed_window_only'
        AND jsonb_array_length(coalesce(public.build_capability_observation_inputs(id)->'updates','[]'))=0)
         OR NOT EXISTS(SELECT 1 FROM public.exercise_logs WHERE session_exercise_id=first_station AND exercise_id='EX006' AND reps_completed=7)
@@ -170,10 +183,17 @@ BEGIN
           AND user_execution_status=CASE WHEN rec.case_no=10 THEN 'adapted' ELSE 'not_completed' END)
      THEN RAISE EXCEPTION 'Occurrence history attribution drift on case %: %',rec.case_no,
        (SELECT jsonb_agg(jsonb_build_object('exercise',exercise_id,'reps',reps_completed,'actual',actual_json,'status',user_execution_status)) FROM public.exercise_logs WHERE session_id=sid); END IF;
-     completed:=public.complete_workout_session_v2(sid,6,3,NULL,payload,
+     SELECT to_jsonb(l) INTO STRICT saved_log FROM public.exercise_logs l WHERE session_exercise_id=se;
+     SELECT jsonb_agg(CASE WHEN value->>'session_exercise_id'=se::text
+       THEN value||'{"exercise_id":"EX153","performance_actual_json":{"session_total_reps":99,"wod_occurrence_scope":{}}}'::jsonb
+       ELSE value END)
+     INTO stale_payload FROM jsonb_array_elements(payload);
+     completed:=public.complete_workout_session_v2(sid,6,3,NULL,stale_payload,
        jsonb_build_object('mechanic_key',ctx->>'mechanic_key','elapsed_seconds',finish_clock,'finish_reason','manual_stop'));
      IF completed->>'status' IS DISTINCT FROM 'ALREADY_COMPLETED'
-       OR (SELECT count(*) FROM public.exercise_logs WHERE session_id=sid)<>station_count+1 THEN RAISE EXCEPTION 'Occurrence completion replay drift %',completed; END IF;
+       OR (SELECT count(*) FROM public.exercise_logs WHERE session_id=sid)<>station_count+1
+       OR (SELECT to_jsonb(l) FROM public.exercise_logs l WHERE session_exercise_id=se) IS DISTINCT FROM saved_log
+     THEN RAISE EXCEPTION 'Occurrence completion replay drift %',completed; END IF;
      report:=report||jsonb_build_array(jsonb_build_object('mechanic',ctx->>'mechanic_key','case',rec.case_no,'status','CLOSED'));
      CONTINUE;
    END IF;
