@@ -9,6 +9,14 @@ const labels=new Function(...Object.keys(deps),ws.slice(ws.indexOf('function rea
 const wod=fs.readFileSync('src/components/workout/WodProtocolPlayerV3.js','utf8');
 const player=new Function(...Object.keys(helper),wod.slice(wod.indexOf('function prescriptionObject('),wod.indexOf('function repsSemanticsSuffix('))+';return {exercisePrescription};')(...Object.values(helper));
 const p={sets:3,execution_target_duration_seconds:30,duration_semantics:'per_side'};
+const seriesPlayer = fs.readFileSync('src/components/workout/ComposerSkillPlayer.js', 'utf8');
+const repScopeExpression = seriesPlayer.slice(seriesPlayer.indexOf('  const repScope ='), seriesPlayer.indexOf('  return <View style={box}>'));
+const seriesRepScope = new Function('unit', 'prescriptionScopeSuffix', repScopeExpression + 'return repScope;');
+for (const [scope, alternating, expected] of [['per_side', false, ' / côté'], ['total', false, ' au total'], ['per_side', true, ' au total']]) {
+  const unit = { directionInstruction: 'Répartir dans les deux sens.', alternating,
+    exercise: { prescriptionJson: { direction_semantics: 'total', reps_semantics: scope } } };
+  assert.equal(seriesRepScope(unit, helper.prescriptionScopeSuffix), expected);
+}
 assert.equal(labels.formatPrescription({prescription_json:p,prescription:'30 sec'}),'3 séries · 30 sec / côté');
 assert.equal(labels.formatPrescription({prescription_json:{sets:3,execution_target_distance_meters:20,distance_semantics:'per_side'},prescription:'20 m'}),'3 séries · 20 m / côté');
 assert.equal(labels.formatPrescription({prescription_json:{sets:3,duration_seconds:30,duration_semantics:'per_side'},prescription:'30 s'}),'3 séries · 30 s / côté');
@@ -24,7 +32,7 @@ assert.equal(helper.explicitScopedWork({mechanic:'TABATA',duration_seconds:20,du
 assert.equal(helper.explicitScopedWork({mechanic:'HIIT',duration_seconds:40,duration_semantics:'per_side'}),null);
 assert.equal(helper.explicitScopedWork({mechanic:'DECK',reps_min:6,reps_semantics:'per_side'}),null);
 assert.equal(helper.explicitScopedWork({reps_min:6,distance_meters:20,distance_semantics:'per_side'}),null);
-for(const file of ['src/services/workoutService.js','src/components/workout/WodProtocolPlayerV3.js','app/workout/session-focused-core.js','app/workout/session-arena-core.js','src/utils/composerPresentation.js'])require('@babel/parser').parse(fs.readFileSync(file,'utf8'),{sourceType:'module',plugins:['jsx']});
+for(const file of ['src/services/workoutService.js','src/components/workout/WodProtocolPlayerV3.js','src/components/workout/ComposerSkillPlayer.js','app/workout/session-focused-core.js','app/workout/session-arena-core.js','src/utils/composerPresentation.js'])require('@babel/parser').parse(fs.readFileSync(file,'utf8'),{sourceType:'module',plugins:['jsx']});
 console.log('PASS #48 explicit prescription display, scalar/range, alternate sets, stale total, historical fallback and fixed protocol guards');
 
 assert.equal(labels.formatPrescription({prescription_json:{execution_target_reps:6,reps_semantics:'total',execution_side_mode:'single_side',execution_side:'right',sets:3}}),'3 × 6 reps · côté droit uniquement');

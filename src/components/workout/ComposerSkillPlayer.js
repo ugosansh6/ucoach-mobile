@@ -6,6 +6,7 @@ import { useUgerodTheme } from '../../contexts/UgerodThemeContext';
 import { fontFamilies } from '../../constants/typography';
 import { skillElapsed, skillExecutionUnits, skillExecutionUpdates, confirmedSeriesLoad } from '../../utils/composerSkillExecution';
 import { prescriptionLoadUnit } from '../../utils/composerPresentation';
+import { prescriptionScopeSuffix } from '../../utils/prescriptionDisplay';
 
 export default function ComposerSkillPlayer({ exercises, runtime, onRuntimeChange, onComplete, onActiveExerciseChange, executionEnabled, blockType = 'skill', blockSets = null, blockRestSeconds = null }) {
   const { colors } = useUgerodTheme();
@@ -73,10 +74,13 @@ export default function ComposerSkillPlayer({ exercises, runtime, onRuntimeChang
   }
   if (plan.error) return <View style={box}><Text style={text}>{plan.error} Reviens à la préparation pour vérifier la séance.</Text></View>;
   if (!unit) return <View style={box}>{button('Continuer', () => finish(state.results ?? {}, true), !executionEnabled)}</View>;
+  const repScope = unit.directionInstruction
+    ? unit.alternating ? ' au total' : prescriptionScopeSuffix(unit.exercise.prescriptionJson, 'reps')
+    : '';
   return <View style={box}>
     <Text style={{ ...text, color: colors.textSecondary }}>{blockType === 'skill' ? 'Skill' : blockType === 'warmup' ? 'Échauffement' : 'Renforcement'} · série {unit.setIndex} / {unit.sets}{unit.side ? ` · côté ${unit.side === 'left' ? 'gauche' : 'droit'}` : ''}</Text>
     <ExerciseName style={{ ...text, fontSize: 28, fontWeight: '700' }} exercise={unit.exercise}/>
-    <Text style={text}>{unit.test ? 'Tentative · renseigne ton résultat' : unit.reps ? `${unit.reps} répétitions${unit.directionInstruction?' au total':''}` : unit.seconds ? `${unit.seconds} secondes` : unit.count ? `${unit.count} ${unit.countUnit}${unit.exercise.prescriptionJson?.count_semantics==='total'?' au total':''}` : `${unit.distance} mètres`}</Text>
+    <Text style={text}>{unit.test ? 'Tentative · renseigne ton résultat' : unit.reps ? `${unit.reps} répétitions${repScope}` : unit.seconds ? `${unit.seconds} secondes` : unit.count ? `${unit.count} ${unit.countUnit}${unit.exercise.prescriptionJson?.count_semantics==='total'?' au total':''}` : `${unit.distance} mètres`}</Text>
     {unit.alternating?<Text style={text}>Alterne les côtés pendant la série · quantité totale affichée.</Text>:null}
     {unit.directionInstruction?<Text style={text}>{unit.directionInstruction}</Text>:null}
     {unit.movementInstruction?<Text style={text}>{unit.movementInstruction}</Text>:null}
