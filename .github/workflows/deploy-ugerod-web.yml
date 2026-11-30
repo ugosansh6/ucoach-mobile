@@ -65,6 +65,7 @@ jobs:
           node scripts/qa-routine-catalog.cjs
           node scripts/qa-routine-count.cjs
           node scripts/qa-composer-player-progress.cjs
+          node scripts/qa-workout-swap-choices.cjs
           node scripts/qa-composer-progress-service.cjs
           node scripts/qa-exercise-catalogue.cjs
           node scripts/qa-exercise-names.cjs

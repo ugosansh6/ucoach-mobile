@@ -7,6 +7,7 @@
 -- qa.today_wod_environment='HOME' to exercise a restricted inventory.
 -- qa.today_wod_confirmed='on' tests a previously confirmed FOR_TIME round
 -- (qa.today_wod_focus='Conditioning') or CIRCUIT round ('General Fitness').
+-- qa.today_wod_select_candidate='on' exercises the direct candidate contract.
 -- Complementary Composer coverage: ticket48_deferred_group_occurrences_rollback.sql,
 -- ticket48_manual_wod_occurrence_assignments_rollback.sql and the timed WOD recipes.
 BEGIN;
@@ -17,6 +18,7 @@ DECLARE
   environment text:=coalesce(nullif(current_setting('qa.today_wod_environment',true),''),'BOX');
   focus text:=coalesce(nullif(current_setting('qa.today_wod_focus',true),''),'Strength');
   confirmed_rounds int:=CASE WHEN current_setting('qa.today_wod_confirmed',true)='on' THEN 1 ELSE 0 END;
+  confirm_candidate boolean:=current_setting('qa.today_wod_select_candidate',true)='on';
   elapsed int:=CASE WHEN confirmed_rounds=1 THEN 50 ELSE 1 END;
   equipment text[]:=ARRAY['Tapis','Élastiques']; inventory jsonb; generated jsonb; sid uuid;
   b jsonb; after_b jsonb; params jsonb; mechanic text; source text;
@@ -141,7 +143,9 @@ BEGIN
   SELECT coalesce(jsonb_agg(value ORDER BY ord),'[]') INTO other_blocks
     FROM public.workout_sessions ws CROSS JOIN LATERAL jsonb_array_elements(ws.generated_workout->'blocks')
       WITH ORDINALITY t(value,ord) WHERE ws.id=sid AND value->>'block_key'<>'wod';
-  change:=public.c4_swap_session_exercise_v3(u,target_id,selected_direction,ARRAY[]::text[],false);
+  change:=CASE WHEN confirm_candidate THEN public.confirm_workout_swap_candidate_v1(
+    sid,target_id,original_id,candidate_id,selected_direction,ARRAY[original_id],false)
+    ELSE public.c4_swap_session_exercise_v3(u,target_id,selected_direction,ARRAY[]::text[],false) END;
   after_save:=public.composer_player_progress_read_v1(sid);
   SELECT value INTO STRICT after_b FROM public.workout_sessions ws
     CROSS JOIN LATERAL jsonb_array_elements(ws.generated_workout->'blocks')
@@ -161,7 +165,9 @@ BEGIN
   IF availability->>'can_undo' IS DISTINCT FROM 'true'
     OR availability->>'undo_exercise_id' IS DISTINCT FROM original_id
   THEN RAISE EXCEPTION 'Today Undo unavailable after Swap'; END IF;
-  reverted:=public.c4_swap_session_exercise_v3(u,target_id,'equivalent',ARRAY[]::text[],true);
+  reverted:=CASE WHEN confirm_candidate THEN public.confirm_workout_swap_candidate_v1(
+    sid,target_id,candidate_id,original_id,'equivalent',ARRAY[candidate_id],true)
+    ELSE public.c4_swap_session_exercise_v3(u,target_id,'equivalent',ARRAY[]::text[],true) END;
   after_save:=public.composer_player_progress_read_v1(sid);
   IF reverted->>'status' IS DISTINCT FROM 'APPLIED' OR reverted->>'new_exercise_id' IS DISTINCT FROM original_id
     OR after_save->>'status' IS DISTINCT FROM 'READY' OR (after_save->>'revision')::int IS DISTINCT FROM revision+2

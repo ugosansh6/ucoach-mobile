@@ -1,15 +1,13 @@
-import ExerciseName from '../exercises/ExerciseName';
+import WorkoutSwapSheet from './WorkoutSwapSheet';
+import { workoutSwapChoices, workoutSwapTiming, workoutSwapUndo } from '../../utils/workoutSwapChoices';
 import { composerSwapProtectedInstanceIds, composerCanSwapFutureWodStation } from '../../utils/composerPlayerProgress';
 import { checkpointComposerPlayerProgress } from '../../services/composerPlayerProgressService';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
-  Modal,
   Pressable,
-  SafeAreaView,
   StyleSheet,
   Text,
   View,
@@ -19,7 +17,6 @@ import { spacing } from '../../constants';
 import { useUgerodTheme } from '../../contexts/UgerodThemeContext';
 import { useWorkout } from '../../contexts/WorkoutContext';
 import {
-  adaptSessionExercise,
   getWorkoutSwapAvailabilityForExercise,
   markWorkoutSessionStarted,
   reloadWorkoutSession,
@@ -66,22 +63,22 @@ function currentRuntimeTarget(workout) {
   return null;
 }
 
-function directionAvailable(item, direction) {
-  return item?.directions?.[direction]?.available === true;
-}
-
 export default function EnvironmentSwapOverlay({ variant = 'floating', targetExercise = null, allowSkipBlock = true } = {}) {
   const {
     workout,
     updateWorkout,
     setGeneratedWorkoutPreservingProgress,
   } = useWorkout();
-  const { colors: themeColors, isDark } = useUgerodTheme();
-  const styles = useMemo(() => createStyles(themeColors, isDark), [themeColors, isDark]);
+  const { colors: themeColors } = useUgerodTheme();
+  const styles = useMemo(() => createStyles(themeColors), [themeColors]);
   const [availability, setAvailability] = useState({});
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [visible, setVisible] = useState(false);
+  const [availabilityError, setAvailabilityError] = useState(false);
+  const [swapError, setSwapError] = useState('');
+  const mutation = useRef(false);
+  const availabilityRequest = useRef(0);
 
   const current = useMemo(() => currentRuntimeTarget(workout), [workout]);
   const isManualBuilderBlock = Boolean(current?.block?.builder_block_id) || current?.block?.manual_selection === true;
@@ -94,11 +91,7 @@ export default function EnvironmentSwapOverlay({ variant = 'floating', targetExe
   const instanceId = swapExercise?.sessionExerciseId ?? null;
   const exerciseId = swapExercise?.exerciseId ?? swapExercise?.id ?? null;
   const item = instanceId ? availability?.[instanceId] ?? null : null;
-  const hasSwapChoice =
-    item?.can_undo === true ||
-    directionAvailable(item, 'equivalent') ||
-    directionAvailable(item, 'easier') ||
-    directionAvailable(item, 'harder');
+  const hasSwapChoice = workoutSwapChoices(item, exerciseId).length > 0 || Boolean(workoutSwapUndo(item, exerciseId));
 
   const hydrate = useCallback(async () => {
     if (!workout?.sessionId || !Array.isArray(workout?.exercises)) return;
@@ -122,29 +115,35 @@ export default function EnvironmentSwapOverlay({ variant = 'floating', targetExe
   workoutRef.current = workout;
   const futureWodSwap = composerCanSwapFutureWodStation(workout, instanceId);
   const isProtected = Boolean(instanceId && composerSwapProtectedInstanceIds(workout).includes(instanceId));
-  const inlineDisabled = Boolean(targetExercise) && variant === 'inline' && (!hasSwapChoice || loading || busy || isProtected);
-  const refreshAvailability = useCallback(async () => {
+  const inlineDisabled = Boolean(targetExercise) && variant === 'inline' && (!instanceId || busy || isProtected);
+  const refreshAvailability = useCallback(async ({ checkpoint = true } = {}) => {
+    const request = ++availabilityRequest.current;
     if (!workout?.sessionId || !instanceId) {
       setAvailability({});
+      setLoading(false);
       return;
     }
 
     try {
       setLoading(true);
-      if (futureWodSwap) await checkpointComposerPlayerProgress(workoutRef.current);
+      setAvailabilityError(false);
+      if (checkpoint && futureWodSwap) await checkpointComposerPlayerProgress(workoutRef.current);
       const result = await getWorkoutSwapAvailabilityForExercise(
         workout.sessionId,
         instanceId
       );
+      if (request !== availabilityRequest.current) return;
       setAvailability((current) => ({
         ...current,
         [instanceId]: result?.item ?? null,
       }));
     } catch (error) {
+      if (request !== availabilityRequest.current) return;
       console.warn('Environment swap availability', error);
+      setAvailabilityError(true);
       setAvailability({});
     } finally {
-      setLoading(false);
+      if (request === availabilityRequest.current) setLoading(false);
     }
   }, [instanceId, exerciseId, workout?.sessionId, futureWodSwap]);
 
@@ -152,32 +151,24 @@ export default function EnvironmentSwapOverlay({ variant = 'floating', targetExe
     refreshAvailability();
   }, [refreshAvailability]);
 
-  async function applySwap(reason, undo = false) {
-    if (!swapExercise?.sessionExerciseId || busy) return;
-    if (composerSwapProtectedInstanceIds(workout).includes(swapExercise.sessionExerciseId)) {
-      Alert.alert('Exercice déjà commencé', 'Le réalisé est conservé. Ajuste uniquement un mouvement qui n’a pas encore commencé.'); return;
-    }
-
+  async function applySwap(choice) {
+    if (!swapExercise?.sessionExerciseId || busy || mutation.current) return;
+    if (composerSwapProtectedInstanceIds(workout).includes(swapExercise.sessionExerciseId)) return;
     const oldExerciseId = swapExercise.exerciseId ?? swapExercise.id;
 
+    mutation.current = true;
     try {
       setBusy(true);
+      setSwapError('');
       await checkpointComposerPlayerProgress(workout);
-      const result = undo
-        ? await swapWorkoutExercise({
-            sessionId: workout.sessionId,
-            sessionExerciseId: swapExercise.sessionExerciseId,
-            currentExerciseId: oldExerciseId,
-            direction: 'equivalent',
-            undo: true,
-            excludedExerciseIds: [],
-          })
-        : await adaptSessionExercise({
-            sessionId: workout.sessionId,
-            sessionExerciseId: swapExercise.sessionExerciseId,
-            currentExerciseId: oldExerciseId,
-            reason,
-          });
+      const result = await swapWorkoutExercise({
+        sessionId: workout.sessionId,
+        sessionExerciseId: swapExercise.sessionExerciseId,
+        currentExerciseId: oldExerciseId,
+        expectedExerciseId: choice.exerciseId,
+        direction: choice.direction,
+        undo: choice.undo,
+      });
 
       if (needsBuilderRuntimeSync) {
         await syncEnvironmentBuilderSwapRuntime({
@@ -214,11 +205,10 @@ export default function EnvironmentSwapOverlay({ variant = 'floating', targetExe
 
       setVisible(false);
     } catch (error) {
-      Alert.alert(
-        'Remplacement impossible',
-        error?.message ?? 'Aucune alternative sûre n’a été trouvée.'
-      );
+      setSwapError(error?.message ? error : 'Impossible de remplacer cet exercice.');
+      if (error?.code === 'SWAP_CANDIDATE_CHANGED') await refreshAvailability({ checkpoint: false });
     } finally {
+      mutation.current = false;
       setBusy(false);
     }
   }
@@ -288,7 +278,11 @@ export default function EnvironmentSwapOverlay({ variant = 'floating', targetExe
   return (
     <>
       <Pressable
-        onPress={() => setVisible(true)}
+        onPress={() => {
+          setSwapError('');
+          setVisible(true);
+          refreshAvailability();
+        }}
         disabled={inlineDisabled}
         style={({ pressed }) => [
           variant === 'inline' ? styles.inlineButton : styles.floatingButton,
@@ -315,107 +309,33 @@ export default function EnvironmentSwapOverlay({ variant = 'floating', targetExe
         </Text>
       </Pressable>
 
-      <Modal visible={visible} transparent animationType="slide" onRequestClose={() => !busy && setVisible(false)}>
-        <SafeAreaView style={styles.modalRoot}>
-          <Pressable style={styles.backdrop} disabled={busy} onPress={() => setVisible(false)} />
-          <View style={styles.sheet}>
-            <View style={styles.handle} />
-            <View style={styles.sheetHeader}>
-              <View style={styles.flex}>
-                <Text style={styles.eyebrow}>{targetExercise ? 'ADAPTER L’EXERCICE' : 'OPTIONS DU BLOC'}</Text>
-                {targetExercise?<ExerciseName exercise={targetExercise} style={styles.title}/>:<Text style={styles.title}>{current.block?.title ?? current.block?.block_name ?? current.key}</Text>}
-                <Text style={styles.body}>
-                  {hasSwapChoice
-                    ? 'Choisis uniquement si le mouvement ne te convient pas aujourd’hui.'
-                    : 'Aucune alternative sûre n’est disponible pour cet exercice.'}
-                </Text>
-              </View>
-              <Pressable disabled={busy} onPress={() => setVisible(false)} hitSlop={10}>
-                <Ionicons name="close" size={21} color={themeColors.textSecondary} />
-              </Pressable>
-            </View>
-
-            {busy || loading ? <ActivityIndicator color={themeColors.accent} style={styles.loader} /> : null}
-
-            {item?.can_undo === true ? (
-              <ActionOption
-                icon="arrow-undo-outline"
-                title="REVENIR AU PRÉCÉDENT"
-                subtitle={item?.undo_exercise_id||item?.undo_exercise_name?null:'Annuler le dernier remplacement.'}
-                subtitleExercise={item?.undo_exercise_id||item?.undo_exercise_name?{exercise_id:item.undo_exercise_id??null,name:item.undo_exercise_name??'Exercice précédent'}:null}
-                onPress={() => applySwap('equivalent', true)}
-                disabled={busy || loading || isProtected}
-                styles={styles}
-                themeColors={themeColors}
-              />
-            ) : null}
-
-            {hasSwapChoice && directionAvailable(item, 'equivalent') ? (
-              <ActionOption
-                icon="swap-horizontal"
-                title="CHANGER D’EXERCICE"
-                subtitle="UGEROD cherche un mouvement équivalent compatible."
-                onPress={() => applySwap('equivalent')}
-                disabled={busy || loading || isProtected}
-                styles={styles}
-                themeColors={themeColors}
-              />
-            ) : null}
-            {hasSwapChoice && directionAvailable(item, 'easier') ? (
-              <ActionOption
-                icon="arrow-down-circle-outline"
-                title="TROP DIFFICILE"
-                subtitle="Proposer une variante plus accessible."
-                onPress={() => applySwap('too_hard')}
-                disabled={busy || loading || isProtected}
-                styles={styles}
-                themeColors={themeColors}
-              />
-            ) : null}
-            {hasSwapChoice && directionAvailable(item, 'harder') ? (
-              <ActionOption
-                icon="arrow-up-circle-outline"
-                title="TROP FACILE"
-                subtitle="Proposer une variante plus exigeante."
-                onPress={() => applySwap('too_easy')}
-                disabled={busy || loading || isProtected}
-                styles={styles}
-                themeColors={themeColors}
-              />
-            ) : null}
-
-            {allowSkipBlock ? <ActionOption
-              icon="play-skip-forward-outline"
-              title="PASSER CE BLOC"
-              subtitle="Le bloc est noté non réalisé et la séance continue."
-              onPress={confirmSkip}
-              disabled={busy}
-              styles={styles}
-              themeColors={themeColors}
-            /> : null}
-          </View>
-        </SafeAreaView>
-      </Modal>
+      <WorkoutSwapSheet
+        visible={visible}
+        exercise={swapExercise}
+        availability={item}
+        loading={loading}
+        availabilityError={availabilityError}
+        error={swapError}
+        busy={busy}
+        protectedTarget={isProtected}
+        timing={workoutSwapTiming(futureWodSwap, workout?.wodRuntime?.mechanic)}
+        onClose={() => setVisible(false)}
+        onRetry={refreshAvailability}
+        onSelect={applySwap}
+      >
+        {allowSkipBlock ? (
+          <Pressable accessibilityRole="button" disabled={busy} onPress={confirmSkip} style={styles.skipButton}>
+            <Ionicons name="play-skip-forward-outline" size={18} color={themeColors.textSecondary} />
+            <Text style={styles.skipText}>Passer ce bloc</Text>
+          </Pressable>
+        ) : null}
+      </WorkoutSwapSheet>
     </>
   );
 }
 
-function ActionOption({ icon, title, subtitle, subtitleExercise, onPress, disabled, styles, themeColors }) {
-  return (
-    <Pressable disabled={disabled} onPress={onPress} style={({ pressed }) => [styles.option, pressed && styles.pressed]}>
-      <Ionicons name={icon} size={20} color={themeColors.accent} />
-      <View style={styles.flex}>
-        <Text style={styles.optionText}>{title}</Text>
-        {subtitleExercise?<ExerciseName exercise={subtitleExercise} prefix="Restaurer · " style={styles.optionSubtitle}/>:subtitle ? <Text style={styles.optionSubtitle}>{subtitle}</Text> : null}
-      </View>
-      <Ionicons name="chevron-forward" size={18} color={themeColors.textMuted} />
-    </Pressable>
-  );
-}
-
-function createStyles(colors, isDark) {
+function createStyles(colors) {
   return StyleSheet.create({
-    flex: { flex: 1 },
     pressed: { opacity: 0.7 },
     disabled: { opacity: 0.42 },
     disabledText: { color: colors.textMuted },
@@ -452,76 +372,7 @@ function createStyles(colors, isDark) {
       letterSpacing: 0.4,
       color: colors.text,
     },
-    modalRoot: { flex: 1, justifyContent: 'flex-end' },
-    backdrop: {
-      ...StyleSheet.absoluteFillObject,
-      backgroundColor: isDark ? 'rgba(0,0,0,0.72)' : 'rgba(23,26,21,0.42)',
-    },
-    sheet: {
-      paddingHorizontal: spacing.lg,
-      paddingTop: 10,
-      paddingBottom: 24,
-      borderTopLeftRadius: 22,
-      borderTopRightRadius: 22,
-      borderWidth: 1,
-      borderColor: colors.border,
-      backgroundColor: colors.background,
-    },
-    handle: {
-      alignSelf: 'center',
-      width: 40,
-      height: 4,
-      borderRadius: 2,
-      backgroundColor: colors.borderStrong,
-      marginBottom: 14,
-    },
-    sheetHeader: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
-    eyebrow: {
-      fontFamily: 'Manrope_700Bold',
-      fontSize: 9,
-      letterSpacing: 0.7,
-      color: colors.accent,
-    },
-    title: {
-      marginTop: 3,
-      fontFamily: 'Manrope_800ExtraBold',
-      fontSize: 22,
-      lineHeight: 27,
-      color: colors.text,
-    },
-    body: {
-      marginTop: 5,
-      fontFamily: 'Manrope_500Medium',
-      fontSize: 10.5,
-      lineHeight: 15,
-      color: colors.textMuted,
-    },
-    loader: { marginTop: 16 },
-    option: {
-      minHeight: 58,
-      marginTop: 10,
-      paddingHorizontal: 14,
-      paddingVertical: 11,
-      borderRadius: 14,
-      borderWidth: 1,
-      borderColor: colors.border,
-      backgroundColor: colors.surface,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 10,
-    },
-    optionText: {
-      fontFamily: 'Manrope_700Bold',
-      fontSize: 10,
-      letterSpacing: 0.35,
-      color: colors.text,
-    },
-    optionSubtitle: {
-      marginTop: 2,
-      fontFamily: 'Manrope_500Medium',
-      fontSize: 9.5,
-      lineHeight: 14,
-      color: colors.textMuted,
-    },
+    skipButton: { minHeight: 44, flexDirection: 'row', gap: 8, alignItems: 'center', paddingHorizontal: 8 },
+    skipText: { color: colors.textSecondary, fontSize: 13, fontFamily: 'Manrope_700Bold' },
   });
 }

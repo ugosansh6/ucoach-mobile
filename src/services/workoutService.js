@@ -1398,27 +1398,16 @@ function mapGeneratedWorkout(data, preparation) {
     meta: data?.meta ?? {},
   };
 }
+export function getSwapExerciseMetadata(exerciseIds) {
+  return readExerciseMetadata(exerciseIds);
+}
+
 // Cache catalogue presentation only; never cache prescriptions or athlete context.
 const exerciseMetadataCache=new Map();
 const EXERCISE_METADATA_TTL_MS=5*60*1000;
 const EXERCISE_METADATA_MAX=500;
-async function enrichWorkoutExerciseMetadata(workout) {
-  const source = Array.isArray(workout?.exercises)
-    ? workout.exercises
-    : [];
-
-  const ids = [
-    ...new Set(
-      source
-        .map((exercise) => exercise.id)
-        .filter(Boolean)
-    ),
-  ];
-
-  if (ids.length === 0) {
-    return workout;
-  }
-
+async function readExerciseMetadata(exerciseIds) {
+  const ids = [...new Set(exerciseIds.filter(Boolean))];
   const now=Date.now();
   const metaById=new Map();
   const missing=[];
@@ -1429,13 +1418,26 @@ async function enrichWorkoutExerciseMetadata(workout) {
   }
   if(missing.length){
     const {data,error}=await supabase.from('exercises')
-      .select('id, description, instructions, tips, image_path').in('id',missing);
-    if(error)console.warn('Exercise metadata enrichment',error.message);
-    else for(const item of data??[]){
+      .select('id, name, display_name, description, instructions, tips, image_path').in('id',missing);
+    if(error)throw error;
+    for(const item of data??[]){
       metaById.set(item.id,item);
       exerciseMetadataCache.set(item.id,{value:item,expiresAt:Date.now()+EXERCISE_METADATA_TTL_MS});
     }
     while(exerciseMetadataCache.size>EXERCISE_METADATA_MAX)exerciseMetadataCache.delete(exerciseMetadataCache.keys().next().value);
+  }
+  return metaById;
+}
+
+async function enrichWorkoutExerciseMetadata(workout) {
+  const source = Array.isArray(workout?.exercises) ? workout.exercises : [];
+  if (!source.length) return workout;
+  let metaById;
+  try {
+    metaById = await readExerciseMetadata(source.map(exercise => exercise.id));
+  } catch (error) {
+    console.warn('Exercise metadata enrichment', error.message);
+    return workout;
   }
 
   return {
@@ -1838,6 +1840,7 @@ export async function swapWorkoutExercise({
   sessionId,
   sessionExerciseId,
   currentExerciseId,
+  expectedExerciseId,
   direction = 'equivalent',
   undo = false,
   excludedExerciseIds = [],
@@ -1864,6 +1867,10 @@ export async function swapWorkoutExercise({
             sessionExerciseId ?? null,
           current_exercise_id:
             currentExerciseId ?? null,
+          ...(expectedExerciseId ? {
+            expected_exercise_id: expectedExerciseId,
+            adaptation_reason: undo ? 'equivalent' : { easier: 'too_hard', harder: 'too_easy' }[direction] ?? 'equivalent',
+          } : {}),
           direction:
             ['easier', 'equivalent', 'harder'].includes(
               direction
@@ -1893,12 +1900,14 @@ export async function swapWorkoutExercise({
       detail = null;
     }
 
-    throw new Error(
+    const failure = new Error(
       detail?.error ??
         detail?.message ??
         error?.message ??
         "Impossible de changer cet exercice."
     );
+    failure.code = detail?.code ?? detail?.status;
+    throw failure;
   }
 
   if (data?.error) {
@@ -1909,6 +1918,10 @@ export async function swapWorkoutExercise({
     throw new Error(
       "Le backend n'a retourné aucun exercice de remplacement."
     );
+  }
+
+  if (expectedExerciseId && data.new_exercise_id !== expectedExerciseId) {
+    throw new Error('Le résultat du remplacement ne correspond pas à l’exercice choisi. Recharge la séance.');
   }
 
   return data;

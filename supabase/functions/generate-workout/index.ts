@@ -5,7 +5,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 declare const Deno: { env: { get(name: string): string | undefined } };
 
-const VERSION = "swap-handler-v10-structural-fallback";
+const VERSION = "swap-handler-v12-selected-candidate";
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -18,6 +18,7 @@ type Payload = {
   session_exercise_id?: string;
   session_id?: string;
   current_exercise_id?: string;
+  expected_exercise_id?: string;
   excluded_exercise_ids?: string[];
   direction?: SwapDirection;
   adaptation_reason?: AdaptationReason;
@@ -80,7 +81,7 @@ serve(async (req: Request) => {
 
     const { data: target, error: targetError } = await admin
       .from("workout_session_exercises")
-      .select("id, session_id, exercise_id, block_key, workout_sessions!inner(user_id)")
+      .select("id, session_id, exercise_id, block_key, solver_decision_json, workout_sessions!inner(user_id)")
       .eq("id", instanceId)
       .eq("workout_sessions.user_id", userId)
       .single();
@@ -88,7 +89,7 @@ serve(async (req: Request) => {
 
     const { data: session, error: sessionError } = await admin
       .from("workout_sessions")
-      .select("id, planning_context_json, available_equipment")
+      .select("id, planning_context_json, available_equipment, planned_environment_code")
       .eq("id", target.session_id)
       .eq("user_id", userId)
       .single();
@@ -98,6 +99,16 @@ serve(async (req: Request) => {
       ["too_easy", "too_hard", "environment", "equipment", "equivalent"].includes(String(body.adaptation_reason))
         ? body.adaptation_reason as AdaptationReason
         : "equivalent";
+
+    const confirmingCandidate = body.expected_exercise_id !== undefined;
+    if (confirmingCandidate && (
+      typeof body.expected_exercise_id !== "string" || !body.expected_exercise_id.trim() ||
+      !body.session_id || !body.current_exercise_id || !body.session_exercise_id ||
+      !["equivalent", "easier", "harder"].includes(String(body.direction)) ||
+      reason === "environment" || reason === "equipment"
+    )) {
+      return json({ error: "Choix de remplacement incomplet.", code: "INVALID_SELECTION" }, 400);
+    }
 
     let direction: SwapDirection =
       body.direction === "easier" || body.direction === "harder" || body.direction === "equivalent"
@@ -298,8 +309,28 @@ serve(async (req: Request) => {
       if (contextUpdateError) throw new Error(contextUpdateError.message);
     }
 
+    const isGymStrengthSwap =
+      String(session.planned_environment_code ?? "").toUpperCase() === "GYM" &&
+      String((target as any).solver_decision_json?.module_code ?? "").toUpperCase() === "STRENGTH";
+
     const invokeSwap = async (requestedDirection: SwapDirection) => {
-      const { data, error } = await supabase.rpc("c4_swap_session_exercise_v3", {
+      if (confirmingCandidate) {
+        const { data, error } = await supabase.rpc("confirm_workout_swap_candidate_v1", {
+          p_session_id: body.session_id,
+          p_session_exercise_id: instanceId,
+          p_current_exercise_id: body.current_exercise_id,
+          p_expected_exercise_id: body.expected_exercise_id,
+          p_direction: requestedDirection,
+          p_excluded_exercise_ids: Array.from(excludedIds),
+          p_undo: Boolean(body.undo),
+        });
+        if (error) throw new Error(error.message);
+        return data;
+      }
+      const rpcName = isGymStrengthSwap
+        ? "gym_swap_session_exercise_v1"
+        : "c4_swap_session_exercise_v3";
+      const { data, error } = await supabase.rpc(rpcName, {
         p_user_id: userId,
         p_session_exercise_id: instanceId,
         p_direction: requestedDirection,
@@ -325,6 +356,7 @@ serve(async (req: Request) => {
     if (
       !body.undo &&
       target.block_key === "wod" &&
+      !isGymStrengthSwap &&
       (reason === "environment" || reason === "equipment") &&
       data?.status !== "APPLIED"
     ) {
@@ -380,6 +412,9 @@ serve(async (req: Request) => {
     }
 
     if (!data || data.status !== "APPLIED") {
+      if (data?.status === "SWAP_CANDIDATE_CHANGED") {
+        return json({ code: data.status, error: "Cette alternative n’est plus disponible." }, 409);
+      }
       const status = data?.status === "NO_SAFE_SWAP" || data?.status === "NO_SWAP_TO_UNDO" ? 404 : 422;
       return json({ ...data, adaptation_reason: reason, version: VERSION }, status);
     }
@@ -393,14 +428,15 @@ serve(async (req: Request) => {
         .from("workout_session_exercises")
         .select("solver_decision_json")
         .eq("id", instanceId)
-        .single();
+        .eq("exercise_id", data.new_exercise_id)
+        .maybeSingle();
       if (currentRowError) throw new Error(currentRowError.message);
 
       const solverDecision = currentRow?.solver_decision_json && typeof currentRow.solver_decision_json === "object"
         ? currentRow.solver_decision_json
         : {};
 
-      const { error: reasonUpdateError } = await admin
+      const { error: reasonUpdateError } = currentRow ? await admin
         .from("workout_session_exercises")
         .update({
           solver_decision_json: {
@@ -411,7 +447,8 @@ serve(async (req: Request) => {
             adaptation_handler_version: VERSION,
           },
         })
-        .eq("id", instanceId);
+        .eq("id", instanceId)
+        .eq("exercise_id", data.new_exercise_id) : { error: null };
       if (reasonUpdateError) throw new Error(reasonUpdateError.message);
     }
 

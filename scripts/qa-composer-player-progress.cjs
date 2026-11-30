@@ -288,9 +288,9 @@ console.log('PASS #48 P3 distance per side, partial/resume, total/legacy, odd/ev
 // #48: real overview route flushes progress before mutation, and the sequential
 // strength Player cannot switch to the ordinary draft Player after a swap.
 const overviewSwapSource=fs.readFileSync('src/components/workout/SessionOverviewSheet.js','utf8');
-const overviewSwap=overviewSwapSource.slice(overviewSwapSource.indexOf('async function applySwap(reason)'),overviewSwapSource.indexOf('const selectedAvailability'));
+const overviewSwap=overviewSwapSource.slice(overviewSwapSource.indexOf('async function applySwap(choice)'),overviewSwapSource.indexOf('const selectedAvailability'));
 assert.ok(overviewSwap.includes('recordedInstances.has(swapExercise.sessionExerciseId)'));
-assert.ok(overviewSwap.indexOf('await checkpointComposerPlayerProgress(workout)')>=0 && overviewSwap.indexOf('await checkpointComposerPlayerProgress(workout)')<overviewSwap.indexOf('await adaptSessionExercise('));
+assert.ok(overviewSwap.indexOf('await checkpointComposerPlayerProgress(workout)')>=0 && overviewSwap.indexOf('await checkpointComposerPlayerProgress(workout)')<overviewSwap.indexOf('await swapWorkoutExercise('));
 assert.ok(overviewSwap.includes('confirmComposerProgressRebase: true'));
 const envStrengthSource=fs.readFileSync('app/workout/environment-session-core.js','utf8');
 assert.match(envStrengthSource, /structuredStrength && supportsPlayerCheckpoint\(workout\) && usesSequentialStrengthExecution\(currentExercises, workout.strengthRuntime, setDrafts, workout.setRestRuntime\)/);
@@ -320,9 +320,8 @@ assert.match(swapOverlay, /useEffect\(\(\) => \{\s*refreshAvailability\(\)/);
 const sharedMutation = swapOverlay.slice(swapOverlay.indexOf('async function applySwap'), swapOverlay.indexOf('async function skipCurrentBlock'));
 const sharedCheckpoint = sharedMutation.indexOf('await checkpointComposerPlayerProgress(workout)');
 assert.ok(sharedCheckpoint >= 0);
-for (const call of ['await swapWorkoutExercise', 'await adaptSessionExercise']) {
-  assert.ok(sharedCheckpoint < sharedMutation.indexOf(call));
-}
+assert.ok(sharedCheckpoint < sharedMutation.indexOf('await swapWorkoutExercise'));
+assert.match(sharedMutation, /expectedExerciseId: choice.exerciseId/);
 assert.match(sharedMutation, /await reloadWorkoutSession\(\{\s*confirmComposerProgressRebase: true/);
 assert.match(envStrengthSource, /savedActiveExerciseId=\{workout.playerCursor\?\.blockId === currentKey/);
 for (const source of [focusedRoute, swapOverlay]) require('@babel/parser').parse(source,{sourceType:'module',plugins:['jsx']});
@@ -333,49 +332,53 @@ console.log('PASS #48 stable sequential strength route and overview swap checkpo
 // #48: the actual overview handler must expose the same safe Undo as the
 // inline/floating Player. Exercise mutations are mocked, not the handler.
 async function verifyOverviewSwapUndo(overviewSource) {
-  const availabilityFn=new Function(overviewSource.slice(overviewSource.indexOf('function anySwapDirection'),overviewSource.indexOf('export default function SessionOverviewSheet'))+'\nreturn anySwapDirection;')();
-  assert.equal(availabilityFn({can_undo:true}),true);
-  assert.equal(availabilityFn({can_undo:false}),false);
-  assert.match(overviewSource,/selectedAvailability\?\.can_undo === true/);
-  assert.match(overviewSource,/onPress=\{\(\) => applySwap\('undo'\)\}/);
-  const handler=overviewSource.slice(overviewSource.indexOf('async function applySwap(reason)'),overviewSource.indexOf('  const selectedAvailability'));
-  const invoke=async ({reason='undo',available=true,protectedTarget=false,busy=false,failCheckpoint=false,failMutation=false,manual=false}={})=>{
+  assert.match(overviewSource, /<WorkoutSwapSheet[\s\S]*onSelect=\{applySwap\}/);
+  const handler=overviewSource.slice(overviewSource.indexOf('async function applySwap(choice)'),overviewSource.indexOf('  const selectedAvailability'));
+  const invoke=async ({undo=true,protectedTarget=false,busy=false,failCheckpoint=false,failMutation=false,manual=false,concurrent=false}={})=>{
     const calls=[],workout={sessionId:'s',preparationSnapshot:{x:1}},swapExercise={sessionExerciseId:'a',exerciseId:'EX1'};
-    const run=new Function('workout','swapExercise','swapBusy','recordedInstances','availability','blocks','code','setSwapError','setSwapBusy','checkpointComposerPlayerProgress','swapWorkoutExercise','adaptSessionExercise','syncEnvironmentBuilderSwapRuntime','reloadWorkoutSession','hydrateEnvironmentSessionExerciseIds','setGeneratedWorkoutPreservingProgress','setSwapExercise','refreshAvailability',handler+'\nreturn applySwap;')(
-      workout,swapExercise,busy,new Set(protectedTarget?['a']:[]),{a:{can_undo:available}},
+    const choice={undo,direction:undo?'equivalent':'easier',exerciseId:undo?'EX0':'EX2'};
+    const run=new Function('workout','swapExercise','swapBusy','mutation','recordedInstances','blocks','code','setSwapError','setSwapBusy','checkpointComposerPlayerProgress','swapWorkoutExercise','syncEnvironmentBuilderSwapRuntime','reloadWorkoutSession','hydrateEnvironmentSessionExerciseIds','setGeneratedWorkoutPreservingProgress','setSwapExercise','refreshAvailability',handler+'\nreturn applySwap;')(
+      workout,swapExercise,busy,{current:false},new Set(protectedTarget?['a']:[]),
       [{exercises:[swapExercise],source:manual?{manual_selection:true}:{}}],manual?'GYM':'HOME',
       x=>calls.push(['error',x]),x=>calls.push(['busy',x]),
       async w=>{calls.push(['checkpoint',w.sessionId]);if(failCheckpoint)throw Error('checkpoint conflict');},
-      async x=>{calls.push(['undo',x]);if(failMutation)throw Error('refused');return {substitute:{id:'EX0'}};},
-      async x=>{calls.push(['swap',x]);return {substitute:{id:'EX2'}};},
+      async x=>{
+        calls.push(['mutation',x]);
+        if(failMutation)throw Object.assign(Error('no longer available'),{code:'SWAP_CANDIDATE_CHANGED'});
+        return {substitute:{id:choice.exerciseId}};
+      },
       async x=>calls.push(['builder',x]),
       async x=>{calls.push(['reload',x]);return {sessionId:'s'};},
       async x=>{calls.push(['hydrate',x]);return x;},
       x=>calls.push(['preserve',x]),x=>calls.push(['close',x]),async x=>calls.push(['refresh',x]));
-    await run(reason);
-    return calls;
+    await (concurrent ? Promise.all([run(choice),run(choice)]) : run(choice));
+    return {calls,choice};
   };
+  const successful=['checkpoint','mutation','reload','preserve','close'];
   const cases=[
-    ['undo',{},['checkpoint','undo','reload','preserve','close','refresh']],
-    ['swap',{reason:'too_hard'},['checkpoint','swap','reload','preserve','close','refresh']],
-    ['undo unavailable',{available:false},[]],
+    ['undo',{},successful],
+    ['swap',{undo:false},successful],
+    ['double tap',{undo:false,concurrent:true},successful],
     ['protected',{protectedTarget:true},[]],
     ['busy',{busy:true},[]],
     ['checkpoint conflict',{failCheckpoint:true},['checkpoint']],
-    ['mutation refused',{failMutation:true},['checkpoint','undo']],
-    ['gym undo',{manual:true},['checkpoint','undo','builder','reload','hydrate','preserve','close','refresh']],
+    ['candidate changed',{failMutation:true},['checkpoint','mutation','refresh']],
+    ['gym undo',{manual:true},['checkpoint','mutation','builder','reload','hydrate','preserve','close']],
   ];
   for (const [label,args,expected] of cases) {
-    const calls=await invoke(args);
+    const {calls,choice}=await invoke(args);
     assert.deepEqual(calls.filter(x=>!['error','busy'].includes(x[0])).map(x=>x[0]),expected,label);
     const reload=calls.find(x=>x[0]==='reload');
     if(reload)assert.equal(reload[1].confirmComposerProgressRebase,true,label);
-    const undo=calls.find(x=>x[0]==='undo');
-    if(undo){assert.equal(undo[1].undo,true);assert.equal(undo[1].sessionExerciseId,'a');}
+    const picked=calls.find(x=>x[0]==='mutation')?.[1];
+    if(picked)assert.deepEqual(picked,{
+      sessionId:'s',sessionExerciseId:'a',currentExerciseId:'EX1',expectedExerciseId:choice.exerciseId,
+      direction:choice.direction,undo:choice.undo,
+    });
     if(args.failCheckpoint||args.failMutation||args.protectedTarget)
       assert.ok(calls.some(x=>x[0]==='error'&&x[1]),label+' must explain refusal');
   }
-  console.log('PASS #48 overview Undo and Swap: checkpoint, target, rebase and failure protections (8 scenarios)');
+  console.log('PASS #48 overview selected Swap and Undo: exact identity, double tap, refresh, rebase and protection');
 }
 verifyOverviewSwapUndo(overviewSwapSource).catch(e=>{console.error(e);process.exitCode=1;});
 

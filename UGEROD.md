@@ -2,6 +2,12 @@
 
 Ce fichier conserve les repères et décisions durables. Les tâches et leurs preuves vivent dans les [issues GitHub](https://github.com/ugosansh6/ucoach-mobile/issues), sans backlog parallèle. L'assistant maintient ces références pendant le travail ; Ugo décrit son besoin et arbitre les choix produit.
 
+## Choix direct d’un exercice de remplacement
+
+Après P4, Adapter et Remplacer présentent l’exercice de la station, sa prescription et les candidats déterminés par le moteur. Ordre des candidats distincts : équivalent, plus facile, plus difficile. La difficulté accompagne le nom. Le panneau commun respecte les préférences FR/EN, affiche les illustrations déjà disponibles et indique l’occurrence d’effet du remplacement quand il est différé. Le rétablissement du mouvement précédent reste une action distincte lorsque le moteur l’autorise.
+
+La confirmation revalide l’instance, le mouvement de départ et le candidat choisi dans la transaction C4. Un écart préserve la séance et déclenche l’actualisation des alternatives. La dose du candidat est visible dans la séance après application, une fois la prescription exacte calculée par le moteur. Suivi et recette dans [#48](https://github.com/ugosansh6/ucoach-mobile/issues/48).
+
 ## Nomenclature des exercices — décision du 28 novembre 2026
 
 Le mode bilingue est le défaut : sur chaque carte ou bloc représentant un exercice, nom principal choisi pour sa compréhension (français ou terme anglais populaire), second nom immédiatement dessous, sans marge supplémentaire. Les modes Français et Anglais restent accessibles dans Profil > Paramètres ; la fiche détaillée présente les deux noms et la recherche accepte les deux langues et les alias. Un seul nom lorsque les deux sont identiques, texte libre et historique non référencé conservés. Référentiel de présentation V6 par ID séparé des noms historiques, sans effet sur la génération, les prescriptions ou les données sportives. Le lot latéralité reste distinct. Suivi et recette : #48.
