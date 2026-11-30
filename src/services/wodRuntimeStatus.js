@@ -46,13 +46,24 @@ export function deriveWodExerciseStatuses(block, runtime) {
   const reason = String(runtime?.finishReason ?? '').trim();
   const mechanic = normalizeMechanic(runtime?.mechanic ?? block?.mechanic);
   const params = runtime?.parameters ?? block?.source?.parameters ?? {};
+  const roundGroup = ['AMRAP','CIRCUIT','FOR_TIME'].includes(mechanic);
+  const stepGroup = ['LADDER','COUPLET','PYRAMID'].includes(mechanic);
+  const ordinal = roundGroup ? numberOr(runtime.completedRounds,0) : stepGroup ? numberOr(runtime.manualStep,1)-1 : null;
+  const timeGroup = ['EVERY_X_MINUTES','PROGRESSIVE_INTERVAL'].includes(mechanic);
+  const elapsed = Math.max(0, numberOr(runtime?.elapsedSeconds, 0));
+  const lastClockSlot = timeGroup ? Math.max(0,Math.ceil(elapsed / Math.max(1,numberOr(params.interval_seconds,60)))-1) : null;
 
   if (runtime?.finished && FULL_COMPLETION_REASONS.has(reason)) {
-    const partialOnly=mechanic==='AMRAP'&&reason==='timer_complete'&&numberOr(runtime.completedRounds,0)===0
-      ?new Set(confirmedWodPartialSides(runtime,exercises).map(({exercise})=>exerciseKey(exercise))):new Set();
+    const amrapEnd = mechanic==='AMRAP'&&reason==='timer_complete';
+    const partials = amrapEnd ? new Set(confirmedWodPartialSides(runtime,exercises)
+      .filter(({exercise})=>currentManualAssignment(exercise,ordinal)).map(({exercise})=>exerciseKey(exercise))) : new Set();
     for (const exercise of exercises) {
       const key = exerciseKey(exercise);
-      if (key) result.set(key, partialOnly.has(key)?'adapted':'completed');
+      if (!key) continue;
+      const lastConfirmed = stepGroup ? ordinal : ordinal == null ? lastClockSlot : ordinal - 1;
+      const later = lastConfirmed != null && !currentManualAssignment(exercise,lastConfirmed);
+      if (later) result.set(key, partials.has(key) ? 'adapted' : 'not_completed');
+      else result.set(key, ordinal===0 && partials.has(key) ? 'adapted' : 'completed');
     }
     return result;
   }
@@ -60,7 +71,6 @@ export function deriveWodExerciseStatuses(block, runtime) {
   const performed = new Set();
   const definitelyCompleted = new Set();
   const count = exercises.length;
-  const elapsed = Math.max(0, numberOr(runtime?.elapsedSeconds, 0));
 
   if (['AMRAP', 'CIRCUIT', 'FOR_TIME'].includes(mechanic)) {
     const completedRounds = numberOr(runtime?.completedRounds, 0);
@@ -105,17 +115,15 @@ export function deriveWodExerciseStatuses(block, runtime) {
   } else if (mechanic === 'EVERY_X_MINUTES') {
     const interval = Math.max(1, numberOr(params.interval_seconds, 120));
     if (Math.floor(elapsed / interval) > 0) {
-      for (let index = 0; index < count; index += 1) performed.add(index);
+      for (let index = 0; index < count; index += 1) {
+        if (currentManualAssignment(exercises[index],lastClockSlot)) performed.add(index);
+      }
     }
-  } else if (['LADDER', 'COUPLET'].includes(mechanic)) {
-    const completedSteps = Math.max(0, numberOr(runtime?.manualStep, 1) - 1);
-    if (completedSteps > 0) {
-      for (let index = 0; index < count; index += 1) performed.add(index);
-    }
-  } else if (mechanic === 'PYRAMID') {
-    const completedSteps = Math.max(0, numberOr(runtime?.manualStep, 1) - 1);
-    if (completedSteps > 0) {
-      for (let index = 0; index < count; index += 1) performed.add(index);
+  } else if (stepGroup) {
+    if (ordinal > 0) {
+      for (let index = 0; index < count; index += 1) {
+        if (currentManualAssignment(exercises[index],ordinal-1)) performed.add(index);
+      }
     }
   } else if (mechanic === 'PROGRESSIVE_INTERVAL') {
     const currentStage = Math.max(1, numberOr(runtime?.currentStage, 1));
@@ -123,7 +131,9 @@ export function deriveWodExerciseStatuses(block, runtime) {
       ? currentStage
       : Math.max(0, currentStage - 1);
     if (completedStages > 0) {
-      for (let index = 0; index < count; index += 1) performed.add(index);
+      for (let index = 0; index < count; index += 1) {
+        if (currentManualAssignment(exercises[index],completedStages-1)) performed.add(index);
+      }
     }
   } else if (['CHIPPER', 'REP_TARGET'].includes(mechanic)) {
     const completedItems = Math.max(0, numberOr(runtime?.currentItemIndex, 0));
@@ -152,7 +162,9 @@ export function deriveWodExerciseStatuses(block, runtime) {
     });
   }
 
-  const partialKeys=new Set(confirmedWodPartialSides(runtime,exercises).map(({exercise})=>exerciseKey(exercise)));
+  const partialKeys=new Set(confirmedWodPartialSides(runtime,exercises)
+    .filter(({exercise})=>ordinal==null||currentManualAssignment(exercise,ordinal))
+    .map(({exercise})=>exerciseKey(exercise)));
   exercises.forEach((exercise, index) => {
     const key = exerciseKey(exercise);
     if (!key) return;

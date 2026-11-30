@@ -21,7 +21,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useUgerodTheme } from '../../src/contexts/UgerodThemeContext';
 import { useWorkout } from '../../src/contexts/WorkoutContext';
 import { completeWorkoutSession } from '../../src/services/workoutService';
-import { buildWodProtocolCompletion } from '../../src/services/wodProtocolOutcome';
+import { buildWodProtocolCompletion, wodExerciseAtOccurrence } from '../../src/services/wodProtocolOutcome';
 import { executionFeedbackKind } from '../../src/services/wodRuntimeStatus';
 
 const darkBrandIcon = require('../../assets/branding/ugerod-icon.png');
@@ -742,7 +742,8 @@ export default function CompletionV3Screen() {
                 </View>
               </View>
 
-              {wodExercises.map((exercise) => {
+              {wodExercises.map((station) => {
+                const exercise = wodExerciseAtOccurrence(station, failedStage - 1);
                 const target = failedStageTargetReps(exercise, failedStage);
                 const partial = protocolFeedback?.partialRepsByExercise ?? {};
                 return (

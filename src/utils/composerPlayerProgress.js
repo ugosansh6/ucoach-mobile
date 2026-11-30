@@ -129,17 +129,39 @@ export function wodOccurrenceConfirmation(ordinal, exercises) {
   return { version: 'wod-occurrences-v1', ordinal, stations };
 }
 
+function groupedWodSwapBoundary(runtime) {
+  const params = runtime?.parameters ?? {};
+  if (['EVERY_X_MINUTES','PROGRESSIVE_INTERVAL'].includes(runtime?.mechanic)) {
+    const seconds = params.interval_seconds;
+    const cap = runtime.mechanic==='EVERY_X_MINUTES' ? seconds * params.cycles : params.time_limit_seconds;
+    if (!Number.isSafeInteger(seconds)||seconds<=0||!Number.isSafeInteger(cap)||cap<=0||
+        !Number.isFinite(runtime.elapsedSeconds)||runtime.elapsedSeconds<0) return null;
+    const cursor=Math.floor(runtime.elapsedSeconds/seconds);
+    return (cursor+1)*seconds<cap ? { cursor,cutover:cursor+1,timed:true } : null;
+  }
+  const round = ['AMRAP','FOR_TIME','CIRCUIT'].includes(runtime?.mechanic);
+  if (!round && !['LADDER','COUPLET','PYRAMID'].includes(runtime?.mechanic)) return null;
+  const cursor = round ? runtime.completedRounds : runtime.manualStep - 1;
+  const limit = runtime.mechanic === 'AMRAP' ? Infinity : round ? params.rounds
+    : runtime.mechanic === 'PYRAMID' ? params.multipliers?.length * params.cycles : params.rungs;
+  if (!Number.isSafeInteger(cursor) || cursor < 0 ||
+      (limit !== Infinity && (!Number.isSafeInteger(limit) || limit < 1))) return null;
+  if ((runtime.mechanic === 'AMRAP' && !(runtime.elapsedSeconds < params.duration_minutes * 60)) ||
+      (runtime.mechanic === 'FOR_TIME' && !(runtime.elapsedSeconds < params.cap_seconds))) return null;
+  const recovery = runtime.mechanic === 'CIRCUIT' && cursor > 0 &&
+    Number.isFinite(runtime.restRemaining) && runtime.restRemaining > 0 &&
+    runtime.restRemaining <= params.rest_between_rounds_seconds;
+  const cutover = recovery ? cursor : cursor + 1;
+  return cutover < limit ? { cursor, cutover, eventType: round ? 'ROUND_COMPLETED' : 'STEP_COMPLETED' } : null;
+}
+
 export function hasFutureManualWodStation(runtime, exercises, targetIndex) {
   if (runtime?.occurrenceVersion !== 'wod-occurrences-v1' || !exercises[targetIndex]) return false;
   let cursor, order, eventType;
   const params = runtime.parameters ?? {};
-  if (runtime.mechanic === 'CIRCUIT') {
-    cursor = runtime.completedRounds;
-    if (!Number.isSafeInteger(params.rounds) || params.rounds < 1 || params.rounds > 32767 ||
-        !Number.isFinite(runtime.restRemaining) || runtime.restRemaining <= 0 ||
-        !(runtime.restRemaining <= params.rest_between_rounds_seconds) || cursor < 1) return false;
-    order = Array(params.rounds).fill(-1);
-    eventType = 'ROUND_COMPLETED';
+  const group = groupedWodSwapBoundary(runtime);
+  if (group) {
+    ({cursor,eventType}=group);
   } else if (runtime.mechanic === 'DECK') {
     cursor = runtime.currentItemIndex;
     if (!Array.isArray(params.deck_order)) return false;
@@ -154,16 +176,16 @@ export function hasFutureManualWodStation(runtime, exercises, targetIndex) {
   } else {
     return false;
   }
-  if (!Number.isInteger(cursor) || cursor < 0 || cursor >= order.length) return false;
-  if (runtime.mechanic !== 'CIRCUIT' &&
-      (!order.every(position => Number.isInteger(position) && exercises[position]) ||
+  if (!group && (!Number.isInteger(cursor) || cursor < 0 || cursor >= order.length ||
+      !order.every(position => Number.isInteger(position) && exercises[position]) ||
         order[cursor] === targetIndex || order.indexOf(targetIndex, cursor + 1) < 0)) return false;
 
   if (!Array.isArray(runtime.executionEvents)) return false;
+  if (group?.timed) return true;
   const confirmations = runtime.executionEvents.filter(event => event?.event_type === eventType);
   return confirmations.length === cursor && confirmations.every((event, index) => {
     const occurrence = event.payload?.occurrence;
-    const stations = (order[index] === -1 ? exercises : [exercises[order[index]]]).map(exercise => {
+    const stations = (group ? exercises : [exercises[order[index]]]).map(exercise => {
       const scopes = exercise.prescriptionJson?.wod_occurrence_assignments;
       const prior = Array.isArray(scopes) && scopes.find(
         assignment => assignment.first_slot <= index && index < assignment.until_slot
@@ -214,7 +236,8 @@ export function composerCanSwapFutureWodStation(workout, instanceId) {
   const rt = workout?.wodRuntime;
   const hasOccurrences = rt?.occurrenceVersion === 'wod-occurrences-v1' &&
     ['EMOM', 'ODD_EVEN', 'HIIT'].includes(rt.mechanic);
-  const manualSequence = ['CIRCUIT', 'DECK', 'SETS_REPS', 'STRENGTH'].includes(rt?.mechanic);
+  const group = groupedWodSwapBoundary(rt);
+  const manualSequence = Boolean(group) || ['DECK', 'SETS_REPS', 'STRENGTH'].includes(rt?.mechanic);
   if (!isComposerWorkout(workout) || !instanceId ||
       rt?.version !== 'play-013-wod-player-v3' ||
       (!hasOccurrences && !manualSequence && !['CHIPPER', 'REP_TARGET', 'EMOM'].includes(rt.mechanic)) ||
@@ -245,8 +268,9 @@ export function composerCanSwapFutureWodStation(workout, instanceId) {
   const completed = events.filter(x => x.event_type === 'ITEM_COMPLETED');
   if (completed.length !== (manualSequence || hasOccurrences || isEmom ? 0 : rt.currentItemIndex) ||
       completed.some((x, i) => x.payload?.item_index !== i)) return false;
-  if (Object.hasOwn(rt.sideConfirmations?.entries ?? {}, instanceId) ||
-      Object.keys(rt.holdTimers?.entries ?? {}).some(k => k.split(':')[0] === instanceId)) return false;
+  if (!(group && group.cutover > group.cursor) &&
+      (Object.hasOwn(rt.sideConfirmations?.entries ?? {}, instanceId) ||
+      Object.keys(rt.holdTimers?.entries ?? {}).some(k => k.split(':')[0] === instanceId))) return false;
   return true;
 }
 

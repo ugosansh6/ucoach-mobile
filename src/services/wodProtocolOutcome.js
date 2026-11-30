@@ -37,7 +37,7 @@ function prescriptionFor(exercise) {
   );
 }
 
-function exerciseAtOccurrence(exercise, ordinal) {
+export function wodExerciseAtOccurrence(exercise, ordinal, history = false) {
   const assignments = prescriptionFor(exercise).wod_occurrence_assignments;
   const assignment = Array.isArray(assignments) && assignments.find(
     scope => scope.first_slot <= ordinal && ordinal < scope.until_slot
@@ -45,9 +45,23 @@ function exerciseAtOccurrence(exercise, ordinal) {
   return assignment ? {
     ...exercise,
     id: assignment.exercise_id,
-    sessionExerciseId: assignment.archive_id,
+    exerciseId: assignment.exercise_id,
+    name: assignment.exercise_name ?? exercise.name,
+    sessionExerciseId: history ? assignment.archive_id : exercise.sessionExerciseId,
+    prescription: assignment.prescription_text ?? null,
     prescriptionJson: assignment.prescription,
   } : exercise;
+}
+
+export function wodGroupedOrdinal(runtime) {
+  const mechanic = normalizeMechanic(runtime?.mechanic);
+  if (['AMRAP','FOR_TIME','CIRCUIT'].includes(mechanic)) return numberOr(runtime.completedRounds, 0);
+  if (['LADDER','COUPLET','PYRAMID'].includes(mechanic)) return numberOr(runtime.manualStep, 1) - 1;
+  if (['EVERY_X_MINUTES','PROGRESSIVE_INTERVAL'].includes(mechanic)) {
+    const seconds = numberOr(runtime.parameters?.interval_seconds, 0);
+    return seconds > 0 ? Math.floor(numberOr(runtime.elapsedSeconds, 0) / seconds) : null;
+  }
+  return null;
 }
 
 function overlayFor(exercise) {
@@ -211,7 +225,7 @@ function mergeActualsIntoExercises(exercises, actuals) {
     }
 
     const explicit=exercise.performanceActualJson?.execution_status_origin==='USER_EXPLICIT'||exercise.adaptationSource==='manual'||Boolean(exercise.executionReasonCode??exercise.execution_reason_code);
-    const partial=actual.wod_partial_side_only&&!explicit;
+    const partial=(actual.wod_partial_side_only||actual.wod_partial_progressive_stage!=null)&&!explicit;
     return {
       ...exercise,
       ...(partial?{status:'adapted',userExecutionStatus:'adapted'}:{}),
@@ -397,10 +411,31 @@ function addRoundAssignmentObservations(actuals, exercise, rounds) {
   let currentStart = 0;
   for (const assignment of Array.isArray(assignments) ? assignments : []) {
     const previousRounds = Math.min(rounds, assignment.until_slot) - assignment.first_slot;
-    addExactRoundObservation(actuals, exerciseAtOccurrence(exercise, assignment.first_slot), previousRounds, 'per_round');
+    addExactRoundObservation(actuals, wodExerciseAtOccurrence(exercise, assignment.first_slot, true), previousRounds, 'per_round');
     currentStart = assignment.until_slot;
   }
   addExactRoundObservation(actuals, exercise, rounds - currentStart, 'per_round');
+}
+
+function addStageAssignmentObservations(actuals,exercise,stages,repsForStage,unit) {
+  const totals = new Map();
+  for (let index = 0; index < stages; index += 1) {
+    const effective = wodExerciseAtOccurrence(exercise,index,true);
+    const key = exerciseKey(effective);
+    if (!totals.has(key)) totals.set(key,{ exercise: effective, reps: 0, max: 0, exact: true });
+    const current = totals.get(key);
+    const reps = repsForStage(effective,index);
+    if (reps == null) current.exact = false;
+    else {
+      current.reps += reps;
+      current.max = Math.max(current.max,reps);
+    }
+  }
+  for (const total of totals.values()) {
+    if (!total.exact) continue;
+    addSessionTotals(actuals,total.exercise,{ reps: physicalDose(total.exercise,'reps',total.reps) });
+    setCapabilityObservation(actuals,total.exercise,{ reps: total.max, unit });
+  }
 }
 
 // Optional, explicit confirmation of a prescribed side in the current manual unit.
@@ -459,15 +494,19 @@ export function confirmedWodPartialSides(runtime,wodExercises){
   const confirmation=runtime?.sideConfirmations;
   const context=wodSideContext(runtime);
   if(!context||confirmation?.context!==context||['rounds_complete','steps_complete','sequence_complete','sets_complete'].includes(runtime.finishReason))return [];
+  const ordinal=wodGroupedOrdinal(runtime);
   return wodExercises.flatMap(exercise=>{
-    const dose=wodPartialSideDose(exercise,runtime,wodExercises);
+    const effective=ordinal==null?exercise:wodExerciseAtOccurrence(exercise,ordinal);
+    const dose=wodPartialSideDose(effective,runtime,wodExercises);
     if(!dose)return [];
     const sides=['left','right'].filter(side=>confirmation.entries?.[exercise.sessionExerciseId]?.[side]===true);
     return sides.length?[{exercise,dose,sides,context}]:[];
   });
 }
 function addPartialSideActuals(actuals,wodExercises,runtime,outcome){
-  for(const {exercise,dose,sides,context} of confirmedWodPartialSides(runtime,wodExercises)){
+  const ordinal=wodGroupedOrdinal(runtime);
+  for(const {exercise:station,dose,sides,context} of confirmedWodPartialSides(runtime,wodExercises)){
+    const exercise=ordinal==null?station:wodExerciseAtOccurrence(station,ordinal,true);
     const prior=actuals.get(exerciseKey(exercise));
     const hasReference=prior?.capability_observation_unit!=null;
     const quantity=dose.value*sides.length;
@@ -753,42 +792,8 @@ export function buildWodProtocolCompletion({
     );
 
     for (const exercise of wodExercises) {
-      let totalReps = 0;
-      let maxSetReps = null;
-      let exact = completedStages > 0;
-
-      for (
-        let stage = 1;
-        stage <= completedStages;
-        stage += 1
-      ) {
-        const reps = stageReps(
-          exercise,
-          stage,
-          descending ? 'descending' : 'ascending'
-        );
-
-        if (reps == null) {
-          exact = false;
-          break;
-        }
-
-        totalReps += reps;
-        maxSetReps = Math.max(
-          maxSetReps ?? 0,
-          reps
-        );
-      }
-
-      if (exact) {
-        addSessionTotals(actuals, exercise, {
-          reps: physicalDose(exercise,'reps',totalReps),
-        });
-        setCapabilityObservation(actuals, exercise, {
-          reps: maxSetReps,
-          unit: 'completed_stage',
-        });
-      }
+      addStageAssignmentObservations(actuals, exercise, completedStages,
+        (effective, index) => stageReps(effective, index + 1, descending ? 'descending' : 'ascending'), 'completed_stage');
     }
   } else if (mechanic === 'PYRAMID') {
     const multipliers =
@@ -819,45 +824,8 @@ export function buildWodProtocolCompletion({
     );
 
     for (const exercise of wodExercises) {
-      let totalReps = 0;
-      let maxSetReps = null;
-      let exact = completedSteps > 0;
-
-      for (
-        let step = 1;
-        step <= completedSteps;
-        step += 1
-      ) {
-        const multiplier =
-          multipliers[
-            (step - 1) % multipliers.length
-          ];
-        const reps = pyramidStepReps(
-          exercise,
-          multiplier
-        );
-
-        if (reps == null) {
-          exact = false;
-          break;
-        }
-
-        totalReps += reps;
-        maxSetReps = Math.max(
-          maxSetReps ?? 0,
-          reps
-        );
-      }
-
-      if (exact) {
-        addSessionTotals(actuals, exercise, {
-          reps: physicalDose(exercise,'reps',totalReps),
-        });
-        setCapabilityObservation(actuals, exercise, {
-          reps: maxSetReps,
-          unit: 'pyramid_step',
-        });
-      }
+      addStageAssignmentObservations(actuals, exercise, completedSteps,
+        (effective, index) => pyramidStepReps(effective, multipliers[index % multipliers.length]), 'pyramid_step');
     }
   } else if (
     mechanic === 'PROGRESSIVE_INTERVAL'
@@ -908,7 +876,8 @@ export function buildWodProtocolCompletion({
         protocolFeedback?.partialRepsByExercise ?? {};
       const normalizedPartial = {};
 
-      for (const exercise of wodExercises) {
+      for (const station of wodExercises) {
+        const exercise = wodExerciseAtOccurrence(station,currentStage-1,true);
         const value = Math.max(
           0,
           numberOr(partial[exercise.id], 0)
@@ -916,6 +885,11 @@ export function buildWodProtocolCompletion({
 
         if (value > 0) {
           normalizedPartial[exercise.id] = value;
+          if (prescriptionFor(station).wod_occurrence_assignments?.length) {
+            addSessionTotals(actuals,exercise,{ reps:value });
+            const measurement=actuals.get(exerciseKey(exercise));
+            if (measurement) measurement.wod_partial_progressive_stage=currentStage;
+          }
         }
       }
 
@@ -1064,7 +1038,7 @@ export function buildWodProtocolCompletion({
         1,
         numberOr(card?.suit_index, 1)
       );
-      const exercise = exerciseAtOccurrence(wodExercises[suitIndex - 1], index);
+      const exercise = wodExerciseAtOccurrence(wodExercises[suitIndex - 1], index, true);
 
       if (!exercise) {
         continue;
@@ -1119,7 +1093,7 @@ export function buildWodProtocolCompletion({
       station < completedStations;
       station += 1
     ) {
-      const exercise = exerciseAtOccurrence(wodExercises[station % Math.max(1, wodExercises.length)], station);
+      const exercise = wodExerciseAtOccurrence(wodExercises[station % Math.max(1, wodExercises.length)], station, true);
 
       if (!exercise) {
         continue;

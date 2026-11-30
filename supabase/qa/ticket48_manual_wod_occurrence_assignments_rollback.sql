@@ -96,8 +96,9 @@ BEGIN
     THEN RAISE EXCEPTION 'Checkpoint failed'; END IF;
     IF public.composer_wod_future_station_v1(block,progress,target.id::text) IS DISTINCT FROM enabled
     THEN RAISE EXCEPTION 'Unexpected decision for %',mechanic; END IF;
-    IF circuit AND public.composer_wod_future_station_v1(block,jsonb_set(progress,'{wodRuntime,restRemaining}','0'),target.id::text)
-    THEN RAISE EXCEPTION 'An active circuit round was replaceable'; END IF;
+    IF circuit AND to_regprocedure('public.wod_manual_schedule_limit_v1(integer[])') IS NOT NULL AND
+      public.wod_manual_occurrence_cutover_v1(block,jsonb_set(rt,'{restRemaining}','0'),target.id::text)
+      IS DISTINCT FROM position_after THEN RAISE EXCEPTION 'An active circuit round was not retained'; END IF;
     FOREACH direction IN ARRAY ARRAY['equivalent','easier','harder'] LOOP
       candidate:=public.c4_wod_swap_candidate_v3(u,target.id,direction,ARRAY[]::text[],NULL);
       EXIT WHEN candidate->>'status'='AVAILABLE';

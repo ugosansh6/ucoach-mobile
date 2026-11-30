@@ -1,4 +1,4 @@
-import { wodSideContext, wodPartialSideDose, toggleWodSideConfirmation } from '../../services/wodProtocolOutcome';
+import { wodSideContext, wodPartialSideDose, toggleWodSideConfirmation, wodExerciseAtOccurrence, wodGroupedOrdinal } from '../../services/wodProtocolOutcome';
 import { explicitScopedWork, hasSideMention, prescriptionScopeSuffix, executionModeLabel } from '../../utils/prescriptionDisplay';
 import { wodOccurrenceConfirmation } from '../../utils/composerPlayerProgress';
 import ExerciseName from '../exercises/ExerciseName';
@@ -424,6 +424,9 @@ export default function WodProtocolPlayerV3({
     initialElapsed: initialRuntime?.elapsedSeconds ?? 0,
     onAutoFinish: handleAutoFinish,
   });
+  const activeGroup = wodGroupedOrdinal({ mechanic, completedRounds, manualStep, elapsedSeconds:elapsed, parameters:params });
+  const activeExercises = activeGroup == null ? exercises : exercises.map(exercise => wodExerciseAtOccurrence(exercise,activeGroup));
+  const pendingReplacement = activeExercises.some((exercise,index) => exercise?.id !== exercises[index]?.id);
 
   useEffect(() => {
     if (!executionEnabled || restRemaining <= 0 || paused || finished) return undefined;
@@ -610,7 +613,7 @@ export default function WodProtocolPlayerV3({
     setRoundSplits((current) => current.some(split => split.round_index === next)
       ? current : [...current, { round_index: next, elapsed_seconds: elapsed }]);
     setEvents((current) => appendRuntimeEvent(current, 'ROUND_COMPLETED', elapsed,
-      { round_index: next }, wodOccurrenceConfirmation(completedRounds, exercises)));
+      { round_index: next }, wodOccurrenceConfirmation(completedRounds, activeExercises)));
     const target = params.rounds != null ? Math.max(1, numberOr(params.rounds, 1)) : null;
     if (mechanic !== 'AMRAP' && target != null && next >= target) {
       finish('rounds_complete', elapsed);
@@ -622,7 +625,7 @@ export default function WodProtocolPlayerV3({
 
   function completeStep(maxSteps) {
     setEvents((current) => appendRuntimeEvent(current, 'STEP_COMPLETED', elapsed,
-      { step: manualStep }, wodOccurrenceConfirmation(manualStep - 1, exercises)));
+      { step: manualStep }, wodOccurrenceConfirmation(manualStep - 1, activeExercises)));
     if (manualStep >= maxSteps) {
       finish('steps_complete', elapsed);
       return;
@@ -699,13 +702,14 @@ export default function WodProtocolPlayerV3({
           </View>
 
           {paused ? <View style={styles.pauseNotice}><Text style={styles.pauseNoticeText}>En pause</Text></View> : null}
+          {pendingReplacement ? <Text style={styles.muted}>Remplacement au prochain passage.</Text> : null}
 
           <RuntimeBody
             paused={paused}
             mechanic={mechanic}
             variant={variant}
             params={params}
-            exercises={exercises}
+            exercises={activeExercises}
             elapsed={elapsed}
             totalSeconds={totalSeconds}
             derived={derived}

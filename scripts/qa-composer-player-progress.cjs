@@ -127,10 +127,22 @@ const circuit = { ...workout, exercises: manualStations, wodRuntime: { ...runtim
 assert.equal(p.composerCanSwapFutureWodStation(circuit, 'a'), true);
 assert.equal(p.composerCanSwapFutureWodStation({
   ...circuit, wodRuntime: { ...circuit.wodRuntime, restRemaining: 0 },
+}, 'a'), true);
+assert.equal(p.composerCanSwapFutureWodStation({
+  ...circuit, wodRuntime: { ...circuit.wodRuntime, restRemaining: 0, parameters: { rounds: 2 } },
 }, 'a'), false);
 assert.equal(p.composerCanSwapFutureWodStation({
   ...circuit, wodRuntime: { ...circuit.wodRuntime, executionEvents: round.slice(0, 1) },
 }, 'a'), false);
+for (const [mechanic,parameters] of [
+  ['EVERY_X_MINUTES',{ interval_seconds:60,cycles:2 }],
+  ['PROGRESSIVE_INTERVAL',{ interval_seconds:60,time_limit_seconds:120 }],
+]) {
+  const timed = { ...workout,exercises:manualStations,wodRuntime:{...runtimeInput,mechanic,parameters,
+    currentItemIndex:0,elapsedSeconds:20,paused:true,finished:false,executionEvents:[playerStart]} };
+  assert.equal(p.composerCanSwapFutureWodStation(timed,'a'),true);
+  assert.equal(p.composerCanSwapFutureWodStation({...timed,wodRuntime:{...timed.wodRuntime,elapsedSeconds:60}},'a'),false);
+}
 console.log('PASS manual occurrence identity, checkpoint and resumed station protections');
 
 const running=p.restoreRunningClock({started:true,paused:false,elapsedSeconds:10,totalSeconds:240,completedRounds:2,restRemaining:30},1000,61000);

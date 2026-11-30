@@ -5,7 +5,7 @@
 const fs=require('node:fs');
 const assert=require('node:assert/strict');
 function load(file,names) { return new Function(fs.readFileSync(file,'utf8').replaceAll('export function ','function ')+`\nreturn {${names}};`)(); }
-const {buildWodProtocolCompletion,confirmedWodPartialSides}=load('src/services/wodProtocolOutcome.js','buildWodProtocolCompletion,confirmedWodPartialSides');
+const {buildWodProtocolCompletion,confirmedWodPartialSides,wodExerciseAtOccurrence}=load('src/services/wodProtocolOutcome.js','buildWodProtocolCompletion,confirmedWodPartialSides,wodExerciseAtOccurrence');
 const {deriveWodExerciseStatuses}=new Function('confirmedWodPartialSides',fs.readFileSync('src/services/wodRuntimeStatus.js','utf8').replace(/^import[^\n]*\n/m,'').replaceAll('export function ','function ')+';return {deriveWodExerciseStatuses};')(confirmedWodPartialSides);
 const present=load('src/utils/composerPresentation.js','formatComposerDose,composerWodProtocol,composerWodTimeSummary,composerMechanicIdentity,composerPreviewIssue,composerMechanicAdjustmentReason,composerWodRegionAdvisory,composerWodDurationAdvisory');
 assert.notEqual(present.composerMechanicIdentity({key:'COUPLET'}),present.composerMechanicIdentity({key:'COUPLET',variant_key:'DESCENDING_COUPLET'}));
@@ -72,6 +72,39 @@ const afterRound = buildWodProtocolCompletion({
 });
 assert.deepEqual(afterRound.outcome.exercise_actuals.map(x => [x.exercise_id, x.session_total_reps]), [['EX-A', 16], ['EX-B', 5]]);
 console.log('PASS: circuit recovery keeps the completed round with its original movement');
+const deferred = [{ sessionExerciseId: 'a', id: 'EX-B', name: 'Nouveau', blockKey: 'wod',
+  prescriptionJson: { execution_target_reps: 5, wod_occurrence_assignments: [{
+    archive_id: 'prior-a', exercise_id: 'EX-A', exercise_name: 'Initial', first_slot: 0, until_slot: 1,
+    prescription: { execution_target_reps: 8, reps_semantics: 'per_side', execution_side_mode: 'successive' },
+  }] },
+}];
+assert.deepEqual([wodExerciseAtOccurrence(deferred[0],0).name,wodExerciseAtOccurrence(deferred[0],0).sessionExerciseId],['Initial','a']);
+assert.equal(wodExerciseAtOccurrence(deferred[0],1).name,'Nouveau');
+const partialAmrap = { started:true, finished:true, mechanic:'AMRAP', finishReason:'manual_stop',completedRounds:0,
+  sideConfirmations:{ context:'AMRAP:0',entries:{ a:{ left:true } } } };
+const amrap = buildWodProtocolCompletion({ workout:{wodRuntime:partialAmrap},exercises:deferred });
+assert.equal(deriveWodExerciseStatuses({exercises:deferred},partialAmrap).get('a'),'not_completed');
+assert.deepEqual(amrap.outcome.exercise_actuals.map(a=>[a.session_exercise_id,a.session_total_reps,a.wod_partial_side_only]),
+  [['prior-a',8,true]]);
+const stage = {started:true,finished:true,mechanic:'LADDER',finishReason:'manual_stop',manualStep:3,parameters:{rungs:4}};
+const ladder = buildWodProtocolCompletion({workout:{wodRuntime:stage},exercises:deferred});
+assert.deepEqual(ladder.outcome.exercise_actuals.map(a=>[a.exercise_id,a.session_total_reps]),[['EX-A',16],['EX-B',5]]);
+console.log('PASS: deferred round and stage keep their effective exercise and scoped partial side');
+const progressive = { started:true,finished:true,mechanic:'PROGRESSIVE_INTERVAL',finishReason:'observed_failure',
+  currentStage:1,elapsedSeconds:20,parameters:{interval_seconds:60,time_limit_seconds:120} };
+const earlyFailure = buildWodProtocolCompletion({workout:{wodRuntime:progressive},exercises:deferred,
+  protocolFeedback:{partialRepsByExercise:{'EX-A':3}}});
+assert.deepEqual(earlyFailure.outcome.partial_reps_by_exercise,{'EX-A':3});
+assert.deepEqual(earlyFailure.outcome.exercise_actuals.map(a=>[a.session_exercise_id,a.session_total_reps,a.capability_reps]),
+  [['prior-a',3,undefined]]);
+assert.equal(earlyFailure.exercises[0].repsCompleted,undefined);
+const laterFailure = buildWodProtocolCompletion({workout:{wodRuntime:{...progressive,currentStage:2,elapsedSeconds:61}},
+  exercises:deferred,protocolFeedback:{partialRepsByExercise:{'EX-B':4}}});
+assert.equal(laterFailure.exercises[0].repsCompleted,4);
+assert.equal(laterFailure.exercises[0].userExecutionStatus,'adapted');
+const onlyClock=buildWodProtocolCompletion({workout:{wodRuntime:{...progressive,finishReason:'time_cap',elapsedSeconds:120}},exercises:deferred});
+assert.equal(onlyClock.outcome.exercise_actuals,undefined);
+console.log('PASS: timed group preserves explicit failed-stage reps and never derives reps from elapsed time');
 if (!process.argv[2]) process.exit(0);
 const data=JSON.parse(fs.readFileSync(process.argv[2],'utf8'));
 const player=fs.readFileSync('src/components/workout/WodProtocolPlayerV3.js','utf8');
