@@ -126,6 +126,22 @@ BEGIN
      WHERE station_id=se AND exercise_id=target_id AND first_slot=cutover_slot AND until_slot=cutover_slot+station_count;
      IF substitute_archive IS NULL OR (SELECT count(*) FROM ugerod_private.wod_occurrence_assignments WHERE station_id=se)<>2
      THEN RAISE EXCEPTION 'Later Undo did not preserve both assignments'; END IF;
+     finish_clock:=(cutover_slot+station_count+1)*slot_seconds;
+     SELECT jsonb_agg(jsonb_build_object('session_exercise_id',id,'exercise_id',exercise_id,
+       'user_execution_status',case when id=se then 'adapted' else 'not_completed' end,
+       'reps_completed',case when id=se then 5 end))
+     INTO payload FROM public.workout_session_exercises WHERE session_id=sid;
+     completed:=public.complete_workout_session_v2(sid,6,3,NULL,payload,
+       jsonb_build_object('mechanic_key',ctx->>'mechanic_key','elapsed_seconds',finish_clock,'finish_reason','manual_stop'));
+     IF completed->>'status' IS DISTINCT FROM 'COMPLETED'
+        OR (SELECT count(*) FROM public.exercise_logs WHERE session_id=sid
+            AND ((session_exercise_id=archive AND exercise_id='EX153')
+                OR (session_exercise_id=substitute_archive AND exercise_id=target_id))
+            AND reps_completed IS NULL AND observation_quality IS NULL)<>2
+        OR NOT EXISTS(SELECT 1 FROM public.exercise_logs WHERE session_exercise_id=se
+            AND exercise_id='EX153' AND reps_completed=5
+            AND actual_json#>>'{wod_occurrence_scope,first_slot}'=(cutover_slot+station_count)::text)
+     THEN RAISE EXCEPTION 'Later Undo closure reassigned or lost an occurrence'; END IF;
      report:=report||jsonb_build_array(jsonb_build_object('mechanic',ctx->>'mechanic_key','case',rec.case_no,'status','LATE_UNDO'));
      CONTINUE;
    END IF;
