@@ -1,5 +1,19 @@
 // Execute the canonical prescription; never choose exercises or increase dosage.
 const positive = (value) => Number.isFinite(Number(value)) && Number(value) > 0 ? Number(value) : null;
+
+export function usesSequentialStrengthExecution(exercises, runtime, drafts, restRuntime) {
+  if (Number.isInteger(runtime?.index)) return true;
+  if (restRuntime?.until || Object.values(drafts ?? {}).some((draft) => draft.sets?.some((set) => set.done))) return false;
+  return exercises.some(({ prescriptionJson }) => {
+    const p = prescriptionJson ?? {};
+    return p.authored_dose != null ||
+      p.reps_semantics === 'per_side' || p.duration_semantics === 'per_side' || p.distance_semantics === 'per_side' ||
+      ['alternating', 'single_side', 'alternate_sets', 'successive'].includes(p.execution_side_mode) ||
+      positive(p.execution_target_duration_seconds ?? p.duration_seconds ?? p.duration_seconds_min) ||
+      positive(p.execution_target_distance_meters ?? p.distance_meters ?? p.distance_meters_min) ||
+      positive(p.execution_target_count) || p.test_score_required === true;
+  });
+}
 // Preserve the unit actually shown when a series load is confirmed.
 export function confirmedSeriesLoad(unit, load) {
   const scope=unit?.exercise?.prescriptionJson?.load_scope;
