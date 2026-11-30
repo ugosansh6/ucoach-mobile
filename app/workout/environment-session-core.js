@@ -526,6 +526,7 @@ function SimpleBlock({
 function StrengthBlock({
   block,
   exercises,
+  savedActiveExerciseId,
   drafts,
   setDrafts,
   onComplete,
@@ -546,7 +547,11 @@ function StrengthBlock({
   const restRemaining = Math.max(0, Math.ceil(((restRuntime?.until ?? 0) - clock) / 1000));
   const mechanic = blockMechanic(block);
   const isCircuit = mechanic === 'CIRCUIT';
-  const [activeKey, setActiveKey] = useState(() => exerciseKey(exercises?.[0]) ?? null);
+  const [activeKey, setActiveKey] = useState(() => (
+    exercises.some((exercise) => exerciseKey(exercise) === savedActiveExerciseId)
+      ? savedActiveExerciseId
+      : exerciseKey(exercises?.[0]) ?? null
+  ));
   const [detailsKey, setDetailsKey] = useState(null);
 
   useEffect(() => {
@@ -2822,8 +2827,10 @@ export default function EnvironmentSessionCore({
             executionEnabled={executionAllowed} />
         ) : structuredStrength ? (
           <StrengthBlock
+            key={currentKey}
             block={currentBlock}
             exercises={currentExercises}
+            savedActiveExerciseId={workout.playerCursor?.blockId === currentKey ? workout.playerCursor.sessionExerciseId : null}
             restRuntime={workout.setRestRuntime}
             onRestChange={(setRestRuntime) => updateWorkout({ setRestRuntime })}
             drafts={setDrafts}

@@ -170,6 +170,34 @@ for(const mechanic of ['CHIPPER','REP_TARGET']){
 assert.equal(finiteSwapChecks,50);
 console.log('PASS #48 50 paused single-pass WOD swap protections and realized-prefix outcome checks');
 
+{
+ const exercises = ['a', 'b', 'c'].map((id) => ({ ...make({ execution_target_reps: 8, reps_semantics: 'total' }, id), status: 'pending' }));
+ const wodRuntime = { version: 'play-013-wod-player-v3', mechanic: 'EMOM', started: true, paused: true, finished: false, totalSeconds: 720,
+  elapsedSeconds: 65, currentItemIndex: 0, parameters: { station_seconds: 60, cycles: 4 }, executionEvents: [{event_type: 'WOD_STARTED'}] };
+ const workout = { meta: { source: 'w11_composer' }, exercises, wodRuntime };
+ assert.deepEqual(composerSwapProtectedInstanceIds(workout), ['a', 'b']);
+ for (const elapsedSeconds of [120, 180, 195, 359]) {
+  assert.equal(composerCanSwapFutureWodStation({ ...workout, wodRuntime: { ...wodRuntime, elapsedSeconds } }, 'c'), false);
+ }
+ for (const patch of [{ paused: false }, { parameters: { station_seconds: 60, cycles: 1 } },
+  { parameters: { station_seconds: '60', cycles: 4 } }, { holdTimers: { entries: { 'c:timer': {} } } }]) {
+  assert.equal(composerCanSwapFutureWodStation({ ...workout, wodRuntime: { ...wodRuntime, ...patch } }, 'c'), false);
+ }
+ const replacement = exercises.map(e => e.id === 'c' ? { ...e, id: 'EX051', exerciseId: 'EX051',
+  prescriptionJson: { execution_target_reps: 11, reps_semantics: 'total' } } : e);
+ const partial = { ...wodRuntime, finished: true, finishReason: 'manual_stop' };
+ const before = complete({ workout: { ...workout, wodRuntime: partial }, exercises });
+ const after = complete({ workout: { ...workout, wodRuntime: partial }, exercises: replacement });
+ assert.deepEqual(after.exercises.slice(0, 2), before.exercises.slice(0, 2));
+ assert.equal(after.exercises[2].repsCompleted ?? 0, 0);
+ const finished = complete({ workout: { ...workout, wodRuntime: { ...partial, elapsedSeconds: 720, finishReason: 'timer_complete' } },
+  exercises: replacement });
+ assert.equal(finished.outcome.intervals_completed, 12);
+ assert.equal(finished.outcome.protocol_completed, true);
+ assert.equal(finished.exercises[0].repsCompleted ?? null, null);
+ assert.equal(finished.exercises[2].repsCompleted ?? null, null);
+ console.log('PASS paused EMOM future station, protected occurrences and unchanged realized prefix');
+}
 
 // #48: direction is not an anatomical side. Confirm only the real total once.
 {

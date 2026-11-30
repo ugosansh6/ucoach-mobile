@@ -170,5 +170,19 @@ assert.equal(choose({...generated,exercises:[ordinary]}),false);
 assert.equal(choose({...planned,exercises:[ordinary],strengthRuntime:{index:1}}),true);
 assert.equal(choose({...generated,strengthDrafts:{a:{sets:[{done:true}]}}}),false);
 assert.equal(choose({...planned,setRestRuntime:{until:1200}}),false);
+const focusedRoute = fs.readFileSync('app/workout/session-focused-core.js', 'utf8');
+const swapOverlay = fs.readFileSync('src/components/workout/EnvironmentSwapOverlay.js', 'utf8');
+assert.match(focusedRoute, /<EnvironmentSwapOverlay variant="inline" targetExercise=\{activeExercise\} allowSkipBlock=\{false\}/);
+assert.doesNotMatch(focusedRoute, /function (applySwap|openSwap)|await (adaptSessionExercise|swapWorkoutExercise|reloadWorkoutSession)/);
+assert.match(swapOverlay, /useEffect\(\(\) => \{\s*refreshAvailability\(\)/);
+const sharedMutation = swapOverlay.slice(swapOverlay.indexOf('async function applySwap'), swapOverlay.indexOf('async function skipCurrentBlock'));
+const sharedCheckpoint = sharedMutation.indexOf('await checkpointComposerPlayerProgress(workout)');
+assert.ok(sharedCheckpoint >= 0);
+for (const call of ['await swapWorkoutExercise', 'await adaptSessionExercise']) {
+  assert.ok(sharedCheckpoint < sharedMutation.indexOf(call));
+}
+assert.match(sharedMutation, /await reloadWorkoutSession\(\{\s*confirmComposerProgressRebase: true/);
+assert.match(envStrengthSource, /savedActiveExerciseId=\{workout.playerCursor\?\.blockId === currentKey/);
+for (const source of [focusedRoute, swapOverlay]) require('@babel/parser').parse(source,{sourceType:'module',plugins:['jsx']});
 for(const source of [overviewSwapSource,envStrengthSource]) require('@babel/parser').parse(source,{sourceType:'module',plugins:['jsx']});
 console.log('PASS #48 stable sequential strength route and overview swap checkpoint/reload integration');

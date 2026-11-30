@@ -7,7 +7,6 @@ import PreparationBlockPlayer from '../../src/components/workout/PreparationBloc
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   Image,
   Modal,
@@ -25,16 +24,14 @@ import { spacing } from '../../src/constants';
 import { useUgerodTheme } from '../../src/contexts/UgerodThemeContext';
 import { useWorkout } from '../../src/contexts/WorkoutContext';
 import {
-  adaptSessionExercise,
-  getWorkoutSwapAvailabilityForExercise,
   markWorkoutWodRevealed,
   markWorkoutWodStarted,
-  swapWorkoutExercise,
 } from '../../src/services/sessionMutationService';
 import { applyWodRuntimeStatuses } from '../../src/services/wodRuntimeStatus';
 import WodProtocolPlayer from '../../src/components/workout/WodProtocolPlayerV3';
 import SessionFormatSheet from '../../src/components/workout/SessionFormatSheet';
 import SessionPlayerHeader from '../../src/components/workout/SessionPlayerHeader';
+import EnvironmentSwapOverlay from '../../src/components/workout/EnvironmentSwapOverlay';
 
 const BLOCK_ORDER = ['unlock', 'tabata', 'warmup', 'skill', 'wod'];
 const BLOCK_LABELS = {
@@ -250,12 +247,6 @@ export default function SessionFocusedCore({
 
   const [exerciseIndexes, setExerciseIndexes] = useState({});
   const [detailsOpen, setDetailsOpen] = useState(false);
-  const [swapExercise, setSwapExercise] = useState(null);
-  const [swapAvailability, setSwapAvailability] = useState({});
-  const [swapLoading, setSwapLoading] = useState(false);
-  const [swapBusy, setSwapBusy] = useState(false);
-  const [swapError, setSwapError] = useState('');
-  const [seenByInstance, setSeenByInstance] = useState({});
   const [statusExercise, setStatusExercise] = useState(null);
   const [skillScoreOpen, setSkillScoreOpen] = useState(false);
   const [skillScoreValue, setSkillScoreValue] = useState('');
@@ -339,33 +330,6 @@ export default function SessionFocusedCore({
     workout?.playerCursor?.sessionExerciseId,
     workout?.playerCursor?.exerciseId,
   ]);
-
-  const refreshSwapAvailability = useCallback(async (sessionExerciseId) => {
-    if (!workout?.sessionId || !sessionExerciseId) return null;
-
-    try {
-      setSwapLoading(true);
-      const result = await getWorkoutSwapAvailabilityForExercise(
-        workout.sessionId,
-        sessionExerciseId
-      );
-      const item = result?.item ?? null;
-      setSwapAvailability((current) => ({
-        ...current,
-        [sessionExerciseId]: item,
-      }));
-      return item;
-    } catch (error) {
-      console.warn('Focused player swap availability', error);
-      setSwapAvailability((current) => ({
-        ...current,
-        [sessionExerciseId]: null,
-      }));
-      return null;
-    } finally {
-      setSwapLoading(false);
-    }
-  }, [workout?.sessionId]);
 
   const ensureSessionStarted = useCallback(async () => {
     if (!workout?.sessionId) {
@@ -570,85 +534,6 @@ export default function SessionFocusedCore({
     });
   }
 
-  async function openSwap(exercise) {
-    if (!exercise?.sessionExerciseId || statusValue(exercise) === 'completed') return;
-    setSwapError('');
-    setSwapExercise(exercise);
-    await refreshSwapAvailability(exercise.sessionExerciseId);
-  }
-
-  async function applySwap(reason, undo = false) {
-    const exercise = swapExercise;
-    if (!exercise?.sessionExerciseId || !workout?.sessionId || swapBusy) return;
-
-    const instanceId = exercise.sessionExerciseId;
-    const item = swapAvailability?.[instanceId] ?? null;
-    const directionMap = {
-      too_easy: 'harder',
-      too_hard: 'easier',
-      equipment: 'equivalent',
-      environment: 'equivalent',
-      equivalent: 'equivalent',
-    };
-    const direction = directionMap[reason] ?? 'equivalent';
-    const contextualAvailable =
-      item?.directions?.equivalent?.available === true || item?.directions?.easier?.available === true;
-    const available = undo
-      ? item?.can_undo === true
-      : reason === 'equipment' || reason === 'environment'
-        ? contextualAvailable
-        : item?.directions?.[direction]?.available === true;
-
-    if (!available) return;
-
-    try {
-      setSwapBusy(true);
-      setSwapError('');
-
-      if (undo) {
-        await swapWorkoutExercise({
-          sessionId: workout.sessionId,
-          sessionExerciseId: instanceId,
-          currentExerciseId: exercise.exerciseId ?? exercise.id,
-          direction: 'equivalent',
-          undo: true,
-          excludedExerciseIds: [],
-        });
-      } else {
-        await adaptSessionExercise({
-          sessionId: workout.sessionId,
-          sessionExerciseId: instanceId,
-          currentExerciseId: exercise.exerciseId ?? exercise.id,
-          reason,
-          excludedExerciseIds: seenByInstance[instanceId] ?? [],
-        });
-      }
-
-      const refreshed = await reloadWorkoutSession({
-        sessionId: workout.sessionId,
-        preparationSnapshot: workout?.preparationSnapshot ?? null,
-      });
-      await refreshSwapAvailability(instanceId);
-
-      if (!undo) {
-        setSeenByInstance((current) => ({
-          ...current,
-          [instanceId]: Array.from(
-            new Set([...(current[instanceId] ?? []), exercise.exerciseId ?? exercise.id].filter(Boolean))
-          ),
-        }));
-      }
-
-      updateWorkout({ ...refreshed, validatedBlocks });
-      setSwapExercise(null);
-      setDetailsOpen(false);
-    } catch (error) {
-      setSwapError(error?.message ?? 'Impossible de changer cet exercice.');
-    } finally {
-      setSwapBusy(false);
-    }
-  }
-
   async function selectExerciseStatus(value) {
     if (!statusExercise) return;
 
@@ -793,18 +678,6 @@ export default function SessionFocusedCore({
         activeExercise?.expected_outcome?.success_signal ??
         null
       : activeBlock?.objective ?? null;
-  const swapItem = activeExercise?.sessionExerciseId
-    ? swapAvailability?.[activeExercise.sessionExerciseId]
-    : null;
-  const canSwap = Boolean(
-    activeExercise?.sessionExerciseId &&
-      statusValue(activeExercise) !== 'completed' &&
-      (swapItem?.directions?.equivalent?.available ||
-        swapItem?.directions?.easier?.available ||
-        swapItem?.directions?.harder?.available ||
-        swapItem?.can_undo)
-  );
-
   const remainingFormatChanges = Math.max(
     0,
     Number(workout?.formatChangeLimit ?? 3) - Number(workout?.formatChangeCount ?? 0)
@@ -1001,18 +874,7 @@ export default function SessionFocusedCore({
                   <Text style={styles.secondaryActionText}>{detailsOpen ? 'Réduire' : 'Consignes'}</Text>
                 </Pressable>
 
-                <Pressable
-                  onPress={() => openSwap(activeExercise)}
-                  disabled={!canSwap || swapLoading}
-                  style={[styles.secondaryAction, (!canSwap || swapLoading) && styles.actionDisabled]}
-                >
-                  {swapLoading ? (
-                    <ActivityIndicator size="small" color={colors.accent} />
-                  ) : (
-                    <Ionicons name="swap-horizontal-outline" size={18} color={canSwap ? colors.accent : colors.textMuted} />
-                  )}
-                  <Text style={[styles.secondaryActionText, canSwap && { color: colors.accent }]}>Adapter</Text>
-                </Pressable>
+                <EnvironmentSwapOverlay variant="inline" targetExercise={activeExercise} allowSkipBlock={false} />
 
                 <Pressable
                   onPress={refuseCurrentExercise}
@@ -1080,18 +942,6 @@ export default function SessionFocusedCore({
         <View style={styles.bottomSpace} />
       </ScrollView>
 
-      <SwapModal
-        visible={Boolean(swapExercise)}
-        exercise={swapExercise}
-        availability={swapExercise?.sessionExerciseId ? swapAvailability?.[swapExercise.sessionExerciseId] : null}
-        busy={swapBusy}
-        error={swapError}
-        onClose={() => !swapBusy && setSwapExercise(null)}
-        onSelect={applySwap}
-        styles={styles}
-        colors={colors}
-      />
-
       <StatusModal
         visible={Boolean(statusExercise)}
         exercise={statusExercise}
@@ -1115,13 +965,6 @@ export default function SessionFocusedCore({
       <SessionFormatSheet
         visible={formatOpen}
         onClose={() => setFormatOpen(false)}
-        onApplied={async () => {
-          if (swapExercise?.sessionExerciseId) {
-            await refreshSwapAvailability(
-              swapExercise.sessionExerciseId
-            );
-          }
-        }}
       />
     </SafeAreaView>
   );
@@ -1374,63 +1217,6 @@ export function FocusedTabata({
         </Pressable>
       ) : null}
     </View>
-  );
-}
-
-function SwapModal({ visible, exercise, availability, busy, error, onClose, onSelect, styles, colors }) {
-  const directions = availability?.directions ?? {};
-  const contextual = directions?.equivalent?.available === true || directions?.easier?.available === true;
-  const options = [
-    ['too_easy', 'Plus difficile', 'arrow-up-circle-outline', directions?.harder?.available === true],
-    ['too_hard', 'Plus facile', 'arrow-down-circle-outline', directions?.easier?.available === true],
-    ['equivalent', 'Un équivalent', 'swap-horizontal-outline', directions?.equivalent?.available === true],
-    ['equipment', 'Matériel indisponible', 'construct-outline', contextual],
-    ['environment', 'Impossible ici', 'location-outline', contextual],
-  ];
-
-  return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <SafeAreaView style={styles.modalRoot}>
-        <Pressable style={styles.backdrop} onPress={onClose} />
-        <View style={styles.sheet}>
-          <View style={styles.sheetHandle} />
-          <View style={styles.sheetHeader}>
-            <View style={styles.sheetHeaderCopy}>
-              <Text style={styles.sheetEyebrow}>Adapter l’exercice</Text>
-              <ExerciseName style={styles.sheetTitle} exercise={exercise} fallback={displayExerciseName(exercise)}/>
-            </View>
-            <Pressable onPress={onClose} disabled={busy} style={styles.sheetClose}>
-              <Ionicons name="close" size={20} color={colors.text} />
-            </Pressable>
-          </View>
-
-          {error ? <Text style={styles.modalError}>{error}</Text> : null}
-
-          {options.map(([value, label, icon, available]) => (
-            <Pressable
-              key={value}
-              onPress={() => onSelect(value, false)}
-              disabled={busy || !available}
-              style={[styles.modalOption, (!available || busy) && styles.actionDisabled]}
-            >
-              <Ionicons name={icon} size={20} color={available ? colors.accent : colors.textMuted} />
-              <Text style={styles.modalOptionText}>{label}</Text>
-              {busy ? <ActivityIndicator size="small" color={colors.accent} /> : null}
-            </Pressable>
-          ))}
-
-          {availability?.can_undo === true ? (
-            <Pressable onPress={() => onSelect('equivalent', true)} disabled={busy} style={styles.modalOption}>
-              <Ionicons name="arrow-undo" size={20} color={colors.accent} />
-              <View style={{flex:1,minWidth:0,gap:3}}>
-                <Text style={styles.modalOptionText}>Revenir au précédent</Text>
-                {availability.undo_exercise_id||availability.undo_exercise_name?<ExerciseName exercise={availability.undo_exercise_id} fallback={availability.undo_exercise_name??'Exercice précédent'} style={styles.modalOptionText}/>:null}
-              </View>
-            </Pressable>
-          ) : null}
-        </View>
-      </SafeAreaView>
-    </Modal>
   );
 }
 
@@ -2155,13 +1941,6 @@ export function createStyles(colors, isDark) {
       fontFamily: 'Manrope_700Bold',
       fontSize: 13,
       color: colors.text,
-    },
-    modalError: {
-      marginTop: 12,
-      fontFamily: 'Manrope_600SemiBold',
-      fontSize: 12,
-      lineHeight: 18,
-      color: colors.error,
     },
     scoreInputRow: {
       marginTop: 16,

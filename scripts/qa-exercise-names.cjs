@@ -45,7 +45,7 @@ const coverage = [
   ['app/workout/debrief.js','<ExerciseName exercise={coachRecommendation.targetExercise}'],
   ['src/components/workout/SessionOverviewSheet.js','prefix={block.mixedProtocolDoses[index]'],
   ['app/(tabs)/planning.js','<ExerciseName key={index} exercise={example}'],
-  ['app/workout/session-focused-core.js','exercise={availability.undo_exercise_id}'],
+  ['app/workout/session-focused-core.js','<EnvironmentSwapOverlay variant="inline"'],
   ['app/workout/session-arena-core.js','exercise={availability.undo_exercise_id}'],
   ['src/components/workout/EnvironmentSwapOverlay.js','<ExerciseName exercise={subtitleExercise}'],
   ['src/components/workout/WodProtocolPlayer.js','<ExerciseName style={styles.deckExercise} exercise={exercise}'],

@@ -70,7 +70,7 @@ function directionAvailable(item, direction) {
   return item?.directions?.[direction]?.available === true;
 }
 
-export default function EnvironmentSwapOverlay({ variant = 'floating', targetExercise = null } = {}) {
+export default function EnvironmentSwapOverlay({ variant = 'floating', targetExercise = null, allowSkipBlock = true } = {}) {
   const {
     workout,
     updateWorkout,
@@ -92,6 +92,7 @@ export default function EnvironmentSwapOverlay({ variant = 'floating', targetExe
     current && isManualBuilderBlock && SUPPORTED_SWAP_RUNTIME_BLOCKS.has(current.key)
   );
   const instanceId = swapExercise?.sessionExerciseId ?? null;
+  const exerciseId = swapExercise?.exerciseId ?? swapExercise?.id ?? null;
   const item = instanceId ? availability?.[instanceId] ?? null : null;
   const hasSwapChoice =
     item?.can_undo === true ||
@@ -120,6 +121,8 @@ export default function EnvironmentSwapOverlay({ variant = 'floating', targetExe
   const workoutRef = useRef(workout);
   workoutRef.current = workout;
   const futureWodSwap = composerCanSwapFutureWodStation(workout, instanceId);
+  const isProtected = Boolean(instanceId && composerSwapProtectedInstanceIds(workout).includes(instanceId));
+  const inlineDisabled = Boolean(targetExercise) && variant === 'inline' && (!hasSwapChoice || loading || busy || isProtected);
   const refreshAvailability = useCallback(async () => {
     if (!workout?.sessionId || !instanceId) {
       setAvailability({});
@@ -143,7 +146,7 @@ export default function EnvironmentSwapOverlay({ variant = 'floating', targetExe
     } finally {
       setLoading(false);
     }
-  }, [instanceId, workout?.sessionId, futureWodSwap]);
+  }, [instanceId, exerciseId, workout?.sessionId, futureWodSwap]);
 
   useEffect(() => {
     refreshAvailability();
@@ -286,13 +289,10 @@ export default function EnvironmentSwapOverlay({ variant = 'floating', targetExe
     <>
       <Pressable
         onPress={() => setVisible(true)}
-        disabled={Boolean(targetExercise) && variant === 'inline' && (!hasSwapChoice || loading || busy)}
+        disabled={inlineDisabled}
         style={({ pressed }) => [
           variant === 'inline' ? styles.inlineButton : styles.floatingButton,
-          Boolean(targetExercise) &&
-            variant === 'inline' &&
-            (!hasSwapChoice || loading || busy) &&
-            styles.disabled,
+          inlineDisabled && styles.disabled,
           pressed && styles.pressed,
         ]}
       >
@@ -327,7 +327,7 @@ export default function EnvironmentSwapOverlay({ variant = 'floating', targetExe
                 <Text style={styles.body}>
                   {hasSwapChoice
                     ? 'Choisis uniquement si le mouvement ne te convient pas aujourd’hui.'
-                    : 'Aucune alternative sûre n’est disponible pour cet exercice. Tu peux toujours passer le bloc.'}
+                    : 'Aucune alternative sûre n’est disponible pour cet exercice.'}
                 </Text>
               </View>
               <Pressable disabled={busy} onPress={() => setVisible(false)} hitSlop={10}>
@@ -344,7 +344,7 @@ export default function EnvironmentSwapOverlay({ variant = 'floating', targetExe
                 subtitle={item?.undo_exercise_id||item?.undo_exercise_name?null:'Annuler le dernier remplacement.'}
                 subtitleExercise={item?.undo_exercise_id||item?.undo_exercise_name?{exercise_id:item.undo_exercise_id??null,name:item.undo_exercise_name??'Exercice précédent'}:null}
                 onPress={() => applySwap('equivalent', true)}
-                disabled={busy}
+                disabled={busy || loading || isProtected}
                 styles={styles}
                 themeColors={themeColors}
               />
@@ -356,7 +356,7 @@ export default function EnvironmentSwapOverlay({ variant = 'floating', targetExe
                 title="CHANGER D’EXERCICE"
                 subtitle="UGEROD cherche un mouvement équivalent compatible."
                 onPress={() => applySwap('equivalent')}
-                disabled={busy}
+                disabled={busy || loading || isProtected}
                 styles={styles}
                 themeColors={themeColors}
               />
@@ -367,7 +367,7 @@ export default function EnvironmentSwapOverlay({ variant = 'floating', targetExe
                 title="TROP DIFFICILE"
                 subtitle="Proposer une variante plus accessible."
                 onPress={() => applySwap('too_hard')}
-                disabled={busy}
+                disabled={busy || loading || isProtected}
                 styles={styles}
                 themeColors={themeColors}
               />
@@ -378,13 +378,13 @@ export default function EnvironmentSwapOverlay({ variant = 'floating', targetExe
                 title="TROP FACILE"
                 subtitle="Proposer une variante plus exigeante."
                 onPress={() => applySwap('too_easy')}
-                disabled={busy}
+                disabled={busy || loading || isProtected}
                 styles={styles}
                 themeColors={themeColors}
               />
             ) : null}
 
-            <ActionOption
+            {allowSkipBlock ? <ActionOption
               icon="play-skip-forward-outline"
               title="PASSER CE BLOC"
               subtitle="Le bloc est noté non réalisé et la séance continue."
@@ -392,7 +392,7 @@ export default function EnvironmentSwapOverlay({ variant = 'floating', targetExe
               disabled={busy}
               styles={styles}
               themeColors={themeColors}
-            />
+            /> : null}
           </View>
         </SafeAreaView>
       </Modal>
