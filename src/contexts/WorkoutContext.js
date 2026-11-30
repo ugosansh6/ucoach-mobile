@@ -135,14 +135,17 @@ function enrichControlledWodRuntime(
   }
 
   const previous = previousRuntime ?? {};
-  // The V3 Player owns the events that delimit a station. Preserve those events
-  // in the same checkpoint as the controller's lifecycle trace.
+  // Keep the Player's explicit confirmations alongside the controller's
+  // lifecycle trace. Older events with no assignment keep their legacy shape.
   const executionEvents = Array.isArray(previous.executionEvents) ? [...previous.executionEvents] : [];
   if (incomingRuntime.version === 'play-013-wod-player-v3' && Array.isArray(incomingRuntime.executionEvents)) {
     const keys = new Set(executionEvents.map((event) => event?.idempotency_key));
     for (const event of incomingRuntime.executionEvents) {
       const key = event?.idempotency_key;
-      if (!key || keys.has(key) || !['WOD_STARTED', 'ITEM_COMPLETED', 'WOD_FINISHED'].includes(event.event_type)) continue;
+      const lifecycle = ['WOD_STARTED', 'ITEM_COMPLETED', 'WOD_FINISHED'].includes(event?.event_type);
+      const confirmation = event?.payload?.occurrence?.version === 'wod-occurrences-v1' &&
+        ['ROUND_COMPLETED', 'STEP_COMPLETED', 'SET_COMPLETED', 'CARD_COMPLETED'].includes(event.event_type);
+      if (!key || keys.has(key) || !(lifecycle || confirmation)) continue;
       keys.add(key);
       executionEvents.push(event);
     }

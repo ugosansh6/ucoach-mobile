@@ -1,5 +1,6 @@
 import { wodSideContext, wodPartialSideDose, toggleWodSideConfirmation } from '../../services/wodProtocolOutcome';
 import { explicitScopedWork, hasSideMention, prescriptionScopeSuffix, executionModeLabel } from '../../utils/prescriptionDisplay';
+import { wodOccurrenceConfirmation } from '../../utils/composerPlayerProgress';
 import ExerciseName from '../exercises/ExerciseName';
 import {
   useCallback,
@@ -300,16 +301,20 @@ function protocolSummary(mechanic, params, exercises, durationMinutes) {
   return `${durationMinutes} min`;
 }
 
-function appendRuntimeEvent(current, eventType, elapsedSeconds, payload = {}) {
+function appendRuntimeEvent(current, eventType, elapsedSeconds, payload = {}, occurrence = null) {
   const safeElapsed = Math.max(0, Math.floor(numberOr(elapsedSeconds, 0)));
-  const ordinal = Array.isArray(current) ? current.length : 0;
+  const events = Array.isArray(current) ? current : [];
+  const key = occurrence
+    ? `wod-occurrences-v1:${eventType}:${occurrence.ordinal}`
+    : `play013:${eventType}:${events.length}:${safeElapsed}`;
+  if (occurrence && events.some(event => event.idempotency_key === key)) return events;
   return [
-    ...(Array.isArray(current) ? current : []),
+    ...events,
     {
       event_type: eventType,
       occurred_at: new Date().toISOString(),
-      idempotency_key: `play013:${eventType}:${ordinal}:${safeElapsed}`,
-      payload: { elapsed_seconds: safeElapsed, ...payload },
+      idempotency_key: key,
+      payload: { elapsed_seconds: safeElapsed, ...payload, ...(occurrence ? { occurrence } : {}) },
     },
   ];
 }
@@ -602,8 +607,10 @@ export default function WodProtocolPlayerV3({
     if (restRemaining > 0 || finished) return;
     const next = completedRounds + 1;
     setCompletedRounds(next);
-    setRoundSplits((current) => [...current, { round_index: next, elapsed_seconds: elapsed }]);
-    setEvents((current) => appendRuntimeEvent(current, 'ROUND_COMPLETED', elapsed, { round_index: next }));
+    setRoundSplits((current) => current.some(split => split.round_index === next)
+      ? current : [...current, { round_index: next, elapsed_seconds: elapsed }]);
+    setEvents((current) => appendRuntimeEvent(current, 'ROUND_COMPLETED', elapsed,
+      { round_index: next }, wodOccurrenceConfirmation(completedRounds, exercises)));
     const target = params.rounds != null ? Math.max(1, numberOr(params.rounds, 1)) : null;
     if (mechanic !== 'AMRAP' && target != null && next >= target) {
       finish('rounds_complete', elapsed);
@@ -614,33 +621,36 @@ export default function WodProtocolPlayerV3({
   }
 
   function completeStep(maxSteps) {
-    setEvents((current) => appendRuntimeEvent(current, 'STEP_COMPLETED', elapsed, { step: manualStep }));
+    setEvents((current) => appendRuntimeEvent(current, 'STEP_COMPLETED', elapsed,
+      { step: manualStep }, wodOccurrenceConfirmation(manualStep - 1, exercises)));
     if (manualStep >= maxSteps) {
       finish('steps_complete', elapsed);
       return;
     }
-    setManualStep((value) => value + 1);
+    setManualStep(manualStep + 1);
   }
 
   function completeItem() {
-    setEvents((current) => appendRuntimeEvent(current, 'ITEM_COMPLETED', elapsed, { item_index: currentItemIndex }));
+    setEvents((current) => appendRuntimeEvent(current, 'ITEM_COMPLETED', elapsed,
+      { item_index: currentItemIndex }, wodOccurrenceConfirmation(currentItemIndex, [exercises[currentItemIndex]])));
     if (currentItemIndex >= exercises.length - 1) {
       finish('sequence_complete', elapsed);
       return;
     }
-    setCurrentItemIndex((value) => value + 1);
+    setCurrentItemIndex(currentItemIndex + 1);
   }
 
   function completeSet() {
     if (restRemaining > 0) return;
     const sets = Math.max(1, numberOr(params.sets, 1));
     const total = sets * Math.max(1, exercises.length);
-    setEvents((current) => appendRuntimeEvent(current, 'SET_COMPLETED', elapsed, { set_station: manualStep }));
+    setEvents((current) => appendRuntimeEvent(current, 'SET_COMPLETED', elapsed, { set_station: manualStep },
+      wodOccurrenceConfirmation(manualStep - 1, [exercises[(manualStep - 1) % exercises.length]])));
     if (manualStep >= total) {
       finish('sets_complete', elapsed);
       return;
     }
-    setManualStep((value) => value + 1);
+    setManualStep(manualStep + 1);
     setRestRemaining(Math.max(0, numberOr(params.rest_between_exercises_seconds, 0)));
   }
 
@@ -715,9 +725,11 @@ export default function WodProtocolPlayerV3({
             onFailure={() => finish('observed_failure', elapsed)}
             onDeckNext={() => {
               const deck = Array.isArray(params.deck_order) ? params.deck_order : [];
-              setEvents((current) => appendRuntimeEvent(current, 'CARD_COMPLETED', elapsed, { card_index: currentItemIndex }));
+              const station = exercises[deck[currentItemIndex]?.suit_index - 1];
+              setEvents((current) => appendRuntimeEvent(current, 'CARD_COMPLETED', elapsed,
+                { card_index: currentItemIndex }, wodOccurrenceConfirmation(currentItemIndex, [station])));
               if (currentItemIndex >= deck.length - 1) finish('deck_complete', elapsed);
-              else setCurrentItemIndex((value) => value + 1);
+              else setCurrentItemIndex(currentItemIndex + 1);
             }}
             styles={styles}
             colors={colors}

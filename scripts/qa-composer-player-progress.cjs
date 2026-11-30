@@ -15,7 +15,7 @@ assert.equal(out.status,'adapted');assert.equal(out.durationSeconds,35);assert.e
 assert.equal(api.skillExecutionUpdates([ex],units,{},false)['instance-a'].status,'not_completed');
 for(const u of units) results[u.key]={duration_seconds:35,load_kg:null};
 out=api.skillExecutionUpdates([ex],units,results,true)['instance-a'];assert.equal(out.status,'completed');assert.equal(out.durationSeconds,140);
-const p=load('src/utils/composerPlayerProgress.js','composerPlayerSnapshot,hydrateComposerPlayerProgress,composerProgressFingerprint,restoreRunningClock,composerRecordedInstanceIds,supportsPlayerCheckpoint');
+const p=load('src/utils/composerPlayerProgress.js','composerPlayerSnapshot,hydrateComposerPlayerProgress,composerProgressFingerprint,restoreRunningClock,composerRecordedInstanceIds,supportsPlayerCheckpoint,wodOccurrenceConfirmation,composerCanSwapFutureWodStation');
 const workout={sessionId:'session',meta:{source:'w11_composer'},exercises:[ex],skillRuntime:{index:1,results}};
 const snapshot=p.composerPlayerSnapshot(workout,1000);snapshot.exercises[0].status='adapted';
 const restored=p.hydrateComposerPlayerProgress(workout,{revision:2,contract_key:'contract',progress:snapshot},6000);
@@ -69,6 +69,47 @@ assert.equal(pausedRuntime.occurrenceVersion, runtimeInput.occurrenceVersion);
 const savedRuntime = p.composerPlayerSnapshot({ sessionId:'fixture', wodRuntime:pausedRuntime }).wodRuntime;
 assert.equal(savedRuntime.executionEvents.at(1).payload.item_index, 0);
 console.log('PASS V3 station events and occurrence version reach the persisted checkpoint once');
+
+const playerSource = fs.readFileSync('src/components/workout/WodProtocolPlayerV3.js', 'utf8');
+const appendWodEvent = new Function('numberOr',
+  playerSource.slice(playerSource.indexOf('function appendRuntimeEvent('), playerSource.indexOf('function useSecondClock(')) +
+  '\nreturn appendRuntimeEvent;'
+)(Number);
+const manualStations = ['a', 'b', 'c', 'd'].map((id, i) => ({
+  sessionExerciseId: id, exerciseId: 'EX' + i, blockKey: 'wod',
+}));
+const proof = p.wodOccurrenceConfirmation(0, [manualStations[0]]);
+assert.deepEqual(proof, { version: 'wod-occurrences-v1', ordinal: 0, stations: [{ session_exercise_id: 'a', exercise_id: 'EX0' }] });
+assert.equal(p.wodOccurrenceConfirmation(1, [manualStations[0], manualStations[0]]), null);
+assert.equal(p.wodOccurrenceConfirmation(1, [{ id: 'EX0' }]), null);
+for (const [mechanic, event, parameters, cursor] of [
+  ['SETS_REPS', 'SET_COMPLETED', { sets: 3 }, { manualStep: 2, currentItemIndex: 0 }],
+  ['DECK', 'CARD_COMPLETED', { deck_order: [1, 2, 3, 2, 4].map(suit_index => ({ suit_index })) }, { manualStep: 1, currentItemIndex: 1 }],
+]) {
+  const events = appendWodEvent([playerStart], event, 15, {}, proof);
+  assert.equal(appendWodEvent(events, event, 16, {}, proof), events);
+  const rt = { ...runtimeInput, mechanic, parameters, ...cursor, paused: true, finished: false, executionEvents: events };
+  const base = { ...workout, exercises: manualStations, wodRuntime: reduceWodRuntime(null, rt, 'fixture') };
+  assert.equal(p.composerCanSwapFutureWodStation(base, 'c'), true);
+  for (const protectedId of ['a', 'b']) assert.equal(p.composerCanSwapFutureWodStation(base, protectedId), false);
+  const replacement = { ...manualStations[2], exerciseId: 'EX5' };
+  const progress = p.composerPlayerSnapshot(base, 3000);
+  const resumed = p.hydrateComposerPlayerProgress({ ...base, exercises: [manualStations[0], manualStations[1], replacement, manualStations[3]] },
+    { revision: 2, progress }, 4500);
+  assert.equal(resumed.wodRuntime.executionEvents.find(x => x.event_type === event).payload.occurrence.stations[0].exercise_id, 'EX0');
+  assert.equal(resumed.exercises[2].exerciseId, 'EX5');
+  assert.equal(resumed.wodRuntime.elapsedSeconds, base.wodRuntime.elapsedSeconds);
+  const missing = { ...base, wodRuntime: { ...rt, executionEvents: [playerStart] } };
+  assert.equal(p.composerCanSwapFutureWodStation(missing, 'c'), false);
+  const mismatched = { ...base, exercises: [{ ...manualStations[0], exerciseId: 'EX9' }, ...manualStations.slice(1)] };
+  assert.equal(p.composerCanSwapFutureWodStation(mismatched, 'c'), false);
+}
+const groupProof = p.wodOccurrenceConfirmation(2, manualStations);
+const groupEvents = ['ROUND_COMPLETED', 'STEP_COMPLETED'].map(event => appendWodEvent([], event, 27, {}, groupProof)[0]);
+const groupRuntime = reduceWodRuntime(null, { ...runtimeInput, executionEvents: groupEvents }, 'fixture');
+const groupResumed = reduceWodRuntime(groupRuntime, { ...runtimeInput, executionEvents: groupEvents }, 'fixture');
+assert.deepEqual(groupResumed.executionEvents.filter(event => event.payload?.occurrence), groupEvents);
+console.log('PASS manual occurrence identity, checkpoint and resumed station protections');
 
 const running=p.restoreRunningClock({started:true,paused:false,elapsedSeconds:10,totalSeconds:240,completedRounds:2,restRemaining:30},1000,61000);
 assert.equal(running.elapsedSeconds,70);assert.equal(running.completedRounds,2);assert.equal(running.restRemaining,0);

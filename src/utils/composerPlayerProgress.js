@@ -113,6 +113,56 @@ export function composerRecordedInstanceIds(workout) {
 }
 
 
+// An ordinal names the unit confirmed by the action, regardless of how the
+// mechanic groups stations. The exercise ID is captured before a later Swap.
+export function wodOccurrenceConfirmation(ordinal, exercises) {
+  if (!Number.isSafeInteger(ordinal) || ordinal < 0 || !Array.isArray(exercises) || !exercises.length) return null;
+  const stations = [];
+  const ids = new Set();
+  for (const exercise of exercises) {
+    const instance = exercise?.sessionExerciseId;
+    const exerciseId = exercise?.exerciseId ?? exercise?.id;
+    if (!instance || !exerciseId || ids.has(instance)) return null;
+    ids.add(instance);
+    stations.push({ session_exercise_id: instance, exercise_id: exerciseId });
+  }
+  return { version: 'wod-occurrences-v1', ordinal, stations };
+}
+
+export function hasUnvisitedManualWodStation(runtime, exercises, targetIndex) {
+  if (runtime?.occurrenceVersion !== 'wod-occurrences-v1' || !exercises[targetIndex]) return false;
+  let cursor, order, eventType;
+  const params = runtime.parameters ?? {};
+  if (runtime.mechanic === 'DECK') {
+    cursor = runtime.currentItemIndex;
+    if (!Array.isArray(params.deck_order)) return false;
+    order = params.deck_order.map(card => card?.suit_index - 1);
+    eventType = 'CARD_COMPLETED';
+  } else if (['SETS_REPS', 'STRENGTH'].includes(runtime.mechanic)) {
+    cursor = runtime.manualStep - 1;
+    const count = params.sets * exercises.length;
+    if (!Number.isSafeInteger(params.sets) || count < 1 || count > 32767) return false;
+    order = Array.from({ length: count }, (_, index) => index % exercises.length);
+    eventType = 'SET_COMPLETED';
+  } else {
+    return false;
+  }
+  if (!Number.isInteger(cursor) || cursor < 0 || cursor >= order.length ||
+      !order.every(position => Number.isInteger(position) && exercises[position]) ||
+      order.indexOf(targetIndex) <= cursor) return false;
+
+  if (!Array.isArray(runtime.executionEvents)) return false;
+  const confirmations = runtime.executionEvents.filter(event => event?.event_type === eventType);
+  return confirmations.length === cursor && confirmations.every((event, index) => {
+    const occurrence = event.payload?.occurrence;
+    const expected = wodOccurrenceConfirmation(index, [exercises[order[index]]]);
+    return expected && occurrence?.version === expected.version && occurrence.ordinal === index &&
+      occurrence.stations?.length === 1 &&
+      occurrence.stations[0]?.session_exercise_id === expected.stations[0].session_exercise_id &&
+      occurrence.stations[0]?.exercise_id === expected.stations[0].exercise_id;
+  });
+}
+
 // Timed WODs identify a visit by its zero-based slot in the persisted schedule.
 // A slot marks an opportunity to perform work, with no implied exercise result.
 export function timedWodNextOccurrence(runtime, stationCount, targetPosition) {
@@ -148,9 +198,10 @@ export function composerCanSwapFutureWodStation(workout, instanceId) {
   const rt = workout?.wodRuntime;
   const hasOccurrences = rt?.occurrenceVersion === 'wod-occurrences-v1' &&
     ['EMOM', 'ODD_EVEN', 'HIIT'].includes(rt.mechanic);
+  const manualSequence = ['DECK', 'SETS_REPS', 'STRENGTH'].includes(rt?.mechanic);
   if (!isComposerWorkout(workout) || !instanceId ||
       rt?.version !== 'play-013-wod-player-v3' ||
-      (!hasOccurrences && !['CHIPPER', 'REP_TARGET', 'EMOM'].includes(rt.mechanic)) ||
+      (!hasOccurrences && !manualSequence && !['CHIPPER', 'REP_TARGET', 'EMOM'].includes(rt.mechanic)) ||
       rt.started !== true || rt.paused !== true || rt.finished !== false ||
       rt.finishReason != null || !Number.isInteger(rt.currentItemIndex) ||
       rt.currentItemIndex < 0 || !Number.isFinite(rt.elapsedSeconds) || rt.elapsedSeconds < 0 ||
@@ -164,7 +215,9 @@ export function composerCanSwapFutureWodStation(workout, instanceId) {
       !Number.isInteger(cycles) || cycles < 2 || rt.elapsedSeconds >= stationSeconds * stations.length)) return false;
   const targetIndex = stations.findIndex(e => e.sessionExerciseId === instanceId);
   if (stations.filter(e => e.sessionExerciseId === instanceId).length !== 1) return false;
-  if (hasOccurrences ? timedWodNextOccurrence(rt, stations.length, targetIndex) == null :
+  if (manualSequence) {
+    if (!hasUnvisitedManualWodStation(rt, stations, targetIndex)) return false;
+  } else if (hasOccurrences ? timedWodNextOccurrence(rt, stations.length, targetIndex) == null :
     targetIndex <= (isEmom ? Math.floor(rt.elapsedSeconds / stationSeconds) : rt.currentItemIndex)) return false;
   const e = stations[targetIndex];
   if ((e.status ?? 'pending') !== 'pending' || (e.userExecutionStatus ?? 'pending') !== 'pending' ||
@@ -174,7 +227,7 @@ export function composerCanSwapFutureWodStation(workout, instanceId) {
       !events.some(x => x.event_type === 'WOD_STARTED' || (hasOccurrences && x.event_type === 'WOD_PLAYER_START')) ||
       events.some(x => ['WOD_FINISHED', 'WOD_PLAYER_COMPLETE'].includes(x.event_type))) return false;
   const completed = events.filter(x => x.event_type === 'ITEM_COMPLETED');
-  if (completed.length !== (hasOccurrences || isEmom ? 0 : rt.currentItemIndex) ||
+  if (completed.length !== (manualSequence || hasOccurrences || isEmom ? 0 : rt.currentItemIndex) ||
       completed.some((x, i) => x.payload?.item_index !== i)) return false;
   if (Object.hasOwn(rt.sideConfirmations?.entries ?? {}, instanceId) ||
       Object.keys(rt.holdTimers?.entries ?? {}).some(k => k.split(':')[0] === instanceId)) return false;
