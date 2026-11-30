@@ -606,14 +606,25 @@ export default function WodProtocolPlayerV3({
     ));
   }
 
+  // A full explicit confirmation supersedes the transient controls of that
+  // unit. Keep its occurrence event, not stale side/timer state which would
+  // otherwise protect a future visit of the same stable station.
+  function recordConfirmedUnit(eventType, payload, occurrence) {
+    setEvents((current) => appendRuntimeEvent(current, eventType, elapsed, payload, occurrence));
+    if (occurrence) {
+      setHoldTimers(null);
+      setSideConfirmations(null);
+    }
+  }
+
   function completeRound() {
     if (restRemaining > 0 || finished) return;
     const next = completedRounds + 1;
     setCompletedRounds(next);
     setRoundSplits((current) => current.some(split => split.round_index === next)
       ? current : [...current, { round_index: next, elapsed_seconds: elapsed }]);
-    setEvents((current) => appendRuntimeEvent(current, 'ROUND_COMPLETED', elapsed,
-      { round_index: next }, wodOccurrenceConfirmation(completedRounds, activeExercises)));
+    recordConfirmedUnit('ROUND_COMPLETED',
+      { round_index: next }, wodOccurrenceConfirmation(completedRounds, activeExercises));
     const target = params.rounds != null ? Math.max(1, numberOr(params.rounds, 1)) : null;
     if (mechanic !== 'AMRAP' && target != null && next >= target) {
       finish('rounds_complete', elapsed);
@@ -624,8 +635,8 @@ export default function WodProtocolPlayerV3({
   }
 
   function completeStep(maxSteps) {
-    setEvents((current) => appendRuntimeEvent(current, 'STEP_COMPLETED', elapsed,
-      { step: manualStep }, wodOccurrenceConfirmation(manualStep - 1, activeExercises)));
+    recordConfirmedUnit('STEP_COMPLETED',
+      { step: manualStep }, wodOccurrenceConfirmation(manualStep - 1, activeExercises));
     if (manualStep >= maxSteps) {
       finish('steps_complete', elapsed);
       return;
@@ -634,8 +645,8 @@ export default function WodProtocolPlayerV3({
   }
 
   function completeItem() {
-    setEvents((current) => appendRuntimeEvent(current, 'ITEM_COMPLETED', elapsed,
-      { item_index: currentItemIndex }, wodOccurrenceConfirmation(currentItemIndex, [exercises[currentItemIndex]])));
+    recordConfirmedUnit('ITEM_COMPLETED',
+      { item_index: currentItemIndex }, wodOccurrenceConfirmation(currentItemIndex, [exercises[currentItemIndex]]));
     if (currentItemIndex >= exercises.length - 1) {
       finish('sequence_complete', elapsed);
       return;
@@ -647,8 +658,8 @@ export default function WodProtocolPlayerV3({
     if (restRemaining > 0) return;
     const sets = Math.max(1, numberOr(params.sets, 1));
     const total = sets * Math.max(1, exercises.length);
-    setEvents((current) => appendRuntimeEvent(current, 'SET_COMPLETED', elapsed, { set_station: manualStep },
-      wodOccurrenceConfirmation(manualStep - 1, [exercises[(manualStep - 1) % exercises.length]])));
+    recordConfirmedUnit('SET_COMPLETED', { set_station: manualStep },
+      wodOccurrenceConfirmation(manualStep - 1, [exercises[(manualStep - 1) % exercises.length]]));
     if (manualStep >= total) {
       finish('sets_complete', elapsed);
       return;
