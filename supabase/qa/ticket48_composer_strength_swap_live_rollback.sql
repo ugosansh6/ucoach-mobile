@@ -33,7 +33,7 @@ BEGIN
  END LOOP;
  PERFORM set_config('qa.report',report::text,true);
 END $fixture$;
-DO $verify$ BEGIN IF md5(pg_get_functiondef('public.gym_strength_swap_candidate_v1(uuid,uuid,text,text[],text)'::regprocedure))<>'6c9a2c0794e56e12279f54ac2469de11' OR md5(pg_get_functiondef('public.c4_swap_session_exercise_v3(uuid,uuid,text,text[],boolean)'::regprocedure))<>'8fa5b1a800b7eca2014f33b9e745a345' OR md5(pg_get_functiondef('public.gym_swap_session_exercise_v1(uuid,uuid,text,text[],boolean)'::regprocedure))<>'179c47290d67cd6980d28521ca0e0943' THEN RAISE EXCEPTION 'Unexpected live strength swap';END IF;END $verify$;
+DO $verify$ BEGIN IF md5(pg_get_functiondef('public.gym_strength_swap_candidate_v1(uuid,uuid,text,text[],text)'::regprocedure))<>'5fc9067b2ed68e8fd849ec9cc25cab4e' OR md5(pg_get_functiondef('public.c4_swap_session_exercise_v3(uuid,uuid,text,text[],boolean)'::regprocedure))<>'8fa5b1a800b7eca2014f33b9e745a345' OR md5(pg_get_functiondef('public.gym_swap_session_exercise_v1(uuid,uuid,text,text[],boolean)'::regprocedure))<>'179c47290d67cd6980d28521ca0e0943' THEN RAISE EXCEPTION 'Unexpected live strength swap';END IF;END $verify$;
 DO $test$
 DECLARE x record; r jsonb; pr jsonb; stored jsonb; gen jsonb; av jsonb; allav jsonb; report jsonb:='[]'; exclusions text[]; oldrow jsonb; oldblock jsonb; time_before jsonb; evidence jsonb; after_evidence jsonb; progress jsonb; player jsonb; progress_before jsonb; otherid uuid; case_no int; saved jsonb;
 BEGIN
