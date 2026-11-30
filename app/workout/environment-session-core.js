@@ -1,7 +1,8 @@
 import ExerciseDetailText from '../../src/components/exercises/ExerciseDetailText';
 import ExerciseName from '../../src/components/exercises/ExerciseName';
-import { restoreRunningClock } from '../../src/utils/composerPlayerProgress';
-import { usesSequentialStrengthExecution } from '../../src/utils/composerSkillExecution';
+import { restoreRunningClock, supportsPlayerCheckpoint } from '../../src/utils/composerPlayerProgress';
+import { preparationExecutionForBlock, usesSequentialStrengthExecution } from '../../src/utils/composerSkillExecution';
+import PreparationBlockPlayer from '../../src/components/workout/PreparationBlockPlayer';
 import { deriveWodExerciseStatuses, protocolExercisePatch } from '../../src/services/wodRuntimeStatus';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -2004,6 +2005,7 @@ export default function EnvironmentSessionCore({
     ),
     [currentKey, workout.exercises]
   );
+  const preparationExecution = preparationExecutionForBlock(currentKey, currentExercises);
 
   const [setDrafts, setSetDrafts] = useState(() => workout.strengthDrafts ?? {});
 
@@ -2798,6 +2800,10 @@ export default function EnvironmentSessionCore({
             styles={focusedTabataStyles}
             colors={themeColors}
           />
+        ) : preparationExecution ? (
+          <PreparationBlockPlayer key={currentKey} blockType={preparationExecution} exercises={currentExercises}
+            onComplete={advanceWithUpdates} onActiveExerciseChange={setActiveEnvironmentExercise}
+            executionEnabled={executionAllowed} />
         ) : ['warm_up','warmup'].includes(currentKey) && Number(currentBlock.warmup_rounds) > 0 ? (
           <ComposerSkillPlayer key={currentKey} blockType="warmup" blockSets={Number(currentBlock.warmup_rounds)}
             exercises={currentExercises} runtime={workout.warmupRuntime}
@@ -2809,7 +2815,7 @@ export default function EnvironmentSessionCore({
             onRuntimeChange={(skillRuntime) => updateWorkout({ skillRuntime })}
             onComplete={advanceWithUpdates} onActiveExerciseChange={setActiveEnvironmentExercise}
             executionEnabled={executionAllowed} />
-        ) : structuredStrength && usesSequentialStrengthExecution(currentExercises, workout.strengthRuntime, setDrafts, workout.setRestRuntime) ? (
+        ) : structuredStrength && supportsPlayerCheckpoint(workout) && usesSequentialStrengthExecution(currentExercises, workout.strengthRuntime, setDrafts, workout.setRestRuntime) ? (
           <ComposerSkillPlayer key={currentKey} blockType="strength" blockSets={blockParameters(currentBlock).sets} blockRestSeconds={blockParameters(currentBlock).rest_seconds} exercises={currentExercises} runtime={workout.strengthRuntime}
             onRuntimeChange={(strengthRuntime) => updateWorkout({ strengthRuntime })}
             onComplete={advanceWithUpdates} onActiveExerciseChange={setActiveEnvironmentExercise}

@@ -10,6 +10,7 @@ import { prescriptionScopeSuffix } from '../../utils/prescriptionDisplay';
 
 export default function ComposerSkillPlayer({ exercises, runtime, onRuntimeChange, onComplete, onActiveExerciseChange, executionEnabled, blockType = 'skill', blockSets = null, blockRestSeconds = null }) {
   const { colors } = useUgerodTheme();
+  const blockLabel = { skill: 'Skill', warmup: 'Échauffement', unlock: 'Unlock', strength: 'Renforcement' }[blockType];
   const [now, setNow] = useState(Date.now());
   const [details, setDetails] = useState(false);
   const plan = useMemo(() => { try { return { units: skillExecutionUnits(exercises, { sets: blockSets, restSeconds: blockRestSeconds, rounds: blockType === 'warmup' }) }; } catch (error) { return { error: error.message, units: [] }; } }, [exercises, blockSets, blockRestSeconds, blockType]);
@@ -78,7 +79,7 @@ export default function ComposerSkillPlayer({ exercises, runtime, onRuntimeChang
     ? unit.alternating ? ' au total' : prescriptionScopeSuffix(unit.exercise.prescriptionJson, 'reps')
     : '';
   return <View style={box}>
-    <Text style={{ ...text, color: colors.textSecondary }}>{blockType === 'skill' ? 'Skill' : blockType === 'warmup' ? 'Échauffement' : 'Renforcement'} · série {unit.setIndex} / {unit.sets}{unit.side ? ` · côté ${unit.side === 'left' ? 'gauche' : 'droit'}` : ''}</Text>
+    <Text style={{ ...text, color: colors.textSecondary }}>{blockLabel} · série {unit.setIndex} / {unit.sets}{unit.side ? ` · côté ${unit.side === 'left' ? 'gauche' : 'droit'}` : ''}</Text>
     <ExerciseName style={{ ...text, fontSize: 28, fontWeight: '700' }} exercise={unit.exercise}/>
     <Text style={text}>{unit.test ? 'Tentative · renseigne ton résultat' : unit.reps ? `${unit.reps} répétitions${repScope}` : unit.seconds ? `${unit.seconds} secondes` : unit.count ? `${unit.count} ${unit.countUnit}${unit.exercise.prescriptionJson?.count_semantics==='total'?' au total':''}` : `${unit.distance} mètres`}</Text>
     {unit.alternating?<Text style={text}>Alterne les côtés pendant la série · quantité totale affichée.</Text>:null}
@@ -102,6 +103,6 @@ export default function ComposerSkillPlayer({ exercises, runtime, onRuntimeChang
     </>}
     <Pressable onPress={() => setDetails(!details)}><Text style={{ ...text, color: colors.accent }}>{details ? 'Masquer les consignes' : 'Voir les consignes'}</Text></Pressable>
     {details ? <ExerciseDetailText value={unit.exercise.instructions ?? unit.exercise.description ?? unit.exercise.prescription} style={text} markerStyle={{color:colors.accent}}/> : null}
-    {button(blockType === 'skill' ? 'Arrêter le Skill ici' : blockType === 'warmup' ? 'Arrêter l’échauffement ici' : 'Arrêter le renforcement ici', () => Alert.alert('Terminer ce bloc ?', 'Seules les séries confirmées seront enregistrées.', [{ text: 'Continuer', style: 'cancel' }, { text: 'Arrêter', onPress: () => finish(state.results ?? {}, false) }]), !executionEnabled)}
+    {button('Arrêter ce bloc', () => Alert.alert('Terminer ce bloc ?', 'Seules les séries confirmées seront enregistrées.', [{ text: 'Continuer', style: 'cancel' }, { text: 'Arrêter', onPress: () => finish(state.results ?? {}, false) }]), !executionEnabled)}
   </View>;
 }

@@ -2,7 +2,7 @@ import { explicitScopedWork, hasSideMention, prescriptionScopeSuffix, executionM
 import { supabase } from '../lib/supabase';
 import { getCurrentPrimaryGoal } from './goalsService';
 import { composerSessionPreferences } from '../utils/composerPreferences';
-import { hydrateComposerPlayerProgress, isComposerWorkout } from '../utils/composerPlayerProgress';
+import { hydrateComposerPlayerProgress, supportsPlayerCheckpoint } from '../utils/composerPlayerProgress';
 import { loadComposerPlayerProgress, flushComposerPlayerProgress } from './composerPlayerProgressService';
 
 function getLocalDateKey(date = new Date()) {
@@ -1610,6 +1610,10 @@ export async function generateWorkoutSession(preparation, options = {}) {
       preparation
     );
 
+  if (supportsPlayerCheckpoint(mappedWorkout)) {
+    return reloadWorkoutSession({ sessionId: data.session_id, preparationSnapshot: preparation });
+  }
+
   return enrichWorkoutExerciseMetadata(
     mappedWorkout
   );
@@ -2037,7 +2041,7 @@ export async function reloadWorkoutSession({
     await enrichWorkoutExerciseMetadata(
       mappedWorkout
     );
-  if (isComposerWorkout(enriched)) {
+  if (supportsPlayerCheckpoint(enriched)) {
     enriched = hydrateComposerPlayerProgress(enriched, await loadComposerPlayerProgress(sessionId, confirmComposerProgressRebase));
   }
   const formatChangeCount =

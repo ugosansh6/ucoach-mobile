@@ -2,6 +2,8 @@ import { prescriptionScopeSuffix } from '../../src/utils/prescriptionDisplay';
 import ExerciseDetailText from '../../src/components/exercises/ExerciseDetailText';
 import ExerciseName from '../../src/components/exercises/ExerciseName';
 import { restoreRunningClock } from '../../src/utils/composerPlayerProgress';
+import { preparationExecutionForBlock } from '../../src/utils/composerSkillExecution';
+import PreparationBlockPlayer from '../../src/components/workout/PreparationBlockPlayer';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -239,6 +241,7 @@ export default function SessionFocusedCore({
   const blocks = useMemo(() => buildBlocks(workout), [workout]);
   const validatedBlocks = Array.isArray(workout?.validatedBlocks) ? workout.validatedBlocks : [];
   const activeBlock = blocks.find((block) => !validatedBlocks.includes(block.id)) ?? blocks.at(-1) ?? null;
+  const preparationExecution = preparationExecutionForBlock(activeBlock?.id, activeBlock?.exercises);
   const activeBlockIndex = activeBlock
     ? Math.max(0, blocks.findIndex((block) => block.id === activeBlock.id))
     : 0;
@@ -460,6 +463,17 @@ export default function SessionFocusedCore({
     setExerciseIndexes((current) => ({ ...current, [block.id]: 0 }));
     setDetailsOpen(false);
     return true;
+  }
+
+  function completePreparation(updates) {
+    if (!lifecycleReady || !sessionStarted) return;
+    updateWorkout({
+      exercises: (workout.exercises ?? []).map((exercise) => {
+        const result = updates[exercise.sessionExerciseId];
+        return result ? { ...exercise, ...result } : exercise;
+      }),
+      validatedBlocks: [...new Set([...validatedBlocks, activeBlock.id])],
+    });
   }
 
   async function completeBlock(block) {
@@ -886,6 +900,13 @@ export default function SessionFocusedCore({
               </View>
             )}
           </>
+        ) : preparationExecution ? (
+          <PreparationBlockPlayer key={activeBlock.id} blockType={preparationExecution}
+            exercises={activeBlock.exercises}
+            onActiveExerciseChange={(_, index) => setExerciseIndexes((current) =>
+              current[activeBlock.id] === index ? current : { ...current, [activeBlock.id]: index }
+            )}
+            onComplete={completePreparation} executionEnabled={sessionStarted && lifecycleReady} />
         ) : activeBlock.id === 'tabata' ? (
           <FocusedTabata
             block={activeBlock}

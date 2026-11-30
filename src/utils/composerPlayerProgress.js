@@ -5,12 +5,20 @@ export function isComposerWorkout(workout) {
   return String(workout?.meta?.source ?? '').toLowerCase() === 'w11_composer';
 }
 
+export function supportsPlayerCheckpoint(workout) {
+  return isComposerWorkout(workout) || (workout?.exercises ?? []).some(
+    (exercise) => exercise.prescriptionJson?.preparation_execution_version === 'preparation-execution-v1'
+  );
+}
+
 export function composerPlayerSnapshot(workout, now = Date.now()) {
   return {
     version: COMPOSER_PLAYER_PROGRESS_VERSION,
     sessionId: workout.sessionId,
     clientUpdatedAt: now,
     playerCursor: workout.playerCursor ?? null,
+    validatedBlocks: workout.validatedBlocks ?? [],
+    unlockRuntime: workout.unlockRuntime ?? null,
     warmupRuntime: workout.warmupRuntime ?? null,
     tabataRuntime: workout.tabataRuntime ?? null,
     skillRuntime: workout.skillRuntime ?? null,
@@ -66,7 +74,7 @@ export function hydrateComposerPlayerProgress(workout, snapshot, now = Date.now(
   }
   const byId = new Map((progress.exercises ?? []).map((e) => [e.sessionExerciseId, e]));
   const clientUpdatedAt = progress.clientUpdatedAt;
-  const state = Object.fromEntries(['playerCursor', 'warmupRuntime', 'tabataRuntime', 'skillRuntime', 'strengthRuntime', 'wodRuntime',
+  const state = Object.fromEntries(['playerCursor', 'validatedBlocks', 'unlockRuntime', 'warmupRuntime', 'tabataRuntime', 'skillRuntime', 'strengthRuntime', 'wodRuntime',
     'timedRuntimes', 'strengthDrafts', 'setRestRuntime', 'environmentPartialProgress', 'executionEvents']
     .filter((key) => Object.hasOwn(progress, key)).map((key) => [key, progress[key]]));
   return {
@@ -85,13 +93,18 @@ export function hydrateComposerPlayerProgress(workout, snapshot, now = Date.now(
 export function composerRecordedInstanceIds(workout) {
   const ids = new Set(workout?.environmentPartialProgress?.sessionExerciseIds ?? []);
   for (const [id, draft] of Object.entries(workout?.strengthDrafts ?? {})) if (draft?.sets?.some((s) => s.done)) ids.add(id);
-  for (const runtime of [workout?.skillRuntime, workout?.strengthRuntime, workout?.warmupRuntime]) {
+  for (const runtime of [workout?.skillRuntime, workout?.strengthRuntime, workout?.warmupRuntime, workout?.unlockRuntime]) {
     for (const key of Object.keys(runtime?.results ?? {})) ids.add(key.split(':')[0]);
     if (runtime?.runningSince && workout?.playerCursor?.sessionExerciseId) ids.add(workout.playerCursor.sessionExerciseId);
   }
   for (const exercise of workout?.exercises ?? []) {
     const key = String(exercise.blockKey ?? exercise.block ?? '');
+    const preparationRuntime = key === 'unlock' ? workout?.unlockRuntime
+      : ['warm_up','warmup'].includes(key) ? workout?.warmupRuntime : null;
     const started = (key === 'wod' && workout?.wodRuntime?.started) || (key === 'tabata' && workout?.tabataRuntime?.started)
+      || (exercise.prescriptionJson?.preparation_execution_version === 'preparation-execution-v1' &&
+        (preparationRuntime?.index > 0 || preparationRuntime?.runningSince || preparationRuntime?.elapsedSeconds > 0 ||
+          preparationRuntime?.restUntil || preparationRuntime?.actual != null))
       || (['warm_up','warmup'].includes(key) && Number(workout?.warmupRuntime?.round ?? 1) > 1)
       || workout?.timedRuntimes?.[key]?.started;
     if (started || ['completed','adapted','not_completed','skipped'].includes(exercise.userExecutionStatus ?? exercise.status)) ids.add(exercise.sessionExerciseId);

@@ -1,10 +1,10 @@
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
-import { isComposerWorkout, composerPlayerSnapshot, composerProgressFingerprint } from '../utils/composerPlayerProgress';
+import { supportsPlayerCheckpoint, composerPlayerSnapshot, composerProgressFingerprint } from '../utils/composerPlayerProgress';
 import { queueComposerPlayerProgress, flushComposerPlayerProgress, composerProgressSaveError } from '../services/composerPlayerProgressService';
 
 export default function useComposerPlayerPersistence(workout, updateWorkout) {
-  const enabled = isComposerWorkout(workout) && workout.sessionStarted && !workout.sessionClosed
+  const enabled = supportsPlayerCheckpoint(workout) && workout.sessionStarted && !workout.sessionClosed
     && !['completed', 'abandoned'].includes(workout.status) && workout.composerPlayerProgress?.loaded;
   const signature = enabled ? composerProgressFingerprint(composerPlayerSnapshot(workout, 0)) : '';
   useEffect(() => {

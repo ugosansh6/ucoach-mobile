@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const load = (path, names) => new Function(fs.readFileSync(path,'utf8').replaceAll('export const ','const ').replaceAll('export function ','function ') + `\nreturn {${names}};`)();
-const api = load('src/utils/composerSkillExecution.js','skillExecutionUnits,skillElapsed,skillExecutionUpdates,confirmedSeriesLoad,usesSequentialStrengthExecution');
+const api = load('src/utils/composerSkillExecution.js','skillExecutionUnits,skillElapsed,skillExecutionUpdates,confirmedSeriesLoad,usesSequentialStrengthExecution,preparationExecutionForBlock');
 const ex = {sessionExerciseId:'instance-a',exerciseId:'EX1',name:'Hold',prescriptionJson:{sets:2,execution_target_duration_seconds:35,rest_between_sets_seconds:60,duration_semantics:'per_side'}};
 const units=api.skillExecutionUnits([ex]);
 assert.equal(units.length,4);assert.deepEqual(units.map(u=>u.side),['left','right','left','right']);
@@ -15,7 +15,7 @@ assert.equal(out.status,'adapted');assert.equal(out.durationSeconds,35);assert.e
 assert.equal(api.skillExecutionUpdates([ex],units,{},false)['instance-a'].status,'not_completed');
 for(const u of units) results[u.key]={duration_seconds:35,load_kg:null};
 out=api.skillExecutionUpdates([ex],units,results,true)['instance-a'];assert.equal(out.status,'completed');assert.equal(out.durationSeconds,140);
-const p=load('src/utils/composerPlayerProgress.js','composerPlayerSnapshot,hydrateComposerPlayerProgress,composerProgressFingerprint,restoreRunningClock,composerRecordedInstanceIds');
+const p=load('src/utils/composerPlayerProgress.js','composerPlayerSnapshot,hydrateComposerPlayerProgress,composerProgressFingerprint,restoreRunningClock,composerRecordedInstanceIds,supportsPlayerCheckpoint');
 const workout={sessionId:'session',meta:{source:'w11_composer'},exercises:[ex],skillRuntime:{index:1,results}};
 const snapshot=p.composerPlayerSnapshot(workout,1000);snapshot.exercises[0].status='adapted';
 const restored=p.hydrateComposerPlayerProgress(workout,{revision:2,contract_key:'contract',progress:snapshot},6000);
@@ -23,6 +23,35 @@ assert.equal(restored.exercises[0].prescriptionJson,ex.prescriptionJson);assert.
 assert.equal(restored.composerPlayerProgress.loaded,true);assert.equal(restored.exercises[0].status,'adapted');
 assert.equal(p.hydrateComposerPlayerProgress(workout,{closed:true,progress:snapshot}).exercises[0].status,undefined,'Closed history must not be overwritten by execution cache');
 console.log('PASS Skill units, explicit sides, rests, holds, partial/full, exact identity, protected prescriptions/history');
+
+const unlock = { ...ex, blockKey: 'unlock', prescriptionJson: { sets: 1, duration_seconds_min: 30,
+  duration_semantics: 'per_side', preparation_execution_version: 'preparation-execution-v1' } };
+const historic = { sessionId: 'historic', exercises: [unlock], validatedBlocks: [],
+  unlockRuntime: { sessionId: 'historic', index: 1, results: { 'instance-a:1:left': { duration_seconds: 30 } }, runningSince: 2000 } };
+assert.equal(p.supportsPlayerCheckpoint(historic), true);
+assert.equal(api.preparationExecutionForBlock('unlock', historic.exercises), 'unlock');
+assert.equal(p.supportsPlayerCheckpoint({ exercises: [ex] }), false);
+assert.equal(api.preparationExecutionForBlock('unlock', [ex]), null);
+assert.equal(api.preparationExecutionForBlock('unlock', [unlock, ex]), null);
+const restoredUnlock = p.hydrateComposerPlayerProgress(historic, {
+  revision: 1, progress: p.composerPlayerSnapshot(historic, 3000),
+}, 4500);
+assert.deepEqual(restoredUnlock.unlockRuntime, historic.unlockRuntime);
+assert.deepEqual(restoredUnlock.validatedBlocks, []);
+assert.deepEqual(p.composerRecordedInstanceIds(restoredUnlock), ['instance-a']);
+const unlockUnits = api.skillExecutionUnits([unlock]);
+assert.deepEqual(unlockUnits.map(u => [u.side, u.seconds]), [['left', 30], ['right', 30]]);
+const unlockResult = api.skillExecutionUpdates([unlock], unlockUnits, historic.unlockRuntime.results, false, 'unlock')['instance-a'];
+assert.equal(unlockResult.durationSeconds, 30);
+assert.equal(unlockResult.status, 'adapted');
+assert.equal(unlockResult.performanceActualJson.warmup_sets.length, 1);
+for (const route of ['environment-session-core', 'session-focused-core']) {
+  const source = fs.readFileSync(`app/workout/${route}.js`, 'utf8');
+  assert.match(source, /preparationExecutionForBlock\(/);
+  assert.match(source, /<PreparationBlockPlayer /);
+  require('@babel/parser').parse(source, { sourceType: 'module', plugins: ['jsx'] });
+}
+console.log('PASS historical Unlock checkpoint, paired hold, partial actual and shared Player entry points');
 
 const running=p.restoreRunningClock({started:true,paused:false,elapsedSeconds:10,totalSeconds:240,completedRounds:2,restRemaining:30},1000,61000);
 assert.equal(running.elapsedSeconds,70);assert.equal(running.completedRounds,2);assert.equal(running.restRemaining,0);
@@ -122,7 +151,7 @@ assert.ok(overviewSwap.includes('recordedInstances.has(swapExercise.sessionExerc
 assert.ok(overviewSwap.indexOf('await checkpointComposerPlayerProgress(workout)')>=0 && overviewSwap.indexOf('await checkpointComposerPlayerProgress(workout)')<overviewSwap.indexOf('await adaptSessionExercise('));
 assert.ok(overviewSwap.includes('confirmComposerProgressRebase: true'));
 const envStrengthSource=fs.readFileSync('app/workout/environment-session-core.js','utf8');
-assert.match(envStrengthSource, /structuredStrength && usesSequentialStrengthExecution\(currentExercises, workout.strengthRuntime, setDrafts, workout.setRestRuntime\)/);
+assert.match(envStrengthSource, /structuredStrength && supportsPlayerCheckpoint\(workout\) && usesSequentialStrengthExecution\(currentExercises, workout.strengthRuntime, setDrafts, workout.setRestRuntime\)/);
 const ordinary={prescriptionJson:{sets:2,reps_min:5,reps_semantics:'total'}};
 const alternating={sessionExerciseId:'alternating',prescriptionJson:{sets:2,reps_min:8,reps_semantics:'per_side',execution_side_mode:'alternating'}};
 const choose=(w)=>api.usesSequentialStrengthExecution(w.exercises,w.strengthRuntime,w.strengthDrafts,w.setRestRuntime);

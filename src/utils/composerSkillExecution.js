@@ -1,6 +1,13 @@
 // Execute the canonical prescription; never choose exercises or increase dosage.
 const positive = (value) => Number.isFinite(Number(value)) && Number(value) > 0 ? Number(value) : null;
 
+export function preparationExecutionForBlock(blockKey, exercises) {
+  if (!['unlock', 'warm_up', 'warmup'].includes(blockKey) || !exercises?.length ||
+      !exercises.every((exercise) => exercise.sessionExerciseId &&
+        exercise.prescriptionJson?.preparation_execution_version === 'preparation-execution-v1')) return null;
+  return blockKey === 'unlock' ? 'unlock' : 'warmup';
+}
+
 export function usesSequentialStrengthExecution(exercises, runtime, drafts, restRuntime) {
   if (Number.isInteger(runtime?.index)) return true;
   if (restRuntime?.until || Object.values(drafts ?? {}).some((draft) => draft.sets?.some((set) => set.done))) return false;
@@ -81,7 +88,7 @@ export function skillExecutionUpdates(exercises, units, results, protocolFinishe
       repsCompleted: rows.some((r) => r.reps != null) ? rows.reduce((n, r) => n + (r.reps ?? 0), 0) : null,
       durationSeconds: rows.some((r) => r.duration_seconds != null) ? rows.reduce((n, r) => n + (r.duration_seconds ?? 0), 0) : null,
       distanceMeters: rows.some((r) => r.distance_meters != null) ? rows.reduce((n, r) => n + (r.distance_meters ?? 0), 0) : null,
-      performanceActualJson: { ...(exercise.performanceActualJson ?? {}), [blockType === 'skill' ? 'skill_sets' : blockType === 'warmup' ? 'warmup_sets' : 'gym_sets']: rows,
+      performanceActualJson: { ...(exercise.performanceActualJson ?? {}), [blockType === 'skill' ? 'skill_sets' : ['warmup', 'unlock'].includes(blockType) ? 'warmup_sets' : 'gym_sets']: rows,
         protocol_completed: complete, source: 'composer_skill_player_v1',
         ...(testScore != null ? { skill_test_contract: 'skill-contract-v2', skill_objective_type: 'TEST',
           skill_test_metric: testMetric, skill_test_score: testScore, skill_test_unit: exercise.prescriptionJson?.test_score_unit } : {}) },
