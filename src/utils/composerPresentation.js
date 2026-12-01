@@ -36,7 +36,9 @@ export function formatComposerDose(dose, blockType, block = null, { compactCard 
   if (blockType === 'WOD' && block?.parameters) {
     const protocolDose = composerProgressionDose(dose, block);
     if (protocolDose) return modeLabel ? protocolDose+' · '+modeLabel : protocolDose;
-    if (block.mechanic==='HIIT' && modeLabel && Number(block.parameters.work_seconds)>0) return `${block.parameters.work_seconds} s effort · ${modeLabel}`;
+    if (block.mechanic === 'HIIT' && Number(block.parameters.work_seconds) > 0) {
+      return `${block.parameters.work_seconds} s effort${modeLabel ? ' · ' + modeLabel : ''}`;
+    }
   }
   const count=p.execution_target_count??dose.execution_target_count;
   const countUnit=p.count_unit??dose.count_unit;
