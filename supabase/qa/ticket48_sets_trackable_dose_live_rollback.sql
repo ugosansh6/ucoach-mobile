@@ -4,7 +4,7 @@ BEGIN;
 DO $qa$
 DECLARE def text; patched text; u uuid; eq text[]; x record; r jsonb; ctx jsonb; dose jsonb; rep jsonb:='[]'; t int; n int:=0; row record; pr jsonb; d jsonb; item uuid; co jsonb; sid uuid; stored jsonb; generated jsonb; k text; ready int:=0;
   expected_ex511 int:=coalesce(nullif(current_setting('qa.ticket57_expected_ex511',true),''),'14')::int;
-  c2_dose jsonb; c3_estimate jsonb; probe record;
+  c2_dose jsonb; c3_estimate jsonb; probe record; unit_total numeric; exercise_count int; sets_count int; expected_seconds numeric;
 BEGIN
  FOR probe IN SELECT * FROM (VALUES
    ('{"duration_seconds_min":14,"duration_seconds_max":14,"duration_semantics":"per_side"}'::jsonb,
@@ -42,6 +42,32 @@ BEGIN
   IF r->>'status'<>'READY' THEN RAISE EXCEPTION 'Rejected % %',x.id,r->'reasons';END IF;
   dose:=r#>'{candidate,exercises,0,prescription}';
   IF coalesce((dose->>x.metric)::numeric,0)<=0 OR (r#>>'{parameters,sets}')::int<2 OR (r#>>'{time,prescribed_seconds}')::numeric>x.budget*60 THEN RAISE EXCEPTION 'Invalid protocol %',x.id; END IF;
+  -- #57.1: independently rebuild elapsed from exact execution quantities and existing series rest contract.
+  -- The historical baseline option intentionally retains its original timing assertion.
+  IF expected_ex511=14 THEN
+    SELECT sum((q.unit->>'estimated_active_work_seconds')::numeric+(q.unit->>'estimated_transition_seconds')::numeric),count(*)
+    INTO unit_total,exercise_count
+    FROM jsonb_array_elements(r#>'{candidate,exercises}') e
+    CROSS JOIN LATERAL (
+      SELECT e->'prescription' p
+    ) src
+    CROSS JOIN LATERAL (
+      SELECT public.c3_unit_estimate(e->>'exercise_id',
+        CASE
+          WHEN jsonb_typeof(src.p->'execution_target_duration_seconds')='number' THEN
+            src.p||jsonb_build_object('duration_seconds_min',src.p->'execution_target_duration_seconds','duration_seconds_max',src.p->'execution_target_duration_seconds')
+          WHEN jsonb_typeof(src.p->'execution_target_distance_meters')='number' THEN
+            src.p||jsonb_build_object('distance_meters_min',src.p->'execution_target_distance_meters','distance_meters_max',src.p->'execution_target_distance_meters')
+          WHEN jsonb_typeof(src.p->'execution_target_reps')='number' THEN
+            src.p||jsonb_build_object('reps_min',src.p->'execution_target_reps','reps_max',src.p->'execution_target_reps')
+          ELSE src.p END,'c3-sim-default') unit
+    ) q;
+    sets_count:=(r#>>'{parameters,sets}')::int;
+    expected_seconds:=round(sets_count*unit_total+greatest(0,sets_count*exercise_count-1)*(r#>>'{parameters,rest_between_exercises_seconds}')::numeric,2);
+    IF (r#>>'{time,prescribed_seconds}')::numeric IS DISTINCT FROM expected_seconds THEN
+      RAISE EXCEPTION 'Exact series timing mismatch %: expected %, got %',x.id,expected_seconds,r->'time';
+    END IF;
+  END IF;
   d:=jsonb_build_object('version','w11-composer-draft-v1','structure_stable',true,'wod_engine_version','C4_COMPOSER_V2','mechanic',jsonb_build_object('key','SETS_REPS'),'duration_minutes',45,'environment_code','BOX','progression_intent','MAINTAIN','intent',jsonb_build_object('key','STRENGTH','focus','Strength'),'architecture',jsonb_build_object('key','sets-qa','blocks',jsonb_build_array(jsonb_build_object('type','WOD','minutes',x.budget,'exercises',ctx->'exercises'))));
   pr:=public.week_composer_prescription_preview_v1(u,d,eq);
   IF pr->>'status'<>'PREVIEW' OR pr#>'{blocks,0,exercises,0,prescription_json}'->x.metric IS DISTINCT FROM dose->x.metric THEN RAISE EXCEPTION 'Preview mismatch % %',x.id,pr;END IF;
@@ -61,10 +87,10 @@ BEGIN
     IF c2_dose->'duration_seconds_min' IS DISTINCT FROM '14'::jsonb OR c2_dose->'duration_seconds_max' IS DISTINCT FROM '14'::jsonb
       OR c3_estimate->'duration_seconds' IS DISTINCT FROM '14'::jsonb
       OR dose->x.metric IS DISTINCT FROM to_jsonb(expected_ex511)
-      OR r#>'{time,prescribed_seconds}' IS DISTINCT FROM '303.5'::jsonb
+      OR (expected_ex511=15 AND r#>'{time,prescribed_seconds}' IS DISTINCT FROM '303.5'::jsonb)
     THEN RAISE EXCEPTION 'Unexpected C2/C3/C4 dose for EX511: %, %, %, %',c2_dose,c3_estimate,dose,r->'time'; END IF;
   END IF;
-  rep:=rep||jsonb_build_array(jsonb_build_object('id',x.id,'unit',x.metric,'target',dose->x.metric,'sets',r#>'{parameters,sets}','budget',x.budget,'seconds',r#>'{time,prescribed_seconds}','status','PASS'));ready:=ready+1;
+  rep:=rep||jsonb_build_array(jsonb_build_object('id',x.id,'unit',x.metric,'target',dose->x.metric,'sets',r#>'{parameters,sets}','budget',x.budget,'seconds',r#>'{time,prescribed_seconds}','expected_exact_seconds',CASE WHEN expected_ex511=14 THEN expected_seconds END,'status','PASS'));ready:=ready+1;
  END LOOP;
  PERFORM set_config('qa.report',jsonb_build_object('profiles',(SELECT count(*) FROM t48_profiles),'series_compatible',1800,'other_refused',464,
    'paths',ready,'prep_gate','PASS','examples',rep,'ex511_c2_bounds',jsonb_build_array(c2_dose->'duration_seconds_min',c2_dose->'duration_seconds_max'),
