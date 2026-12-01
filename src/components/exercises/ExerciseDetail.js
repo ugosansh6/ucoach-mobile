@@ -14,7 +14,7 @@ const MUSCLE_NAMES={M01:'Pectoraux',M02:'Grands dorsaux',M03:'Épaules',M04:'Bic
 
 // The same presentation can be reused in another context by supplying its
 // own actions. This component never saves, prescribes or starts a workout.
-export default function ExerciseDetail({ visible=true, exercise, dose, doseLabel, index, count, colors, isDark, brandIcon,
+export default function ExerciseDetail({ visible=true, embedded=false, exercise, dose, doseLabel, index, count, colors, isDark, brandIcon,
   editable=false, onClose, onReplace, onRemove, onPrevious, onNext,
   closeLabel='Retour à la séance', onSelect, selectLabel='Ajouter à la séance', selectDisabled=false, selectHint=null }) {
   const styles=makeStyles(colors);
@@ -43,8 +43,7 @@ export default function ExerciseDetail({ visible=true, exercise, dose, doseLabel
   const kg=prescription.load_kg??dose?.load_kg;
   const load=kg!=null?`${kg} kg${prescription.load_scope==='per_implement'?' par élément':''}`:prescription.band_resistance_label?`Élastique ${prescription.band_resistance_label}`:null;
   const meta=[exerciseRegionLabel(exercise.bodyRegion),exerciseMovementLabel(exercise.movementPattern)].filter(Boolean).join(' · ');
-  return <Modal visible={visible} animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
-    <SafeAreaView style={styles.screen}>
+  const content = <SafeAreaView style={styles.screen}>
       <StatusBar style={isDark?'light':'dark'}/>
       <View style={styles.header}>
         <Pressable accessibilityRole="button" accessibilityLabel="Retour aux mouvements" onPress={onClose} style={styles.iconButton}><Ionicons name="arrow-back" size={22} color={colors.text}/></Pressable>
@@ -98,8 +97,8 @@ export default function ExerciseDetail({ visible=true, exercise, dose, doseLabel
           <Pressable accessibilityRole="button" onPress={onClose} style={styles.secondaryClose}><Text style={styles.link}>{closeLabel}</Text></Pressable>
         </>:<Pressable accessibilityRole="button" onPress={onClose} style={styles.done}><Text style={styles.doneText}>{closeLabel}</Text></Pressable>}
       </View>
-    </SafeAreaView>
-  </Modal>;
+    </SafeAreaView>;
+  return embedded ? (visible ? content : null) : <Modal visible={visible} animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>{content}</Modal>;
 }
 function makeStyles(c){return StyleSheet.create({
   screen:{flex:1,backgroundColor:c.background},
