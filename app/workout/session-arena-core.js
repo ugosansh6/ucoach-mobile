@@ -535,6 +535,7 @@ export default function SessionArenaCore() {
         await swapWorkoutExercise({
           sessionId: workout.sessionId, sessionExerciseId: instanceId, currentExerciseId,
           direction: choice.direction, expectedExerciseId: choice.exerciseId, undo: choice.undo,
+          excludedExerciseIds: choice.excludedExerciseIds,
         });
       }
       const refreshed = await reloadWorkoutSession({
