@@ -1836,6 +1836,29 @@ export async function getWorkoutSwapAvailabilityForExercise(sessionId, sessionEx
 }
 
 
+export async function getNextWorkoutSwapAlternative({ sessionExerciseId, currentExerciseId, direction, excludedExerciseIds = [] }) {
+  const { data, error } = await supabase.rpc('next_workout_swap_alternative_v1', {
+    p_session_exercise_id: sessionExerciseId,
+    p_current_exercise_id: currentExerciseId,
+    p_direction: direction,
+    p_excluded_exercise_ids: excludedExerciseIds,
+  });
+  if (error) throw error;
+  if (data?.status === 'NO_SAFE_SWAP') return null;
+  if (data?.status !== 'AVAILABLE' || data?.exercise_id !== currentExerciseId ||
+      data?.session_exercise_id !== sessionExerciseId || data?.direction !== direction ||
+      !data?.candidate_exercise_id || data.candidate_exercise_id === currentExerciseId ||
+      !Array.isArray(data.excluded_exercise_ids) ||
+      data.excluded_exercise_ids.includes(data.candidate_exercise_id) ||
+      excludedExerciseIds.some(id => !data.excluded_exercise_ids.includes(id))) {
+    const failure = new Error('Les alternatives doivent être actualisées.');
+    failure.code = 'SWAP_CANDIDATE_CHANGED';
+    throw failure;
+  }
+  return { direction, exerciseId: data.candidate_exercise_id, undo: false,
+    excludedExerciseIds: data.excluded_exercise_ids };
+}
+
 export async function swapWorkoutExercise({
   sessionId,
   sessionExerciseId,
