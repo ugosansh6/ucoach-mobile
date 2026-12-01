@@ -21,6 +21,17 @@ assert.equal(present.composerWodRegionAdvisory({time:{advisories:[]}}),null);
 assert.match(present.composerWodDurationAdvisory({time:{advisories:['LADDER_ATHLETE_VOLUME_TOO_SHORT_FOR_BUDGET']}}),/avant la durée/);
 assert.match(present.composerWodDurationAdvisory({time:{advisories:['PROGRESSIVE_EXPECTED_FAILURE_TOO_EARLY_FOR_BUDGET']}}),/sans augmenter le volume/);
 assert.equal(present.composerWodDurationAdvisory({time:{advisories:['PYRAMID_NO_COMPLETE_CYCLE']}}),null);
+
+// HIIT is prescribed by the work interval, not the retained C2 rep reference.
+const hiitDose = { reps: 10, duration_seconds: 40, prescription_json: {
+  mechanic: 'HIIT', execution_target_reps: 10, execution_target_duration_seconds: 40,
+  mechanic_overlay: { type: 'hiit_station', work_seconds: 40 }
+} };
+const hiitBlock = { mechanic: 'HIIT', parameters: { rounds: 4, work_seconds: 40, rest_seconds: 15 } };
+assert.equal(present.formatComposerDose(hiitDose, 'WOD', hiitBlock), '40 s effort');
+assert.equal(present.formatComposerDose({ ...hiitDose, prescription_json: { ...hiitDose.prescription_json, execution_side_mode: 'alternating' } }, 'WOD', hiitBlock), '40 s effort · alterner les côtés');
+assert.equal(present.formatComposerDose({ ...hiitDose, prescription_json: { ...hiitDose.prescription_json, execution_side_mode: 'successive' } }, 'WOD', hiitBlock), '40 s effort · un côté puis l’autre');
+
 console.log('PASS: variant identities, progression dose, WOD errors and honest duration semantics');
 
 // A → B → A on one station. The first and last exercise IDs coincide but
