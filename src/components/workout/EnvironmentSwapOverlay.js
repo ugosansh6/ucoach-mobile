@@ -168,6 +168,7 @@ export default function EnvironmentSwapOverlay({ variant = 'floating', targetExe
         expectedExerciseId: choice.exerciseId,
         direction: choice.direction,
         undo: choice.undo,
+        excludedExerciseIds: choice.excludedExerciseIds,
       });
 
       if (needsBuilderRuntimeSync) {
