@@ -7,11 +7,10 @@ import { getNextWorkoutSwapAlternative, getSwapExerciseMetadata } from '../../se
 import { getExerciseById } from '../../services/exerciseService';
 import { exerciseImageUri } from '../../utils/exerciseCatalogue';
 import { exerciseNameEntry } from '../../utils/exerciseNames';
-import { workoutSwapChoices, workoutSwapUndo } from '../../utils/workoutSwapChoices';
+import { workoutSwapChoices, workoutSwapUndo, workoutSwapBrowseChoices, workoutSwapBrowseDirections, workoutSwapBrowsePrefix } from '../../utils/workoutSwapChoices';
 import ExerciseName from '../exercises/ExerciseName';
 import ExerciseDetail from '../exercises/ExerciseDetail';
 
-const DIRECTIONS = ['equivalent', 'easier', 'harder'];
 const COPY = {
   fr: {
     title: 'Remplacer l’exercice', current: 'Exercice actuel', close: 'Fermer', retry: 'Réessayer',
@@ -81,13 +80,10 @@ export default function WorkoutSwapSheet({
   context.current = { visible, scope, availability };
   const activeBrowse = browse.scope === scope && browse.availability === availability ? browse : { rows: [], exhausted: [], filter: 'all', attempted: false };
   const activeDetail = detail?.scope === scope && detail?.availability === availability ? detail : null;
-  const choices = [...recommended, ...activeBrowse.rows.filter((row, i, rows) =>
-    !recommended.some(r => r.exerciseId === row.exerciseId) && rows.findIndex(r => r.exerciseId === row.exerciseId) === i)];
-  const other = choices.slice(recommended.length).filter(row => activeBrowse.filter === 'all' || row.direction === activeBrowse.filter);
-  const directions = instanceId && availability?.exercise_id === exerciseId
-    ? DIRECTIONS.filter(direction => availability?.directions?.[direction]?.available === true && availability.directions[direction].candidate_exercise_id)
-    : [];
-  const remaining = directions.filter(d => !activeBrowse.exhausted.includes(d) && (activeBrowse.filter === 'all' || activeBrowse.filter === d));
+  const choices = [...recommended, ...workoutSwapBrowseChoices(recommended, activeBrowse.rows)];
+  const other = workoutSwapBrowseChoices(recommended, activeBrowse.rows, activeBrowse.filter);
+  const directions = instanceId ? workoutSwapBrowseDirections(availability, exerciseId) : [];
+  const remaining = instanceId ? workoutSwapBrowseDirections(availability, exerciseId, activeBrowse.exhausted, activeBrowse.filter) : [];
   const metadataKey = [...new Set([exerciseId, ...choices.map(choice => choice.exerciseId), undo?.exerciseId].filter(Boolean))].join('|');
   const [metadata, setMetadata] = useState({ key: '', rows: new Map() });
   const [retry, setRetry] = useState(0);
@@ -161,9 +157,7 @@ export default function WorkoutSwapSheet({
     setMoreError('');
     // One result per selected direction; the exclusion prefix travels with the exact choice.
     const results = await Promise.allSettled(remaining.map(direction => {
-      const seed = availability.directions[direction].candidate_exercise_id;
-      const previous = activeBrowse.rows.filter(row => row.direction === direction);
-      const prefix = [...new Set([seed, ...previous.flatMap(row => [...(row.excludedExerciseIds ?? []), row.exerciseId])])];
+      const prefix = workoutSwapBrowsePrefix(availability, direction, activeBrowse.rows);
       return getNextWorkoutSwapAlternative({ sessionExerciseId: instanceId, currentExerciseId: exerciseId,
         direction, excludedExerciseIds: prefix });
     }));
