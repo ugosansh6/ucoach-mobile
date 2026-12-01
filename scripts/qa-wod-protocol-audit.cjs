@@ -144,3 +144,15 @@ for(const mechanic of ['SETS_REPS','STRENGTH']) for(let stations=0;stations<=6;s
 }
 assert.deepEqual(mixedSeries.map(e=>sidePlayer.previewPrescriptionForMechanic('SETS_REPS',{sets:2},e)),['35 sec','25 m','7 reps']);
 console.log('PASS #48 mixed series time/distance/reps, 42 per-exercise full/partial outcome comparisons, exact per-set observations');
+
+const exactHold = {
+ ...mixedSeries[0], id:'EX511', exerciseId:'EX511', sessionExerciseId:'ex511',
+ prescriptionJson:{duration_seconds_min:14,duration_seconds_max:14,execution_target_duration_seconds:14,duration_semantics:'total'},
+};
+const exactRuntime = {started:true,finished:true,mechanic:'SETS_REPS',parameters:{sets:2},manualStep:2,finishReason:'manual_stop',elapsedSeconds:55};
+const exactResult = manualStep => api.buildWodProtocolCompletion({workout:{wodRuntime:{...exactRuntime,manualStep}},exercises:[exactHold]});
+assert.equal(sidePlayer.previewPrescriptionForMechanic('SETS_REPS',{sets:2},exactHold),'14 sec');
+assert.equal(exactResult(2).exercises[0].durationSeconds,14);
+assert.equal(exactResult(2).exercises[0].performanceActualJson.capability_duration_seconds,14);
+assert.equal(exactResult(1).exercises[0].durationSeconds??null,null);
+console.log('PASS #57 exact 14-second prescription across preview, confirmed series and unconfirmed elapsed time');

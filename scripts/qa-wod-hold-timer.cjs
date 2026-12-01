@@ -5,6 +5,7 @@ const helper = source.slice(source.indexOf('export function timedExerciseSeconds
 const api = new Function('prescriptionObject', helper + ';return {timedExerciseSeconds,holdTimerContext,holdTimerReading,updateHoldTimers,holdTimerSides};')((e) => e.prescriptionJson ?? e.prescription_json ?? {});
 const seconds=api.timedExerciseSeconds;
 assert.equal(seconds({ prescriptionJson: { execution_target_duration_seconds: 35 } }), 35);
+assert.equal(seconds({ prescriptionJson: { duration_seconds_min: 14, duration_seconds_max: 14, execution_target_duration_seconds: 14 } }), 14);
 assert.equal(seconds({ prescription_json: { duration_seconds_min: 20, duration_seconds_max: 30 } }), 20);
 assert.equal(seconds({ prescriptionJson: { reps_min: 10, duration_seconds_min: 35 } }), null);
 assert.equal(seconds({ prescriptionJson: { duration_budget_minutes: 10 } }), null);
