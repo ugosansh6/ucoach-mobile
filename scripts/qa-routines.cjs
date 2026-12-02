@@ -37,7 +37,7 @@ const dash=fs.readFileSync('src/components/dashboard/DashboardCoachV6Screen.js',
 const pickerSource=fs.readFileSync('src/utils/composerPickerPresentation.js','utf8');
 const {filterPickerRows}=new Function(pickerSource.replace(/export /g,'')+';return {filterPickerRows};')();
 const catalogueSource=fs.readFileSync('src/services/routineCatalogue.js','utf8');
-const {ROUTINE_CATALOGUE_IDS,selectRoutineCatalogue}=new Function(catalogueSource.replace(/export /g,'')+';return {ROUTINE_CATALOGUE_IDS,selectRoutineCatalogue};')();
+const {ROUTINE_CATALOGUE_IDS,selectRoutineCatalogue,routineCatalogueDoseMode}=new Function(catalogueSource.replace(/export /g,'')+';return {ROUTINE_CATALOGUE_IDS,selectRoutineCatalogue,routineCatalogueDoseMode};')();
 assert.match(route,/selectRoutineCatalogue\(catalogue,draft\?\.category\)/);
 const counts={MOBILITY:52,CORE:56,PHYSIO:87,CONDITIONING:58};
 const fixture=[...new Set(Object.values(ROUTINE_CATALOGUE_IDS).flat()),'OUTSIDE'].map(id=>({id,name:id,exerciseType:'strength',movementPattern:'Squat',equipmentIds:[]}));
@@ -52,6 +52,8 @@ for(const [category,count] of Object.entries(counts)){
 assert.deepEqual(selectRoutineCatalogue(fixture,'UNKNOWN'),[]);
 assert.ok(selectRoutineCatalogue(fixture,'MOBILITY').some(row=>row.id==='EXW013'));
 assert.ok(selectRoutineCatalogue(fixture,'CONDITIONING').some(row=>row.id==='EX110'));
+for(const [id,trackingModes,mechanic,expected] of [["EX087",["time"],"SETS_REPS","TIME"],["EX095",["time"],"CIRCUIT","TIME"],["EX161",["reps"],"SETS_REPS","TIME"],["EX163",["reps"],"SETS_REPS","TIME"],["EX033",["reps"],"SETS_REPS","REPS"],["EX501",["time","distance","calories"],"SETS_REPS","TIME"],["sample",["distance"],"CIRCUIT","DISTANCE"],["EX033",["reps"],"TABATA","TIME"],["EX033",["reps"],"HIIT","TIME"],["sample",[],"SETS_REPS","REPS"]])assert.equal(routineCatalogueDoseMode({id,trackingModes},mechanic),expected);
+assert.match(route,/doseMode:routineCatalogueDoseMode\(e,draft.mechanic\)/);
 assert.match(route,/rows=\{pickerRows\} unrestricted equipmentIds/);
 const routinePickerUI=fs.readFileSync('src/workout/ComposerExercisePickerPage.js','utf8');
 require('@babel/parser').parse(routinePickerUI,{sourceType:'module',plugins:['jsx']});

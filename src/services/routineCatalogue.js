@@ -11,3 +11,15 @@ export function selectRoutineCatalogue(rows,category){
   const ids=new Set(ROUTINE_CATALOGUE_IDS[category]??[]);
   return (rows??[]).filter(row=>ids.has(row.id));
 }
+
+// Choose a unit only, never a dose or a side. Context-specific fixes leave sports data untouched.
+// A timed interval remains governed by its existing format contract.
+export function routineCatalogueDoseMode(row,mechanic){
+  if(mechanic==='TABATA'||mechanic==='HIIT')return 'TIME';
+  if(['EX161','EX163'].includes(row?.id))return 'TIME';
+  const modes=(row?.trackingModes??[]).map(mode=>String(mode).toLowerCase());
+  if(modes.includes('reps'))return 'REPS';
+  if(modes.includes('time'))return 'TIME';
+  if(modes.includes('distance'))return 'DISTANCE';
+  return 'REPS';
+}
