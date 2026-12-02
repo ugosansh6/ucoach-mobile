@@ -23,6 +23,8 @@ Le thème sombre et le thème clair utilisent exactement les mêmes composants. 
 
 Une page migrée utilise `useUgerodTheme()` et des tokens sémantiques (`background`, `surface`, `accent`, `secondaryAccent`, `accentSoft`, `secondaryAccentSoft`, `text`, `border`, etc.). Elle ne branche pas sa logique métier selon le thème.
 
+La navigation horizontale par catégories utilise `CategoryNavigation` dans Mes routines. Les libellés sans fond ni contour conservent une cible d’au moins 44 points et le défilement horizontal. Le libellé actif utilise Manrope SemiBold et un trait orange. Les autres libellés utilisent le texte secondaire. Ce composant sert de référence aux prochaines navigations par catégories.
+
 Les couleurs de marque ne sont pas recodées localement dans les Players. Par exemple, un bouton d’action utilise `colors.accent` et une alerte/action secondaire utilise `colors.secondaryAccent`.
 
 ## Typographie

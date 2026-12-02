@@ -20,6 +20,7 @@ import Svg,{Circle} from 'react-native-svg';
 import {useUgerodTheme} from '../../contexts/UgerodThemeContext';
 import {fontFamilies} from '../../constants/typography';
 import ExerciseArtwork from '../exercises/ExerciseArtwork';
+import CategoryNavigation from '../navigation/CategoryNavigation';
 import {ROUTINE_CATEGORIES,ROUTINE_DAYS,ROUTINE_MECHANICS,isIntervalRoutine,advanceRoutinePhase,isBlockTabata,availableTabataBlocks,tabataCycleExerciseIndices,routineTimeLimit,routineKnownSeconds,routineSideChoice,routineSideChoiceValue,routineSideLabel,routineStepReps,routineDoseUnit,routineCatalogGuidance,routineCountUnits,routineSetRecoverySeconds} from '../../services/routineContract';
 
 import {initialRoutineEditorState,openRoutineEditorSection,advanceRoutineEditor,routineEditorIssue,ROUTINE_EDITOR_SECTIONS} from './routineEditorNavigation';
@@ -220,17 +221,17 @@ function RoutineExerciseInstructions({exerciseId,catalogue}){
  return value?<ExerciseDetailText value={value} style={s.muted}/>:null;
 }
 
+const libraryCategories=[{code:'',label:'Toutes'},{code:'MOBILITY',label:'Mobilité'},{code:'CORE',label:'Gainage'},{code:'PHYSIO',label:'Kiné'},{code:'CONDITIONING',label:'Conditioning'}];
+
 export function RoutineList({rows,loading,checkpoint,busy,onOpen,onStart,onEdit,onCopy,onArchive}){
  const {colors:c}=useUgerodTheme(),s=theme(c);
  const [category,setCategory]=useState(''),[menuId,setMenuId]=useState(null);
- const filters=[{code:'',label:'Toutes'},{code:'MOBILITY',label:'Mobilité'},{code:'CORE',label:'Gainage'},{code:'PHYSIO',label:'Kiné'},{code:'CONDITIONING',label:'Conditioning'}];
  const visible=rows.filter(row=>!category||row.category===category);
  if(loading)return <ActivityIndicator color={c.accent}/>;
  function action(fn,row){setMenuId(null);fn(row);}
  return <View style={{gap:14}}>
-  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:7,paddingBottom:2}}>
-   {filters.map(item=><Pressable key={item.code} accessibilityRole="radio" accessibilityState={{selected:category===item.code}} disabled={busy} onPress={()=>{setCategory(item.code);setMenuId(null);}} style={({pressed})=>({minHeight:44,paddingHorizontal:13,borderRadius:12,alignItems:'center',justifyContent:'center',backgroundColor:category===item.code?c.accent:c.surface,borderWidth:1,borderColor:category===item.code?c.accent:c.border,opacity:pressed?0.75:1})}><Text style={{...s.label,fontSize:12,color:category===item.code?c.textOnAccent:c.text}}>{item.label}</Text></Pressable>)}
-  </ScrollView>
+  <CategoryNavigation label="Catégories de routines" items={libraryCategories} value={category} disabled={busy}
+   onChange={code=>{setCategory(code);setMenuId(null);}}/>
   {visible.length===0?<View style={{...s.panel,alignItems:'center',paddingVertical:24}}><CategoryMark category={category||undefined} size={52}/><Text style={s.label}>{rows.length?'Aucune routine dans cette catégorie':'Aucune routine pour l’instant'}</Text>{rows.length?<Button title="Voir toutes les routines" compact onPress={()=>{setCategory('');setMenuId(null);}}/>:<Text style={{...s.muted,textAlign:'center'}}>Crée ta première routine pour la retrouver ici.</Text>}</View>:visible.map(row=>{
    const resume=checkpoint?.routine?.id===row.id,menuOpen=menuId===row.id;
    const mechanic=isBlockTabata(row)?'Tabata '+row.parameters.blocks:row.mechanic==='SETS_REPS'?'Séries & maintien':row.mechanic==='HIIT'?'Intervalles':ROUTINE_MECHANICS[row.mechanic];
