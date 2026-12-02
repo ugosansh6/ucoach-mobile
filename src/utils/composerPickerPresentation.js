@@ -34,7 +34,7 @@ export function pickerZoneMatches(row,zone) {
 export function filterPickerRows(rows,{zone='',type='',equipment='',search='',favoritesOnly=false}={},favoriteIds=[],nameMatches=null) {
   const fav=new Set(favoriteIds),q=norm(search);
   return rows.filter(row=>pickerZoneMatches(row,zone)&&(!type||pickerType(row)===type)&&pickerEquipmentFacetMatches(row,equipment)&&
-    (!favoritesOnly||fav.has(row.id))&&(!q||nameMatches?.(row,search)||norm([row.name,row.originalName,row.bodyRegion,row.movementPattern,
+    (!favoritesOnly||fav.has(row.id))&&(!q||nameMatches?.(row,search)||norm([row.name,row.originalName,row.bodyRegion,row.area,row.movementPattern,
       row.exerciseType,row.trainingFocus,pickerTypes.find(t=>t.key===pickerType(row))?.label,
       ...pickerZones.filter(z=>pickerZoneMatches(row,z.key)).map(z=>z.label),...(row.equipmentNames??[])].join(' ')).includes(q)));
 }
@@ -56,7 +56,7 @@ export function pickerEquipmentFacetMatches(row, equipment='') {
   if (!equipment) return true;
   if (!Array.isArray(row.equipmentIds)) return false;
   const required=row.equipmentIds.map(String).filter(id=>id!=='E00');
-  return equipment==='E00' ? required.length===0 : required.includes(String(equipment));
+  return equipment==='E00' ? required.length===0 || row.equipmentOptional===true : required.includes(String(equipment));
 }
 export function pickerEquipmentOptions(equipmentIds=[], referenceEquipment=[]) {
   const names=new Map(referenceEquipment.map(item=>[String(item.id),item.name]));

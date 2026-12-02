@@ -21,7 +21,7 @@ const ZONE_PHOTOS = {
   'Full Body':require('../../assets/picker-zones/full.webp'),
 };
 
-export default function ComposerExercisePickerPage({colors,isDark,brandIcon,blockLabel,rows,equipmentIds=[],referenceEquipment=[],equipmentSummary,selectedRows,selectedIds,favoriteIds,capacity,replacementId,onReplacement,loading,error,onRetry,onSelect,onClose,onAddEquipment,unrestricted=false,inlineFilters=false,fixedType='',selectLabel='Ajouter à la séance'}) {
+export default function ComposerExercisePickerPage({colors,isDark,brandIcon,blockLabel,rows,equipmentIds=[],referenceEquipment=[],equipmentSummary,selectedRows,selectedIds,favoriteIds,capacity,replacementId,onReplacement,loading,error,onRetry,onSelect,onClose,onAddEquipment,unrestricted=false,inlineFilters=false,fixedType='',onToggleRoutineFavorite,selectLabel='Ajouter à la séance'}) {
   const [zone,setZone]=useState(''),[type,setType]=useState(''),[equipment,setEquipment]=useState(''),[search,setSearch]=useState('');
   const [favoritesOnly,setFavoritesOnly]=useState(false),[view,setView]=useState('hub'),[limit,setLimit]=useState(40);
   const [pendingEquipment,setPendingEquipment]=useState([]);
@@ -118,7 +118,7 @@ export default function ComposerExercisePickerPage({colors,isDark,brandIcon,bloc
         {filtered.slice(0,limit).map(row=><View key={row.id} style={inlineFilters?styles.inlineRow:styles.row}>
           <Pressable accessibilityRole="button" accessibilityLabel={'Détails de '+row.name} onPress={()=>setDetailId(row.id)} style={styles.exerciseInfo}>
           {inlineFilters?<ExerciseArtwork imagePath={row.imagePath} colors={colors} size={56}/>:<View style={styles.thumb}>{/^https?:\/\//i.test(String(row.imagePath??''))?<Image source={{uri:row.imagePath}} style={{width:'100%',height:'100%'}} resizeMode="cover"/>:<Ionicons name="barbell-outline" size={23} color={colors.textSecondary}/>}</View>}
-          <View style={{flex:1,gap:3}}><ExerciseName exercise={row} style={styles.rowTitle}/><Text style={styles.muted}>{[exerciseRegionLabel(row.bodyRegion),exerciseMovementLabel(row.movementPattern)].filter(Boolean).join(' · ')}</Text>
+          <View style={{flex:1,gap:3}}><ExerciseName exercise={row} style={styles.rowTitle}/><Text style={styles.muted}>{[row.area??exerciseRegionLabel(row.bodyRegion),exerciseMovementLabel(row.movementPattern)].filter(Boolean).join(' · ')}</Text>
           <Text style={styles.muted}>{(row.equipmentNames??[]).join(' · ')||'Poids du corps'}</Text>
           {row.missingEquipment?.length?<Text style={styles.warning}>Matériel manquant : {row.missingEquipment.join(' · ')}</Text>:null}
           {row.recommended?<Text style={styles.recommended}>Recommandé</Text>:null}</View><Ionicons name="chevron-forward" size={15} color={colors.textMuted}/></Pressable>
@@ -129,6 +129,8 @@ export default function ComposerExercisePickerPage({colors,isDark,brandIcon,bloc
     {detailExercise?<ExerciseDetail key={detailExercise.id} exercise={detailExercise} colors={colors} isDark={isDark} brandIcon={brandIcon}
       index={detailIndex} count={filtered.length} onClose={()=>setDetailId(null)} closeLabel="Retour aux exercices"
       onSelect={selectFromDetail} selectLabel={replacementId?'Choisir ce remplacement':selectLabel} selectDisabled={!canSelect}
+      favorite={favoriteIds?.includes(detailExercise.id)}
+      onToggleFavorite={detailExercise.routineOnly&&onToggleRoutineFavorite ? favorite=>onToggleRoutineFavorite(detailExercise,favorite) : null}
       selectHint={!canSelect?'Bloc complet : choisis d’abord un mouvement à remplacer.':null}
       onPrevious={detailIndex>0?()=>setDetailId(filtered[detailIndex-1].id):null}
       onNext={detailIndex<filtered.length-1?()=>setDetailId(filtered[detailIndex+1].id):null}/>:null}

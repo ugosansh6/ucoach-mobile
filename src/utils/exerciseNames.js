@@ -14,6 +14,7 @@ export const normalizeExerciseNameMode = mode => ['fr','en','bilingual'].include
 export function exerciseNameEntry(exercise) {
   if (!exercise) return null;
   if (typeof exercise === 'string') return Object.prototype.hasOwnProperty.call(catalogue,exercise) ? {...catalogue[exercise],...refinements[exercise]} : null;
+  if (exercise.routineOnly && exercise.nameEntry) return exercise.nameEntry;
   // Personal routines carry exercise_id:null; never infer a catalogue identity from a free-text label.
   const id = Object.prototype.hasOwnProperty.call(exercise,'exercise_id') ? exercise.exercise_id : exercise.exerciseId ?? exercise.id;
   if (!id || !Object.prototype.hasOwnProperty.call(catalogue,String(id))) return null;
