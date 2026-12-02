@@ -33,23 +33,29 @@ const composed={...format,exercises:[{name:'Libre',exercise_id:null}]};assert.eq
 const manual={...frame,mechanic:'SETS_REPS',exercises:[{name:'Kiné',sets:'3',reps:'15'}]};assert.equal(nav.routineEditorIssue(manual,3),'');assert.match(nav.routineEditorIssue({...manual,exercises:[{name:'Kiné',sets:'',reps:'15'}]},3),/Séries/);
 navigation=nav.advanceRoutineEditor(nav.advanceRoutineEditor(nav.advanceRoutineEditor(navigation)));assert.deepEqual(navigation,{active:4,revealed:4});navigation=nav.openRoutineEditorSection(navigation,1);assert.deepEqual(navigation,{active:1,revealed:4});assert.deepEqual(nav.advanceRoutineEditor(navigation),{active:2,revealed:4});assert.deepEqual(nav.initialRoutineEditorState(true),{active:4,revealed:4});
 const dash=fs.readFileSync('src/components/dashboard/DashboardCoachV6Screen.js','utf8');assert.ok(dash.indexOf('MON PROGRAMME DU JOUR')<dash.indexOf('<DashboardHistoryCalendarCoach'));assert.ok(dash.indexOf('Mes routines</Text>')>dash.indexOf('<DashboardHistoryCalendarCoach'));assert.match(dash,/section:'models'/);assert.match(dash,/\(tabs\)\/programmes/);const presentation=fs.readFileSync('src/components/routines/RoutinePresentation.js','utf8');const route=fs.readFileSync('app/routines.js','utf8');assert.match(presentation,/export function RoutineEditor/);assert.match(presentation,/ROUTINE_EDITOR_SECTIONS\.slice\(0,nav\.revealed\+1\)/);assert.match(presentation,/routineEditorIssue\(candidate,nav\.active\)/);assert.match(route,/scrollRef\.current\?\.scrollTo/);assert.match(presentation,/PhotoChoiceGrid items=\{routineCategories\}/);assert.match(presentation,/MechanicCarousel value=\{shownMechanic\}/);assert.match(presentation,/allowedTabatas.map/);assert.match(presentation,/tabataCycleExerciseIndices\(draft,block\)/);assert.match(presentation,/DurationControl value=\{Number\(draft\.planned_minutes\)\|\|15\}/);assert.match(presentation,/Retour au format/);assert.match(route,/editorBackRef\.current\?\.\(\)/);assert.match(route,/ComposerExercisePickerPage colors=\{colors\}/);assert.match(route,/unrestricted equipmentIds/);
-// Routine mobility scope stays authoritative even when picker filters are reset.
+// Routine category is an independent scope, before all shared picker filters.
 const pickerSource=fs.readFileSync('src/utils/composerPickerPresentation.js','utf8');
 const {filterPickerRows}=new Function(pickerSource.replace(/export /g,'')+';return {filterPickerRows};')();
-const scopeMatch=route.match(/const pickerRows=useMemo\(\(\)=>(.*),\[catalogue,draft\?\.category\]\);/);
-assert.ok(scopeMatch);
-const scopeRows=new Function('catalogue','draft','filterPickerRows','return '+scopeMatch[1]+';');
-const fixture=[{id:'m1',exerciseType:'mobility',movementPattern:'Mobility',name:'Cheville',equipmentIds:[]},{id:'m2',exerciseType:'mobility',movementPattern:'Squat',name:'Squat mobilité',equipmentIds:[]},{id:'s',exerciseType:'strength',movementPattern:'Mobility',name:'Push-up',equipmentIds:[]}];
-const mobility=scopeRows(fixture,{category:'MOBILITY'},filterPickerRows);
-assert.deepEqual(mobility.map(x=>x.id),['m1','m2']);
-assert.deepEqual(filterPickerRows(mobility,{search:'Push-up'},[]),[]);
-assert.deepEqual(filterPickerRows(mobility,{favoritesOnly:true},['s']),[]);
-assert.deepEqual(filterPickerRows(mobility,{}),mobility);
-for(const category of ['CORE','PHYSIO','CONDITIONING'])assert.deepEqual(scopeRows(fixture,{category},filterPickerRows),fixture);
+const catalogueSource=fs.readFileSync('src/services/routineCatalogue.js','utf8');
+const {ROUTINE_CATALOGUE_IDS,selectRoutineCatalogue}=new Function(catalogueSource.replace(/export /g,'')+';return {ROUTINE_CATALOGUE_IDS,selectRoutineCatalogue};')();
+assert.match(route,/selectRoutineCatalogue\(catalogue,draft\?\.category\)/);
+const counts={MOBILITY:52,CORE:56,PHYSIO:87,CONDITIONING:58};
+const fixture=[...new Set(Object.values(ROUTINE_CATALOGUE_IDS).flat()),'OUTSIDE'].map(id=>({id,name:id,exerciseType:'strength',movementPattern:'Squat',equipmentIds:[]}));
+for(const [category,count] of Object.entries(counts)){
+ const scoped=selectRoutineCatalogue(fixture,category);
+ assert.equal(scoped.length,count);
+ assert.equal(new Set(ROUTINE_CATALOGUE_IDS[category]).size,count);
+ assert.deepEqual(filterPickerRows(scoped,{}),scoped);
+ assert.deepEqual(filterPickerRows(scoped,{search:'OUTSIDE'},[]),[]);
+ assert.deepEqual(filterPickerRows(scoped,{favoritesOnly:true},['OUTSIDE']),[]);
+}
+assert.deepEqual(selectRoutineCatalogue(fixture,'UNKNOWN'),[]);
+assert.ok(selectRoutineCatalogue(fixture,'MOBILITY').some(row=>row.id==='EXW013'));
+assert.ok(selectRoutineCatalogue(fixture,'CONDITIONING').some(row=>row.id==='EX110'));
 assert.match(route,/rows=\{pickerRows\} unrestricted equipmentIds/);
 const routinePickerUI=fs.readFileSync('src/workout/ComposerExercisePickerPage.js','utf8');
 require('@babel/parser').parse(routinePickerUI,{sourceType:'module',plugins:['jsx']});
-assert.match(route,/inlineFilters fixedType=\{draft.category==='MOBILITY'\?'mobility':''\}/);
+assert.match(route,/inlineFilters selectedRows=/);
 assert.match(routinePickerUI,/inlineFilters=false,fixedType=''/);
 assert.match(routinePickerUI,/const listVisible=inlineFilters\|\|/);
 assert.match(routinePickerUI,/type:fixedType\|\|type/);
