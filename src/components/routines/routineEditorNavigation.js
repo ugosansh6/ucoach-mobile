@@ -12,7 +12,8 @@ export function routineEditorIssue(draft,section){
  if(section===1)return '';
  if(!Object.prototype.hasOwnProperty.call(ROUTINE_MECHANICS,draft.mechanic))return 'Choisis un format.';
  const p=draft.parameters??{};
- if(draft.mechanic==='TABATA'&&!availableTabataBlocks(draft.planned_minutes).includes(Number(p.blocks)))return 'Choisis un Tabata compatible avec la durée prévue.';
+ const legacyTabata=draft.original_mechanic==='TABATA'&&!isBlockTabata(draft)&&editorPositive(p.rounds);
+ if(draft.mechanic==='TABATA'&&!legacyTabata&&!availableTabataBlocks(draft.planned_minutes).includes(Number(p.blocks)))return 'Choisis un Tabata compatible avec la durée prévue.';
  if(draft.mechanic!=='SETS_REPS'&&!isBlockTabata(draft)&&!editorPositive(p.rounds))return 'Renseigne le nombre de tours.';
  if(['CIRCUIT','HIIT'].includes(draft.mechanic)&&!editorNonnegative(p.rest_seconds))return 'Renseigne la récupération (0 seconde est possible).';
  if(draft.mechanic==='HIIT'&&!editorPositive(p.work_seconds))return 'Renseigne le temps d’effort.';

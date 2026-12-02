@@ -7,10 +7,10 @@ import { resolveExerciseNames } from '../../utils/exerciseNames';
 const layoutKeys=['flex','flexGrow','flexShrink','flexBasis','alignSelf','width','minWidth','maxWidth','margin','marginTop','marginBottom','marginLeft','marginRight','marginHorizontal','marginVertical','marginStart','marginEnd'];
 // Standalone name block: two text nodes, no inserted gap or margin.
 // No truncation of meaningful exercise variants; free-text names remain untouched.
-export default function ExerciseName({exercise,fallback,style,detail=false,prefix='',accessibilityRole,testID}) {
+export default function ExerciseName({exercise,fallback,style,detail=false,bilingualPrimary,prefix='',accessibilityRole,testID}) {
   const {mode}=useExerciseNamePreference();
   const {colors}=useUgerodTheme();
-  const {primary,secondary}=resolveExerciseNames(exercise,mode,{fallback,detail});
+  const {primary,secondary}=resolveExerciseNames(exercise,mode,{fallback,detail,bilingualPrimary});
   const flat=StyleSheet.flatten(style)??{};
   const layout={},title={...flat};
   layoutKeys.forEach(k=>{if(k in title){layout[k]=title[k];delete title[k];}});

@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import {supabase} from '../lib/supabase';
 import {getAuthenticatedUserWithRetry,runSupabaseRequestWithAuthRetry} from '../lib/supabaseAuthRetry';
 import {normalizeRoutineDraft,localRoutineDate,buildRoutineDayRows,validRoutineCheckpoint} from './routineContract';
-const columns='id,name,category,mechanic,parameters,planned_minutes,recurrence_days,exercises,archived_at,created_at,updated_at';
+const columns='id,name,category,mechanic,parameters,planned_minutes,recurrence_days,exercises,set_recovery,archived_at,created_at,updated_at';
 async function ownedRoutines(userId,includeArchived=false){
   const rows=[];
   for(let offset=0;;offset+=500){
@@ -20,7 +20,8 @@ export async function listRoutines(){
 }
 export async function saveRoutine(draft,id=null){
   const user=await getAuthenticatedUserWithRetry();
-  const values={...normalizeRoutineDraft(draft),updated_at:new Date().toISOString()};
+  const normalized=normalizeRoutineDraft(draft);
+  const values={...normalized,set_recovery:normalized.set_recovery??null,updated_at:new Date().toISOString()};
   return runSupabaseRequestWithAuthRetry(()=>id
     ?supabase.from('user_routines').update(values).eq('id',id).eq('user_id',user.id).is('archived_at',null).select(columns).single()
     :supabase.from('user_routines').insert({...values,user_id:user.id}).select(columns).single());

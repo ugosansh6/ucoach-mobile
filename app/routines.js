@@ -7,9 +7,9 @@ import {useUgerodTheme} from '../src/contexts/UgerodThemeContext';
 import {fontFamilies} from '../src/constants/typography';
 import {RoutineList,RoutineDetail,RoutineEditor,RoutinePlayer} from '../src/components/routines/RoutinePresentation';
 import ComposerExercisePickerPage from '../src/workout/ComposerExercisePickerPage';
-import {isDedicatedRoutineExerciseId,selectRoutineCatalogue,routineCatalogueDoseMode} from '../src/services/routineCatalogue';
+import {isDedicatedRoutineExerciseId,selectRoutineCatalogue,routineCatalogueDoseMode,routineCatalogueFilters,routinePrescriptionFor} from '../src/services/routineCatalogue';
 import {getDedicatedRoutineCatalogue,getRoutineCatalogue,getRoutineExerciseFavorites,setRoutineExerciseFavorite} from '../src/services/routineCatalogueService';
-import {isIntervalRoutine,initialRoutineStep,advanceRoutinePhase,consumeRoutineSeconds,localRoutineDate,normalizeRoutineDraft} from '../src/services/routineContract';
+import {isIntervalRoutine,initialRoutineStep,advanceRoutinePhase,consumeRoutineSeconds,localRoutineDate,normalizeRoutineDraft,routineSetRecoverySeconds,routineSideChoice,routineCountUnits} from '../src/services/routineContract';
 import {archiveRoutine,canStartRoutine,completeRoutine,loadRoutineScreen,saveRoutine,writeRoutineCheckpoint,clearRoutineCheckpoint} from '../src/services/routineService';
 
 const darkBrandIcon=require('../assets/branding/ugerod-icon.png');
@@ -22,8 +22,12 @@ function fieldDraft(row){
    ...row,
    parameters:{rounds:'',work_seconds:'',rest_seconds:'',...Object.fromEntries(Object.entries(row.parameters??{}).map(([k,v])=>[k,String(v)]))},
    planned_minutes:String(row.planned_minutes),
-   exercises:row.exercises.map(e=>({
-     ...personal(),...e,sets:String(e.sets??''),reps:String(e.reps??''),duration_seconds:String(e.duration_seconds??''),
+   original_mechanic:row.mechanic,
+   exercises:row.exercises.map((e,index)=>({
+     ...personal(),...e,
+     set_recovery_seconds:String(routineSetRecoverySeconds(row,index)),
+     interval_allowed:e.exercise_id?routinePrescriptionFor(e.exercise_id)?.interval===true:undefined,
+     sets:String(e.sets??''),reps:String(e.reps??''),duration_seconds:String(e.duration_seconds??''),
      distance_meters:String(e.distance_meters??''),execution_target_count:String(e.execution_target_count??''),
      doseMode:interval?'TIME':e.execution_target_count!=null?'COUNT':e.distance_meters!=null?'DISTANCE':e.duration_seconds!=null?'TIME':'REPS',
    })),
@@ -60,13 +64,26 @@ export default function RoutinesScreen(){
    return ()=>{active=false;};
  },[displaysDedicated,catalogue,dedicatedCatalogue]);
  const presentationCatalogue=catalogue??dedicatedCatalogue;
- const pickerRows=useMemo(()=>selectRoutineCatalogue(catalogue,draft?.category),[catalogue,draft?.category]);
+ const pickerRows=useMemo(()=>selectRoutineCatalogue(catalogue,draft?.category,draft?.mechanic),[catalogue,draft?.category,draft?.mechanic]);
+ const movementFilters=useMemo(()=>routineCatalogueFilters(draft?.category,pickerRows),[draft?.category,pickerRows]);
  const pickerEquipment=useMemo(()=>{const names=new Map();for(const row of pickerRows){for(const item of row.equipmentOptions??[]){if(item.id!=='E00'&&!names.has(item.id))names.set(item.id,item.name);}}return [...names].map(([id,name])=>({id,name}));},[pickerRows]);
  function edit(row=null,copy=false){if(row&&!copy&&checkpointRef.current?.routine.id===row.id){setError('Termine ou abandonne la routine avant de la modifier.');return;}setError('');setSelected(null);setDraft(row?{...fieldDraft(row),name:copy?row.name+' (copie)':row.name}:blank());setEditId(row&&!copy?row.id:null);setEditingExisting(Boolean(row));setShowCatalogue(false);}
  function patch(p){setDraft(d=>({...d,...p}));}
  function changeExercise(i,p){setDraft(d=>({...d,exercises:d.exercises.map((e,j)=>i===j?{...e,...p}:e)}));}
  function move(i,delta){setDraft(d=>{const a=[...d.exercises];const j=i+delta;if(j<0||j>=a.length)return d;[a[i],a[j]]=[a[j],a[i]];return {...d,exercises:a};});}
- function add(e){setDraft(d=>({...d,exercises:[...d.exercises,e]}));setShowCatalogue(false);}
+ function add(exercise,close=true){
+   setDraft(d=>({...d,exercises:[...d.exercises,exercise]}));
+   if(close)setShowCatalogue(false);
+ }
+ function addCatalogueExercise(e){
+   const profile=routinePrescriptionFor(e.id);
+   const doseMode=routineCatalogueDoseMode(e,draft.mechanic);
+   const exercise={...personal(),name:e.name,exercise_id:e.id,doseMode,count_unit:doseMode==='COUNT'?routineCountUnits(e.id)[0]:'',
+     requires_side:profile?.side==='one',interval_allowed:profile?.interval===true,new_catalogue_pick:true};
+   add(profile?.side==='alternate'&&doseMode==='REPS'
+     ?{...exercise,...routineSideChoice(exercise,'alternating')}
+     :exercise,false);
+ }
  async function openCatalogue(){
    setShowCatalogue(true);
    if(catalogueLoading)return;
@@ -99,7 +116,9 @@ export default function RoutinesScreen(){
  function start(row){void run(async()=>{if(!ownerId||loading)throw new Error('Compte indisponible.');if(!await canStartRoutine())throw new Error('Termine ou quitte ta séance en cours avant de lancer une routine.');const current=checkpointRef.current;if(current?.local_date===localRoutineDate()&&current.routine.id!==row.id)throw new Error('Une routine est à reprendre. Termine-la ou abandonne-la avant d’en lancer une autre.');const cp=current?.local_date===localRoutineDate()?current:{version:2,local_date:localRoutineDate(),routine:row,step:initialRoutineStep(row)};await persist(cp);setPlaying(cp.routine);changeRunning(false);setSelected(null);});}
  function abandon(){changeRunning(false);setConfirmAction({label:'Abandonner la routine ?',note:'Elle ne sera pas validée et la reprise sera effacée.',perform:()=>run(async()=>{changeRunning(false);await writeQueue.current.catch(()=>{});await clearRoutineCheckpoint(ownerId);checkpointRef.current=null;setCheckpoint(null);setPlaying(null);setStep(null);})});}
  function back(){if(playing){changeRunning(false);setPlaying(null);setStep(null);return;}if(draft){if(showCatalogue){setShowCatalogue(false);return;}if(editorBackRef.current?.())return;setConfirmAction({label:'Quitter la création ?',note:'Tes modifications non enregistrées seront perdues.',perform:()=>{setDraft(null);setShowCatalogue(false);}});return;}if(selected){setSelected(null);return;}router.canGoBack()?router.back():router.replace('/(tabs)');}
- function next(){void run(async()=>{const cp=checkpointRef.current;if(!cp||cp.step.phase!=='work'||cp.step.remaining!==null)return;await persist({...cp,step:advanceRoutinePhase(cp.routine,cp.step)});});}
+ function next(){void run(async()=>{const cp=checkpointRef.current;if(!cp||cp.step.phase!=='work'||cp.step.remaining!==null)return;const nextStep=advanceRoutinePhase(cp.routine,cp.step);
+   await persist({...cp,step:nextStep});
+   if(nextStep.restKind==='set')changeRunning(true);});}
  function finish(){void run(async()=>{const cp=checkpointRef.current;if(!cp||cp.step.phase!=='done')return;if(cp.local_date!==localRoutineDate())throw new Error('La routine a changé de jour. Abandonne la reprise et relance-la.');changeRunning(false);await writeQueue.current.catch(()=>{});await completeRoutine(cp.routine.id,new Date(),ownerId);await clearRoutineCheckpoint(ownerId);checkpointRef.current=null;setCheckpoint(null);setPlaying(null);setStep(null);router.replace('/(tabs)');});}
  const library=!playing&&!draft&&!selected;
  function createFromLibrary(){edit();scrollRef.current?.scrollTo({y:0,animated:false});}
@@ -113,5 +132,5 @@ export default function RoutinesScreen(){
   :selected?<RoutineDetail routine={selected} catalogue={presentationCatalogue} checkpoint={checkpoint} busy={busy} onStart={()=>start(selected)} onEdit={()=>edit(selected)} onCopy={()=>edit(selected,true)} onArchive={()=>archive(selected)}/>
   :<RoutineList rows={rows} loading={loading} checkpoint={checkpoint} busy={busy} onOpen={row=>{setSelected(row);scrollRef.current?.scrollTo({y:0,animated:false});}} onStart={start} onEdit={row=>{edit(row);scrollRef.current?.scrollTo({y:0,animated:false});}} onCopy={row=>{edit(row,true);scrollRef.current?.scrollTo({y:0,animated:false});}} onArchive={row=>{archive(row);scrollRef.current?.scrollTo({y:0,animated:true});}}/>}
 
- </ScrollView>{library?<View style={{backgroundColor:colors.background,borderTopWidth:1,borderTopColor:colors.border,paddingHorizontal:18,paddingTop:12,paddingBottom:10}}>{btn('Créer une routine',createFromLibrary,{primary:true,disabled:loading,icon:'add-outline'})}</View>:null}{draft&&showCatalogue?<Modal visible animationType="slide" presentationStyle="fullScreen" onRequestClose={()=>setShowCatalogue(false)}><ComposerExercisePickerPage colors={colors} isDark={isDark} blockLabel={draft.category==='MOBILITY'?'Mobilité':'Ma routine'} rows={pickerRows} unrestricted equipmentIds={pickerEquipment.map(e=>e.id)} referenceEquipment={pickerEquipment} inlineFilters selectedRows={draft.exercises.filter(e=>e.exercise_id).map(e=>({id:e.exercise_id,name:e.name}))} selectedIds={draft.exercises.filter(e=>e.exercise_id).map(e=>e.exercise_id)} favoriteIds={favoriteIds} onToggleRoutineFavorite={toggleCatalogueFavorite} capacity={Infinity} replacementId={null} loading={catalogueLoading} error={catalogueError} onRetry={openCatalogue} onSelect={e=>add({...personal(),name:e.name,exercise_id:e.id,doseMode:routineCatalogueDoseMode(e,draft.mechanic)})} onClose={()=>setShowCatalogue(false)} selectLabel="Ajouter à la routine"/></Modal>:null}</SafeAreaView>;
+ </ScrollView>{library?<View style={{backgroundColor:colors.background,borderTopWidth:1,borderTopColor:colors.border,paddingHorizontal:18,paddingTop:12,paddingBottom:10}}>{btn('Créer une routine',createFromLibrary,{primary:true,disabled:loading,icon:'add-outline'})}</View>:null}{draft&&showCatalogue?<Modal visible animationType="slide" presentationStyle="fullScreen" onRequestClose={()=>setShowCatalogue(false)}><ComposerExercisePickerPage colors={colors} isDark={isDark} blockLabel={draft.category==='MOBILITY'?'Mobilité':'Ma routine'} rows={pickerRows} unrestricted equipmentIds={pickerEquipment.map(e=>e.id)} referenceEquipment={pickerEquipment} inlineFilters routineFilters={movementFilters} routineSelectedCount={draft.exercises.length} onAddPersonal={()=>add(personal())} selectedRows={draft.exercises.filter(e=>e.exercise_id).map(e=>({id:e.exercise_id,name:e.name}))} selectedIds={draft.exercises.filter(e=>e.exercise_id).map(e=>e.exercise_id)} favoriteIds={favoriteIds} onToggleRoutineFavorite={toggleCatalogueFavorite} capacity={Infinity} replacementId={null} loading={catalogueLoading} error={catalogueError} onRetry={openCatalogue} onSelect={addCatalogueExercise} onClose={()=>setShowCatalogue(false)} selectLabel="Ajouter à la routine"/></Modal>:null}</SafeAreaView>;
 }

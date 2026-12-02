@@ -20,12 +20,12 @@ export function exerciseNameEntry(exercise) {
   if (!id || !Object.prototype.hasOwnProperty.call(catalogue,String(id))) return null;
   return {...catalogue[id],...refinements[id]};
 }
-export function resolveExerciseNames(exercise, mode='bilingual', { fallback, detail=false }={}) {
+export function resolveExerciseNames(exercise, mode='bilingual', { fallback, detail=false, bilingualPrimary }={}) {
   const entry=exerciseNameEntry(exercise);
   const legacy=fallback ?? (typeof exercise==='object' ? exercise?.name ?? exercise?.exercise_name ?? exercise?.display_name : null) ?? 'Exercice';
   if (!entry) return { primary:legacy,secondary:null };
   const effective=normalizeExerciseNameMode(mode);
-  const language=effective==='bilingual'?entry.priority:effective;
+  const language=effective==='bilingual'?(bilingualPrimary??entry.priority):effective;
   const primary=entry[language] || legacy;
   const alternate=entry[language==='en'?'fr':'en'];
   const secondary=(effective==='bilingual'||detail)&&alternate&&primary.trim().toLowerCase()!==alternate.trim().toLowerCase()?alternate:null;

@@ -56,10 +56,10 @@ export function routineSideChoiceValue(e){
  return e.execution_side_mode??'total';
 }
 export function routineSideLabel(e){
- if(e.execution_side_mode==='successive')return routineDoseUnit(e)==='count'?' / bras':' / côté';
+ if(e.execution_side_mode==='successive')return routineDoseUnit(e)==='count'?' par bras':' par côté';
  if(e.execution_side_mode==='alternate_sets')return ' · changer de côté à chaque passage';
  if(e.execution_side_mode==='single_side')return e.execution_side==='left'?' · gauche uniquement':' · droite uniquement';
- if(e.execution_side_mode==='alternating')return e.reps_semantics==='per_side'?' / côté, en alternant':' au total, en alternant';
+ if(e.execution_side_mode==='alternating')return e.reps_semantics==='per_side'?(e.exercise_id==='EX588'?' par jambe':' par côté')+' en alternant':' au total en alternant';
  return '';
 }
 // Reuse the main Player's actual prescription expansion. A routine has no
@@ -87,12 +87,24 @@ function executionUnitsAt(r,index,setNumber,round){
  return routineExecutionUnits(r.exercises[index],routineOrdinal(r,index,setNumber,round),isIntervalRoutine(r.mechanic)?r.parameters.work_seconds:null);
 }
 
+function authoredSetRecovery(routine,index){
+ const exercise=routine.exercises[index];
+ return Object.prototype.hasOwnProperty.call(exercise,'set_recovery_seconds')
+   ? exercise.set_recovery_seconds
+   : routine.set_recovery?.seconds?.[index];
+}
+export function routineSetRecoverySeconds(routine,index){
+ if(routine.mechanic!=='SETS_REPS'||!routine.exercises?.[index]||Number(routine.exercises[index].sets)<=1)return 0;
+ const value=Number(authoredSetRecovery(routine,index));
+ return Number.isInteger(value)&&value>=0&&value<=9999?value:0;
+}
 export function routineKnownSeconds(routine){
   const p=routine.parameters??{},es=routine.exercises??[];
   if(isBlockTabata(routine))return Number(p.blocks)*240;
   if(isIntervalRoutine(routine.mechanic))return Number(p.rounds)*es.length*(Number(p.work_seconds)+Number(p.rest_seconds));
   const holds=es.reduce((sum,e)=>{const paired=e.execution_side_mode==='successive';return sum+((routineDoseUnit(e)==='duration'?Number(e.duration_seconds)||0:0)*(paired?2:1)+(paired?Number(e.rest_between_sides_seconds)||0:0))*(routine.mechanic==='CIRCUIT'?1:Number(e.sets)||1);},0);
-  return routine.mechanic==='CIRCUIT'?holds*p.rounds+(p.rounds-1)*p.rest_seconds:holds;
+  if(routine.mechanic==='CIRCUIT')return holds*p.rounds+(p.rounds-1)*p.rest_seconds;
+  return holds+es.reduce((sum,e,index)=>sum+routineSetRecoverySeconds(routine,index)*Math.max(0,(Number(e.sets)||1)-1),0);
 }
 export function normalizeRoutineDraft(draft){
   const name=String(draft.name??'').trim();
@@ -112,7 +124,9 @@ export function normalizeRoutineDraft(draft){
     const label=String(e.name??'').trim();
     if(!label||label.length>200)throw new Error('Renseigne le nom de l’exercice '+(i+1)+'.');
     const base={name:label,exercise_id:e.exercise_id??null};
+    if(e.requires_side&&!e.execution_side_mode)throw new Error('Choisis le côté à travailler pour '+label+'.');
     if(isIntervalRoutine(mechanic)){
+      if(e.interval_allowed===false&&(e.new_catalogue_pick||(draft.original_mechanic&&!isIntervalRoutine(draft.original_mechanic))))throw new Error('Choisis un mouvement adapté aux intervalles à la place de '+label+'.');
       if(routineDoseUnit(e)==='count')throw new Error('Choisis une dose chronométrée pour ce format à intervalles.');
       if(e.execution_side_mode==='successive'||(e.execution_side_mode&&e.duration_semantics!=='total'))throw new Error('Format à temps fixe : choisis une exécution compatible sans doubler le créneau.');
       return {...base,...(fixedTabata?{tabata_block:integer(e.tabata_block??1,parameters.blocks,'Bloc — '+label)}:{}),...routineSideConfig(e,'duration')};
@@ -123,7 +137,12 @@ export function normalizeRoutineDraft(draft){
     const value=integer(e[field],9999,(unit==='duration'?'Maintien':unit==='distance'?'Distance':unit==='count'?'Quantité':'Répétitions')+' — '+label);
     return {...base,sets,...routineSideConfig(e,unit),[field]:value,...(unit==='count'?{count_unit:e.count_unit}:{})};
   });
-  const routine={name,category:draft.category,mechanic,parameters,planned_minutes,recurrence_days,exercises};
+  const seconds=mechanic==='SETS_REPS'?exercises.map((exercise,index)=>{
+    const rest=authoredSetRecovery(draft,index);
+    return exercise.sets>1&&rest!=null&&rest!==''?nonnegative(rest,9999,'Repos entre séries — '+exercise.name):0;
+  }):[];
+  const set_recovery=seconds.some(Boolean)?{exercises,seconds}:null;
+  const routine={name,category:draft.category,mechanic,parameters,planned_minutes,recurrence_days,exercises,...(set_recovery?{set_recovery}:{})};
   if(fixedTabata){for(let b=1;b<=parameters.blocks;b++){const count=tabataBlockExerciseIndices(routine,b).length;if(count<1||count>8)throw new Error('Tabata '+b+' : choisis entre 1 et 8 mouvements.');}}
   const limit=mechanic==='TABATA'?planned_minutes*60:routineTimeLimit(planned_minutes);
   if(routineKnownSeconds(routine)>limit)throw new Error('Les temps prescrits dépassent la durée prévue. Ajuste la durée (30 min maximum) ou les prescriptions.');
@@ -177,6 +196,8 @@ export function advanceRoutinePhase(r,s){
    if(s.round>=p.rounds)return doneStep(s);
    return p.rest_seconds>0?{...s,phase:'rest',remaining:p.rest_seconds}:workStep(r,0,1,s.round+1);
  }
+ const recovery=routineSetRecoverySeconds(r,s.index);
+ if(s.phase==='work'&&s.setNumber<e.sets&&recovery>0)return {...s,phase:'rest',restKind:'set',remaining:recovery};
  const next=advanceRoutineSet(r.exercises,s.index,s.setNumber);
  return next.finished?doneStep(s):workStep(r,next.index,next.setNumber,1);
 }
@@ -201,10 +222,15 @@ export function validRoutineCheckpoint(value,date=new Date()){
    const e=r.exercises[s.index],mode=e.execution_side_mode;
    if(mode==='successive'){if(!['left','right'].includes(s.side)||((s.phase==='done'||(s.phase==='rest'&&s.restKind!=='side'))&&s.side!=='right'))return null;}
    else {const expectedSide=executionUnitsAt(r,s.index,s.setNumber,s.round)[0].side??null;if((s.side??null)!==expectedSide)return null;}
-   if(s.restKind!=null&&(s.restKind!=='side'||s.phase!=='rest'||mode!=='successive'||s.side!=='left'))return null;
+   if(s.restKind!=null&&(s.phase!=='rest'||!['side','set'].includes(s.restKind)))return null;
+   if(s.restKind==='side'&&(mode!=='successive'||s.side!=='left'))return null;
+   if(s.restKind==='set'&&(r.mechanic!=='SETS_REPS'||s.setNumber>=e.sets))return null;
    if(s.phase==='done'){if(s.remaining!==null||s.index!==(fixed?tabataIndexForCycle(r,totalRounds):r.exercises.length-1)||s.round!==totalRounds||s.setNumber!==(r.exercises[s.index].sets??1))return null;}
    else if(s.phase==='rest'&&s.restKind==='side'){
      if(!Number.isInteger(s.remaining)||s.remaining<1||s.remaining>e.rest_between_sides_seconds)return null;
+   }else if(s.phase==='rest'&&s.restKind==='set'){
+     const maximum=routineSetRecoverySeconds(r,s.index);
+     if(!Number.isInteger(s.remaining)||s.remaining<1||s.remaining>maximum)return null;
    }else if(s.phase==='rest'){
      if(!r.parameters.rest_seconds||!Number.isInteger(s.remaining)||s.remaining<1||s.remaining>r.parameters.rest_seconds||
        (!isIntervalRoutine(r.mechanic)&&(r.mechanic!=='CIRCUIT'||s.index!==r.exercises.length-1||s.round>=r.parameters.rounds)))return null;

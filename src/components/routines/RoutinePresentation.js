@@ -4,16 +4,17 @@ import {LinearGradient} from 'expo-linear-gradient';
 import {Image as ExpoImage} from 'expo-image';
 import {useEffect,useRef,useState} from 'react';
 import {DurationControl,PhotoChoiceGrid} from '../creation/CreationFrameControls';
+import ExerciseDetailText from '../exercises/ExerciseDetailText';
 import ExerciseDetail from '../exercises/ExerciseDetail';
 import MechanicCarousel from '../creation/MechanicCarousel';
 import {getRoutineExerciseById} from '../../services/routineCatalogueService';
-import {isDedicatedRoutineExerciseId,routineCatalogueDoseModes,routineCatalogueSideChoices} from '../../services/routineCatalogue';
+import {routineCatalogueDoseModes,routineCatalogueSideChoices,routinePrescriptionFor} from '../../services/routineCatalogue';
 import {ActivityIndicator,Animated,Keyboard,Pressable,ScrollView,StyleSheet,Text,TextInput,View} from 'react-native';
 import Svg,{Circle} from 'react-native-svg';
 import {useUgerodTheme} from '../../contexts/UgerodThemeContext';
 import {fontFamilies} from '../../constants/typography';
 import ExerciseArtwork from '../exercises/ExerciseArtwork';
-import {ROUTINE_CATEGORIES,ROUTINE_DAYS,ROUTINE_MECHANICS,isIntervalRoutine,advanceRoutinePhase,isBlockTabata,availableTabataBlocks,tabataCycleExerciseIndices,routineTimeLimit,routineKnownSeconds,routineSideChoice,routineSideChoiceValue,routineSideLabel,routineStepReps,routineDoseUnit,routineCatalogGuidance,routineCountUnits} from '../../services/routineContract';
+import {ROUTINE_CATEGORIES,ROUTINE_DAYS,ROUTINE_MECHANICS,isIntervalRoutine,advanceRoutinePhase,isBlockTabata,availableTabataBlocks,tabataCycleExerciseIndices,routineTimeLimit,routineKnownSeconds,routineSideChoice,routineSideChoiceValue,routineSideLabel,routineStepReps,routineDoseUnit,routineCatalogGuidance,routineCountUnits,routineSetRecoverySeconds} from '../../services/routineContract';
 
 import {initialRoutineEditorState,openRoutineEditorSection,advanceRoutineEditor,routineEditorIssue,ROUTINE_EDITOR_SECTIONS} from './routineEditorNavigation';
 
@@ -54,12 +55,20 @@ function DayStrip({days=[],onChange}){
  return onChange?<Pressable key={day} accessibilityRole="checkbox" accessibilityLabel={ROUTINE_DAYS[day]} accessibilityState={{checked:active}} onPress={()=>onChange(day)} style={style}>{content}</Pressable>:<View key={day} style={style}>{content}</View>;
  })}</View>;
 }
-function doseText(e,routine){
- if(isBlockTabata(routine))return 'Tabata '+(e.tabata_block??1)+' · 20 s effort'+routineSideLabel(e);
- if(isIntervalRoutine(routine.mechanic))return (routine.mechanic==='TABATA'?20:routine.parameters?.work_seconds||'—')+' s effort'+routineSideLabel(e);
- const unit=routineDoseUnit(e),dose=unit==='duration'?(e.duration_seconds||'—')+' s':unit==='distance'?(e.distance_meters||'—')+' m':unit==='count'?(e.execution_target_count||'—')+' '+(e.count_unit||''): (e.reps||'—')+' reps';
- const label=dose+routineSideLabel(e);
- return routine.mechanic==='CIRCUIT'?label:(e.sets||'—')+' × '+label;
+function doseText(e,routine,index=routine.exercises.indexOf(e)){
+ if(isIntervalRoutine(routine.mechanic)){
+  const {work_seconds,rest_seconds}=routine.parameters??{};
+  const fixed=isBlockTabata(routine);
+  return (fixed?'Tabata '+(e.tabata_block??1)+' · ':'')+(work_seconds||(fixed?20:'—'))+' s effort'
+   +' · '+(rest_seconds??(fixed?10:'—'))+' s repos'+routineSideLabel(e);
+ }
+ const unit=routineDoseUnit(e);
+ const field={duration:['duration_seconds','s'],distance:['distance_meters','m'],count:['execution_target_count',e.count_unit??''],reps:['reps','reps']}[unit];
+ if(!e[field[0]]||routine.mechanic==='SETS_REPS'&&!e.sets)return 'À prescrire';
+ if(e.requires_side&&!e.execution_side_mode)return 'Choisir le côté';
+ const dose=e[field[0]]+' '+field[1]+routineSideLabel(e);
+ const rest=index>=0?routineSetRecoverySeconds(routine,index):0;
+ return routine.mechanic==='CIRCUIT'?dose:e.sets+' × '+dose+(rest?' · '+rest+' s repos':'');
 }
 function NumberField({title,value,onChange,unit}){
  const {colors:c}=useUgerodTheme(),s=theme(c);
@@ -73,77 +82,136 @@ function displayedExercise(exercise,catalogue){
  return catalogue?.find(row=>row.routineOnly&&row.id===exercise?.exercise_id)??exercise;
 }
 
-function RoutineExerciseDose({exercise,entry,mechanic,onChange}){
+function RoutineCounter({label,value,onChange,unit,step=1,min=1}){
  const {colors:c}=useUgerodTheme(),s=theme(c);
+ const numeric=value===''||value==null?0:Number(value);
+ const move=delta=>onChange(String(Math.min(9999,Math.max(min,(Number.isFinite(numeric)?numeric:0)+delta))));
+ return <View style={{flexGrow:1,flexBasis:145,minWidth:132,gap:3}}>
+  <Text style={s.muted}>{label}</Text>
+  <View style={{flexDirection:'row',alignItems:'center',borderRadius:10,borderWidth:1,borderColor:c.border,backgroundColor:c.surfacePressed}}>
+   <IconButton icon="remove" label={'Réduire '+label.toLowerCase()} onPress={()=>move(-step)} disabled={numeric<=min}/>
+   <TextInput accessibilityLabel={label} keyboardType="number-pad" value={String(value??'')} placeholder="—"
+    placeholderTextColor={c.textMuted} onChangeText={value=>{if(/^\d{0,4}$/.test(value))onChange(value);}}
+    style={{...s.label,flex:1,minWidth:25,minHeight:44,padding:0,textAlign:'center',fontVariant:['tabular-nums']}}/>
+   {unit?<Text style={s.muted}>{unit}</Text>:null}
+   <IconButton icon="add" label={'Augmenter '+label.toLowerCase()} onPress={()=>move(step)} disabled={numeric>=9999}/>
+  </View>
+ </View>;
+}
+
+function RoutineSegments({label,options,value,onChange}){
+ const {colors:c}=useUgerodTheme(),s=theme(c);
+ return <View style={{gap:4}}>
+  {label?<Text style={s.muted}>{label}</Text>:null}
+  <View style={{flexDirection:'row',flexWrap:'wrap',gap:4}} accessibilityRole="radiogroup" accessibilityLabel={label}>
+   {options.map(([id,text])=>{
+    const checked=id===value;
+    return <Pressable key={id} accessibilityRole="radio" accessibilityState={{checked}} onPress={()=>onChange(id)}
+     style={{flexGrow:1,minHeight:44,minWidth:68,justifyContent:'center',alignItems:'center',paddingHorizontal:6,borderRadius:8,
+      borderWidth:1,borderColor:checked?c.accent:c.border,backgroundColor:checked?c.accentSoft:c.surface}}>
+     <Text style={{...s.label,fontSize:12,textAlign:'center'}}>{text}</Text>
+    </Pressable>;
+   })}
+  </View>
+ </View>;
+}
+
+const doseFields={
+ REPS:{label:'Répétitions',field:'reps',step:1},
+ TIME:{label:'Temps',field:'duration_seconds',unit:'s',step:5},
+ DISTANCE:{label:'Distance',field:'distance_meters',unit:'m',step:5},
+ COUNT:{label:'Quantité',field:'execution_target_count',step:1},
+};
+
+function RoutineExerciseDose({exercise,mechanic,onChange}){
+ const {colors:c}=useUgerodTheme(),s=theme(c);
+ const [advanced,setAdvanced]=useState(false);
  const interval=isIntervalRoutine(mechanic);
  const countUnits=routineCountUnits(exercise.exercise_id);
- const selectedSide=routineSideChoiceValue(exercise);
- const dedicated=isDedicatedRoutineExerciseId(exercise.exercise_id);
- const modes=routineCatalogueDoseModes(entry)??(dedicated?[]:['REPS','TIME','DISTANCE',...(countUnits.length?['COUNT']:[])]);
+ const selected=routineSideChoiceValue(exercise);
+ const movement={id:exercise.exercise_id};
+ const profile=routinePrescriptionFor(exercise.exercise_id);
+ const modes=routineCatalogueDoseModes(movement)??['REPS','TIME','DISTANCE',...(countUnits.length?['COUNT']:[])];
  const doseMode=exercise.doseMode??'REPS';
- const doseFields={
-  REPS:['Répétitions','reps',''],
-  TIME:['Temps','duration_seconds','s'],
-  DISTANCE:['Distance','distance_meters','m'],
-  COUNT:['Quantité','execution_target_count',''],
- };
- const [label,field,unit]=doseFields[doseMode];
- const intervalExercise={...exercise,doseMode:'TIME'};
- const permitted=routineCatalogueSideChoices(entry,doseMode,interval)??(dedicated?['total']:null);
- const sideGroups=interval
-  ? [
-    [['total','Sans consigne de côté'],['alternating','Alterner pendant l’effort']],
-    [['alternate_sets','Changer de côté à chaque passage de ce mouvement']],
-    [['left','Gauche uniquement'],['right','Droite uniquement']],
-   ]
-  : [
-    [['total','Au total'],['successive','Deux côtés successifs']],
-    [['alternating','Alterné · total'],...(doseMode==='REPS'?[['alternating_per_side','Alterné · par côté']]:[])],
-    [['left','Gauche uniquement'],['right','Droite uniquement']],
-    [['alternate_sets',mechanic==='CIRCUIT'?'Changer de côté à chaque tour':'Changer de côté à chaque série']],
-   ];
- function changeDoseMode(mode){
+ const fields=doseFields[doseMode];
+ const permitted=routineCatalogueSideChoices(movement,doseMode,interval);
+ const can=side=>!permitted||permitted.includes(side);
+ const withScope=interval?{...exercise,doseMode:'TIME'}:exercise;
+ const sideOptions=[['left','Gauche'],['successive','Les deux'],['right','Droite']].filter(([key])=>can(key)&&(!interval||key!=='successive'));
+ const alternating=doseMode==='REPS'&&can('alternating_per_side');
+ const countByArm=doseMode==='COUNT'&&exercise.exercise_id==='EXW026';
+ const applicableSide=selected==='total'||can(selected);
+ const legacy=(!interval&&!modes.includes(doseMode))||!applicableSide;
+ const openAdvanced=countByArm||(!profile||profile.side==='mixed'||can('alternate_sets')||selected==='successive')&&
+   (doseMode!=='COUNT'&&(selected==='successive'||can('alternate_sets')||profile?.side==='mixed'||!profile&&can('alternating')));
+ const recovery=Number(exercise.set_recovery_seconds??0);
+ const sets=Number(exercise.sets);
+ const bySide=selected==='successive'&&!interval;
+ const quantity=Number(exercise.duration_seconds);
+ const setSide=value=>onChange(routineSideChoice(withScope,value));
+ function changeUnit(mode){
   if(mode===doseMode)return;
-  const nextSides=routineCatalogueSideChoices(entry,mode,interval);
-  const nextSide=nextSides?.includes(selectedSide)?selectedSide:'total';
-  onChange({doseMode:mode,...(mode==='COUNT'?{count_unit:countUnits[0]}:{}),...routineSideChoice({...exercise,doseMode:mode},nextSide)});
+  const next=routineCatalogueSideChoices(movement,mode,false);
+  const scope=next?.includes(selected)?selected:exercise.requires_side?null:'total';
+  onChange({doseMode:mode,...(mode==='COUNT'?{count_unit:countUnits[0]}:{}),
+   ...routineSideChoice({...exercise,doseMode:mode},scope)});
  }
- function sideOptions(groups){
-  return groups.map((group,index)=>{
-   const available=group.filter(([side])=>!permitted||permitted.includes(side)||side===selectedSide);
-   if(!available.length)return null;
-   return <View key={index} style={s.row}>{available.map(([side,title])=><Choice key={side} title={title}
-    selected={selectedSide===side&&(!interval||side==='total'||exercise.duration_semantics==='total')}
-    onPress={()=>onChange(routineSideChoice(interval?intervalExercise:exercise,side))}/>)}</View>;
-  });
- }
- if(interval)return <>
-  {doseMode==='COUNT'?<Choice title="Utiliser le créneau chronométré" selected={false} onPress={()=>changeDoseMode('TIME')}/>:null}
-  <Text style={s.muted}>Les temps et tours sont définis par le format. La latéralité ne change pas la durée d’un passage.</Text>
-  {sideOptions(sideGroups)}
- </>;
- return <>
-  {modes.length>1||modes.length===1&&!modes.includes(doseMode)?<View style={s.row}>
-   {modes.map(mode=><Choice key={mode} title={mode==='COUNT'?'Comptage':doseFields[mode][0]} selected={mode===doseMode} onPress={()=>changeDoseMode(mode)}/>)}
+ const unitLabel=doseMode==='TIME'&&profile?.hold?'Maintien':fields.label;
+ return <View style={{gap:9}}>
+  {legacy?<Text style={s.muted}>Prescription enregistrée · {doseText(exercise,{mechanic,exercises:[exercise]})}</Text>:null}
+  {interval?<>
+   {doseMode==='COUNT'?<RoutineSegments label="Prescription" options={ [['TIME','Temps du format']] } onChange={()=>changeUnit('TIME')}/>:null}
+   {(sideOptions.length>0&&doseMode!=='COUNT')?<RoutineSegments label="Côté par passage"
+      options={[...(!exercise.requires_side?[['total','Libre']]:[]),...sideOptions]} value={exercise.duration_semantics==='total'?selected:selected==='total'?'total':null} onChange={setSide}/>:null}
+  </>:<>
+   {modes.length>1||!modes.includes(doseMode)?<RoutineSegments label="Unité" options={modes.map(mode=>[mode,mode==='COUNT'?'Comptage':doseFields[mode].label])} value={doseMode} onChange={changeUnit}/>:null}
+   <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
+    {mechanic==='SETS_REPS'?<RoutineCounter label="Séries" value={exercise.sets} onChange={sets=>onChange({sets})}/>:null}
+    <RoutineCounter label={unitLabel+(bySide?(countByArm?' par bras':' par côté'):'')} value={exercise[fields.field]}
+      unit={fields.unit} step={fields.step} onChange={value=>onChange({[fields.field]:value})}/>
+    {mechanic==='SETS_REPS'&&sets>1?<RoutineCounter label="Repos entre séries" value={exercise.set_recovery_seconds??'0'} unit="s" step={5} min={0} onChange={set_recovery_seconds=>onChange({set_recovery_seconds})}/>:null}
+   </View>
+   {doseMode==='COUNT'?<>
+    {countUnits.length>1?<RoutineSegments label="Comptage" options={countUnits.map(unit=>[unit,unit])} value={exercise.count_unit} onChange={count_unit=>onChange({count_unit})}/>:countUnits[0]?<Text style={s.muted}>{countUnits[0]}</Text>:null}
+   </>:<>
+    {sideOptions.length>0?<RoutineSegments label="Côté" options={sideOptions} value={exercise.requires_side&&selected==='total'?null:selected} onChange={setSide}/>:null}
+    {alternating&&sideOptions.length===0?<RoutineSegments label="Comptage" options={[['alternating','Au total'],['alternating_per_side',exercise.exercise_id==='EX588'?'Par jambe':'Par côté']]} value={selected==='total'?'alternating':selected} onChange={setSide}/>:null}
+   </>}
+   {bySide&&doseMode==='TIME'&&quantity>0?<Text style={s.muted}>{quantity} s à gauche, {quantity} s à droite{recovery>0&&sets>1?', puis récupération.':'.'}</Text>:null}
+  </>}
+  {openAdvanced?<Pressable accessibilityRole="button" accessibilityState={{expanded:advanced}} onPress={()=>setAdvanced(value=>!value)}
+   style={{minHeight:44,flexDirection:'row',gap:5,alignItems:'center'}}>
+   <Ionicons name={advanced?'chevron-up':'chevron-down'} size={15} color={c.accent}/><Text style={s.label}>Options</Text>
+  </Pressable>:null}
+  {advanced&&openAdvanced?<View style={{gap:8}}>
+   {countByArm?<RoutineSegments label="Comptage" options={[['total','Pas au total'],['successive','Pas par bras']]} value={selected} onChange={setSide}/>:null}
+   {doseMode!=='COUNT'&&can('alternate_sets')?<RoutineSegments label="Passages" options={[
+    ...(!exercise.requires_side?[['total','Sans consigne de côté']]:[]),
+    ['alternate_sets',interval?'Alterner entre passages':mechanic==='CIRCUIT'?'Alterner entre tours':'Alterner entre séries'],
+   ]} value={selected} onChange={setSide}/>:null}
+   {!interval&&alternating&&sideOptions.length>0&&doseMode!=='COUNT'?<RoutineSegments label="En alternant"
+    options={[['alternating','Au total'],['alternating_per_side','Par côté']]} value={selected} onChange={setSide}/>:null}
+   {bySide?<RoutineCounter label={countByArm?'Repos entre bras':'Repos entre côtés'} value={exercise.rest_between_sides_seconds??'0'}
+      unit="s" step={5} min={0} onChange={rest_between_sides_seconds=>onChange({rest_between_sides_seconds})}/>:null}
   </View>:null}
-  <View style={s.row}>
-   {mechanic==='SETS_REPS'?<NumberField title="Séries" value={exercise.sets} onChange={sets=>onChange({sets})}/>:null}
-   <NumberField title={label} unit={unit} value={exercise[field]} onChange={value=>onChange({[field]:value})}/>
-  </View>
-  {doseMode==='COUNT'?<>
-   <Text style={s.label}>Unité</Text>
-   <View style={s.row}>{countUnits.map(unit=><Choice key={unit} title={unit} selected={exercise.count_unit===unit} onPress={()=>onChange({count_unit:unit})}/>)}</View>
-   {exercise.exercise_id==='EXW026'?<>
-    <Text style={s.label}>Exécution</Text>
-    <View style={s.row}><Choice title="Pas au total" selected={selectedSide==='total'} onPress={()=>onChange(routineSideChoice(exercise,'total'))}/><Choice title="Pas par bras" selected={selectedSide==='successive'} onPress={()=>onChange(routineSideChoice(exercise,'successive'))}/></View>
-    {selectedSide==='successive'?<NumberField title="Repos entre bras" value={exercise.rest_between_sides_seconds??'0'} unit="s" onChange={rest_between_sides_seconds=>onChange({rest_between_sides_seconds})}/>:null}
-   </>:<Text style={s.muted}>Quantité totale · confirmation manuelle.</Text>}
-  </>:!permitted||permitted.length>1||selectedSide!=='total'?<>
-   <Text style={s.label}>Exécution</Text>
-   {sideOptions(sideGroups)}
-   {selectedSide==='successive'?<NumberField title="Repos entre côtés" value={exercise.rest_between_sides_seconds??'0'} unit="s" onChange={rest_between_sides_seconds=>onChange({rest_between_sides_seconds})}/>:null}
-  </>:null}
- </>;
+ </View>;
+}
+
+function RoutineExerciseInstructions({exerciseId,catalogue}){
+ const {colors:c}=useUgerodTheme(),s=theme(c);
+ const cached=catalogue?.find(row=>row.id===exerciseId);
+ const [result,setResult]=useState(null);
+ useEffect(()=>{
+  if(!exerciseId||cached)return;
+  let active=true;
+  getRoutineExerciseById(exerciseId).then(entry=>{if(active)setResult({id:exerciseId,entry});})
+   .catch(()=>{if(active)setResult({id:exerciseId,entry:null});});
+  return ()=>{active=false;};
+ },[exerciseId,cached]);
+ const entry=cached??(result?.id===exerciseId?result.entry:null);
+ if(!entry)return result?.id===exerciseId?<Text style={s.muted}>Consignes indisponibles.</Text>:<ActivityIndicator color={c.accent}/>;
+ const value=entry.instructions||entry.description;
+ return value?<ExerciseDetailText value={value} style={s.muted}/>:null;
 }
 
 export function RoutineList({rows,loading,checkpoint,busy,onOpen,onStart,onEdit,onCopy,onArchive}){
@@ -221,8 +289,9 @@ export function RoutineEditor({draft,busy,patch,changeExercise,move,addPersonal,
  const layouts=useRef({}),pending=useRef(null),activeRef=useRef(nav.active);
  const interval=isIntervalRoutine(draft.mechanic),count=draft.exercises.length,p=draft.parameters??{};
  const previousCount=useRef(count);
- useEffect(()=>{if(count>previousCount.current){setExpanded(count-1);setIssue('');}previousCount.current=count;},[count]);
+ useEffect(()=>{if(count>previousCount.current){if(!draft.exercises[count-1]?.exercise_id)setExpanded(count-1);setIssue('');}previousCount.current=count;},[count]);
  const shownMechanic=draft.mechanic||'SETS_REPS',fixed=isBlockTabata(draft),allowedTabatas=availableTabataBlocks(draft.planned_minutes);
+ const legacyTabata=draft.original_mechanic==='TABATA'&&!fixed&&Number(p.rounds)>0;
  const duration=fixed?Number(p.blocks)*240:interval?Number(p.rounds)*count*(draft.mechanic==='TABATA'?30:Number(p.work_seconds)+Number(p.rest_seconds)):0;
  activeRef.current=nav.active;
  function scrollTo(index){if(pending.current!==index||activeRef.current!==index||layouts.current[index]==null)return;pending.current=null;onReveal?.(layouts.current[index]);}
@@ -233,17 +302,8 @@ export function RoutineEditor({draft,busy,patch,changeExercise,move,addPersonal,
  function selectCategory(category){if(busy)return;patch({category,...(!draft.planned_minutes?{planned_minutes:'15'}:{})});proceed({...draft,category});}
  function selectMechanic(mechanic){if(busy)return;patch({mechanic});setIssue('');}
  function confirmMechanic(){
-  if(shownMechanic==='TABATA'&&!allowedTabatas.includes(Number(p.blocks))){setIssue('Choisis un nombre de Tabata disponible.');return;}
-  const exercises=isIntervalRoutine(shownMechanic)?draft.exercises:draft.exercises.map(exercise=>{
-   const entry=catalogue?.find(row=>row.id===exercise.exercise_id);
-   const modes=routineCatalogueDoseModes(entry);
-   if(!modes?.length||modes.includes(exercise.doseMode))return exercise;
-   const doseMode=modes[0];
-   const side=routineSideChoiceValue(exercise);
-   const nextSide=routineCatalogueSideChoices(entry,doseMode,false).includes(side)?side:'total';
-   return {...exercise,doseMode,...routineSideChoice({...exercise,doseMode},nextSide)};
-  });
-  const updates={mechanic:shownMechanic,exercises};
+  if(shownMechanic==='TABATA'&&!legacyTabata&&!allowedTabatas.includes(Number(p.blocks))){setIssue('Choisis un nombre de Tabata disponible.');return;}
+  const updates={mechanic:shownMechanic};
   patch(updates);
   proceed({...draft,...updates});
  }
@@ -252,7 +312,7 @@ export function RoutineEditor({draft,busy,patch,changeExercise,move,addPersonal,
  async function openDetail(e){if(!e.exercise_id)return;const request=++detailRequest.current;setDetailLoading(e.exercise_id);setIssue('');try{const exercise=(catalogue??[]).find(x=>x.id===e.exercise_id)??await getRoutineExerciseById(e.exercise_id);if(request!==detailRequest.current)return;if(!exercise)throw new Error('Fiche exercice indisponible.');setDetail(exercise);}catch(error){if(request===detailRequest.current)setIssue(error.message||'Fiche exercice indisponible.');}finally{if(request===detailRequest.current)setDetailLoading(null);}}
  function addFree(){setExpanded(count);setIssue('');addPersonal();}
  function remove(i){patch({exercises:draft.exercises.filter((_,j)=>i!==j)});setExpanded(null);setIssue('');}
- function reorder(i,delta){move(i,delta);setExpanded(i+delta);}
+ function reorder(i,delta){move(i,delta);setExpanded(open=>open===i?i+delta:open===i+delta?i:open);}
  function complete(){const message=routineEditorIssue(draft,4);if(message){setIssue(message);return;}Keyboard.dismiss();setIssue('');save();}
  const titles=['QUEL TYPE DE ROUTINE ?','COMBIEN DE TEMPS ?','CHOISIS TON FORMAT','COMPOSE TA ROUTINE','FINALISE TA ROUTINE'];
  const summaries=[ROUTINE_CATEGORIES[draft.category]??'À choisir',draft.planned_minutes?draft.planned_minutes+' min':'À définir',fixed?'Tabata '+p.blocks:ROUTINE_MECHANICS[draft.mechanic]??'À choisir',count+' exercice'+(count===1?'':'s'),draft.name||'À nommer'];
@@ -263,23 +323,51 @@ export function RoutineEditor({draft,busy,patch,changeExercise,move,addPersonal,
  <View key="format" style={{gap:12}}>
  <MechanicCarousel value={shownMechanic} onChange={selectMechanic} colors={c} disabled={busy}/>
  {shownMechanic==='TABATA'?<View style={s.panel}><Text style={s.label}>{draft.planned_minutes} minutes disponibles</Text>{allowedTabatas.length?<View style={s.row}>{allowedTabatas.map(blocks=><Pressable key={blocks} accessibilityRole="radio" accessibilityState={{selected:Number(p.blocks)===blocks}} onPress={()=>{patch({mechanic:'TABATA',parameters:{...p,blocks}});setIssue('');}} style={{flex:1,borderRadius:12,borderWidth:1,borderColor:Number(p.blocks)===blocks?c.accent:c.border,backgroundColor:Number(p.blocks)===blocks?c.accentSoft:c.surfacePressed,padding:10,alignItems:'center',gap:6}}><Text style={s.eyebrow}>TABATA {blocks}</Text><Text style={s.heading}>{blocks*4} min</Text><Text style={s.muted}>{blocks*8} cycles</Text></Pressable>)}</View>:<Text style={s.muted}>Un Tabata nécessite au moins 4 minutes. Modifie la durée pour le choisir.</Text>}{allowedTabatas.includes(Number(p.blocks))?<Text style={s.muted}>{Number(draft.planned_minutes)-Number(p.blocks)*4} min disponibles pour la préparation ou la récupération, sans ajout automatique.</Text>:null}</View>:shownMechanic!=='SETS_REPS'?<View style={s.panel}><View style={s.row}>{(shownMechanic==='HIIT'?[['rounds','Tours',''],['work_seconds','Effort','s'],['rest_seconds','Repos','s']]:[['rounds','Tours',''],['rest_seconds','Repos entre tours','s']]).map(([key,title,unit])=><NumberField key={key} title={title} unit={unit} value={p[key]} onChange={v=>patch({parameters:{...p,[key]:v}})}/>)}</View></View>:<Text style={s.muted}>Séries, répétitions et temps de maintien à définir pour chaque exercice.</Text>}
- <Button title="Choisir ce format" icon="arrow-down-outline" primary disabled={busy||(shownMechanic==='TABATA'&&!allowedTabatas.includes(Number(p.blocks)))} onPress={confirmMechanic}/>
+ <Button title="Choisir ce format" icon="arrow-down-outline" primary disabled={busy||(shownMechanic==='TABATA'&&!legacyTabata&&!allowedTabatas.includes(Number(p.blocks)))} onPress={confirmMechanic}/>
  </View>,
  <View key="exercises" style={{gap:12}}><Text style={s.muted}>{count} mouvement{count===1?'':'s'} · {fixed?'Tabata '+p.blocks:ROUTINE_MECHANICS[draft.mechanic]}</Text>{fixed?<Text style={s.muted}>Choisis le bloc de chaque mouvement. Les 8 cycles de chaque bloc alternent les mouvements dans l’ordre affiché.</Text>:null}
    {draft.exercises.map((e,i)=>{
     const entry=catalogue?.find(row=>row.id===e.exercise_id);
-    const image=entry?.imagePath;
-    return <View key={i} style={s.panel}><Pressable accessibilityRole="button" accessibilityState={{expanded:expanded===i}} onPress={()=>setExpanded(expanded===i?null:i)} style={s.row}>{e.exercise_id?<ExerciseArtwork imagePath={image} colors={c} size={46}/>:<View style={{width:46,height:46,borderRadius:12,backgroundColor:c.surfacePressed,alignItems:'center',justifyContent:'center'}}><Ionicons name="create-outline" size={23} color={c.textSecondary}/></View>}<View style={{flex:1,gap:3}}><ExerciseName exercise={displayedExercise(e,catalogue)} fallback={e.name||'Nouvel exercice personnel'} style={s.label}/><Text style={s.muted}>{i+1}. {doseText(e,draft)} · {e.exercise_id?'Catalogue':'Personnel'}</Text></View><Ionicons name={expanded===i?'chevron-up':'chevron-down'} size={20} color={c.textSecondary}/></Pressable>{e.exercise_id?<Pressable accessibilityRole="button" accessibilityLabel={'Fiche de '+e.name} disabled={detailLoading===e.exercise_id} onPress={()=>openDetail(e)} style={{...s.row,minHeight:44}}>{detailLoading===e.exercise_id?<ActivityIndicator color={c.accent}/>:<Ionicons name="information-circle-outline" size={20} color={c.accent}/>}<Text style={s.muted}>Voir la fiche exercice</Text></Pressable>:null}
-     {expanded===i?<View style={{gap:12}}>{routineCatalogGuidance(e.exercise_id)?<Text style={s.muted}>{routineCatalogGuidance(e.exercise_id)}</Text>:null}{!e.exercise_id?<TextInput accessibilityLabel="Nom de l’exercice" value={e.name} onChangeText={name=>changeExercise(i,{name})} placeholder="Nom de l’exercice" placeholderTextColor={c.textMuted} style={s.field} maxLength={200}/>:null}
-      <RoutineExerciseDose exercise={e} entry={entry} mechanic={draft.mechanic} onChange={patch=>changeExercise(i,patch)}/>
-      {fixed?<View style={{gap:6}}><Text style={s.label}>Bloc Tabata</Text><View style={s.row}>{Array.from({length:Number(p.blocks)},(_,j)=>j+1).map(block=><Choice key={block} title={'Tabata '+block} selected={Number(e.tabata_block??1)===block} onPress={()=>changeExercise(i,{tabata_block:block})}/>)}</View></View>:null}
-      <View style={s.row}><Text style={{...s.muted,flex:1}}>Position</Text><IconButton icon="arrow-up" label="Monter" disabled={busy||i===0} onPress={()=>reorder(i,-1)}/><IconButton icon="arrow-down" label="Descendre" disabled={busy||i===count-1} onPress={()=>reorder(i,1)}/><IconButton icon="trash-outline" label="Retirer l’exercice" danger disabled={busy} onPress={()=>remove(i)}/></View>
+    const open=expanded===i;
+    return <View key={i} style={{...s.panel,padding:8,gap:open?10:0,borderRadius:12}}>
+     <View style={{...s.row,gap:4}}>
+      <Pressable accessibilityRole="button" accessibilityLabel={'Modifier '+(e.name||'exercice personnel')} accessibilityState={{expanded:open}}
+       onPress={()=>setExpanded(open?null:i)} style={{...s.row,minHeight:52,flex:1,gap:7}}>
+       <ExerciseArtwork imagePath={entry?.imagePath} colors={c} size={38}/>
+       <View style={{flex:1,gap:1}}>
+        <ExerciseName exercise={displayedExercise(e,catalogue)} fallback={e.name||'Exercice personnel'} bilingualPrimary="fr" style={{...s.label,fontSize:13}}/>
+        <Text style={s.muted}>{doseText(e,draft,i)}</Text>
+       </View>
+       <Ionicons name={open?'chevron-up':'chevron-down'} size={16} color={c.textSecondary}/>
+      </Pressable>
+      <IconButton icon="arrow-up" label={'Monter '+(e.name||'le mouvement')} disabled={busy||i===0} onPress={()=>reorder(i,-1)}/>
+      <IconButton icon="arrow-down" label={'Descendre '+(e.name||'le mouvement')} disabled={busy||i===count-1} onPress={()=>reorder(i,1)}/>
+     </View>
+     {open?<View style={{gap:9,borderTopWidth:1,borderTopColor:c.border,paddingTop:9}}>
+      {!e.exercise_id?<TextInput accessibilityLabel="Nom de l’exercice" value={e.name} onChangeText={name=>changeExercise(i,{name})}
+       placeholder="Nom de l’exercice" placeholderTextColor={c.textMuted} style={s.field} maxLength={200}/>:null}
+      <RoutineExerciseDose exercise={e} mechanic={draft.mechanic} onChange={patch=>changeExercise(i,patch)}/>
+      {fixed&&Number(p.blocks)>1?<RoutineSegments label="Bloc Tabata" options={Array.from({length:Number(p.blocks)},(_,j)=>[j+1,'Tabata '+(j+1)])}
+       value={Number(e.tabata_block??1)} onChange={tabata_block=>changeExercise(i,{tabata_block})}/>:null}
+      {e.exercise_id?<>
+       <Text style={s.label}>Consignes</Text>
+       <RoutineExerciseInstructions key={e.exercise_id} exerciseId={e.exercise_id} catalogue={catalogue}/>
+       {routinePrescriptionFor(e.exercise_id)?.review&&routineCatalogGuidance(e.exercise_id)?<Text style={s.muted}>{routineCatalogGuidance(e.exercise_id)}</Text>:null}
+      </>:null}
+      <View style={s.row}>
+       {e.exercise_id?<Pressable accessibilityRole="button" accessibilityLabel={'Fiche de '+e.name} disabled={detailLoading===e.exercise_id}
+         onPress={()=>openDetail(e)} style={{...s.row,minHeight:44,flex:1}}>
+        {detailLoading===e.exercise_id?<ActivityIndicator color={c.accent}/>:<Ionicons name="information-circle-outline" size={18} color={c.accent}/>}
+        <Text style={s.label}>Fiche complète</Text>
+       </Pressable>:<View style={{flex:1}}/>}
+       <IconButton icon="trash-outline" label="Retirer l’exercice" danger disabled={busy} onPress={()=>remove(i)}/>
+      </View>
      </View>:null}
     </View>;
    })}
-   <View style={s.row}><View style={{flex:1}}><Button title="Catalogue" icon="search-outline" onPress={openCatalogue} disabled={busy}/></View><View style={{flex:1}}><Button title="Texte libre" icon="add-outline" onPress={addFree} disabled={busy}/></View></View>
+   <View style={s.row}><View style={{flex:1}}><Button title="Catalogue" icon="search-outline" onPress={openCatalogue} disabled={busy}/></View><View style={{flex:1}}><Button title="Exercice personnel" icon="add-outline" onPress={addFree} disabled={busy}/></View></View>
  {fixed?<View style={s.panel}>{Array.from({length:Number(p.blocks)},(_,i)=>i+1).map(block=>{const indices=tabataCycleExerciseIndices(draft,block);return <View key={block} style={{gap:5}}><Text style={s.label}>TABATA {block} · 4 min</Text>{indices.length?<View style={{flexDirection:'row',gap:3,flexWrap:'wrap'}}>{indices.map((id,j)=><View key={j} style={{backgroundColor:c.accentSoft,borderRadius:6,padding:6}}><ExerciseName exercise={displayedExercise(draft.exercises[id],catalogue)} fallback={draft.exercises[id]?.name||'À nommer'} prefix={(j+1)+'. '} style={s.muted}/></View>)}</View>:<Text style={{...s.muted,color:c.error}}>Ajoute au moins un mouvement à ce bloc.</Text>}</View>;})}</View>:null}
- {!interval&&routineKnownSeconds(draft)>0?<Text style={{...s.label,color:routineKnownSeconds(draft)>routineTimeLimit(draft.planned_minutes)?c.error:c.text}}>Temps chronométré et repos connus : {Math.floor(routineKnownSeconds(draft)/60)} min {routineKnownSeconds(draft)%60} s · hors répétitions et transitions</Text>:null}
+ {!interval&&routineKnownSeconds(draft)>0?<Text style={{...s.label,color:routineKnownSeconds(draft)>routineTimeLimit(draft.planned_minutes)?c.error:c.text}}>Temps chronométré et repos connus : {Math.floor(routineKnownSeconds(draft)/60)} min {routineKnownSeconds(draft)%60} s · hors répétitions, distances et transitions</Text>:null}
  {interval&&Number.isFinite(duration)&&duration>0?<Text style={{...s.label,color:duration>(fixed?Number(draft.planned_minutes)*60:routineTimeLimit(draft.planned_minutes))?c.error:c.text}}>Durée calculée : {Math.floor(duration/60)} min {duration%60} s</Text>:null}
  <Button title="Continuer" icon="arrow-down-outline" primary disabled={busy||count===0} onPress={()=>proceed()}/><Button title="Retour au format" icon="arrow-back-outline" disabled={busy} onPress={()=>open(2)}/>
  </View>,
@@ -298,14 +386,16 @@ export function RoutineEditor({draft,busy,patch,changeExercise,move,addPersonal,
 }
 export function RoutinePlayer({routine,catalogue,step,running,busy,onToggle,onNext,onFinish,onAside,onAbandon}){
  const {colors:c}=useUgerodTheme(),s=theme(c);
+ const [instructionId,setInstructionId]=useState(null);
  if(step.phase==='done')return <View style={{...s.panel,alignItems:'stretch',gap:20,paddingVertical:28}}><View style={{alignItems:'center',gap:10}}><Ionicons name="checkmark-circle-outline" size={70} color={c.accent}/><Text style={{...s.heading,fontSize:40,lineHeight:44}}>ROUTINE TERMINÉE</Text><Text style={{...s.muted,textAlign:'center'}}>Seule ta réalisation du jour sera enregistrée.</Text></View><Button title="Valider ma routine" icon="checkmark-outline" primary onPress={onFinish} disabled={busy}/><Button title="Mettre de côté" onPress={onAside} disabled={busy}/><Button title="Abandonner" onPress={onAbandon} disabled={busy}/></View>;
  const current=routine.exercises[step.index],interval=isIntervalRoutine(routine.mechanic),rest=step.phase==='rest';
- const total=rest?(step.restKind==='side'?current.rest_between_sides_seconds:routine.parameters?.rest_seconds):interval?routine.parameters?.work_seconds:current.duration_seconds;
+ const total=rest?(step.restKind==='side'?current.rest_between_sides_seconds:step.restKind==='set'
+   ?routineSetRecoverySeconds(routine,step.index):routine.parameters?.rest_seconds):interval?routine.parameters?.work_seconds:current.duration_seconds;
  const fraction=total>0&&step.remaining!=null?Math.max(0,Math.min(1,step.remaining/total)):0;
  const nextStep=advanceRoutinePhase(routine,step);
  const nextTitle=nextStep.phase==='done'?'Fin de la routine':nextStep.phase==='rest'?'Récupération · '+nextStep.remaining+' s':routine.exercises[nextStep.index]?.name;
  const afterRest=nextStep.phase==='rest'?advanceRoutinePhase(routine,nextStep):null;
- const phaseLabel=rest?'RÉCUPÉRATION':interval?'EFFORT':step.remaining!=null?(isDedicatedRoutineExerciseId(current.exercise_id)?'TEMPS':'MAINTIEN'):current.distance_meters!=null?'DISTANCE':current.execution_target_count!=null?'COMPTAGE':'RÉPÉTITIONS';
+ const phaseLabel=rest?'RÉCUPÉRATION':interval?'EFFORT':step.remaining!=null?(routinePrescriptionFor(current.exercise_id)?.hold?'MAINTIEN':'TEMPS'):current.distance_meters!=null?'DISTANCE':current.execution_target_count!=null?'COMPTAGE':'RÉPÉTITIONS';
  const ringColor=rest?c.accent:c.secondaryAccent;
  const fixed=isBlockTabata(routine);
  const progressLabel=fixed?'TABATA '+(Math.floor((step.round-1)/8)+1)+' / '+routine.parameters.blocks:routine.mechanic==='SETS_REPS'?'SÉRIE '+step.setNumber+' / '+current.sets:'TOUR '+step.round+' / '+routine.parameters.rounds;
@@ -317,6 +407,14 @@ export function RoutinePlayer({routine,catalogue,step,running,busy,onToggle,onNe
    <View style={{alignItems:'center',gap:8}}><CategoryMark category={routine.category} size={62}/><Text style={s.eyebrow}>{phaseLabel}</Text>{rest?<Text style={{...s.heading,fontSize:36,lineHeight:39,textAlign:'center'}}>RÉCUPÉRATION</Text>:<ExerciseName exercise={displayedExercise(current,catalogue)} style={{...s.heading,fontSize:27,textAlign:'center'}}/>}{!rest&&step.side?<Text style={{...s.label,color:c.secondaryAccent}}>{current.exercise_id==='EXW026'&&current.count_semantics==='per_side'?(step.side==='left'?'Bras gauche':'Bras droit'):(step.side==='left'?'Côté gauche':'Côté droit')}</Text>:null}{!rest&&current.execution_side_mode==='alternating'?<Text style={s.muted}>{interval?'Alterne les côtés pendant l’effort':'Alterne les côtés · quantité totale affichée'}</Text>:null}</View>
    {step.remaining!=null?<><View style={{width:220,height:220,alignSelf:'center',alignItems:'center',justifyContent:'center'}}><Svg width={220} height={220} viewBox="0 0 220 220" style={{position:'absolute'}}><Circle cx={110} cy={110} r={96} fill="none" stroke={c.borderStrong} strokeWidth={8}/><Circle cx={110} cy={110} r={96} fill="none" stroke={ringColor} strokeWidth={8} strokeLinecap="round" strokeDasharray={2*Math.PI*96} strokeDashoffset={2*Math.PI*96*(1-fraction)} rotation="-90" origin="110,110"/></Svg><Text style={{...s.eyebrow,color:c.textSecondary}}>{running?phaseLabel:'EN PAUSE'}</Text><Text style={{color:c.text,fontFamily:fontFamilies.display,fontSize:72,lineHeight:78,fontVariant:['tabular-nums']}}>{clock(step.remaining)}</Text><Text style={s.muted}>SUR {total} S</Text></View><Button title={running?'Pause':'Démarrer le chrono'} icon={running?'pause':'play'} primary onPress={onToggle} disabled={busy}/></>:<><View style={{alignItems:'center',paddingVertical:20}}><Text style={{color:c.text,fontFamily:fontFamilies.display,fontSize:96,lineHeight:100}}>{current.execution_target_count??current.distance_meters??routineStepReps(current)}</Text><Text style={s.eyebrow}>{current.execution_target_count!=null?current.count_unit.toUpperCase():current.distance_meters!=null?'MÈTRES':'RÉPÉTITIONS'}</Text></View><Button title={current.execution_side_mode==='successive'?'Valider ce côté':routine.mechanic==='SETS_REPS'?'Valider la série':'Valider l’exercice'} primary icon="checkmark-outline" onPress={onNext} disabled={busy}/></>}
   </View>
+  {!rest&&current.exercise_id?<View style={{...s.panel,paddingVertical:0,gap:4}}>
+   <Pressable accessibilityRole="button" accessibilityState={{expanded:instructionId===current.exercise_id}}
+    onPress={()=>setInstructionId(id=>id===current.exercise_id?null:current.exercise_id)} style={{...s.row,minHeight:44}}>
+    <Ionicons name="information-circle-outline" size={19} color={c.accent}/><Text style={s.label}>Consignes</Text>
+    <Ionicons name={instructionId===current.exercise_id?'chevron-up':'chevron-down'} size={15} color={c.textSecondary}/>
+   </Pressable>
+   {instructionId===current.exercise_id?<View style={{paddingBottom:10}}><RoutineExerciseInstructions key={current.exercise_id} exerciseId={current.exercise_id} catalogue={catalogue}/></View>:null}
+  </View>:null}
   <View style={{...s.panel,flexDirection:'row',alignItems:'center'}}><Ionicons name="arrow-forward-outline" size={24} color={c.accent}/><View style={{flex:1,gap:3}}><Text style={s.eyebrow}>À SUIVRE</Text>{nextStep.phase==='work'?<ExerciseName exercise={displayedExercise(routine.exercises[nextStep.index],catalogue)} fallback={nextTitle} style={s.label}/>:<Text style={s.label}>{nextTitle}</Text>}{nextStep.phase==='work'&&nextStep.side?<Text style={s.muted}>{nextStep.side==='left'?'Côté gauche':'Côté droit'}</Text>:null}{afterRest&&afterRest.phase!=='done'?<ExerciseName exercise={displayedExercise(routine.exercises[afterRest.index],catalogue)} prefix="Puis · " style={s.muted}/>:null}</View></View>
   <View style={s.row}><View style={{flex:1}}><Button title="Mettre de côté" onPress={onAside} disabled={busy}/></View><View style={{flex:1}}><Button title="Abandonner" onPress={onAbandon} disabled={busy}/></View></View>
  </View>;

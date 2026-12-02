@@ -36,11 +36,12 @@ const dash=fs.readFileSync('src/components/dashboard/DashboardCoachV6Screen.js',
 // Routine category is an independent scope, before all shared picker filters.
 const pickerSource=fs.readFileSync('src/utils/composerPickerPresentation.js','utf8');
 const {filterPickerRows}=new Function(pickerSource.replace(/export /g,'')+';return {filterPickerRows};')();
-const catalogueSource=fs.readFileSync('src/services/routineCatalogue.js','utf8');
-const catalogueApi='{ROUTINE_CATALOGUE_IDS,selectRoutineCatalogue,routineCatalogueDoseMode,routineCatalogueDoseModes,routineCatalogueSideChoices}';
-const {ROUTINE_CATALOGUE_IDS,selectRoutineCatalogue,routineCatalogueDoseMode,routineCatalogueDoseModes,routineCatalogueSideChoices}
-  =new Function(catalogueSource.replace(/export /g,'')+';return '+catalogueApi)();
-assert.match(route,/selectRoutineCatalogue\(catalogue,draft\?\.category\)/);
+const profiles=require('../src/services/routinePrescriptionProfiles.json');
+const catalogueSource=fs.readFileSync('src/services/routineCatalogue.js','utf8').replace(/^import .*$/m,'');
+const catalogueApi='{ROUTINE_CATALOGUE_IDS,selectRoutineCatalogue,routineCatalogueDoseMode,routineCatalogueDoseModes,routineCatalogueSideChoices,routineCatalogueFilters}';
+const {ROUTINE_CATALOGUE_IDS,selectRoutineCatalogue,routineCatalogueDoseMode,routineCatalogueDoseModes,routineCatalogueSideChoices,routineCatalogueFilters}
+  =new Function('profiles',catalogueSource.replace(/export /g,'')+';return '+catalogueApi)(profiles);
+assert.match(route,/selectRoutineCatalogue\(catalogue,draft\?\.category,draft\?\.mechanic\)/);
 const counts={MOBILITY:52,CORE:56,PHYSIO:87,CONDITIONING:58};
 const fixture=[...new Set(Object.values(ROUTINE_CATALOGUE_IDS).flat()),'OUTSIDE'].map(id=>({id,name:id,exerciseType:'strength',movementPattern:'Squat',equipmentIds:[]}));
 for(const [category,count] of Object.entries(counts)){
@@ -69,12 +70,12 @@ assert.deepEqual(routineCatalogueSideChoices(dedicated,'TIME',false),['total','s
 assert.deepEqual(routineCatalogueSideChoices(dedicated,'TIME',true),['total','left','right','alternate_sets']);
 assert.deepEqual(routineCatalogueSideChoices({...dedicated,movementSide:'bilateral'},'TIME',false),['total']);
 assert.deepEqual(routineCatalogueSideChoices({...dedicated,movementSide:'alternating'},'REPS',false),['total','alternating','alternating_per_side']);
-assert.equal(routineCatalogueSideChoices({id:'EX098'},'TIME',false),null);
+assert.deepEqual(routineCatalogueSideChoices({id:'EX098'},'TIME',false),['total','successive','left','right','alternate_sets']);
 const explicit={...dedicated,id:'RTN_QA_SIDE',routineCategories:['CORE'],variantOf:'EX098'};
 const core=selectRoutineCatalogue([...both,explicit],'CORE');
 assert.equal(core[0],explicit);
 assert.ok(core.some(row=>row.id==='EX098'));
-assert.match(presentation,/routineCatalogueSideChoices\(entry,doseMode,interval\)/);
+assert.match(presentation,/routineCatalogueSideChoices\(movement,doseMode,interval\)/);
 assert.match(presentation,/displayedExercise\(current,catalogue\)/);
 const prescribed={name:'Mobilisation test',exercise_id:dedicated.id,doseMode:'TIME',duration_seconds:6,sets:1,
   execution_side_mode:'single_side',execution_side:'left',duration_semantics:'total'};
@@ -86,23 +87,78 @@ const fixedDedicated=c.normalizeRoutineDraft({...draft,planned_minutes:4,mechani
 assert.equal(c.initialRoutineStep(fixedDedicated).remaining,20);
 assert.equal(c.initialRoutineStep(fixedDedicated).side,'left');
 assert.equal(c.routineKnownSeconds(fixedDedicated),240);
+const currentIds=new Set([...Object.values(ROUTINE_CATALOGUE_IDS).flat(),...Object.keys(profiles).filter(id=>id.startsWith('RTN_'))]);
+assert.equal(currentIds.size,223);
+assert.deepEqual([...currentIds].sort(),Object.keys(profiles).sort());
+for(const [id,profile] of Object.entries(profiles)){
+ assert.ok(profile.units.length && profile.units.every(mode=>['TIME','REPS','DISTANCE','COUNT'].includes(mode)),id);
+ assert.ok(['none','one','alternate','mixed'].includes(profile.side),id);
+ assert.ok(!profile.review||!profile.interval,id);
+}
+assert.deepEqual(routineCatalogueDoseModes({id:'EX001'}),['REPS']);
+assert.deepEqual(routineCatalogueSideChoices({id:'EX001'},'REPS',false),['total']);
+assert.deepEqual(routineCatalogueDoseModes({id:'EX588'}),['REPS']);
+assert.deepEqual(routineCatalogueSideChoices({id:'EX588'},'REPS',false),['total','alternating','alternating_per_side']);
+assert.deepEqual(routineCatalogueDoseModes({id:'RTN_SHADOW_BOXING'}),['TIME']);
+assert.deepEqual(routineCatalogueSideChoices({id:'RTN_SHADOW_BOXING'},'TIME',true),['total']);
+assert.deepEqual(routineCatalogueDoseModes({id:'RTN_BRISK_WALKING'}),['TIME','DISTANCE']);
+assert.deepEqual(routineCatalogueDoseModes({id:'EXW011'}),['COUNT']);
+assert.equal(routineCatalogueFilters('PHYSIO',fixture).length,0);
+assert.ok(routineCatalogueFilters('MOBILITY',fixture).find(f=>f.key==='MOBILITY:static').exerciseIds.has('EX161'));
+assert.ok(!selectRoutineCatalogue(fixture,'MOBILITY','TABATA').some(e=>e.id==='EX161'));
+assert.throws(()=>c.normalizeRoutineDraft({...fixedDraft,exercises:[
+ {name:'Interdite',tabata_block:1,new_catalogue_pick:true,interval_allowed:false},
+ {name:'A',tabata_block:2}
+]}),/adapté aux intervalles/);
+assert.throws(()=>c.normalizeRoutineDraft({...draft,exercises:[{...prescribed,requires_side:true,execution_side_mode:undefined}]}),/côté/);
+assert.equal(nav.routineEditorIssue({...base,original_mechanic:'TABATA'},2),'');
+const recovery=c.normalizeRoutineDraft({...draft,category:'CORE',exercises:[
+  {name:'Côtés successifs',exercise_id:'EX098',sets:3,doseMode:'TIME',duration_seconds:30,
+   execution_side_mode:'successive',duration_semantics:'per_side',rest_between_sides_seconds:0,set_recovery_seconds:'17'},
+  {name:'Alternance',exercise_id:'EX588',sets:2,reps:12,
+   execution_side_mode:'alternating',reps_semantics:'per_side',set_recovery_seconds:20}
+]});
+assert.deepEqual(recovery.set_recovery,{exercises:recovery.exercises,seconds:[17,20]});
+assert.equal(c.routineKnownSeconds(recovery),234);
+const right=c.consumeRoutineSeconds(recovery,c.initialRoutineStep(recovery),30);
+assert.equal(right.side,'right');
+const resting=c.consumeRoutineSeconds(recovery,right,30);
+assert.deepEqual(resting,{index:0,setNumber:1,round:1,side:'right',phase:'rest',restKind:'set',remaining:17});
+const resumed=c.validRoutineCheckpoint({version:2,local_date:'2026-11-26',routine:{...recovery,id:'set-rest'},step:{...resting,remaining:11}},date);
+assert.equal(resumed.step.remaining,11);
+const again=c.consumeRoutineSeconds(resumed.routine,resumed.step,11);
+assert.equal(again.side,'left');
+assert.equal(again.setNumber,2);
+assert.equal(again.remaining,30);
+assert.equal(c.validRoutineCheckpoint({...resumed,step:{...resumed.step,remaining:18}},date),null);
+let phases=c.initialRoutineStep(recovery);
+const timeline=[];
+while(phases.phase!=='done'){
+ timeline.push([phases.index,phases.setNumber,phases.side,phases.restKind]);
+ phases=c.advanceRoutinePhase(recovery,phases);
+}
+assert.equal(timeline.filter(event=>event[3]==='set').length,3);
+assert.equal(timeline.filter(event=>event[2]==='left'&&!event[3]).length,3);
+assert.equal(timeline.filter(event=>event[2]==='right'&&!event[3]).length,3);
+assert.throws(()=>c.normalizeRoutineDraft({...draft,planned_minutes:1,exercises:[{name:'Repos trop long',sets:3,reps:1,set_recovery_seconds:100}]}),/durée/);
+assert.ok(!c.normalizeRoutineDraft({...draft,exercises:[{name:'Pas de repos',sets:3,reps:1,set_recovery_seconds:0}]}).set_recovery);
 const nameSource=fs.readFileSync('src/utils/exerciseNames.js','utf8');
 const {exerciseSearchMatches,resolveExerciseNames}=new Function('catalogue',nameSource.replace(/^import .*$/m,'').replace(/export /g,'')+';return {exerciseSearchMatches,resolveExerciseNames};')({});
 const bilingual={...dedicated,nameEntry:{fr:'Exercice de genou',en:'Knee movement',priority:'fr',aliases:['Flexion de test']}};
 assert.deepEqual(resolveExerciseNames(bilingual,'en',{detail:true}),{primary:'Knee movement',secondary:'Exercice de genou'});
 assert.ok(exerciseSearchMatches(bilingual,'flexion de test'));
 assert.equal(c.normalizeRoutineDraft({...draft,mechanic:'SETS_REPS',exercises:[{name:dedicated.name,exercise_id:dedicated.id,sets:2,reps:5}]}).exercises[0].exercise_id,dedicated.id);
-assert.match(route,/doseMode:routineCatalogueDoseMode\(e,draft.mechanic\)/);
+assert.match(route,/doseMode=routineCatalogueDoseMode\(e,draft.mechanic\)/);
 assert.match(route,/rows=\{pickerRows\} unrestricted equipmentIds/);
 const routinePickerUI=fs.readFileSync('src/workout/ComposerExercisePickerPage.js','utf8');
 require('@babel/parser').parse(routinePickerUI,{sourceType:'module',plugins:['jsx']});
-assert.match(route,/inlineFilters selectedRows=/);
+assert.match(route,/inlineFilters routineFilters=\{movementFilters\}/);
 assert.match(routinePickerUI,/inlineFilters=false,fixedType=''/);
 assert.match(routinePickerUI,/const listVisible=inlineFilters\|\|/);
 assert.match(routinePickerUI,/type:fixedType\|\|type/);
 assert.match(routinePickerUI,/onPress=\{\(\)=>\{setZone\(item.key\);setLimit\(40\);\}\}/);
 assert.match(routinePickerUI,/photoCardActive:\{borderColor:c.secondaryAccent\}/);
-assert.match(routinePickerUI,/!fixedType\?<Pressable/);
+assert.match(routinePickerUI,/!fixedType&&types.length>0\?<Pressable/);
 assert.match(routinePickerUI,/onPress=\{\(\)=>setDetailId\(row.id\)\}/);
 assert.match(routinePickerUI,/onSelect=\{selectFromDetail\}/);
 for(const match of routinePickerUI.matchAll(/require\('\.\.\/\.\.\/(assets\/[^']+)'\)/g))assert.ok(fs.existsSync(match[1]),match[1]);

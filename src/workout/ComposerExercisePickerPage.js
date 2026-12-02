@@ -21,7 +21,9 @@ const ZONE_PHOTOS = {
   'Full Body':require('../../assets/picker-zones/full.webp'),
 };
 
-export default function ComposerExercisePickerPage({colors,isDark,brandIcon,blockLabel,rows,equipmentIds=[],referenceEquipment=[],equipmentSummary,selectedRows,selectedIds,favoriteIds,capacity,replacementId,onReplacement,loading,error,onRetry,onSelect,onClose,onAddEquipment,unrestricted=false,inlineFilters=false,fixedType='',onToggleRoutineFavorite,selectLabel='Ajouter à la séance'}) {
+const routineDifficulty=value=>({beginner:'Débutant',intermediate:'Intermédiaire',advanced:'Avancé'})[value]??value;
+
+export default function ComposerExercisePickerPage({colors,isDark,brandIcon,blockLabel,rows,equipmentIds=[],referenceEquipment=[],equipmentSummary,selectedRows,selectedIds,favoriteIds,capacity,replacementId,onReplacement,loading,error,onRetry,onSelect,onClose,onAddEquipment,unrestricted=false,inlineFilters=false,fixedType='',onToggleRoutineFavorite,routineFilters,routineSelectedCount,onAddPersonal,selectLabel='Ajouter à la séance'}) {
   const [zone,setZone]=useState(''),[type,setType]=useState(''),[equipment,setEquipment]=useState(''),[search,setSearch]=useState('');
   const [favoritesOnly,setFavoritesOnly]=useState(false),[view,setView]=useState('hub'),[limit,setLimit]=useState(40);
   const [pendingEquipment,setPendingEquipment]=useState([]);
@@ -35,8 +37,13 @@ export default function ComposerExercisePickerPage({colors,isDark,brandIcon,bloc
   function openAddEquipment(){setPendingEquipment([]);setView('add-equipment');}
   function confirmEquipment(){onAddEquipment(pendingEquipment);setPendingEquipment([]);setEquipment('');setView('equipment');setLimit(40);}
   const filters={zone,type:fixedType||type,equipment,search,favoritesOnly};
-  const filtered=filterPickerRows(available,filters,favoriteIds,exerciseSearchMatches);
-  const selectedZone=pickerZones.find(z=>z.key===zone),selectedType=pickerTypes.find(t=>t.key===type),selectedEquipment=equipmentOptions.find(e=>e.key===equipment);
+  const types=routineFilters??pickerTypes;
+  const selectedType=types.find(option=>option.key===type);
+  const routineType=routineFilters&&selectedType;
+  const matching=routineType?available.filter(row=>routineType.exerciseIds.has(row.id)):available;
+  const filtered=filterPickerRows(matching,routineFilters?{...filters,type:''}:filters,favoriteIds,exerciseSearchMatches);
+  const selectedZone=pickerZones.find(z=>z.key===zone),selectedEquipment=equipmentOptions.find(e=>e.key===equipment);
+  const pickedCount=routineSelectedCount??selectedIds.length;
   const atCapacity=selectedIds.length>=capacity;
   const canSelect=!atCapacity||Boolean(replacementId);
   const detailIndex=filtered.findIndex(row=>row.id===detailId);
@@ -81,13 +88,13 @@ export default function ComposerExercisePickerPage({colors,isDark,brandIcon,bloc
           })}
         </ScrollView>
         <View style={styles.actions}>
-          {!fixedType?<Pressable accessibilityRole="button" accessibilityState={{expanded:inlineFacet==='type'}} onPress={()=>setInlineFacet(v=>v==='type'?'':'type')} style={[styles.pill,type&&styles.activeTile]}><Ionicons name="fitness-outline" size={17} color={colors.accent}/><Text style={styles.filterLabel}>{selectedType?.label??'Type'}</Text><Ionicons name={inlineFacet==='type'?'chevron-up':'chevron-down'} size={14} color={colors.textMuted}/></Pressable>:null}
+          {!fixedType&&types.length>0?<Pressable accessibilityRole="button" accessibilityState={{expanded:inlineFacet==='type'}} onPress={()=>setInlineFacet(v=>v==='type'?'':'type')} style={[styles.pill,type&&styles.activeTile]}><Ionicons name="fitness-outline" size={17} color={colors.accent}/><Text style={styles.filterLabel}>{selectedType?.label??(routineFilters?'Mouvement':'Type')}</Text><Ionicons name={inlineFacet==='type'?'chevron-up':'chevron-down'} size={14} color={colors.textMuted}/></Pressable>:null}
           <Pressable accessibilityRole="button" accessibilityState={{expanded:inlineFacet==='equipment'}} onPress={()=>setInlineFacet(v=>v==='equipment'?'':'equipment')} style={[styles.pill,equipment&&styles.activeTile]}><Ionicons name="options-outline" size={17} color={colors.accent}/><Text style={styles.filterLabel}>{selectedEquipment?.label??'Matériel'}</Text><Ionicons name={inlineFacet==='equipment'?'chevron-up':'chevron-down'} size={14} color={colors.textMuted}/></Pressable>
           <Pressable accessibilityRole="checkbox" accessibilityState={{checked:favoritesOnly}} onPress={()=>{setFavoritesOnly(v=>!v);setLimit(40);}} style={[styles.pill,favoritesOnly&&styles.activeTile]}><Ionicons name={favoritesOnly?'heart':'heart-outline'} size={17} color={colors.secondaryAccent}/><Text style={styles.filterLabel}>Favoris</Text></Pressable>
           {(zone||type||equipment||favoritesOnly||search)?<Pressable accessibilityRole="button" onPress={clearFilters} style={styles.pill}><Text style={styles.filterLabel}>Réinitialiser</Text></Pressable>:null}
         </View>
         {inlineFacet==='equipment'||(inlineFacet==='type'&&!fixedType)?<ScrollView horizontal nestedScrollEnabled showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.photoStrip}>
-          {[{key:'',label:'Tous'},...(inlineFacet==='equipment'?equipmentOptions:pickerTypes)].map(item=>{
+          {[{key:'',label:'Tous'},...(inlineFacet==='equipment'?equipmentOptions:types)].map(item=>{
             const active=(inlineFacet==='equipment'?equipment:type)===item.key;
             return <Pressable key={item.key||'all'} accessibilityRole="radio" accessibilityState={{checked:active}} onPress={()=>{if(inlineFacet==='equipment')setEquipment(item.key);else setType(item.key);setLimit(40);setInlineFacet('');}} style={[styles.pill,active&&styles.inlinePillActive]}><Text style={[styles.filterLabel,active&&styles.inlinePillText]}>{item.label}</Text></Pressable>;
           })}
@@ -118,8 +125,9 @@ export default function ComposerExercisePickerPage({colors,isDark,brandIcon,bloc
         {filtered.slice(0,limit).map(row=><View key={row.id} style={inlineFilters?styles.inlineRow:styles.row}>
           <Pressable accessibilityRole="button" accessibilityLabel={'Détails de '+row.name} onPress={()=>setDetailId(row.id)} style={styles.exerciseInfo}>
           {inlineFilters?<ExerciseArtwork imagePath={row.imagePath} colors={colors} size={56}/>:<View style={styles.thumb}>{/^https?:\/\//i.test(String(row.imagePath??''))?<Image source={{uri:row.imagePath}} style={{width:'100%',height:'100%'}} resizeMode="cover"/>:<Ionicons name="barbell-outline" size={23} color={colors.textSecondary}/>}</View>}
-          <View style={{flex:1,gap:3}}><ExerciseName exercise={row} style={styles.rowTitle}/><Text style={styles.muted}>{[row.area??exerciseRegionLabel(row.bodyRegion),exerciseMovementLabel(row.movementPattern)].filter(Boolean).join(' · ')}</Text>
-          <Text style={styles.muted}>{(row.equipmentNames??[]).join(' · ')||'Poids du corps'}</Text>
+          <View style={{flex:1,gap:3}}><ExerciseName exercise={row} bilingualPrimary={routineFilters?'fr':undefined} style={styles.rowTitle}/>
+          <Text style={styles.muted}>{[row.area??exerciseRegionLabel(row.bodyRegion),routineFilters?routineDifficulty(row.difficulty):exerciseMovementLabel(row.movementPattern)].filter(Boolean).join(' · ')}</Text>
+          <Text style={styles.muted}>{(row.equipmentNames??[]).join(' · ')||'Poids du corps'}{routineFilters&&selectedIds.includes(row.id)?' · Ajouté':''}</Text>
           {row.missingEquipment?.length?<Text style={styles.warning}>Matériel manquant : {row.missingEquipment.join(' · ')}</Text>:null}
           {row.recommended?<Text style={styles.recommended}>Recommandé</Text>:null}</View><Ionicons name="chevron-forward" size={15} color={colors.textMuted}/></Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel={(replacementId?'Choisir ':'Ajouter ')+row.name} accessibilityState={{disabled:!canSelect}} disabled={!canSelect} onPress={()=>onSelect(row)} style={[styles.quickAdd,inlineFilters&&styles.inlineAdd,!canSelect&&{opacity:.4}]}><Ionicons name={inlineFilters?'add-outline':'add-circle-outline'} size={inlineFilters?24:27} color={inlineFilters?colors.textOnAccent:colors.accent}/></Pressable></View>)}
@@ -134,7 +142,10 @@ export default function ComposerExercisePickerPage({colors,isDark,brandIcon,bloc
       selectHint={!canSelect?'Bloc complet : choisis d’abord un mouvement à remplacer.':null}
       onPrevious={detailIndex>0?()=>setDetailId(filtered[detailIndex-1].id):null}
       onNext={detailIndex<filtered.length-1?()=>setDetailId(filtered[detailIndex+1].id):null}/>:null}
-    <View style={styles.footer}>{addingEquipment?<Pressable accessibilityRole="button" disabled={!pendingEquipment.length} onPress={confirmEquipment} style={[styles.done,!pendingEquipment.length&&{opacity:.45}]}><Text style={styles.doneText}>Ajouter {pendingEquipment.length||''} équipement{pendingEquipment.length>1?'s':''}</Text></Pressable>:<><Text style={styles.muted}>{selectedIds.length} mouvement{selectedIds.length!==1?'s':''} retenu{selectedIds.length!==1?'s':''}</Text><Pressable accessibilityRole="button" onPress={onClose} style={styles.done}><Text style={styles.doneText}>Terminé</Text></Pressable></>}</View>
+    {onAddPersonal?<Pressable accessibilityRole="button" onPress={onAddPersonal} style={styles.browse}>
+      <Ionicons name="add-outline" size={19} color={colors.accent}/><Text style={styles.filterLabel}>Exercice personnel</Text>
+    </Pressable>:null}
+    <View style={styles.footer}>{addingEquipment?<Pressable accessibilityRole="button" disabled={!pendingEquipment.length} onPress={confirmEquipment} style={[styles.done,!pendingEquipment.length&&{opacity:.45}]}><Text style={styles.doneText}>Ajouter {pendingEquipment.length||''} équipement{pendingEquipment.length>1?'s':''}</Text></Pressable>:<><Text style={styles.muted}>{pickedCount} mouvement{pickedCount!==1?'s':''} retenu{pickedCount!==1?'s':''}</Text><Pressable accessibilityRole="button" onPress={onClose} style={styles.done}><Text style={styles.doneText}>Terminé</Text></Pressable></>}</View>
   </SafeAreaView>;
 }
 function createStyles(c){return StyleSheet.create({
