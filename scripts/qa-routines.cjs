@@ -38,8 +38,8 @@ const pickerSource=fs.readFileSync('src/utils/composerPickerPresentation.js','ut
 const {filterPickerRows}=new Function(pickerSource.replace(/export /g,'')+';return {filterPickerRows};')();
 const profiles=require('../src/services/routinePrescriptionProfiles.json');
 const catalogueSource=fs.readFileSync('src/services/routineCatalogue.js','utf8').replace(/^import .*$/m,'');
-const catalogueApi='{ROUTINE_CATALOGUE_IDS,selectRoutineCatalogue,routineCatalogueDoseMode,routineCatalogueDoseModes,routineCatalogueSideChoices,routineCatalogueFilters}';
-const {ROUTINE_CATALOGUE_IDS,selectRoutineCatalogue,routineCatalogueDoseMode,routineCatalogueDoseModes,routineCatalogueSideChoices,routineCatalogueFilters}
+const catalogueApi='{ROUTINE_CATALOGUE_IDS,selectRoutineCatalogue,routineCatalogueDoseMode,routineCatalogueDoseModes,routineCatalogueSideChoices,routineCatalogueFilters,routinePrescriptionFor}';
+const {ROUTINE_CATALOGUE_IDS,selectRoutineCatalogue,routineCatalogueDoseMode,routineCatalogueDoseModes,routineCatalogueSideChoices,routineCatalogueFilters,routinePrescriptionFor}
   =new Function('profiles',catalogueSource.replace(/export /g,'')+';return '+catalogueApi)(profiles);
 assert.match(route,/selectRoutineCatalogue\(catalogue,draft\?\.category,draft\?\.mechanic\)/);
 const counts={MOBILITY:52,CORE:56,PHYSIO:87,CONDITIONING:58};
@@ -142,6 +142,48 @@ assert.equal(timeline.filter(event=>event[2]==='left'&&!event[3]).length,3);
 assert.equal(timeline.filter(event=>event[2]==='right'&&!event[3]).length,3);
 assert.throws(()=>c.normalizeRoutineDraft({...draft,planned_minutes:1,exercises:[{name:'Repos trop long',sets:3,reps:1,set_recovery_seconds:100}]}),/durée/);
 assert.ok(!c.normalizeRoutineDraft({...draft,exercises:[{name:'Pas de repos',sets:3,reps:1,set_recovery_seconds:0}]}).set_recovery);
+const {pickerZoneMatches}=new Function(pickerSource.replace(/export /g,'')+';return {pickerZoneMatches};')();
+const suggestionSource=fs.readFileSync('src/services/routineSuggestions.js','utf8').replace(/^import .*$/mg,'');
+const {selectRoutineSuggestions}=new Function('pickerZoneMatches','routinePrescriptionFor','selectRoutineCatalogue',
+ suggestionSource.replace(/export /g,'')+';return {selectRoutineSuggestions};')(pickerZoneMatches,routinePrescriptionFor,selectRoutineCatalogue);
+const reviewed=(id,category,extra={})=>({id,routineOnly:true,routineCategories:[category],equipmentIds:[],difficulty:'beginner',...extra});
+const context={equipmentIds:[],compatibility:{}};
+const select=(options)=>selectRoutineSuggestions({mechanic:'SETS_REPS',exercises:[],context,...options}).map(item=>item.row.id);
+const mobility=[
+ reviewed('RTN_ANKLE_CARS','MOBILITY',{bodyRegion:'Lower'}),
+ reviewed('RTN_ACTIVE_STRAIGHT_LEG_RAISE','MOBILITY',{bodyRegion:'Lower'}),
+ reviewed('RTN_CROSS_BODY_SHOULDER_STRETCH','MOBILITY',{bodyRegion:'Upper'}),
+ reviewed('RTN_SUPINE_HAMSTRING_STRETCH','MOBILITY',{bodyRegion:'Lower'}),
+];
+assert.deepEqual(select({rows:mobility,category:'MOBILITY',zone:'Lower',context:{...context,goal:'Strength'}}),
+ ['RTN_ACTIVE_STRAIGHT_LEG_RAISE','RTN_ANKLE_CARS','RTN_SUPINE_HAMSTRING_STRETCH']);
+assert.deepEqual(select({rows:mobility,category:'MOBILITY',zone:'Upper'}),['RTN_CROSS_BODY_SHOULDER_STRETCH']);
+assert.deepEqual(select({rows:mobility,category:'MOBILITY',context:null}),[]);
+assert.deepEqual(select({rows:mobility,category:'MOBILITY',context:{restricted:true}}),[]);
+assert.deepEqual(select({rows:mobility,category:'PHYSIO'}),[]);
+const coreOptions=[
+ {id:'EX081',difficulty:'Débutant'},{id:'EX101',difficulty:'Débutant'},
+ reviewed('RTN_BENT_KNEE_SIDE_PLANK','CORE'),reviewed('RTN_BEAR_PLANK_HOLD','CORE'),
+ reviewed('RTN_LONG_LEVER_PLANK','CORE',{difficulty:'advanced'}),reviewed('RTN_QUAD_SET','PHYSIO'),
+];
+const clear={equipment_ok:true,environment_ok:true,equipment_groups:[]};
+assert.deepEqual(select({rows:coreOptions,category:'CORE',exercises:[{exercise_id:'EX081'}],
+ context:{...context,compatibility:{EX081:clear,EX101:clear}}}),['EX101','RTN_BENT_KNEE_SIDE_PLANK']);
+const conditioning=[
+ {id:'EX156'},reviewed('RTN_SHADOW_BOXING','CONDITIONING'),
+ reviewed('RTN_BOX_STEP_OVER','CONDITIONING',{equipmentIds:['E10']}),
+ reviewed('RTN_INCLINE_MOUNTAIN_CLIMBER','CONDITIONING',{equipmentIds:['E20']}),
+];
+const rope={equipment_ok:true,environment_ok:true,equipment_groups:[['E02']]};
+assert.deepEqual(select({rows:conditioning,category:'CONDITIONING',mechanic:'TABATA',
+ context:{equipmentIds:['E02','E10'],compatibility:{EX156:rope}}}),['EX156','RTN_SHADOW_BOXING']);
+assert.deepEqual(select({rows:conditioning,category:'CONDITIONING',mechanic:'CIRCUIT',
+ context:{equipmentIds:['E02'],compatibility:{EX156:{...rope,equipment_ok:false}}}}),['RTN_SHADOW_BOXING']);
+assert.deepEqual(select({rows:conditioning,category:'CONDITIONING',mechanic:'HIIT',
+ context:{equipmentIds:[],compatibility:{EX156:rope}}}),['RTN_SHADOW_BOXING']);
+assert.match(route,/onAddSuggestion={addCatalogueExercise}/);
+assert.ok(presentation.includes('hasRoutineSuggestions(draft.category)?<RoutineSuggestions'));
+assert.ok(presentation.includes('onPress={()=>onAdd(row)}'));
 const nameSource=fs.readFileSync('src/utils/exerciseNames.js','utf8');
 const {exerciseSearchMatches,resolveExerciseNames}=new Function('catalogue',nameSource.replace(/^import .*$/m,'').replace(/export /g,'')+';return {exerciseSearchMatches,resolveExerciseNames};')({});
 const bilingual={...dedicated,nameEntry:{fr:'Exercice de genou',en:'Knee movement',priority:'fr',aliases:['Flexion de test']}};

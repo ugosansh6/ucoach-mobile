@@ -85,7 +85,28 @@ La [matrice de couverture DEV](TICKET52_ROUTINE_CATALOGUE_P1.tsv) recense les 22
 - La [recette SQL de récupération](../../supabase/tests/qa_routine_set_recovery_rollback.sql) passe sur PostgreSQL 17 local et sur DEV sous `ROLLBACK`. Elle couvre conservation du temps exact, compatibilité historique, validation du budget, désalignement et réordonnancement avec un ancien client. La recette des quatre formats avec fiches appliquées et RLS a aussi été rejouée sur DEV.
 - Après migration, les 360 fiches et les 183 lecteurs sportifs directs ont les mêmes empreintes. Les 10 listes d’éligibilité et les 10 listes C2 restent identiques. La cellule `set_recovery` est vide pour les routines réelles existantes. Le contrôle final Web et la recette physique iPhone sont suivis dans #38 et #52.
 
-## Lot 4 — Stratégie de composition à valider
+## Suggestions facultatives et suivi de pratique
+
+### Aide au choix dans l’éditeur
+
+Le panneau « Suggestions du coach » est replié à l’étape Exercices. Sur demande, il propose jusqu’à trois fiches qualifiées pour la catégorie et le format, en écartant les exercices déjà présents et les profils signalés pour revue éditoriale. Chaque action ajoute une fiche à la fin du brouillon par le même parcours que le catalogue. L’utilisateur choisit son ordre et renseigne sa prescription.
+
+- **Mobilité.** L’utilisateur peut filtrer par zone. L’objectif principal Force avance le contrôle actif et l’objectif Conditioning avance la mobilité dynamique. Les autres objectifs utilisent l’ordre général des familles qualifiées.
+- **Gainage.** Le panneau propose des mouvements de niveau débutant et privilégie des familles absentes du brouillon.
+- **Conditioning.** Les candidats suivent les règles du format. La liste présente un mouvement qui utilise le matériel déclaré lorsqu’il est disponible, puis des options sans matériel requis.
+- **Kiné.** Le catalogue, la recherche et les exercices personnels constituent le parcours.
+
+La lecture du profil, de l’inventaire et, pour la Mobilité, de l’objectif intervient à l’ouverture. La compatibilité du matériel des exercices historiques réutilise le contrôle existant. Les fiches dédiées utilisent leurs références de matériel et leur caractère obligatoire ou facultatif. En cas de précaution déclarée au profil, l’utilisateur poursuit dans le catalogue. L’aide et la composition manuelle utilisent les mêmes identifiants. Le Player Routines lit la prescription sauvegardée.
+
+### Suivi vérifié
+
+- Une routine peut être ponctuelle ou récurrente selon les jours choisis. Le parcours courant distingue les routines prévues, en cours et réalisées pour la date locale. Le service enregistre une réalisation par compte, routine et date locale après confirmation de fin. Une nouvelle confirmation le même jour conserve une seule réalisation. Le checkpoint local permet de reprendre sur le même appareil. L’abandon efface le checkpoint sans valider une réalisation.
+- Les dates enregistrées permettent de compter les réalisations et les jours de pratique sur une période. Il reste à définir la période, le lieu d’affichage et la mesure de régularité. Le schéma actuel conserve les jours de récurrence courants, ce qui empêche de reconstituer fidèlement les occurrences prévues dans le passé après un changement de planning. Un indicateur d’assiduité comparant prévu et réalisé nécessiterait de conserver ces occurrences à l’avenir. Les challenges et badges restent suivis dans [#53](https://github.com/ugosansh6/ucoach-mobile/issues/53).
+- La recette DEV sous `ROLLBACK` couvre l’idempotence, l’isolation des comptes et du moteur sportif, l’enregistrement et l’édition des quatre formats, la copie, l’archivage, les favoris et le stockage de la prescription récupérable. Les ajouts individuels et la saisie manuelle ont aussi été vérifiés à 390 px sur Chromium en clair et sombre avec service simulé. La recette authentifiée sur Web et iPhone reste suivie dans [#38](https://github.com/ugosansh6/ucoach-mobile/issues/38).
+
+## Historique — proposition de composition automatique
+
+L’arbitrage du 2 décembre 2026 a remplacé cette proposition par l’aide au choix facultative décrite ci-dessus.
 
 Proposition d’un composeur indépendant qui rend un brouillon ordinaire. Le format, la catégorie et la durée restent ceux confirmés par l’utilisateur. Le produit pourra présenter « Générer ma routine » à l’étape 4 avec les autres actions de composition. Cette action suppose les décisions ci-dessous et un catalogue de doses validées.
 
@@ -96,5 +117,3 @@ Proposition d’un composeur indépendant qui rend un brouillon ordinaire. Le fo
 | Équilibrage | Pour la mobilité, équilibrer étirements, mobilisations et contrôle actif selon la zone demandée. Pour le gainage, répartir les familles et éviter plusieurs variantes redondantes. Pour le Conditioning, ajuster la sélection au matériel, à l’impact qualifié et à la mécanique. Les préférences et l’historique peuvent départager des candidats déjà compatibles. |
 | Budget et absence de solution | Vérifier les bornes actuelles via le contrat des routines. Calculer uniquement le temps connu. Rendre explicite si une proposition ne couvre qu’une partie du créneau. Si la sélection ou la prescription est insuffisante, laisser composer manuellement. |
 | Contrôle utilisateur | Présenter une proposition modifiable. Si une composition existe, demander confirmation avant de la remplacer. Enregistrer uniquement via le parcours habituel. Aucun impact sur les scores, le programme sportif, les objectifs hebdomadaires ou la progression. |
-
-Les règles métier et les modèles de dose attendent la validation du Product Owner.

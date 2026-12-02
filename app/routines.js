@@ -44,7 +44,7 @@ export default function RoutinesScreen(){
  const [ownerId,setOwnerId]=useState(null),[checkpoint,setCheckpoint]=useState(null),[running,setRunning]=useState(false),[confirmAction,setConfirmAction]=useState(null);
  const checkpointRef=useRef(null),writeQueue=useRef(Promise.resolve()),lastTick=useRef(0),runningRef=useRef(false),ownerRef=useRef(null);
  const changeRunning=useCallback(value=>{runningRef.current=value;setRunning(value);},[]);
- const favoriteWrite=useRef(false),favoriteRequest=useRef(0);
+ const favoriteWrite=useRef(false),favoriteRequest=useRef(0),catalogueRead=useRef(false);
  const lock=useRef(false),targetHandled=useRef(null),scrollRef=useRef(null),editorTop=useRef(0),editorBackRef=useRef(null);
  const revealEditorSection=useCallback(y=>{scrollRef.current?.scrollTo({y:Math.max(0,editorTop.current+y-12),animated:true});},[]);
  const text={fontFamily:fontFamilies.regular,fontSize:14,color:colors.text};
@@ -84,21 +84,24 @@ export default function RoutinesScreen(){
      ?{...exercise,...routineSideChoice(exercise,'alternating')}
      :exercise,false);
  }
- async function openCatalogue(){
+ function openCatalogue(){
    setShowCatalogue(true);
-   if(catalogueLoading)return;
    const owner=ownerRef.current;
    if(!favoriteWrite.current){
      const request=++favoriteRequest.current;
      void getRoutineExerciseFavorites().then(ids=>{if(ownerRef.current===owner&&request===favoriteRequest.current)setFavoriteIds(ids);})
        .catch(()=>{if(ownerRef.current===owner&&request===favoriteRequest.current)setFavoriteIds([]);});
    }
-   if(catalogue)return;
+   void loadCatalogue();
+ }
+ async function loadCatalogue(){
+   if(catalogue||catalogueRead.current)return;
+   catalogueRead.current=true;
    setCatalogueLoading(true);
    setCatalogueError(false);
    try{setCatalogue(await getRoutineCatalogue());}
    catch{setCatalogueError(true);}
-   finally{setCatalogueLoading(false);}
+   finally{catalogueRead.current=false;setCatalogueLoading(false);}
  }
  async function toggleCatalogueFavorite(row,favorite){
    if(favoriteWrite.current)return;
@@ -128,7 +131,9 @@ export default function RoutinesScreen(){
   {confirmAction?<View style={card}><Text style={label}>{confirmAction.label}</Text><Text style={muted}>{confirmAction.note}</Text>{btn('Confirmer',()=>{const f=confirmAction.perform;setConfirmAction(null);void f();},{primary:true})}{btn('Annuler',()=>setConfirmAction(null))}</View>:null}
   {checkpoint&&!playing&&!draft?<View style={card}><Text style={label}>Routine à reprendre · {checkpoint.routine.name}</Text>{btn('Reprendre',()=>start(checkpoint.routine),{primary:true})}{btn('Abandonner',abandon)}</View>:null}
   {playing&&step?<RoutinePlayer routine={playing} catalogue={presentationCatalogue} step={step} running={running} busy={busy} onToggle={()=>changeRunning(!runningRef.current)} onNext={next} onFinish={finish} onAside={back} onAbandon={abandon}/>
-  :draft?<View onLayout={event=>{editorTop.current=event.nativeEvent.layout.y;}}><RoutineEditor editorBackRef={editorBackRef} editing={editingExisting} onReveal={revealEditorSection} draft={draft} busy={busy} patch={patch} changeExercise={changeExercise} move={move} addPersonal={()=>add(personal())} openCatalogue={openCatalogue} closeCatalogue={()=>setShowCatalogue(false)} save={save} catalogue={presentationCatalogue}/></View>
+  :draft?<View onLayout={event=>{editorTop.current=event.nativeEvent.layout.y;}}><RoutineEditor editorBackRef={editorBackRef} editing={editingExisting} onReveal={revealEditorSection} draft={draft} busy={busy} patch={patch} changeExercise={changeExercise} move={move} addPersonal={()=>add(personal())} openCatalogue={openCatalogue} closeCatalogue={()=>setShowCatalogue(false)} save={save} catalogue={presentationCatalogue}
+   suggestionRows={pickerRows} suggestionOwner={ownerId} suggestionCatalogueReady={catalogue!==null}
+   suggestionCatalogueError={catalogueError} onOpenSuggestions={loadCatalogue} onAddSuggestion={addCatalogueExercise}/></View>
   :selected?<RoutineDetail routine={selected} catalogue={presentationCatalogue} checkpoint={checkpoint} busy={busy} onStart={()=>start(selected)} onEdit={()=>edit(selected)} onCopy={()=>edit(selected,true)} onArchive={()=>archive(selected)}/>
   :<RoutineList rows={rows} loading={loading} checkpoint={checkpoint} busy={busy} onOpen={row=>{setSelected(row);scrollRef.current?.scrollTo({y:0,animated:false});}} onStart={start} onEdit={row=>{edit(row);scrollRef.current?.scrollTo({y:0,animated:false});}} onCopy={row=>{edit(row,true);scrollRef.current?.scrollTo({y:0,animated:false});}} onArchive={row=>{archive(row);scrollRef.current?.scrollTo({y:0,animated:true});}}/>}
 
