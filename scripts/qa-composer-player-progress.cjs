@@ -334,9 +334,9 @@ console.log('PASS #48 stable sequential strength route and overview swap checkpo
 async function verifyOverviewSwapUndo(overviewSource) {
   assert.match(overviewSource, /<WorkoutSwapSheet[\s\S]*onSelect=\{applySwap\}/);
   const handler=overviewSource.slice(overviewSource.indexOf('async function applySwap(choice)'),overviewSource.indexOf('  const selectedAvailability'));
-  const invoke=async ({undo=true,protectedTarget=false,busy=false,failCheckpoint=false,failMutation=false,manual=false,concurrent=false}={})=>{
+  const invoke=async ({undo=true,protectedTarget=false,busy=false,failCheckpoint=false,failMutation=false,manual=false,concurrent=false,excludedExerciseIds}={})=>{
     const calls=[],workout={sessionId:'s',preparationSnapshot:{x:1}},swapExercise={sessionExerciseId:'a',exerciseId:'EX1'};
-    const choice={undo,direction:undo?'equivalent':'easier',exerciseId:undo?'EX0':'EX2'};
+    const choice={undo,direction:undo?'equivalent':'easier',exerciseId:undo?'EX0':'EX2',...(excludedExerciseIds?{excludedExerciseIds}:{})};
     const run=new Function('workout','swapExercise','swapBusy','mutation','recordedInstances','blocks','code','setSwapError','setSwapBusy','checkpointComposerPlayerProgress','swapWorkoutExercise','syncEnvironmentBuilderSwapRuntime','reloadWorkoutSession','hydrateEnvironmentSessionExerciseIds','setGeneratedWorkoutPreservingProgress','setSwapExercise','refreshAvailability',handler+'\nreturn applySwap;')(
       workout,swapExercise,busy,{current:false},new Set(protectedTarget?['a']:[]),
       [{exercises:[swapExercise],source:manual?{manual_selection:true}:{}}],manual?'GYM':'HOME',
@@ -358,6 +358,7 @@ async function verifyOverviewSwapUndo(overviewSource) {
   const cases=[
     ['undo',{},successful],
     ['swap',{undo:false},successful],
+    ['swap with exclusions',{undo:false,excludedExerciseIds:['EX3','EX4']},successful],
     ['double tap',{undo:false,concurrent:true},successful],
     ['protected',{protectedTarget:true},[]],
     ['busy',{busy:true},[]],
@@ -373,7 +374,7 @@ async function verifyOverviewSwapUndo(overviewSource) {
     const picked=calls.find(x=>x[0]==='mutation')?.[1];
     if(picked)assert.deepEqual(picked,{
       sessionId:'s',sessionExerciseId:'a',currentExerciseId:'EX1',expectedExerciseId:choice.exerciseId,
-      direction:choice.direction,undo:choice.undo,
+      direction:choice.direction,undo:choice.undo,excludedExerciseIds:choice.excludedExerciseIds,
     });
     if(args.failCheckpoint||args.failMutation||args.protectedTarget)
       assert.ok(calls.some(x=>x[0]==='error'&&x[1]),label+' must explain refusal');
