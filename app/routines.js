@@ -5,7 +5,7 @@ import {AppState,Image,Modal,Pressable,ScrollView,Text,View} from 'react-native'
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {useUgerodTheme} from '../src/contexts/UgerodThemeContext';
 import {fontFamilies} from '../src/constants/typography';
-import {RoutineList,RoutineDetail,RoutineEditor,RoutinePlayer} from '../src/components/routines/RoutinePresentation';
+import {RoutineList,RoutineDetail,RoutineEditor,RoutinePlayer,RoutineRegularity} from '../src/components/routines/RoutinePresentation';
 import ComposerExercisePickerPage from '../src/workout/ComposerExercisePickerPage';
 import {isDedicatedRoutineExerciseId,selectRoutineCatalogue,routineCatalogueDoseMode,routineCatalogueFilters,routinePrescriptionFor} from '../src/services/routineCatalogue';
 import {getDedicatedRoutineCatalogue,getRoutineCatalogue,getRoutineExerciseFavorites,setRoutineExerciseFavorite} from '../src/services/routineCatalogueService';
@@ -40,6 +40,7 @@ export default function RoutinesScreen(){
  const [rows,setRows]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  const [draft,setDraft]=useState(null),[editId,setEditId]=useState(null),[editingExisting,setEditingExisting]=useState(false),[catalogue,setCatalogue]=useState(null),[catalogueLoading,setCatalogueLoading]=useState(false),[catalogueError,setCatalogueError]=useState(false),[favoriteIds,setFavoriteIds]=useState([]),[showCatalogue,setShowCatalogue]=useState(false);
  const [playing,setPlaying]=useState(null),[step,setStep]=useState(null),[selected,setSelected]=useState(null);
+ const [regularityOwner,setRegularityOwner]=useState(null);
  const [dedicatedCatalogue,setDedicatedCatalogue]=useState(null);
  const [ownerId,setOwnerId]=useState(null),[checkpoint,setCheckpoint]=useState(null),[running,setRunning]=useState(false),[confirmAction,setConfirmAction]=useState(null);
  const checkpointRef=useRef(null),writeQueue=useRef(Promise.resolve()),lastTick=useRef(0),runningRef=useRef(false),ownerRef=useRef(null);
@@ -130,6 +131,8 @@ export default function RoutinesScreen(){
   {error?<Text accessibilityRole="alert" style={{...text,color:colors.error}}>{error}</Text>:null}
   {confirmAction?<View style={card}><Text style={label}>{confirmAction.label}</Text><Text style={muted}>{confirmAction.note}</Text>{btn('Confirmer',()=>{const f=confirmAction.perform;setConfirmAction(null);void f();},{primary:true})}{btn('Annuler',()=>setConfirmAction(null))}</View>:null}
   {checkpoint&&!playing&&!draft?<View style={card}><Text style={label}>Routine à reprendre · {checkpoint.routine.name}</Text>{btn('Reprendre',()=>start(checkpoint.routine),{primary:true})}{btn('Abandonner',abandon)}</View>:null}
+  {library&&!loading&&ownerId?btn('Régularité',()=>setRegularityOwner(ownerId),{icon:'calendar-outline'}):null}
+  {library&&regularityOwner&&regularityOwner===ownerId?<RoutineRegularity key={ownerId} ownerId={ownerId} onClose={()=>setRegularityOwner(null)}/>:null}
   {playing&&step?<RoutinePlayer routine={playing} catalogue={presentationCatalogue} step={step} running={running} busy={busy} onToggle={()=>changeRunning(!runningRef.current)} onNext={next} onFinish={finish} onAside={back} onAbandon={abandon}/>
   :draft?<View onLayout={event=>{editorTop.current=event.nativeEvent.layout.y;}}><RoutineEditor editorBackRef={editorBackRef} editing={editingExisting} onReveal={revealEditorSection} draft={draft} busy={busy} patch={patch} changeExercise={changeExercise} move={move} addPersonal={()=>add(personal())} openCatalogue={openCatalogue} closeCatalogue={()=>setShowCatalogue(false)} save={save} catalogue={presentationCatalogue}
    suggestionRows={pickerRows} suggestionOwner={ownerId} suggestionCatalogueReady={catalogue!==null}

@@ -37,6 +37,27 @@ export async function getRoutineDay(date=new Date()){
   const checkpoint=await readRoutineCheckpoint(user.id,date).catch(()=>null);
   return buildRoutineDayRows(routines,realizations,date,checkpoint);
 }
+
+export async function listWeeklyRoutineRealizations({ start, end }, ownerId) {
+  const user = await getAuthenticatedUserWithRetry();
+  if (user.id !== ownerId) throw new Error('Compte modifié : reconnecte-toi.');
+
+  const rows = [];
+  for (let offset = 0; ; offset += 500) {
+    const batch = await runSupabaseRequestWithAuthRetry(() => supabase
+      .from('user_routine_realizations')
+      .select('routine_id,local_date,routine:user_routines(category)')
+      .eq('user_id', ownerId)
+      .gte('local_date', start)
+      .lte('local_date', end)
+      .order('local_date')
+      .order('routine_id')
+      .range(offset, offset + 499));
+    rows.push(...(batch ?? []));
+    if (!batch || batch.length < 500) return rows;
+  }
+}
+
 export async function canStartRoutine(){
   const user=await getAuthenticatedUserWithRetry();
   const active=await runSupabaseRequestWithAuthRetry(()=>supabase.from('workout_sessions').select('id').eq('user_id',user.id).eq('status','in_progress').eq('started_local_date',localRoutineDate()).limit(1));

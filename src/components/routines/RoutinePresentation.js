@@ -2,17 +2,20 @@ import ExerciseName from '../exercises/ExerciseName';
 import {Ionicons} from '@expo/vector-icons';
 import {LinearGradient} from 'expo-linear-gradient';
 import {Image as ExpoImage} from 'expo-image';
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useMemo,useRef,useState} from 'react';
 import {DurationControl,PhotoChoiceGrid} from '../creation/CreationFrameControls';
 import ExerciseDetailText from '../exercises/ExerciseDetailText';
 import ExerciseDetail from '../exercises/ExerciseDetail';
 import MechanicCarousel from '../creation/MechanicCarousel';
 import {getRoutineExerciseById} from '../../services/routineCatalogueService';
+import {routinePracticeWeek,summarizeRoutinePractice} from '../../services/routineRegularity';
+import {listWeeklyRoutineRealizations} from '../../services/routineService';
 import {readRoutineSuggestionContext} from '../../services/routineSuggestionContext';
 import {hasRoutineSuggestions,selectRoutineSuggestions} from '../../services/routineSuggestions';
 import {pickerZones} from '../../utils/composerPickerPresentation';
 import {routineCatalogueDoseModes,routineCatalogueSideChoices,routinePrescriptionFor} from '../../services/routineCatalogue';
-import {ActivityIndicator,Animated,Keyboard,Pressable,ScrollView,StyleSheet,Text,TextInput,View} from 'react-native';
+import {ActivityIndicator,Animated,Keyboard,Modal,Pressable,ScrollView,StyleSheet,Text,TextInput,View} from 'react-native';
+import {SafeAreaView} from 'react-native-safe-area-context';
 import Svg,{Circle} from 'react-native-svg';
 import {useUgerodTheme} from '../../contexts/UgerodThemeContext';
 import {fontFamilies} from '../../constants/typography';
@@ -257,6 +260,73 @@ export function RoutineList({rows,loading,checkpoint,busy,onOpen,onStart,onEdit,
    </View>;
   })}
  </View>;
+}
+
+const practiceShortDate=new Intl.DateTimeFormat('fr-FR',{day:'numeric',month:'short'});
+const practiceDatedYear=new Intl.DateTimeFormat('fr-FR',{day:'numeric',month:'short',year:'numeric'});
+const practiceDayLabel=new Intl.DateTimeFormat('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+
+export function RoutineRegularity({ownerId,onClose}){
+ const {colors:c}=useUgerodTheme(),s=theme(c);
+ const [offset,setOffset]=useState(0),[attempt,setAttempt]=useState(0),[result,setResult]=useState(null);
+ const week=useMemo(()=>routinePracticeWeek(new Date(),offset),[offset]);
+ useEffect(()=>{
+  let live=true;
+  listWeeklyRoutineRealizations(week,ownerId)
+   .then(rows=>{if(live)setResult({week,attempt,summary:summarizeRoutinePractice(week,rows)});})
+   .catch(()=>{if(live)setResult({week,attempt,error:true});});
+  return ()=>{live=false;};
+ },[week,ownerId,attempt]);
+
+ const current=result?.week===week&&result.attempt===attempt?result:null;
+ const summary=current?.summary;
+ const start=week.days[0].date,end=week.days[6].date;
+ const startLabel=(start.getFullYear()===end.getFullYear()?practiceShortDate:practiceDatedYear).format(start);
+ const metric={...s.heading,fontSize:32,lineHeight:34};
+ return <Modal visible animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
+  <SafeAreaView style={{flex:1,backgroundColor:c.background}}>
+   <ScrollView contentContainerStyle={{padding:18,gap:16}}>
+    <View style={s.row}><IconButton icon="arrow-back" label="Retour à Mes routines" onPress={onClose}/>
+     <Text accessibilityRole="header" style={{...s.heading,flex:1}}>Régularité</Text></View>
+    <View style={s.row}>
+     <IconButton icon="chevron-back" label="Semaine précédente" onPress={()=>setOffset(value=>value-1)}/>
+     <View style={{flex:1,alignItems:'center'}}>
+      {offset===0?<Text style={s.muted}>Cette semaine</Text>:null}
+      <Text accessibilityLiveRegion="polite" style={{...s.label,textAlign:'center'}}>{startLabel} – {practiceDatedYear.format(end)}</Text>
+     </View>
+     <IconButton icon="chevron-forward" label="Semaine suivante" disabled={offset===0} onPress={()=>setOffset(value=>Math.min(0,value+1))}/>
+    </View>
+    {!current?<ActivityIndicator accessibilityLabel="Chargement des réalisations" color={c.accent}/>:null}
+    {current?.error?<View style={s.panel}>
+     <Text accessibilityRole="alert" style={s.text}>Impossible de charger les réalisations.</Text>
+     <Button title="Réessayer" onPress={()=>setAttempt(value=>value+1)}/>
+    </View>:null}
+    {summary?<>
+     <View style={{...s.panel,flexDirection:'row'}}>
+      <View style={{flex:1}}><Text style={metric}>{summary.total}</Text><Text style={s.muted}>{summary.total===1?'Routine réalisée':'Routines réalisées'}</Text></View>
+      <View style={{flex:1}}><Text style={metric}>{summary.practiceDays}</Text><Text style={s.muted}>{summary.practiceDays===1?'Jour de pratique':'Jours de pratique'}</Text></View>
+     </View>
+     <View style={s.panel}>
+      <Text accessibilityRole="header" style={s.label}>Calendrier des réalisations</Text>
+      <View style={{flexDirection:'row',gap:4}}>{summary.days.map(({date,key,count})=><View key={key} accessible
+       accessibilityLabel={practiceDayLabel.format(date)+', '+count+(count===1?' routine réalisée':' routines réalisées')}
+       style={{flex:1,minWidth:0,gap:4,paddingVertical:7,alignItems:'center',borderRadius:9,backgroundColor:count?c.accentSoft:c.surfacePressed}}>
+       <Text style={s.muted}>{ROUTINE_DAYS[date.getDay()]}</Text>
+       <Text style={s.muted}>{date.getDate()}</Text>
+       <Text style={{...s.label,fontSize:13}}>{count}</Text>
+      </View>)}</View>
+      {summary.total===0?<Text style={s.muted}>Aucune routine réalisée cette semaine.</Text>:null}
+     </View>
+     {summary.total>0?<View style={s.panel}>
+      <Text accessibilityRole="header" style={s.label}>Par catégorie actuelle</Text>
+      {summary.categories.map(({key,label,count})=><View key={key} style={s.row}>
+       <Text style={{...s.text,flex:1}}>{label}</Text><Text style={s.label}>{count}</Text>
+      </View>)}
+     </View>:null}
+    </>:null}
+   </ScrollView>
+  </SafeAreaView>
+ </Modal>;
 }
 
 export function RoutineDetail({routine,catalogue,checkpoint,busy,onStart,onEdit,onCopy,onArchive}){
