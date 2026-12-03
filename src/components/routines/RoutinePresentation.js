@@ -315,8 +315,9 @@ export function RoutineDetail({routine,catalogue,ownerId,busy,onEdit}){
    }
   }
   void load();
-  return()=>{live=false;detailRequest.current+=1;};
+  return()=>{live=false;};
  },[routine.id,routine.exercises,catalogue,ownerId]);
+ useEffect(()=>()=>{detailRequest.current+=1;},[]);
  async function openDetail(e,index){
   if(!e.exercise_id||detailLoading!==null)return;
   const request=++detailRequest.current;
