@@ -489,8 +489,8 @@ assert.equal(inheritedTime.duration_seconds,'40');assert.equal(inheritedReps.rep
 assert.equal(inheritedTime.dose_inherited,true);
 const manualTime=circuitDefaultsAPI.editCircuitDose(inheritedTime,{duration_seconds:'50'},defaultBase.parameters);
 assert.equal(manualTime.dose_inherited,undefined);
-const prescribed={...defaultBase,exercises:[inheritedTime,inheritedReps,manualTime]};
-const adjusted=circuitDefaultsAPI.updateCircuitDefaults({...prescribed,parameters:{...prescribed.parameters,default_duration_seconds:'30',default_reps:'15'}},prescribed);
+const circuitPrescribed={...defaultBase,exercises:[inheritedTime,inheritedReps,manualTime]};
+const adjusted=circuitDefaultsAPI.updateCircuitDefaults({...circuitPrescribed,parameters:{...circuitPrescribed.parameters,default_duration_seconds:'30',default_reps:'15'}},circuitPrescribed);
 assert.equal(adjusted.exercises[0].duration_seconds,'30');
 assert.equal(adjusted.exercises[1].reps,'15');
 assert.equal(adjusted.exercises[2].duration_seconds,'50');
