@@ -253,9 +253,17 @@ export function RoutineList({rows,loading,checkpoint,busy,onOpen,onStart,onEdit,
     </View>
     <View style={{padding:12,gap:10}}>
     {menuOpen?<View style={{borderRadius:12,borderWidth:1,borderColor:c.border,backgroundColor:c.surfacePressed,overflow:'hidden'}}>{[{label:'Modifier',icon:'create-outline',fn:onEdit},{label:'Dupliquer',icon:'copy-outline',fn:onCopy},{label:'Supprimer',icon:'trash-outline',fn:onArchive,danger:true}].map((item,i)=><Pressable key={item.label} accessibilityRole="button" disabled={busy} onPress={()=>action(item.fn,row)} style={({pressed})=>({minHeight:46,flexDirection:'row',alignItems:'center',gap:10,paddingHorizontal:13,borderTopWidth:i?1:0,borderTopColor:c.border,opacity:pressed?0.65:1})}><Ionicons name={item.icon} size={19} color={item.danger?c.error:c.text}/><Text style={{...s.label,color:item.danger?c.error:c.text}}>{item.label}</Text></Pressable>)}</View>:null}
-     <View style={{flexDirection:'row',alignItems:'flex-end',flexWrap:'wrap',gap:10}}>
-      {row.recurrence_days?.length?<View style={{flex:1,minWidth:168,gap:4}}><View style={{flexDirection:'row',alignItems:'center',gap:5}}><Ionicons name="calendar-outline" size={14} color={c.secondaryAccent} accessible={false}/><Text style={s.muted}>Jours prévus</Text></View><DayStrip days={row.recurrence_days}/></View>:<View style={{flex:1,minWidth:110,minHeight:44,justifyContent:'center'}}><Text style={s.muted}>À la demande</Text></View>}
-      <View style={{minWidth:105}}><Button title={resume?'Reprendre':'Lancer'} icon="play-outline" primary compact disabled={busy} onPress={()=>onStart(row)}/></View>
+     <View style={{flexDirection:'row',alignItems:'center',gap:10}}>
+      {row.recurrence_days?.length?<View style={{flex:1,minWidth:0,gap:5}}><View style={{flexDirection:'row',alignItems:'center',gap:5}}><Ionicons name="calendar-outline" size={14} color={c.secondaryAccent} accessible={false}/><Text style={{...s.muted,flexShrink:1}}>{row.recurrence_days.length} fois par semaine</Text></View><View style={{flexDirection:'row',gap:2}}>{order.map(day=>{
+       const active=row.recurrence_days.includes(day);
+       return <View key={day} accessible accessibilityLabel={ROUTINE_DAYS[day]+(active?', prévu':', non prévu')} style={{flex:1,minWidth:0,alignItems:'center',gap:4}}>
+        <Text style={{...s.label,fontFamily:active?fontFamilies.semiBold:fontFamilies.regular,fontSize:12,color:active?c.text:c.textSecondary}}>{ROUTINE_DAYS[day].slice(0,1)}</Text>
+        <View style={{width:6,height:6,borderRadius:3,backgroundColor:active?c.accent:'transparent'}}/>
+       </View>;
+      })}</View></View>:<View style={{flex:1,minWidth:0,minHeight:44,justifyContent:'center'}}><Text style={s.muted}>À la demande</Text></View>}
+      <Pressable accessibilityRole="button" disabled={busy} onPress={()=>onStart(row)} style={({pressed})=>({minHeight:44,flexShrink:0,paddingHorizontal:12,borderRadius:22,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:6,backgroundColor:c.accent,opacity:busy?0.45:pressed?0.78:1})}>
+       <Ionicons name="play" size={16} color={c.textOnAccent} accessible={false}/><Text style={{...s.label,fontSize:13,color:c.textOnAccent}}>{resume?'Reprendre':'Lancer'}</Text>
+      </Pressable>
      </View>
     </View>
    </View>;

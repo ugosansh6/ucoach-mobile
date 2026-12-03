@@ -3,7 +3,7 @@ import {useEffect, useState} from 'react';
 import {AppState, Pressable, Text, View} from 'react-native';
 import {fontFamilies} from '../../constants/typography';
 import {useUgerodTheme} from '../../contexts/UgerodThemeContext';
-import {ROUTINE_DAYS} from '../../services/routineContract';
+import {localRoutineDate, ROUTINE_DAYS} from '../../services/routineContract';
 import {routinePracticeWeek, summarizeRoutinePractice} from '../../services/routineRegularity';
 import {listWeeklyRoutineRealizations} from '../../services/routineService';
 
@@ -38,30 +38,38 @@ export default function RoutineWeekPreview({ownerId, onOpen, disabled}) {
     : current?.error ? 'Aperçu indisponible' : 'Chargement des réalisations';
   const practiced = summary?.days.filter(day => day.count > 0).map(day => weekdayName.format(day.date));
   const daysLabel = practiced?.length ? '. Jours pratiqués, ' + practiced.join(', ') : '';
+  const today = localRoutineDate(new Date());
 
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={'Régularité. Cette semaine, ' + status + daysLabel}
       aria-busy={!current} disabled={disabled} onPress={onOpen}
-      style={({pressed}) => ({backgroundColor: colors.surface, borderRadius: 12, borderWidth: 1,
-        borderColor: colors.border, paddingHorizontal: 12, paddingVertical: 10, flexDirection: 'row',
-        alignItems: 'center', gap: 10, opacity: pressed || disabled ? 0.65 : 1})}>
-      <View style={{flex: 1, minWidth: 0, gap: 5}}>
-        <Text style={{color: colors.textSecondary, fontFamily: fontFamilies.semiBold, fontSize: 12}}>Cette semaine</Text>
-        <Text accessibilityLiveRegion="polite" style={{color: colors.text,
-          fontFamily: fontFamilies.semiBold, fontSize: 16}}>{status}</Text>
-        <View style={{flexDirection: 'row', gap: 4}}>
-          {(summary?.days ?? week.days).map(day => (
-            <View key={day.key} style={{flex: 1, minWidth: 0, alignItems: 'center', gap: 5}}>
-              <Text style={{color: colors.textSecondary, fontFamily: fontFamilies.regular, fontSize: 11}}>
-                {ROUTINE_DAYS[day.date.getDay()]}
-              </Text>
-              <View style={{width: 18, height: 3, borderRadius: 2,
-                backgroundColor: day.count > 0 ? colors.accent : colors.borderStrong}}/>
-            </View>
-          ))}
+      style={({pressed}) => ({paddingVertical: 6, gap: 8, opacity: pressed || disabled ? 0.65 : 1})}>
+      <View style={{flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8}}>
+        <Text style={{color: colors.text, fontFamily: fontFamilies.semiBold, fontSize: 14}}>Cette semaine</Text>
+        <View style={{flexDirection: 'row', alignItems: 'center', gap: 4}}>
+          <Text style={{color: colors.textSecondary, fontFamily: fontFamilies.regular, fontSize: 12}}>Régularité</Text>
+          <Ionicons name="chevron-forward" size={16} color={colors.textSecondary} accessible={false}/>
         </View>
       </View>
-      <Ionicons name="chevron-forward" size={19} color={colors.textSecondary} accessible={false}/>
+      <View style={{flexDirection: 'row', alignItems: 'center', gap: 8}}>
+        <Ionicons name="checkmark-circle-outline" size={24} color={colors.secondaryAccent} accessible={false}/>
+        <Text accessibilityLiveRegion="polite" style={{color: colors.text, flex: 1,
+          fontFamily: fontFamilies.semiBold, fontSize: 16}}>{status}</Text>
+      </View>
+      <View style={{flexDirection: 'row', gap: 8, width: '100%'}}>
+        {(summary?.days ?? week.days).map(day => (
+          <View key={day.key} style={{flex: 1, minWidth: 0, alignItems: 'center', gap: 5}}>
+            <View style={{width: '100%', height: 5, borderRadius: 3,
+              backgroundColor: day.count > 0 ? colors.accent : colors.surfacePressed}}/>
+            <Text style={{color: day.key === today ? colors.text : colors.textSecondary,
+              fontFamily: day.key === today ? fontFamilies.semiBold : fontFamilies.regular, fontSize: 11}}>
+              {ROUTINE_DAYS[day.date.getDay()]}
+            </Text>
+            <View style={{width: 4, height: 4, borderRadius: 2,
+              backgroundColor: day.key === today ? colors.secondaryAccent : 'transparent'}}/>
+          </View>
+        ))}
+      </View>
     </Pressable>
   );
 }
