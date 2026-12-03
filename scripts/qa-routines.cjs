@@ -81,7 +81,7 @@ const format={...frame,mechanic:'HIIT',parameters:{rounds:'3',work_seconds:'40',
 const composed={...format,exercises:[{name:'Libre',exercise_id:null}]};assert.equal(nav.routineEditorIssue(composed,3),'');assert.equal(nav.routineEditorIssue(composed,4),'');assert.match(nav.routineEditorIssue(composed,5),/nom/);assert.equal(nav.routineEditorIssue({...composed,name:'Ma routine'},5),'');assert.equal(nav.routineEditorIssue({...composed,planned_minutes:'1'},4),'');assert.match(nav.routineEditorIssue({...composed,planned_minutes:'1',parameters:{...composed.parameters,work_seconds:'90'}},4),/durée/);
 const manual={...frame,mechanic:'SETS_REPS',exercises:[{name:'Kiné',sets:'3',reps:'15'}]};assert.equal(nav.routineEditorIssue(manual,3),'');assert.equal(nav.routineEditorIssue({...manual,exercises:[{name:'Kiné',sets:'',reps:'15'}]},3),'');assert.match(nav.routineEditorIssue({...manual,exercises:[{name:'Kiné',sets:'',reps:'15'}]},4),/Séries/);
 navigation=nav.advanceRoutineEditor(nav.advanceRoutineEditor(nav.advanceRoutineEditor(nav.advanceRoutineEditor(navigation))));assert.deepEqual(navigation,{active:5,revealed:5});navigation=nav.openRoutineEditorSection(navigation,1);assert.deepEqual(navigation,{active:1,revealed:5});assert.deepEqual(nav.advanceRoutineEditor(navigation),{active:2,revealed:5});assert.deepEqual(nav.initialRoutineEditorState(true),{active:5,revealed:5});assert.equal(nav.ROUTINE_EDITOR_SECTIONS.length,6);
-const dash=fs.readFileSync('src/components/dashboard/DashboardCoachV6Screen.js','utf8');assert.ok(dash.indexOf('MON PROGRAMME DU JOUR')<dash.indexOf('<DashboardHistoryCalendarCoach'));assert.ok(dash.indexOf('Mes routines</Text>')>dash.indexOf('<DashboardHistoryCalendarCoach'));assert.match(dash,/section:'models'/);assert.match(dash,/\(tabs\)\/programmes/);const presentation=fs.readFileSync('src/components/routines/RoutinePresentation.js','utf8');const route=fs.readFileSync('app/routines.js','utf8');assert.match(presentation,/export function RoutineEditor/);assert.match(presentation,/ROUTINE_EDITOR_SECTIONS\.slice\(0,nav\.revealed\+1\)/);assert.match(presentation,/routineEditorIssue\(candidate,nav\.active\)/);assert.match(route,/scrollRef\.current\?\.scrollTo/);assert.match(presentation,/PhotoChoiceGrid items=\{routineCategories\}/);assert.match(presentation,/MechanicCarousel value=\{shownMechanic\}/);assert.match(presentation,/allowedTabatas.map/);assert.match(presentation,/tabataCycleExerciseIndices\(draft,block\)/);assert.match(presentation,/DurationControl value=\{Number\(draft\.planned_minutes\)\|\|15\}/);assert.doesNotMatch(presentation,/Retour au format/);assert.match(presentation,/onOpen=\{\(\)=>open\(i\)\}/);assert.match(route,/editorBackRef\.current\?\.\(\)/);assert.match(route,/ComposerExercisePickerPage colors=\{colors\}/);assert.match(route,/unrestricted equipmentIds/);
+const dash=fs.readFileSync('src/components/dashboard/DashboardCoachV6Screen.js','utf8');assert.ok(dash.indexOf('MON PROGRAMME DU JOUR')<dash.indexOf('<DashboardHistoryCalendarCoach'));assert.ok(dash.indexOf('Mes routines</Text>')>dash.indexOf('<DashboardHistoryCalendarCoach'));assert.match(dash,/section:'models'/);assert.match(dash,/\(tabs\)\/programmes/);const presentation=fs.readFileSync('src/components/routines/RoutinePresentation.js','utf8');const route=fs.readFileSync('app/routines.js','utf8');assert.match(presentation,/export function RoutineEditor/);assert.match(presentation,/ROUTINE_EDITOR_SECTIONS\.slice\(0,nav\.revealed\+1\)/);assert.match(presentation,/routineEditorIssue\(candidate,nav\.active\)/);assert.match(route,/scrollRef\.current\?\.scrollTo/);assert.match(presentation,/PhotoChoiceGrid items=\{routineCategories\}/);assert.match(presentation,/MechanicCarousel value=\{shownMechanic\}/);assert.match(presentation,/allowedTabatas.map/);assert.match(presentation,/tabataPreview\(draft\)/);assert.match(presentation,/DurationControl value=\{Number\(draft\.planned_minutes\)\|\|15\}/);assert.doesNotMatch(presentation,/Retour au format/);assert.match(presentation,/onOpen=\{\(\)=>open\(i\)\}/);assert.match(route,/editorBackRef\.current\?\.\(\)/);assert.match(route,/ComposerExercisePickerPage colors=\{colors\}/);assert.match(route,/unrestricted equipmentIds/);
 // Routine category is an independent scope, before all shared picker filters.
 const pickerSource=fs.readFileSync('src/utils/composerPickerPresentation.js','utf8');
 const {filterPickerRows}=new Function(pickerSource.replace(/export /g,'')+';return {filterPickerRows};')();
@@ -311,3 +311,33 @@ assert.match(route,/<\/ScrollView>\{library\?<View[^\n]+btn\('Créer une routine
 const listFilter=new Function('rows','category',routineList.match(/const visible=rows.filter[^;]+;/)[0]+'return visible;');
 const samples=[{id:'m',category:'MOBILITY'},{id:'c',category:'CORE'},{id:'k',category:'PHYSIO'}];assert.deepEqual(listFilter(samples,''),samples);assert.deepEqual(listFilter(samples,'CORE'),[samples[1]]);assert.deepEqual(listFilter(samples,'CONDITIONING'),[]);
 assert.match(route,/onFinish=\{finish\}/);assert.match(route,/addPersonal=\{addPersonalExercise\}/);assert.match(route,/onAddPersonal=\{addPersonalExercise\}/);assert.match(route,/function addPersonalExercise\(\)/);assert.match(dash,/MON ESPACE D’ENTRAÎNEMENT/);assert.match(dash,/trainingGrid/);console.log('PASS routine contract, day rows, mechanics, timer transitions, resume, routes and JSX');
+
+// Tabata UI uses the actual Player cycle indices, with block-local movement and ordering.
+const tabataPreviewSource=fs.readFileSync('src/components/routines/routineTabataPreview.js','utf8');
+const tabataUI=new Function(source.replace(/export /g,'')+'\n'+tabataPreviewSource.replace(/^import .*$/mg,'').replace(/export /g,'')+';return {tabataPreview,editTabataExercise};')();
+const grouped={...fixedDraft,exercises:[{name:'A',tabata_block:1},{name:'C',tabata_block:2},{name:'B',tabata_block:1},{name:'D',tabata_block:2}]};
+const initialGroups=tabataUI.tabataPreview(grouped);
+assert.deepEqual(initialGroups.blocks[0].cycles,[0,2,0,2,0,2,0,2]);
+assert.deepEqual(initialGroups.blocks[0].passages,[4,4]);
+assert.equal(initialGroups.duration,480);
+const moved={...grouped,exercises:tabataUI.editTabataExercise(grouped,2,'move',2)};
+assert.deepEqual(moved.exercises.map(e=>e.name),['A','C','D','B']);
+const movedPreview=tabataUI.tabataPreview(moved);
+assert.deepEqual(movedPreview.blocks[1].passages,[3,3,2]);
+assert.equal(movedPreview.blocks[1].balanced,false);
+assert.equal(movedPreview.duration,480);
+const ordered={...grouped,exercises:tabataUI.editTabataExercise(grouped,2,'order',-1)};
+assert.deepEqual(ordered.exercises.map(e=>e.name),['B','C','A','D']);
+assert.deepEqual(tabataUI.tabataPreview(ordered).blocks[1].cycles,initialGroups.blocks[1].cycles);
+const full={...grouped,exercises:[{name:'A',tabata_block:1},...Array.from({length:8},(_,i)=>({name:'B'+i,tabata_block:2}))]};
+assert.equal(tabataUI.editTabataExercise(full,0,'move',2),full.exercises);
+const orphan={...grouped,parameters:{blocks:1}};
+assert.deepEqual(tabataUI.tabataPreview(orphan).unassigned,[1,3]);
+assert.equal(tabataUI.editTabataExercise(orphan,1,'move',1)[2].tabata_block,1);
+const normalizedMoved=c.normalizeRoutineDraft(moved);
+const steps=[];let playerStep=c.initialRoutineStep(normalizedMoved);while(playerStep.phase!=='done'){if(playerStep.phase==='work')steps.push(playerStep.index);playerStep=c.advanceRoutinePhase(normalizedMoved,playerStep);}
+assert.deepEqual(steps,movedPreview.blocks.flatMap(b=>b.cycles));
+assert.match(presentation,/\[previewOpen,setPreviewOpen\]=useState\(false\)/);
+assert.match(presentation,/accessibilityLabel="Aperçu de ta routine"/);
+assert.match(presentation,/editTabataExercise\(draft,index,action,value\)/);
+assert.match(presentation,/fixed\?<TabataConfiguration/);

@@ -11,7 +11,7 @@ import {readRoutineSuggestionContext} from '../../services/routineSuggestionCont
 import {hasRoutineSuggestions,selectRoutineSuggestions,routineSuggestionBudget,visibleRoutineSuggestions} from '../../services/routineSuggestions';
 import {routineCatalogueDoseModes,routineCatalogueSideChoices,routinePrescriptionFor} from '../../services/routineCatalogue';
 import {ActivityIndicator,Animated,Keyboard,Pressable,ScrollView,StyleSheet,Text,TextInput,View} from 'react-native';
-import Svg,{Circle} from 'react-native-svg';
+import Svg,{Circle,Rect} from 'react-native-svg';
 import {useUgerodTheme} from '../../contexts/UgerodThemeContext';
 import {fontFamilies} from '../../constants/typography';
 import ExerciseArtwork from '../exercises/ExerciseArtwork';
@@ -21,10 +21,11 @@ import CoverChangeButton from '../covers/CoverChangeButton';
 import {ROUTINE_PHOTOS} from '../../utils/personalCoverPresets';
 import RoutineGoalEditor from './RoutineGoalEditor';
 import {intervalFormatPreview,changeFormatCounter} from './routineFormatPreview';
+import {tabataPreview,editTabataExercise} from './routineTabataPreview';
 import {readRoutineGoals,setRoutineGoal} from '../../services/routineGoals';
 import {routinePracticeWeek} from '../../services/routineRegularity';
 import {listWeeklyRoutineRealizations} from '../../services/routineService';
-import {ROUTINE_CATEGORIES,ROUTINE_DAYS,ROUTINE_MECHANICS,isIntervalRoutine,advanceRoutinePhase,isBlockTabata,availableTabataBlocks,tabataCycleExerciseIndices,routineTimeLimit,routineKnownSeconds,routineSideChoice,routineSideChoiceValue,routineSideLabel,routineStepReps,routineDoseUnit,routineCatalogGuidance,routineCountUnits,routineSetRecoverySeconds} from '../../services/routineContract';
+import {ROUTINE_CATEGORIES,ROUTINE_DAYS,ROUTINE_MECHANICS,isIntervalRoutine,advanceRoutinePhase,isBlockTabata,availableTabataBlocks,routineTimeLimit,routineKnownSeconds,routineSideChoice,routineSideChoiceValue,routineSideLabel,routineStepReps,routineDoseUnit,routineCatalogGuidance,routineCountUnits,routineSetRecoverySeconds} from '../../services/routineContract';
 
 import {initialRoutineEditorState,openRoutineEditorSection,advanceRoutineEditor,routineEditorIssue,ROUTINE_EDITOR_SECTIONS} from './routineEditorNavigation';
 
@@ -450,6 +451,98 @@ function ProgressiveSection({index,title,shortTitle,summary,active,completed,onO
   {active?<View style={{gap:12}}>{children}</View>:null}
  </Animated.View>;
 }
+function TabataConfiguration({draft,catalogue,busy,onChange,onRemove,onDetail,onFormat,onEditExercises}){
+ const {colors:c}=useUgerodTheme(),s=theme(c);
+ const [menu,setMenu]=useState(null),[previewOpen,setPreviewOpen]=useState(false);
+ const preview=tabataPreview(draft),planned=Number(draft.planned_minutes)*60;
+ const remaining=Math.max(0,planned-preview.duration);
+ const validTime=Number.isFinite(planned)&&planned>0;
+ const letter=i=>String.fromCharCode(65+i);
+ const letterStyle=i=>({backgroundColor:i===0?c.accent:i===1?c.secondaryAccent:c.surfacePressed,color:i<2?c.textOnAccent:c.text});
+ function apply(index,action,value){if(busy)return;const next=editTabataExercise(draft,index,action,value);if(next!==draft.exercises)onEditExercises(next);setMenu(null);}
+ function letterTile(i,large=false){
+  const color=letterStyle(i);
+  return <View style={{...(large?{flex:1,minWidth:0,height:30}:{width:24,height:24}),borderRadius:5,alignItems:'center',justifyContent:'center',backgroundColor:color.backgroundColor}}><Text style={{...s.label,fontSize:12,color:color.color}}>{letter(i)}</Text></View>;
+ }
+ function action(label,icon,fn,disabled=false,danger=false){
+  return <Pressable key={label} accessibilityRole="button" disabled={busy||disabled} onPress={fn} style={({pressed})=>({...s.row,minHeight:44,paddingHorizontal:6,opacity:busy||disabled?0.35:pressed?0.65:1})}><Ionicons name={icon} size={19} color={danger?c.error:c.accent}/><Text style={{...s.label,flex:1,fontSize:13,color:danger?c.error:c.text}}>{label}</Text></Pressable>;
+ }
+ function exerciseRow(index,block,position){
+  const e=draft.exercises[index],entry=catalogue?.find(row=>row.id===e.exercise_id),open=menu===index;
+  const incompatible=e.interval_allowed===false;
+  const needsSide=e.requires_side&&!e.execution_side_mode;
+  const sideOptions=routineCatalogueSideChoices({id:e.exercise_id},'TIME',true);
+  const hasSide=!sideOptions||sideOptions.some(v=>v!=='total');
+  return <View key={index} style={{gap:5,paddingVertical:4}}>
+   <View style={{...s.row,gap:7,minHeight:46}}>
+    {block?letterTile(position):<Ionicons name="alert-circle-outline" size={23} color={c.error}/>}
+    {e.exercise_id?<Pressable accessibilityRole="button" accessibilityLabel={'Fiche de '+e.name} onPress={()=>onDetail(e)} style={{...s.row,flex:1,minWidth:0,gap:8,minHeight:44}}>
+      <ExerciseArtwork imagePath={entry?.imagePath} colors={c} size={40}/>
+      <View style={{flex:1,minWidth:0}}><ExerciseName exercise={displayedExercise(e,catalogue)} fallback={e.name} bilingualPrimary="fr" style={{...s.label,fontSize:13}}/>
+       <Text style={{...s.muted,color:incompatible||needsSide?c.error:c.textSecondary}}>{incompatible?'Prescription incompatible':needsSide?'Côté à définir':block?block.passages[position]+' passage'+(block.passages[position]!==1?'s':'')+routineSideLabel(e):'Bloc à choisir'}</Text>
+      </View>
+     </Pressable>:<View style={{flex:1,minWidth:0}}><Text style={s.label}>{e.name||'Exercice personnel'}</Text><Text style={s.muted}>{block?block.passages[position]+' passages':'Bloc à choisir'}</Text></View>}
+    <Pressable accessibilityRole="button" accessibilityLabel={'Options de '+(e.name||'l’exercice personnel')} accessibilityState={{expanded:open}} disabled={busy} onPress={()=>setMenu(open?null:index)} style={{width:44,minHeight:44,alignItems:'center',justifyContent:'center'}}><Ionicons name="ellipsis-vertical" size={20} color={c.text}/></Pressable>
+   </View>
+   {open?<View style={{backgroundColor:c.surface,borderRadius:10,padding:8,gap:4}}>
+    {!e.exercise_id?<TextInput accessibilityLabel="Nom de l’exercice personnel" value={e.name} onChangeText={name=>onChange(index,{name})} placeholder="Nom de l’exercice" placeholderTextColor={c.textMuted} style={s.field} maxLength={200}/>:null}
+    {incompatible?<Text accessibilityRole="alert" style={{...s.muted,color:c.error}}>Ce mouvement nécessite un format non chronométré.</Text>:null}
+    {preview.blocks.filter(target=>target.block!==block?.block).map(target=>action('Déplacer vers Tabata '+target.block+(target.indices.length>=8?' (complet)':''),'swap-horizontal-outline',()=>apply(index,'move',target.block),target.indices.length>=8))}
+    {block?<>
+     {action('Monter dans le bloc','arrow-up-outline',()=>apply(index,'order',-1),position===0)}
+     {action('Descendre dans le bloc','arrow-down-outline',()=>apply(index,'order',1),position===block.indices.length-1)}
+    </>:null}
+    {hasSide&&!incompatible?<RoutineExerciseDose exercise={e} mechanic="TABATA" onChange={value=>onChange(index,value)}/>:null}
+    {e.exercise_id?action('Fiche exercice','information-circle-outline',()=>onDetail(e)):null}
+    {action('Retirer l’exercice','trash-outline',()=>{setMenu(null);onRemove(index);},false,true)}
+   </View>:null}
+  </View>;
+ }
+ return <View style={{gap:12}}>
+  <View style={{...s.panel,padding:12,gap:10}}>
+   <Pressable accessibilityRole="button" accessibilityLabel="Modifier le format Tabata" disabled={busy} onPress={onFormat} style={{...s.row,minHeight:48,gap:9}}>
+    <Svg viewBox="0 0 140 76" width={94} height={48} accessible={false}>{Array.from({length:8},(_,i)=><ReactTabataMark key={i} index={i} colors={c}/>)}</Svg>
+    <View style={{flex:1,minWidth:0}}><Text style={{...s.heading,fontSize:25,lineHeight:29}}>{preview.blocks.length} TABATA</Text><Text style={s.muted}>20 s effort · 10 s repos</Text></View><Ionicons name="create-outline" size={20} color={c.textSecondary}/>
+   </Pressable>
+   <View style={{height:StyleSheet.hairlineWidth,backgroundColor:c.border}}/>
+   <View style={{...s.row,justifyContent:'space-between',gap:4}}>{[[preview.duration/60+' min','Durée'],[preview.blocks.length*8,'Cycles'],[draft.exercises.length,'Exercices']].map(([value,label])=><View key={label} style={{flex:1,alignItems:'center'}}><Text style={{...s.heading,fontSize:27,lineHeight:30}}>{value}</Text><Text style={s.muted}>{label}</Text></View>)}</View>
+   {validTime?<><View style={{height:6,borderRadius:3,backgroundColor:c.border,overflow:'hidden'}}><View style={{height:6,width:Math.min(100,preview.duration/planned*100)+'%',backgroundColor:preview.duration>planned?c.error:c.accent,borderRadius:3}}/></View>
+   <View style={{...s.row,justifyContent:'space-between',flexWrap:'wrap',gap:4}}><Text style={s.muted}>{preview.duration/60} / {planned/60} min</Text><Text style={{...s.muted,color:preview.duration>planned?c.error:c.textSecondary}}>{preview.duration>planned?(preview.duration-planned)/60+' min de dépassement':remaining/60+' min non utilisées'}</Text></View></>:null}
+  </View>
+  {preview.blocks.map(block=><View key={block.block} style={{...s.panel,backgroundColor:c.surfaceElevated,padding:12,gap:8}}>
+   <View style={s.row}><Text style={{...s.heading,fontSize:23,lineHeight:27,flex:1}}>TABATA {block.block}</Text><Text style={s.muted}>4 min · 8 cycles</Text></View>
+   {block.indices.map((index,position)=>exerciseRow(index,block,position))}
+   {block.indices.length?<><View style={{height:StyleSheet.hairlineWidth,backgroundColor:c.border}}/>
+    <View accessibilityLabel={'Ordre : '+block.cycles.map(index=>letter(block.indices.indexOf(index))).join(' ')} style={{...s.row,gap:3}}>{block.cycles.map((index,cycle)=><View key={cycle} style={{flex:1,minWidth:0}}>{letterTile(block.indices.indexOf(index),true)}</View>)}</View>
+    {block.indices.length>8?<Text style={{...s.muted,color:c.error}}>8 mouvements maximum dans un bloc de 8 cycles.</Text>:<Text style={{...s.muted,textAlign:'center'}}>{block.balanced?'Répartition équilibrée':'Répartition inégale des passages'}</Text>}
+   </>:<Text style={{...s.muted,color:c.error}}>Ajoute ou déplace un exercice vers ce bloc.</Text>}
+  </View>)}
+  {preview.unassigned.length?<View style={s.panel}><Text style={{...s.label,color:c.error}}>Mouvements à affecter</Text>{preview.unassigned.map(index=>exerciseRow(index,null,0))}</View>:null}
+  <View style={{...s.panel,padding:12,gap:10}}>
+   <Pressable accessibilityRole="button" accessibilityLabel="Aperçu de ta routine" accessibilityState={{expanded:previewOpen}} onPress={()=>setPreviewOpen(v=>!v)} style={{...s.row,minHeight:44}}>
+    <Ionicons name="list-outline" size={22} color={c.accent}/><Text style={{...s.label,fontSize:15,flex:1}}>Aperçu de ta routine</Text><Ionicons name={previewOpen?'chevron-up':'chevron-down'} size={18} color={c.textSecondary}/>
+   </Pressable>
+   {previewOpen?<>
+    <View style={{height:StyleSheet.hairlineWidth,backgroundColor:c.border}}/>
+    <View style={{...s.row,gap:15}}>{[[c.secondaryAccent,'Effort'],[c.accent,'Repos']].map(([color,label])=><View key={label} style={{...s.row,gap:5}}><View style={{width:10,height:10,borderRadius:2,backgroundColor:color}}/><Text style={s.muted}>{label}</Text></View>)}</View>
+    {preview.blocks.map(block=><View key={block.block} style={{gap:7}}>
+     <View style={s.row}><Text style={{...s.label,flex:1}}>TABATA {block.block}</Text><Text style={s.muted}>{clock(block.startSeconds)} – {clock(block.startSeconds+240)}</Text></View>
+     {block.cycles.length?[0,1].map(row=><View key={row} style={{flexDirection:'row',gap:4,alignItems:'stretch'}}>{block.cycles.slice(row*4,row*4+4).map((index,i)=><View key={i} style={{flex:1,minWidth:0,borderRadius:8,borderWidth:1,borderColor:c.border,backgroundColor:c.surfaceElevated,padding:5,gap:5}}>
+       <Text style={{...s.muted,fontSize:10}}>{clock(block.startSeconds+(row*4+i)*30)}</Text>
+       <Text style={{...s.label,fontSize:11,lineHeight:15,flex:1}}>{letter(block.indices.indexOf(index))} · {draft.exercises[index]?.name||'À nommer'}</Text>
+       <View style={{flexDirection:'row',gap:2,height:7}}><View style={{flex:2,backgroundColor:c.secondaryAccent,borderRadius:2}}/><View style={{flex:1,backgroundColor:c.accent,borderRadius:2}}/></View>
+      </View>)}</View>):<Text style={s.muted}>Bloc à configurer</Text>}
+    </View>)}
+    <View style={s.row}><Ionicons name="flag-outline" color={c.accent} size={18}/><Text style={{...s.label,flex:1}}>Fin de la routine</Text><Text style={{...s.heading,fontSize:23,lineHeight:26}}>{clock(preview.duration)}</Text></View>
+   </>:null}
+  </View>
+ </View>;
+}
+function ReactTabataMark({index,colors:c}){
+ const x=7+index*16;
+ return <><Rect x={x} y={10} width={10} height={33} rx={2} fill={c.secondaryAccent}/><Rect x={x} y={46} width={10} height={16} rx={2} fill={c.accent}/></>;
+}
+
 function RoutineSuggestions({draft,rows,ownerId,catalogueReady,catalogueError,onOpen,onAdd,onRemove,onDetail,detailLoading,picked,onPick,busy}){
  const {colors:c}=useUgerodTheme(),s=theme(c);
  const {category}=draft;
@@ -622,9 +715,9 @@ export function RoutineEditor({draft,busy,patch,changeExercise,move,addPersonal,
    <Button title="Configurer mes exercices" icon="arrow-down-outline" primary disabled={busy||count===0} onPress={()=>proceed()}/>
  </View>,
  <View key="prescriptions" style={{gap:12}}>
+   {fixed?<TabataConfiguration draft={draft} catalogue={catalogue} busy={busy} onChange={(i,value)=>{changeExercise(i,value);setIssue('');}} onRemove={remove} onDetail={openDetail} onFormat={()=>open(2)} onEditExercises={exercises=>{patch({exercises});setIssue('');}}/>:<>
    <View style={s.row}><Text style={{...s.label,flex:1}}>{count} exercice{count!==1?'s':''}</Text><Ionicons name="time-outline" size={17} color={c.accent}/><Text style={s.muted}>{draft.planned_minutes} min prévues</Text></View>
    {draft.mechanic!=='SETS_REPS'?<View style={{...s.panel,padding:10}}><View style={{...s.row,justifyContent:'space-between'}}><Text style={{...s.label,flex:1}}>{fixed?'Tabata '+p.blocks:ROUTINE_MECHANICS[draft.mechanic]}</Text><Text style={s.muted}>{fixed||draft.mechanic==='TABATA'?'20 / 10 s':interval?p.work_seconds+' / '+p.rest_seconds+' s':p.rounds+' tours · '+p.rest_seconds+' s repos'}</Text></View><Pressable accessibilityRole="button" onPress={()=>open(2)} style={{...s.row,minHeight:44}}><Ionicons name="create-outline" size={17} color={c.accent}/><Text style={s.label}>Modifier les paramètres du format</Text></Pressable></View>:null}
-   {fixed?<Text style={s.muted}>Les 8 cycles de chaque bloc alternent les mouvements dans l’ordre affiché.</Text>:null}
    {draft.exercises.map((e,i)=>{
     const entry=catalogue?.find(row=>row.id===e.exercise_id);
     const open=expanded===i;
@@ -647,8 +740,6 @@ export function RoutineEditor({draft,busy,patch,changeExercise,move,addPersonal,
        placeholder="Nom de l’exercice" placeholderTextColor={c.textMuted} style={s.field} maxLength={200}/>:null}
       {interval&&e.interval_allowed===false?<Text accessibilityRole="alert" style={{...s.muted,color:c.error}}>Ce mouvement nécessite un comptage ou une prescription non chronométrable. Change le format ou retire-le.</Text>:null}
       <RoutineExerciseDose exercise={e} mechanic={draft.mechanic} onChange={patch=>changeExercise(i,patch)}/>
-      {fixed&&Number(p.blocks)>1?<RoutineSegments label="Bloc Tabata" options={Array.from({length:Number(p.blocks)},(_,j)=>[j+1,'Tabata '+(j+1)])}
-       value={Number(e.tabata_block??1)} onChange={tabata_block=>changeExercise(i,{tabata_block})}/>:null}
       {e.exercise_id?<>
        <Text style={s.label}>Consignes</Text>
        <RoutineExerciseInstructions key={e.exercise_id} exerciseId={e.exercise_id} catalogue={catalogue}/>
@@ -667,9 +758,9 @@ export function RoutineEditor({draft,busy,patch,changeExercise,move,addPersonal,
    })}
 
 
- {fixed?<View style={s.panel}>{Array.from({length:Number(p.blocks)},(_,i)=>i+1).map(block=>{const indices=tabataCycleExerciseIndices(draft,block);return <View key={block} style={{gap:5}}><Text style={s.label}>TABATA {block} · 4 min</Text>{indices.length?<View style={{flexDirection:'row',gap:3,flexWrap:'wrap'}}>{indices.map((id,j)=><View key={j} style={{backgroundColor:c.accentSoft,borderRadius:6,padding:6}}><ExerciseName exercise={displayedExercise(draft.exercises[id],catalogue)} fallback={draft.exercises[id]?.name||'À nommer'} prefix={(j+1)+'. '} style={s.muted}/></View>)}</View>:<Text style={{...s.muted,color:c.error}}>Ajoute au moins un mouvement à ce bloc.</Text>}</View>;})}</View>:null}
  {!interval&&routineKnownSeconds(draft)>0?<Text style={{...s.label,color:routineKnownSeconds(draft)>routineTimeLimit(draft.planned_minutes)?c.error:c.text}}>Temps chronométré et repos connus : {Math.floor(routineKnownSeconds(draft)/60)} min {routineKnownSeconds(draft)%60} s · hors répétitions, distances et transitions</Text>:null}
  {interval&&Number.isFinite(duration)&&duration>0?<Text style={{...s.label,color:duration>(fixed?Number(draft.planned_minutes)*60:routineTimeLimit(draft.planned_minutes))?c.error:c.text}}>Durée calculée : {Math.floor(duration/60)} min {duration%60} s</Text>:null}
+ </>}
  <Button title="Ajouter des exercices" icon="add-outline" disabled={busy} onPress={()=>open(3)}/>
  <Button title="Continuer" icon="arrow-down-outline" primary disabled={busy||count===0} onPress={()=>proceed()}/>
  </View>,
