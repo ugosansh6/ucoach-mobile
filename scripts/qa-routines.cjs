@@ -260,6 +260,11 @@ assert.match(routineList,/ellipsis-vertical/);assert.match(routineList,/fn:onEdi
 assert.match(routineList,/source=\{ROUTINE_PHOTOS\[row.category\]/);
 assert.match(routineList,/LinearGradient/);assert.match(routineList,/minHeight:172/);assert.match(routineList,/\{row.name\}/);
 assert.ok(!routineList.includes('onCreate'));
+const mechanicCarousel=fs.readFileSync('src/components/creation/MechanicCarousel.js','utf8');
+assert.match(mechanicCarousel,/<MechanicSignature mechanic=\{item.key\}/);
+assert.match(mechanicCarousel,/fontFamily:fontFamilies.medium,fontSize:19,lineHeight:25,letterSpacing:0.3/);
+assert.match(mechanicCarousel,/Array.from\(\{length:8\}/);
+assert.match(mechanicCarousel,/compact=false/);
 const editorPresentation=presentation.slice(presentation.indexOf('export function RoutineEditor('),presentation.indexOf('export function RoutinePlayer('));
 assert.match(editorPresentation,/shortTitle=\{shortTitles\[i\]\}/);assert.match(editorPresentation,/selectionStyle="routine"/);assert.match(editorPresentation,/<MechanicCarousel[^\n]+ compact\/>/);assert.ok(!editorPresentation.includes('CRÉATION LIBRE'));
 const routineDetail=presentation.slice(presentation.indexOf('export function RoutineDetail('),presentation.indexOf('function ProgressiveSection('));
