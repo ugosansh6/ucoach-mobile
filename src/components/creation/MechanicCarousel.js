@@ -11,20 +11,21 @@ export const routineMechanicCards=[
  {key:'HIIT',title:'INTERVALLES',icon:'timer-outline',description:'Alterne des temps d’effort et de récupération que tu définis.'},
  {key:'TABATA',title:'TABATA',icon:'flash-outline',description:'8 cycles de 20 secondes d’effort et 10 secondes de récupération. Un bloc dure 4 minutes.'},
 ];
+const compactDescriptions={SETS_REPS:'Travaille chaque exercice série après série.',CIRCUIT:'Enchaîne les exercices sur plusieurs tours.',HIIT:'Alterne effort et récupération à ton rythme.',TABATA:'8 cycles · 4 min par bloc.'};
 // Decorative signatures: the detailed teaching diagram below remains authoritative.
 function MechanicSignature({mechanic,colors:c}){
- const effort=c.secondaryAccent,rest=c.accent;
+ const effort=c.accent,rest=c.borderStrong,highlight=c.secondaryAccent;
  return <View accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden={true} style={{alignSelf:'center',height:58,width:140}}>
   <Svg viewBox="0 0 140 76" width="100%" height="100%">
-   {mechanic==='SETS_REPS'?[0,1].flatMap(row=>[0,1,2].map(col=><Rect key={row+'-'+col} x={14+col*39} y={13+row*28} width={33} height={20} rx={5} fill={row===0&&col===0?effort:rest} opacity={row===0?1:0.45}/>)):
+   {mechanic==='SETS_REPS'?[0,1].flatMap(row=>[0,1,2].map(col=><Rect key={row+'-'+col} x={14+col*39} y={13+row*28} width={33} height={20} rx={5} fill={row===0&&col===0?highlight:effort} opacity={row===0?1:0.45}/>)):
     mechanic==='CIRCUIT'?<>
-     <Path d="M56 13 H95 Q113 13 113 31 V45 M100 58 H45 Q27 58 27 40 V29" fill="none" stroke={rest} strokeWidth={2.5} strokeLinecap="round"/>
-     <Path d="M106 39 L113 46 L120 39 M20 36 L27 29 L34 36" fill="none" stroke={rest} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round"/>
-     <Rect x={20} y={5} width={30} height={20} rx={5} fill={effort}/>
-     <Rect x={98} y={49} width={30} height={20} rx={5} fill={rest}/>
-     <Rect x={56} y={49} width={30} height={20} rx={5} fill={rest} opacity={0.6}/>
-    </>:mechanic==='HIIT'?[0,1,2].map(i=><IntervalSignatureCycle key={i} x={7+i*44} effort={effort} rest={rest}/>):
-    mechanic==='TABATA'?Array.from({length:8},(_,i)=><TabataSignatureCycle key={i} x={7+i*16} effort={effort} rest={rest}/>):null}
+     <Path d="M56 13 H95 Q113 13 113 31 V45 M100 58 H45 Q27 58 27 40 V29" fill="none" stroke={effort} strokeWidth={2.5} strokeLinecap="round"/>
+     <Path d="M106 39 L113 46 L120 39 M20 36 L27 29 L34 36" fill="none" stroke={effort} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round"/>
+     <Rect x={20} y={5} width={30} height={20} rx={5} fill={highlight}/>
+     <Rect x={98} y={49} width={30} height={20} rx={5} fill={effort}/>
+     <Rect x={56} y={49} width={30} height={20} rx={5} fill={effort} opacity={0.6}/>
+    </>:mechanic==='HIIT'?[0,1,2].map(i=><IntervalSignatureCycle key={i} x={7+i*44} effort={i===0?highlight:effort} rest={rest}/>):
+    mechanic==='TABATA'?Array.from({length:8},(_,i)=><TabataSignatureCycle key={i} x={7+i*16} effort={i===0?highlight:effort} rest={rest}/>):null}
   </Svg>
  </View>;
 }
@@ -57,22 +58,22 @@ export default function MechanicCarousel({items=routineMechanicCards,value,onCha
     </View>
     <View style={{alignSelf:'center',width:30,height:3,borderRadius:2,backgroundColor:c.secondaryAccent}}/>
    </View>:<View style={row}><Pressable accessibilityRole="button" accessibilityLabel="Format précédent" disabled={disabled} onPress={()=>move(-1)} style={arrow}><Ionicons name="chevron-back" size={23} color={c.text}/></Pressable><View style={{flex:1,minWidth:0,alignItems:'center',gap:12}}><View style={{width:66,height:66,borderRadius:18,backgroundColor:c.accentSoft,alignItems:'center',justifyContent:'center'}}><Ionicons name={item.icon} size={36} color={c.text}/></View><Text style={title}>{item.title}</Text></View><Pressable accessibilityRole="button" accessibilityLabel="Format suivant" disabled={disabled} onPress={()=>move(1)} style={arrow}><Ionicons name="chevron-forward" size={23} color={c.text}/></Pressable></View>}
-   <Text style={{...muted,fontSize:14,lineHeight:21,textAlign:'center'}}>{item.description}</Text>
+   <Text style={{...muted,fontSize:14,lineHeight:21,textAlign:'center'}}>{compact?(compactDescriptions[item.key]??item.description):item.description}</Text>
    {compact?<View style={{gap:6,paddingTop:2}}>
     {item.key==='SETS_REPS'||item.key==='CIRCUIT'?[0,1].map(i=><View key={i} style={row}>
      <Text style={{...muted,width:46,fontSize:11}}>{item.key==='CIRCUIT'?'Tour '+(i+1):'Exo '+(i+1)}</Text>
      {[1,2,3].map(n=><View key={n} style={{flex:1,minHeight:22,borderRadius:4,backgroundColor:c.surfacePressed,alignItems:'center',justifyContent:'center'}}>
       <Text style={{...muted,fontSize:10}}>{item.key==='CIRCUIT'?'Exo '+n:'Série '+n}</Text>
      </View>)}
-    </View>):<><View style={{...row,height:10,gap:3}}>
+    </View>):<><View style={{...row,height:7,gap:3}}>
      {Array.from({length:item.key==='TABATA'?8:preview.visibleCycles},(_,i)=><View key={i} style={{flex:1,flexDirection:'row',gap:item.key==='TABATA'||preview.rest>0?1:0,height:'100%'}}>
-      <View style={{flex:item.key==='TABATA'?20:preview.work,backgroundColor:c.secondaryAccent,borderRadius:2}}/>
-      {item.key==='TABATA'||preview.rest>0?<View style={{flex:item.key==='TABATA'?10:preview.rest,backgroundColor:c.accent,borderRadius:2}}/>:null}
+      <View style={{flex:item.key==='TABATA'?20:preview.work,backgroundColor:c.accent,borderRadius:2}}/>
+      {item.key==='TABATA'||preview.rest>0?<View style={{flex:item.key==='TABATA'?10:preview.rest,backgroundColor:c.borderStrong,borderRadius:2}}/>:null}
      </View>)}
     </View><View style={{...row,justifyContent:'center',flexWrap:'wrap',gap:9}}>
-     <View style={{...row,gap:4}}><View style={{width:7,height:7,borderRadius:2,backgroundColor:c.secondaryAccent}}/><Text style={{...muted,fontSize:11}}>{item.key==='TABATA'?'20 s effort':preview.configured?preview.work+' s effort':'Effort'}</Text></View>
-     <View style={{...row,gap:4}}><View style={{width:7,height:7,borderRadius:2,backgroundColor:c.accent}}/><Text style={{...muted,fontSize:11}}>{item.key==='TABATA'?'10 s repos':preview.configured?preview.rest+' s repos':'Repos'}</Text></View>
-     <Text style={{...muted,fontSize:11}}>{item.key==='TABATA'?'× 8':!preview.configured?'Exemple':preview.rounds===null?'Illustration':preview.rounds>8?'8 premiers tours':'× '+preview.rounds}</Text>
+     <View style={{...row,gap:4}}><View style={{width:7,height:7,borderRadius:2,backgroundColor:c.accent}}/><Text style={{...muted,fontSize:11}}>{item.key==='TABATA'?'20 s effort':preview.configured?preview.work+' s effort':'Effort'}</Text></View>
+     <View style={{...row,gap:4}}><View style={{width:7,height:7,borderRadius:2,backgroundColor:c.borderStrong}}/><Text style={{...muted,fontSize:11}}>{item.key==='TABATA'?'10 s repos':preview.configured?preview.rest+' s repos':'Repos'}</Text></View>
+     {item.key!=='TABATA'?<Text style={{...muted,fontSize:11}}>{!preview.configured?'Exemple':preview.rounds===null?'Illustration':preview.rounds>8?'8 premiers tours':'× '+preview.rounds}</Text>:null}
     </View></>}
    </View>:<View style={{backgroundColor:c.background,borderRadius:12,padding:12,gap:9}}>
     {item.key==='SETS_REPS'||item.key==='CIRCUIT'?[0,1].map(i=><View key={i} style={row}><Text style={{...muted,width:56}}>{item.key==='CIRCUIT'?'Tour '+(i+1):'Exo '+(i+1)}</Text>{[1,2,3].map(n=><View key={n} style={{flex:1,minHeight:33,borderRadius:6,backgroundColor:c.accentSoft,alignItems:'center',justifyContent:'center'}}><Text style={{...muted,color:c.text,fontSize:10}}>{item.key==='CIRCUIT'?'Exo '+n:'Série '+n}</Text></View>)}</View>):<><View style={{...row,height:45,gap:3}}>{Array.from({length:item.key==='TABATA'?8:4},(_,i)=><View key={i} style={{flex:3,flexDirection:'row',gap:1,height:'100%'}}><View style={{flex:2,backgroundColor:c.secondaryAccent,borderRadius:3}}/><View style={{flex:1,backgroundColor:c.accent,borderRadius:3}}/></View>)}</View><Text style={{...muted,textAlign:'center'}}>{item.key==='TABATA'?'20 s effort · 10 s repos · 8 cycles':'Effort / récupération personnalisables'}</Text></>}
