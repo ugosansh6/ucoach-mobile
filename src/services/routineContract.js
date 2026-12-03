@@ -28,10 +28,14 @@ export function routineSideConfig(e,unit=routineDoseUnit(e)){
    throw new Error('Ce comptage est total ; le côté doit être précisé séparément.');
  }
  const scope=e[unit+'_semantics'];
- if(!['successive','alternating','single_side','alternate_sets'].includes(mode))throw new Error('Choisis un mode de travail disponible.');
+ if(!['successive','alternating','single_side','alternate_sets','split_interval'].includes(mode))throw new Error('Choisis un mode de travail disponible.');
  if(mode==='successive'){
    if(scope!=='per_side')throw new Error('Indique une dose par côté.');
    return {execution_side_mode:mode,[unit+'_semantics']:'per_side',rest_between_sides_seconds:nonnegative(e.rest_between_sides_seconds??0,9999,'Repos entre côtés')};
+ }
+ if(mode==='split_interval'){
+   if(unit!=='duration'||scope!=='total'||e.execution_side!=null||e.rest_between_sides_seconds!=null)throw new Error('Choisis un intervalle partagé sans repos entre côtés.');
+   return {execution_side_mode:mode,duration_semantics:'total'};
  }
  if(mode==='single_side'){
    if(scope!=='total'||!['left','right'].includes(e.execution_side))throw new Error('Indique le côté à travailler.');
@@ -46,6 +50,7 @@ export function routineSideChoice(e,choice){
  const clean={execution_side_mode:undefined,execution_side:undefined,reps_semantics:undefined,duration_semantics:undefined,distance_semantics:undefined,count_semantics:undefined,rest_between_sides_seconds:undefined};
  if(choice==='successive')return {...clean,execution_side_mode:'successive',[unit+'_semantics']:'per_side',rest_between_sides_seconds:e.rest_between_sides_seconds??'0'};
  if(choice==='left'||choice==='right')return {...clean,execution_side_mode:'single_side',[unit+'_semantics']:'total',execution_side:choice};
+ if(choice==='split_interval')return {...clean,execution_side_mode:'split_interval',duration_semantics:'total'};
  if(choice==='alternate_sets')return {...clean,execution_side_mode:'alternate_sets',[unit+'_semantics']:'total'};
  if(choice==='alternating'||choice==='alternating_per_side')return {...clean,execution_side_mode:'alternating',[unit+'_semantics']:choice==='alternating_per_side'&&unit==='reps'?'per_side':'total'};
  return clean;
@@ -57,6 +62,7 @@ export function routineSideChoiceValue(e){
 }
 export function routineSideLabel(e){
  if(e.execution_side_mode==='successive')return routineDoseUnit(e)==='count'?' par bras':' par côté';
+ if(e.execution_side_mode==='split_interval')return ' · deux côtés dans le même effort';
  if(e.execution_side_mode==='alternate_sets')return ' · changer de côté à chaque passage';
  if(e.execution_side_mode==='single_side')return e.execution_side==='left'?' · gauche uniquement':' · droite uniquement';
  if(e.execution_side_mode==='alternating')return e.reps_semantics==='per_side'?(e.exercise_id==='EX588'?' par jambe':' par côté')+' en alternant':' au total en alternant';
@@ -67,6 +73,12 @@ export function routineSideLabel(e){
 export function routineExecutionUnits(e,ordinal=1,workSeconds=null){
  const interval=workSeconds!=null,unit=interval?'duration':routineDoseUnit(e);
  const mode=e.execution_side_mode;
+ if(mode==='split_interval'){
+   if(!interval||!Number.isInteger(Number(workSeconds))||Number(workSeconds)<2)throw new Error('Deux côtés exigent un intervalle d’au moins deux secondes.');
+   routineSideConfig(e,'duration');
+   const left=Math.floor(Number(workSeconds)/2);
+   return ['left','right'].flatMap(side=>routineExecutionUnits({...e,execution_side_mode:'single_side',execution_side:side,duration_semantics:'total'},ordinal,side==='left'?left:Number(workSeconds)-left));
+ }
  const p={...routineSideConfig(e,unit),sets:mode==='alternate_sets'?2:1};
  if(unit==='reps')p.reps=Number(e.reps);
  if(unit==='duration')p.duration_seconds=interval?Number(workSeconds):Number(e.duration_seconds);
@@ -125,6 +137,7 @@ export function normalizeRoutineDraft(draft){
     if(!label||label.length>200)throw new Error('Renseigne le nom de l’exercice '+(i+1)+'.');
     const base={name:label,exercise_id:e.exercise_id??null};
     if(e.requires_side&&!e.execution_side_mode)throw new Error('Choisis le côté à travailler pour '+label+'.');
+    if(e.execution_side_mode==='split_interval'&&(mechanic!=='HIIT'||parameters.work_seconds<2))throw new Error(label+' : choisis deux passages ou une durée d’effort permettant les deux côtés.');
     if(isIntervalRoutine(mechanic)){
       if(e.interval_allowed===false&&(e.new_catalogue_pick||(draft.original_mechanic&&draft.original_mechanic!==mechanic)))throw new Error(label+' : comptage ou prescription non compatible avec les intervalles. Change le format ou retire ce mouvement.');
       if(routineDoseUnit(e)==='count')throw new Error('Choisis une dose chronométrée pour ce format à intervalles.');
@@ -170,6 +183,7 @@ function workStep(routine,index=0,setNumber=1,round=1,side=null){
  if(!unit)throw new Error('Côté de reprise incompatible.');
  return {index,setNumber,round,phase:'work',remaining:unit.seconds??null,...(unit.side?{side:unit.side}:{})};
 }
+export function routineStepWorkSeconds(routine,step){return executionUnitsAt(routine,step.index,step.setNumber,step.round).find(u=>(u.side??null)===(step.side??null))?.seconds??null;}
 export function initialRoutineStep(routine){return workStep(routine,isBlockTabata(routine)?tabataIndexForCycle(routine,1):0);}
 function doneStep(s){return {...s,phase:'done',remaining:null};}
 function nextStation(r,s){
@@ -181,6 +195,7 @@ export function advanceRoutinePhase(r,s){
  if(s.phase==='done')return s;
  const p=r.parameters??{};
  if(isIntervalRoutine(r.mechanic)){
+   if(s.phase==='work'&&r.exercises[s.index].execution_side_mode==='split_interval'&&s.side==='left')return workStep(r,s.index,s.setNumber,s.round,'right');
    if(s.phase==='work'&&p.rest_seconds>0)return {...s,phase:'rest',remaining:p.rest_seconds};
    if(isBlockTabata(r)){const cycle=s.round+1;return cycle>p.blocks*8?doneStep(s):workStep(r,tabataIndexForCycle(r,cycle),1,cycle);}
    return nextStation(r,s);
@@ -220,7 +235,7 @@ export function validRoutineCheckpoint(value,date=new Date()){
       !Number.isInteger(s.round)||s.round<1||s.round>totalRounds||!Number.isInteger(s.setNumber)||s.setNumber<1||s.setNumber>(r.exercises[s.index].sets??1))return null;
    if(fixed&&(s.index!==tabataIndexForCycle(r,s.round)||s.setNumber!==1))return null;
    const e=r.exercises[s.index],mode=e.execution_side_mode;
-   if(mode==='successive'){if(!['left','right'].includes(s.side)||((s.phase==='done'||(s.phase==='rest'&&s.restKind!=='side'))&&s.side!=='right'))return null;}
+   if(mode==='successive'||mode==='split_interval'){if(!['left','right'].includes(s.side)||((s.phase==='done'||(s.phase==='rest'&&s.restKind!=='side'))&&s.side!=='right'))return null;}
    else {const expectedSide=executionUnitsAt(r,s.index,s.setNumber,s.round)[0].side??null;if((s.side??null)!==expectedSide)return null;}
    if(s.restKind!=null&&(s.phase!=='rest'||!['side','set'].includes(s.restKind)))return null;
    if(s.restKind==='side'&&(mode!=='successive'||s.side!=='left'))return null;
