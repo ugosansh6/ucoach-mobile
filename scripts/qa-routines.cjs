@@ -81,7 +81,7 @@ const format={...frame,mechanic:'HIIT',parameters:{rounds:'3',work_seconds:'40',
 const composed={...format,exercises:[{name:'Libre',exercise_id:null}]};assert.equal(nav.routineEditorIssue(composed,3),'');assert.equal(nav.routineEditorIssue(composed,4),'');assert.match(nav.routineEditorIssue(composed,5),/nom/);assert.equal(nav.routineEditorIssue({...composed,name:'Ma routine'},5),'');assert.equal(nav.routineEditorIssue({...composed,planned_minutes:'1'},4),'');assert.match(nav.routineEditorIssue({...composed,planned_minutes:'1',parameters:{...composed.parameters,work_seconds:'90'}},4),/durée/);
 const manual={...frame,mechanic:'SETS_REPS',exercises:[{name:'Kiné',sets:'3',reps:'15'}]};assert.equal(nav.routineEditorIssue(manual,3),'');assert.equal(nav.routineEditorIssue({...manual,exercises:[{name:'Kiné',sets:'',reps:'15'}]},3),'');assert.match(nav.routineEditorIssue({...manual,exercises:[{name:'Kiné',sets:'',reps:'15'}]},4),/Séries/);
 navigation=nav.advanceRoutineEditor(nav.advanceRoutineEditor(nav.advanceRoutineEditor(nav.advanceRoutineEditor(navigation))));assert.deepEqual(navigation,{active:5,revealed:5});navigation=nav.openRoutineEditorSection(navigation,1);assert.deepEqual(navigation,{active:1,revealed:5});assert.deepEqual(nav.advanceRoutineEditor(navigation),{active:2,revealed:5});assert.deepEqual(nav.initialRoutineEditorState(true),{active:5,revealed:5});assert.equal(nav.ROUTINE_EDITOR_SECTIONS.length,6);
-const dash=fs.readFileSync('src/components/dashboard/DashboardCoachV6Screen.js','utf8');assert.ok(dash.indexOf('MON PROGRAMME DU JOUR')<dash.indexOf('<DashboardHistoryCalendarCoach'));assert.ok(dash.indexOf('Mes routines</Text>')>dash.indexOf('<DashboardHistoryCalendarCoach'));assert.match(dash,/section:'models'/);assert.match(dash,/\(tabs\)\/programmes/);const presentation=fs.readFileSync('src/components/routines/RoutinePresentation.js','utf8');const route=fs.readFileSync('app/routines.js','utf8');assert.match(presentation,/export function RoutineEditor/);assert.match(presentation,/ROUTINE_EDITOR_SECTIONS\.slice\(0,nav\.revealed\+1\)/);assert.match(presentation,/routineEditorIssue\(candidate,nav\.active\)/);assert.match(route,/scrollRef\.current\?\.scrollTo/);assert.match(presentation,/PhotoChoiceGrid items=\{routineCategories\}/);assert.match(presentation,/MechanicCarousel value=\{shownMechanic\}/);assert.match(presentation,/allowedTabatas.map/);assert.match(presentation,/tabataPreview\(draft\)/);assert.match(presentation,/DurationControl value=\{Number\(draft\.planned_minutes\)\|\|15\}/);assert.doesNotMatch(presentation,/Retour au format/);assert.match(presentation,/onOpen=\{\(\)=>open\(i\)\}/);assert.match(route,/editorBackRef\.current\?\.\(\)/);assert.match(route,/ComposerExercisePickerPage colors=\{colors\}/);assert.match(route,/unrestricted equipmentIds/);
+const dash=fs.readFileSync('src/components/dashboard/DashboardCoachV6Screen.js','utf8');assert.ok(dash.indexOf('MON PROGRAMME DU JOUR')<dash.indexOf('<DashboardHistoryCalendarCoach'));assert.ok(dash.indexOf('Mes routines</Text>')>dash.indexOf('<DashboardHistoryCalendarCoach'));assert.match(dash,/section:'models'/);assert.match(dash,/\(tabs\)\/programmes/);const presentation=fs.readFileSync('src/components/routines/RoutinePresentation.js','utf8');const route=fs.readFileSync('app/routines.js','utf8');assert.match(presentation,/export function RoutineEditor/);assert.match(presentation,/ROUTINE_EDITOR_SECTIONS\.slice\(0,nav\.revealed\+1\)/);assert.match(presentation,/routineEditorIssue\(candidate,nav\.active\)/);assert.match(route,/scrollRef\.current\?\.scrollTo/);assert.match(presentation,/PhotoChoiceGrid items=\{routineCategories\}/);assert.match(presentation,/MechanicCarousel value=\{shownMechanic\}/);assert.match(presentation,/allowedTabatas.map/);assert.match(presentation,/tabataPreview\(draft\)/);assert.match(presentation,/DurationControl value=\{Number\(draft\.planned_minutes\)\|\|15\}/);assert.doesNotMatch(presentation,/Retour au format/);assert.match(presentation,/onOpen=\{\(\)=>open\(i\)\}/);assert.match(route,/editorBackRef\.current\?\.\(\)/);assert.match(route,/RoutineExercisePicker colors=\{colors\}/);assert.match(route,/referenceEquipment=\{pickerEquipment\}/);assert.doesNotMatch(route,/<ComposerExercisePickerPage/);
 // Routine category is an independent scope, before all shared picker filters.
 const pickerSource=fs.readFileSync('src/utils/composerPickerPresentation.js','utf8');
 const {filterPickerRows}=new Function(pickerSource.replace(/export /g,'')+';return {filterPickerRows};')();
@@ -559,7 +559,7 @@ assert.match(seriesListMarkup,/<SeriesRoutinePreview/);
 assert.doesNotMatch(presentation.slice(presentation.indexOf('function SeriesSequence('),presentation.indexOf('function SeriesRoutinePreview(')),/↔/);
 
 const routineSelectionSource=fs.readFileSync('src/components/routines/routinePickerSelection.js','utf8');
-const routineSelectionAPI=new Function(routineSelectionSource.replace(/export /g,'')+';return {initialRoutineSelection,toggleRoutineSelection,removeRoutineSelection,applyRoutineSelection,duplicateRoutineExercise};')();
+const routineSelectionAPI=new Function(routineSelectionSource.replace(/export /g,'')+';return {initialRoutineSelection,toggleRoutineSelection,removeRoutineSelection,applyRoutineSelection,duplicateRoutineExercise,routineSelectionCapacity,routineSelectionIssue};')();
 const selectionDraft={mechanic:'SETS_REPS',exercises:[{exercise_id:'A',name:'A',sets:3,reps:12},{exercise_id:'A',name:'A',sets:2,reps:5},{exercise_id:null,name:'Personnel',sets:1,duration_seconds:20},{exercise_id:'B',name:'B',sets:2,reps:9}]};
 const initialSelection=routineSelectionAPI.initialRoutineSelection(selectionDraft.exercises);
 const offSelection=routineSelectionAPI.toggleRoutineSelection(initialSelection,initialSelection,{id:'A',name:'A'});
@@ -578,10 +578,38 @@ assert.equal(routineSelectionAPI.duplicateRoutineExercise(fullTabataSelection,0,
 const routinePickerNewUI=fs.readFileSync('src/components/routines/RoutineExercisePicker.js','utf8');
 require('@babel/parser').parse(routinePickerNewUI,{sourceType:'module',plugins:['jsx']});
 assert.match(routinePickerNewUI,/Ma sélection/);assert.match(routinePickerNewUI,/Valider ma sélection/);
-assert.match(routinePickerNewUI,/accessibilityState=\{\{checked:selected\}\}/);assert.match(routinePickerNewUI,/selected\?'checkmark':'add'/);
+assert.match(routinePickerNewUI,/accessibilityState=\{\{checked:selected,disabled:blocked\}\}/);assert.match(routinePickerNewUI,/selected\?'checkmark':'add'/);
 assert.doesNotMatch(routinePickerNewUI,/Ajouté/);
-assert.match(route,/applyRoutineSelection\(d,selection,catalogueExercise,nextSuggestedTabataBlock\)/);
+assert.match(route,/applyRoutineSelection\(draft,selection,catalogueExercise,nextSuggestedTabataBlock\)/);
 assert.match(presentation,/label="Dupliquer l’exercice"/);
 
 assert.match(routinePickerNewUI,/detail.routineOnly\?value=>onToggleFavorite/);
 assert.match(routinePickerNewUI,/row.routineOnly\?<Pressable accessibilityRole="checkbox"/);
+
+ // Fixed Tabata capacity: retained prescriptions, replacement, no silent overflow, legacy formats.
+ const blockDraft={mechanic:'TABATA',planned_minutes:8,parameters:{blocks:2},exercises:Array.from({length:16},(_,i)=>({exercise_id:'EX'+i,name:'EX'+i,tabata_block:i<8?1:2,duration_seconds:20}))};
+ const chooseFreeBlock=d=>{const counts=Array.from({length:Number(d.parameters?.blocks??0)},(_,i)=>d.exercises.filter(e=>Number(e.tabata_block??1)===i+1).length);const min=Math.min(...counts);return min<8?counts.indexOf(min)+1:null;};
+ const blockOriginal=routineSelectionAPI.initialRoutineSelection(blockDraft.exercises);
+ const overfull=routineSelectionAPI.toggleRoutineSelection(blockOriginal,blockOriginal,{id:'NEW',name:'Nouveau'});
+ const createSelected=r=>({exercise_id:r.id,name:r.name});
+ assert.equal(routineSelectionAPI.routineSelectionCapacity(blockDraft),16);
+ assert.equal(routineSelectionAPI.routineSelectionIssue(blockDraft,blockOriginal,chooseFreeBlock),'');
+ assert.match(routineSelectionAPI.routineSelectionIssue(blockDraft,overfull,chooseFreeBlock),/créneaux Tabata/);
+ assert.throws(()=>routineSelectionAPI.applyRoutineSelection(blockDraft,overfull,createSelected,chooseFreeBlock),/créneaux Tabata/);
+ assert.equal(blockDraft.exercises.length,16);
+ const replacement=routineSelectionAPI.removeRoutineSelection(overfull,'existing:9');
+ const replaced=routineSelectionAPI.applyRoutineSelection(blockDraft,replacement,createSelected,chooseFreeBlock);
+ assert.equal(replaced.length,16);assert.equal(replaced[15].tabata_block,2);assert.equal(replaced[0],blockDraft.exercises[0]);
+ assert.match(routineSelectionAPI.routineSelectionIssue(blockDraft,routineSelectionAPI.toggleRoutineSelection(replacement,blockOriginal,{id:'EX9',name:'EX9'}),chooseFreeBlock),/répartition|créneaux Tabata/);
+ const singleBlock={...blockDraft,planned_minutes:4,parameters:{blocks:1},exercises:blockDraft.exercises.slice(0,8)};
+ assert.equal(routineSelectionAPI.routineSelectionCapacity(singleBlock),8);
+ const invalidBlock={...singleBlock,exercises:[{exercise_id:'X',tabata_block:2}]};
+ assert.match(routineSelectionAPI.routineSelectionIssue(invalidBlock,routineSelectionAPI.initialRoutineSelection(invalidBlock.exercises),chooseFreeBlock),/répartition/);
+ assert.equal(routineSelectionAPI.routineSelectionCapacity({mechanic:'TABATA',parameters:{rounds:2}}),null);
+ assert.equal(routineSelectionAPI.routineSelectionIssue(selectionDraft,addedSelection,()=>null),'');
+ assert.match(routinePickerNewUI,/selectDisabled=\{Boolean\(toggleIssue\(detail\)\)\}/);
+ assert.match(routinePickerNewUI,/disabled=\{Boolean\(selectionIssue\)\}/);
+ assert.match(routinePickerNewUI,/routineSelectionIssue\(draft,selection,nextSuggestedTabataBlock\)/);
+ assert.match(route,/!row.routineOnly\|\|!isDedicatedRoutineExerciseId\(row.id\)/);
+ for(const match of routinePickerNewUI.matchAll(/require\('\.\.\/\.\.\/\.\.\/(assets\/[^']+)'\)/g))assert.ok(fs.existsSync(match[1]),match[1]);
+ console.log('PASS routine picker capacity, replacement, cancellation-safe selection and favorites isolation');
