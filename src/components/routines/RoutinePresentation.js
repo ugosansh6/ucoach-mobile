@@ -11,7 +11,7 @@ import {getRoutineExerciseById} from '../../services/routineCatalogueService';
 import {readRoutineSuggestionContext} from '../../services/routineSuggestionContext';
 import {hasRoutineSuggestions,selectRoutineSuggestions,routineSuggestionBudget,visibleRoutineSuggestions} from '../../services/routineSuggestions';
 import {routineCatalogueDoseModes,routineCatalogueSideChoices,routinePrescriptionFor} from '../../services/routineCatalogue';
-import {ActivityIndicator,Animated,Keyboard,Pressable,ScrollView,StyleSheet,Text,TextInput,View} from 'react-native';
+import {ActivityIndicator,Animated,Keyboard,PanResponder,Platform,Pressable,ScrollView,StyleSheet,Text,TextInput,View} from 'react-native';
 import Svg,{Circle,Rect} from 'react-native-svg';
 import {useUgerodTheme} from '../../contexts/UgerodThemeContext';
 import {fontFamilies} from '../../constants/typography';
@@ -22,7 +22,7 @@ import CoverChangeButton from '../covers/CoverChangeButton';
 import {ROUTINE_PHOTOS} from '../../utils/personalCoverPresets';
 import RoutineGoalEditor from './RoutineGoalEditor';
 import {intervalFormatPreview,changeFormatCounter} from './routineFormatPreview';
-import {tabataPreview,editTabataExercise} from './routineTabataPreview';
+import {tabataPreview,editTabataExercise,tabataDropTarget,tabataDragScrollDelta} from './routineTabataPreview';
 import {readRoutineGoals,setRoutineGoal} from '../../services/routineGoals';
 import {routinePracticeWeek} from '../../services/routineRegularity';
 import {listWeeklyRoutineRealizations} from '../../services/routineService';
@@ -452,14 +452,97 @@ function ProgressiveSection({index,title,shortTitle,summary,active,completed,onO
   {active?<View style={{gap:12}}>{children}</View>:null}
  </Animated.View>;
 }
-function TabataConfiguration({draft,catalogue,busy,onChange,onRemove,onDetail,onFormat,onEditExercises}){
+// A dedicated handle avoids hijacking scrolling or exercise detail taps.
+function TabataDragHandle({index,label,disabled,onStart,onMove,onEnd,onCancel,children}){
+ const latest=useRef(null);
+ latest.current={index,disabled,onStart,onMove,onEnd,onCancel};
+ const responder=useRef(null);
+ if(!responder.current)responder.current=PanResponder.create({
+  onStartShouldSetPanResponder:()=>!latest.current.disabled,
+  onMoveShouldSetPanResponder:()=>!latest.current.disabled,
+  onPanResponderGrant:(event,gesture)=>latest.current.onStart(latest.current.index,gesture.x0,gesture.y0),
+  onPanResponderMove:(event,gesture)=>latest.current.onMove(gesture.moveX,gesture.moveY),
+  onPanResponderRelease:(event,gesture)=>latest.current.onEnd(gesture.moveX||gesture.x0,gesture.moveY||gesture.y0),
+  onPanResponderTerminate:()=>latest.current.onCancel(),
+  onPanResponderTerminationRequest:()=>false,
+  onShouldBlockNativeResponder:()=>true,
+ });
+ return <View {...responder.current.panHandlers} accessible accessibilityRole="adjustable" accessibilityLabel={label} accessibilityHint="Glisse vers un autre Tabata. Le menu Options permet aussi de déplacer cet exercice." accessibilityState={{disabled}} style={{width:44,minHeight:44,alignItems:'center',justifyContent:'center',gap:2,...(Platform.OS==='web'?{touchAction:'none',cursor:disabled?'default':'grab',userSelect:'none'}:{})}}>{children}</View>;
+}
+function TabataConfiguration({draft,catalogue,busy,onChange,onRemove,onDetail,onFormat,onEditExercises,routineScrollRef,routineScrollMetrics,onDragActive}){
  const {colors:c}=useUgerodTheme(),s=theme(c);
- const [menu,setMenu]=useState(null),[previewOpen,setPreviewOpen]=useState(false);
+ const [menu,setMenu]=useState(null),[drag,setDrag]=useState(null);
+ const configRef=useRef(null),blockLayouts=useRef({}),dragRef=useRef(null),dragTimer=useRef(null),latest=useRef(null);
  const preview=tabataPreview(draft),planned=Number(draft.planned_minutes)*60;
  const remaining=Math.max(0,planned-preview.duration);
  const validTime=Number.isFinite(planned)&&planned>0;
  const letter=i=>String.fromCharCode(65+i);
- const letterStyle=i=>({backgroundColor:i===0?c.accent:i===1?c.secondaryAccent:c.surfacePressed,color:i<2?c.textOnAccent:c.text});
+ // Local exercise identity colors; the brand theme and effort/rest semantics are unchanged.
+ const cycleColors=[c.accent,c.secondaryAccent,'#365F91','#795080','#286F70','#886321','#9C4B50','#52647B'];
+ const letterStyle=i=>({backgroundColor:cycleColors[i]??c.surfacePressed,color:i<8?c.textOnAccent:c.text});
+ latest.current={draft,preview,busy,onEditExercises,onDragActive};
+ function stopDrag(){
+  if(dragTimer.current!==null){clearInterval(dragTimer.current);dragTimer.current=null;}
+  const active=dragRef.current;dragRef.current=null;
+  if(active)latest.current.onDragActive?.(false);
+  setDrag(null);
+ }
+ useEffect(()=>()=>{if(dragTimer.current!==null)clearInterval(dragTimer.current);if(dragRef.current)latest.current.onDragActive?.(false);dragRef.current=null;},[]);
+ useEffect(()=>{if(busy&&dragRef.current)stopDrag();},[busy]);
+ function refreshDrag(){
+  const d=dragRef.current;
+  if(!d||d.originY===null)return;
+  const offset=routineScrollMetrics?.current?.offset??d.startOffset;
+  const y=d.y-d.originY+offset-d.startOffset;
+  const target=tabataDropTarget(latest.current.preview.blocks,blockLayouts.current,d.index,y);
+  setDrag({index:d.index,y,target,visible:true});
+  return target;
+ }
+ function startDrag(index,x,y){
+  if(busy||dragRef.current||!Number.isFinite(y))return;
+  // Do not collapse an open menu during measurement: it would change block geometry.
+  const metrics=routineScrollMetrics?.current;
+  const d={index,x,y,originY:null,startOffset:metrics?.offset??0,viewportTop:null,moved:false,startY:y,startX:x,exercises:draft.exercises};
+  dragRef.current=d;
+  onDragActive?.(true);
+  configRef.current?.measure((_,__,w,h,pageX,pageY)=>{
+   if(dragRef.current!==d)return;
+   d.originY=pageY;d.startOffset=routineScrollMetrics?.current?.offset??0;
+   if(d.moved)refreshDrag();
+  });
+  const scrollView=routineScrollRef?.current;
+  const native=scrollView?.getNativeScrollRef?.()??scrollView;
+  native?.measure?.((_,__,w,h,pageX,pageY)=>{if(dragRef.current===d)d.viewportTop=pageY;});
+  dragTimer.current=setInterval(()=>{
+   if(dragRef.current!==d||!d.moved||d.viewportTop===null)return;
+   const m=routineScrollMetrics?.current;
+   if(!m)return;
+   const delta=tabataDragScrollDelta(d.y,d.viewportTop,m.height);
+   const max=Math.max(0,m.contentHeight-m.height);
+   const next=Math.max(0,Math.min(max,m.offset+delta));
+   if(delta&&next!==m.offset){scrollView?.scrollTo({y:next,animated:false});}
+   refreshDrag();
+  },32);
+ }
+ function moveDrag(x,y){
+  const d=dragRef.current;
+  if(!d||!Number.isFinite(y))return;
+  d.x=x;d.y=y;
+  if(Math.abs(y-d.startY)+Math.abs(x-d.startX)>6)d.moved=true;
+  if(d.moved)refreshDrag();
+ }
+ function endDrag(x,y){
+  const d=dragRef.current;
+  if(!d)return;
+  if(Number.isFinite(y)){d.x=x;d.y=y;}
+  const current=latest.current;
+  const target=d.moved?refreshDrag():null;
+  if(target!=null&&!current.busy&&current.draft.exercises===d.exercises){
+   const next=editTabataExercise(current.draft,d.index,'move',target);
+   if(next!==current.draft.exercises){current.onEditExercises(next);setMenu(null);}
+  }
+  stopDrag();
+ }
  function apply(index,action,value){if(busy)return;const next=editTabataExercise(draft,index,action,value);if(next!==draft.exercises)onEditExercises(next);setMenu(null);}
  function letterTile(i,large=false){
   const color=letterStyle(i);
@@ -475,8 +558,11 @@ function TabataConfiguration({draft,catalogue,busy,onChange,onRemove,onDetail,on
   const sideOptions=routineCatalogueSideChoices({id:e.exercise_id},'TIME',true);
   const hasSide=!sideOptions||sideOptions.some(v=>v!=='total');
   return <View key={index} style={{gap:5,paddingVertical:4}}>
-   <View style={{...s.row,gap:7,minHeight:46}}>
-    {block?letterTile(position):<Ionicons name="alert-circle-outline" size={23} color={c.error}/>}
+   <View style={{...s.row,gap:7,minHeight:46,opacity:drag?.index===index?0.35:1}}>
+    <TabataDragHandle index={index} label={'Déplacer '+(e.name||'l’exercice personnel')} disabled={busy||preview.blocks.length<2&&!preview.unassigned.length} onStart={startDrag} onMove={moveDrag} onEnd={endDrag} onCancel={stopDrag}>
+     {block?letterTile(position):<Ionicons name="alert-circle-outline" size={23} color={c.error}/>}
+     <Ionicons name="reorder-two-outline" size={17} color={c.textMuted}/>
+    </TabataDragHandle>
     {e.exercise_id?<Pressable accessibilityRole="button" accessibilityLabel={'Fiche de '+e.name} onPress={()=>onDetail(e)} style={{...s.row,flex:1,minWidth:0,gap:8,minHeight:44}}>
       <ExerciseArtwork imagePath={entry?.imagePath} colors={c} size={40}/>
       <View style={{flex:1,minWidth:0}}><ExerciseName exercise={displayedExercise(e,catalogue)} fallback={e.name} bilingualPrimary="fr" style={{...s.label,fontSize:13}}/>
@@ -499,7 +585,7 @@ function TabataConfiguration({draft,catalogue,busy,onChange,onRemove,onDetail,on
    </View>:null}
   </View>;
  }
- return <View style={{gap:12}}>
+ return <View ref={configRef} collapsable={false} style={{gap:12,position:'relative'}}>
   <View style={{...s.panel,padding:12,gap:10}}>
    <Pressable accessibilityRole="button" accessibilityLabel="Modifier le format Tabata" disabled={busy} onPress={onFormat} style={{...s.row,minHeight:48,gap:9}}>
     <Svg viewBox="0 0 140 76" width={94} height={48} accessible={false}>{Array.from({length:8},(_,i)=><ReactTabataMark key={i} index={i} colors={c}/>)}</Svg>
@@ -510,33 +596,17 @@ function TabataConfiguration({draft,catalogue,busy,onChange,onRemove,onDetail,on
    {validTime?<><View style={{height:6,borderRadius:3,backgroundColor:c.border,overflow:'hidden'}}><View style={{height:6,width:Math.min(100,preview.duration/planned*100)+'%',backgroundColor:preview.duration>planned?c.error:c.accent,borderRadius:3}}/></View>
    <View style={{...s.row,justifyContent:'space-between',flexWrap:'wrap',gap:4}}><Text style={s.muted}>{preview.duration/60} / {planned/60} min</Text><Text style={{...s.muted,color:preview.duration>planned?c.error:c.textSecondary}}>{preview.duration>planned?(preview.duration-planned)/60+' min de dépassement':remaining/60+' min non utilisées'}</Text></View></>:null}
   </View>
-  {preview.blocks.map(block=><View key={block.block} style={{...s.panel,backgroundColor:c.surfaceElevated,padding:12,gap:8}}>
+  {preview.blocks.map(block=><View key={block.block} onLayout={event=>{blockLayouts.current[block.block]=event.nativeEvent.layout;}} style={{...s.panel,backgroundColor:drag?.target===block.block?c.accentSoft:c.surfaceElevated,borderColor:drag?.target===block.block?c.accent:c.border,padding:12,gap:8}}>
    <View style={s.row}><Text style={{...s.heading,fontSize:23,lineHeight:27,flex:1}}>TABATA {block.block}</Text><Text style={s.muted}>4 min · 8 cycles</Text></View>
    {block.indices.map((index,position)=>exerciseRow(index,block,position))}
+   {drag?.target===block.block?<View pointerEvents="none" style={{...s.row,position:'absolute',top:7,right:8,backgroundColor:c.surfaceElevated,borderColor:c.accent,borderWidth:1,borderStyle:'dashed',borderRadius:8,padding:6,zIndex:1}}><Ionicons name="arrow-down-outline" size={16} color={c.accent}/><Text style={s.muted}>Déposer dans ce Tabata</Text></View>:null}
    {block.indices.length?<><View style={{height:StyleSheet.hairlineWidth,backgroundColor:c.border}}/>
     <View accessibilityLabel={'Ordre : '+block.cycles.map(index=>letter(block.indices.indexOf(index))).join(' ')} style={{...s.row,gap:3}}>{block.cycles.map((index,cycle)=><View key={cycle} style={{flex:1,minWidth:0}}>{letterTile(block.indices.indexOf(index),true)}</View>)}</View>
     {block.indices.length>8?<Text style={{...s.muted,color:c.error}}>8 mouvements maximum dans un bloc de 8 cycles.</Text>:<Text style={{...s.muted,textAlign:'center'}}>{block.balanced?'Répartition équilibrée':'Répartition inégale des passages'}</Text>}
    </>:<Text style={{...s.muted,color:c.error}}>Ajoute ou déplace un exercice vers ce bloc.</Text>}
   </View>)}
   {preview.unassigned.length?<View style={s.panel}><Text style={{...s.label,color:c.error}}>Mouvements à affecter</Text>{preview.unassigned.map(index=>exerciseRow(index,null,0))}</View>:null}
-  <View style={{...s.panel,padding:12,gap:10}}>
-   <Pressable accessibilityRole="button" accessibilityLabel="Aperçu de ta routine" accessibilityState={{expanded:previewOpen}} onPress={()=>setPreviewOpen(v=>!v)} style={{...s.row,minHeight:44}}>
-    <Ionicons name="list-outline" size={22} color={c.accent}/><Text style={{...s.label,fontSize:15,flex:1}}>Aperçu de ta routine</Text><Ionicons name={previewOpen?'chevron-up':'chevron-down'} size={18} color={c.textSecondary}/>
-   </Pressable>
-   {previewOpen?<>
-    <View style={{height:StyleSheet.hairlineWidth,backgroundColor:c.border}}/>
-    <View style={{...s.row,gap:15}}>{[[c.secondaryAccent,'Effort'],[c.accent,'Repos']].map(([color,label])=><View key={label} style={{...s.row,gap:5}}><View style={{width:10,height:10,borderRadius:2,backgroundColor:color}}/><Text style={s.muted}>{label}</Text></View>)}</View>
-    {preview.blocks.map(block=><View key={block.block} style={{gap:7}}>
-     <View style={s.row}><Text style={{...s.label,flex:1}}>TABATA {block.block}</Text><Text style={s.muted}>{clock(block.startSeconds)} – {clock(block.startSeconds+240)}</Text></View>
-     {block.cycles.length?[0,1].map(row=><View key={row} style={{flexDirection:'row',gap:4,alignItems:'stretch'}}>{block.cycles.slice(row*4,row*4+4).map((index,i)=><View key={i} style={{flex:1,minWidth:0,borderRadius:8,borderWidth:1,borderColor:c.border,backgroundColor:c.surfaceElevated,padding:5,gap:5}}>
-       <Text style={{...s.muted,fontSize:10}}>{clock(block.startSeconds+(row*4+i)*30)}</Text>
-       <Text style={{...s.label,fontSize:11,lineHeight:15,flex:1}}>{letter(block.indices.indexOf(index))} · {draft.exercises[index]?.name||'À nommer'}</Text>
-       <View style={{flexDirection:'row',gap:2,height:7}}><View style={{flex:2,backgroundColor:c.secondaryAccent,borderRadius:2}}/><View style={{flex:1,backgroundColor:c.accent,borderRadius:2}}/></View>
-      </View>)}</View>):<Text style={s.muted}>Bloc à configurer</Text>}
-    </View>)}
-    <View style={s.row}><Ionicons name="flag-outline" color={c.accent} size={18}/><Text style={{...s.label,flex:1}}>Fin de la routine</Text><Text style={{...s.heading,fontSize:23,lineHeight:26}}>{clock(preview.duration)}</Text></View>
-   </>:null}
-  </View>
+  {drag?.visible?<View pointerEvents="none" style={{position:'absolute',left:8,right:8,top:drag.y-25,zIndex:99,elevation:8,backgroundColor:c.surfaceElevated,borderColor:c.accent,borderWidth:1,borderRadius:10,padding:10,...s.row,shadowColor:c.shadow,shadowOpacity:0.18,shadowRadius:8,shadowOffset:{width:0,height:3}}}><Ionicons name="reorder-two-outline" size={20} color={c.accent}/><Text numberOfLines={1} style={{...s.label,flex:1}}>{draft.exercises[drag.index]?.name||'Exercice personnel'}</Text>{drag.target!=null?<Text style={s.muted}>Tabata {drag.target}</Text>:null}</View>:null}
  </View>;
 }
 function ReactTabataMark({index,colors:c}){
@@ -598,7 +668,7 @@ function RoutineSuggestions({draft,rows,ownerId,catalogueReady,catalogueError,on
 }
 
 export function RoutineEditor({draft,busy,patch,changeExercise,move,addPersonal,openCatalogue,closeCatalogue,save,catalogue,onReveal,editing=false,editorBackRef,
- suggestionRows,suggestionOwner,suggestionCatalogueReady,suggestionCatalogueError,onOpenSuggestions,onAddSuggestion,
+ suggestionRows,suggestionOwner,suggestionCatalogueReady,suggestionCatalogueError,onOpenSuggestions,onAddSuggestion,routineScrollRef,routineScrollMetrics,onTabataDragActive,
 }){
  const {colors:c}=useUgerodTheme(),s=theme(c);
  const [nav,setNav]=useState(()=>initialRoutineEditorState(editing));
@@ -716,7 +786,7 @@ export function RoutineEditor({draft,busy,patch,changeExercise,move,addPersonal,
    <Button title="Configurer mes exercices" icon="arrow-down-outline" primary disabled={busy||count===0} onPress={()=>proceed()}/>
  </View>,
  <View key="prescriptions" style={{gap:12}}>
-   {fixed?<TabataConfiguration draft={draft} catalogue={catalogue} busy={busy} onChange={(i,value)=>{changeExercise(i,value);setIssue('');}} onRemove={remove} onDetail={openDetail} onFormat={()=>open(2)} onEditExercises={exercises=>{patch({exercises});setIssue('');}}/>:<>
+   {fixed?<TabataConfiguration draft={draft} catalogue={catalogue} busy={busy} routineScrollRef={routineScrollRef} routineScrollMetrics={routineScrollMetrics} onDragActive={onTabataDragActive} onChange={(i,value)=>{changeExercise(i,value);setIssue('');}} onRemove={remove} onDetail={openDetail} onFormat={()=>open(2)} onEditExercises={exercises=>{patch({exercises});setIssue('');}}/>:<>
    <View style={s.row}><Text style={{...s.label,flex:1}}>{count} exercice{count!==1?'s':''}</Text><Ionicons name="time-outline" size={17} color={c.accent}/><Text style={s.muted}>{draft.planned_minutes} min prévues</Text></View>
    {draft.mechanic!=='SETS_REPS'?<View style={{...s.panel,padding:10}}><View style={{...s.row,justifyContent:'space-between'}}><Text style={{...s.label,flex:1}}>{fixed?'Tabata '+p.blocks:ROUTINE_MECHANICS[draft.mechanic]}</Text><Text style={s.muted}>{fixed||draft.mechanic==='TABATA'?'20 / 10 s':interval?p.work_seconds+' / '+p.rest_seconds+' s':p.rounds+' tours · '+p.rest_seconds+' s repos'}</Text></View><Pressable accessibilityRole="button" onPress={()=>open(2)} style={{...s.row,minHeight:44}}><Ionicons name="create-outline" size={17} color={c.accent}/><Text style={s.label}>Modifier les paramètres du format</Text></Pressable></View>:null}
    {draft.exercises.map((e,i)=>{

@@ -317,7 +317,7 @@ assert.match(route,/onFinish=\{finish\}/);assert.match(route,/addPersonal=\{addP
 
 // Tabata UI uses the actual Player cycle indices, with block-local movement and ordering.
 const tabataPreviewSource=fs.readFileSync('src/components/routines/routineTabataPreview.js','utf8');
-const tabataUI=new Function(source.replace(/export /g,'')+'\n'+tabataPreviewSource.replace(/^import .*$/mg,'').replace(/export /g,'')+';return {tabataPreview,editTabataExercise};')();
+const tabataUI=new Function(source.replace(/export /g,'')+'\n'+tabataPreviewSource.replace(/^import .*$/mg,'').replace(/export /g,'')+';return {tabataPreview,editTabataExercise,tabataDropTarget,tabataDragScrollDelta};')();
 const grouped={...fixedDraft,exercises:[{name:'A',tabata_block:1},{name:'C',tabata_block:2},{name:'B',tabata_block:1},{name:'D',tabata_block:2}]};
 const initialGroups=tabataUI.tabataPreview(grouped);
 assert.deepEqual(initialGroups.blocks[0].cycles,[0,2,0,2,0,2,0,2]);
@@ -340,7 +340,18 @@ assert.equal(tabataUI.editTabataExercise(orphan,1,'move',1)[2].tabata_block,1);
 const normalizedMoved=c.normalizeRoutineDraft(moved);
 const steps=[];let playerStep=c.initialRoutineStep(normalizedMoved);while(playerStep.phase!=='done'){if(playerStep.phase==='work')steps.push(playerStep.index);playerStep=c.advanceRoutinePhase(normalizedMoved,playerStep);}
 assert.deepEqual(steps,movedPreview.blocks.flatMap(b=>b.cycles));
-assert.match(presentation,/\[previewOpen,setPreviewOpen\]=useState\(false\)/);
-assert.match(presentation,/accessibilityLabel="Aperçu de ta routine"/);
+const tabataConfig=presentation.slice(presentation.indexOf('function TabataConfiguration('),presentation.indexOf('function ReactTabataMark('));
+assert.ok(!tabataConfig.includes('Aperçu de ta routine'));
+assert.match(tabataConfig,/cycleColors=\[c.accent,c.secondaryAccent,'#365F91','#795080'/);
+assert.match(tabataConfig,/<TabataDragHandle/);
+assert.match(route,/scrollEnabled=\{!tabataDragging\}/);
+const layouts={1:{y:100,height:200},2:{y:320,height:200}};
+assert.equal(tabataUI.tabataDropTarget(initialGroups.blocks,layouts,0,410),2);
+assert.equal(tabataUI.tabataDropTarget(initialGroups.blocks,layouts,0,200),null);
+assert.equal(tabataUI.tabataDropTarget(initialGroups.blocks,layouts,0,310),null);
+assert.equal(tabataUI.tabataDropTarget(tabataUI.tabataPreview(full).blocks,layouts,0,410),null);
+assert.ok(tabataUI.tabataDragScrollDelta(590,100,500)>0);
+assert.ok(tabataUI.tabataDragScrollDelta(110,100,500)<0);
+assert.equal(tabataUI.tabataDragScrollDelta(350,100,500),0);
 assert.match(presentation,/editTabataExercise\(draft,index,action,value\)/);
 assert.match(presentation,/fixed\?<TabataConfiguration/);

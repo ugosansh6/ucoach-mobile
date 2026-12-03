@@ -35,3 +35,16 @@ export function editTabataExercise(routine,index,action,value){
  }
  return list;
 }
+
+// Drop geometry uses the same content coordinates for touch and mouse, independent of scrolling.
+export function tabataDropTarget(blocks,layouts,sourceIndex,y){
+ if(!Number.isFinite(y))return null;
+ const target=blocks.find(b=>{const box=layouts[b.block];return box&&y>=box.y&&y<=box.y+box.height;});
+ return target&&!target.indices.includes(sourceIndex)&&target.indices.length<TABATA_CYCLES?target.block:null;
+}
+export function tabataDragScrollDelta(y,top,height){
+ if(![y,top,height].every(Number.isFinite)||height<=0)return 0;
+ const edge=Math.min(64,height/4);
+ const distance=y<top+edge?-(top+edge-y):y>top+height-edge?y-(top+height-edge):0;
+ return Math.sign(distance)*Math.min(18,Math.ceil(Math.abs(distance)/4));
+}
