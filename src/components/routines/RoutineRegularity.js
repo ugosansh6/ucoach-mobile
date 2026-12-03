@@ -10,6 +10,7 @@ import {routineCommitments, routineHabitDays, routineHabitPeriod, routineHabitVi
 import {routinePracticeWeek} from '../../services/routineRegularity';
 import {listRoutinesForRegularity, listWeeklyRoutineRealizations} from '../../services/routineService';
 import CategoryNavigation from '../navigation/CategoryNavigation';
+import RoutineGoalEditor from './RoutineGoalEditor';
 
 const periods = [{code: 0, label: 'Semaine'}, {code: 1, label: '1 mois'}, {code: 3, label: '3 mois'}];
 const categories = [{code: '', label: 'Toutes'}, {code: 'MOBILITY', label: 'Mobilité'}, {code: 'CORE', label: 'Gainage'},
@@ -372,17 +373,8 @@ export default function RoutineRegularity({ownerId, onClose}) {
                 onEdit={!sheetRoutine.archived_at && offset === 0 ? () => openEditor(sheetRoutine) : undefined}/>
               {offset === 0 && sheetVersions?.at(-1)?.starts > currentWeek.start ? <Text style={s.secondary}>Dès le {shortDate.format(nextWeek.days[0].date)} · {sheetVersions.at(-1).target}/sem</Text> : null}
             </> : null}
-            {sheet.kind === 'edit' ? <>
-              <Text style={s.label}>Objectif hebdomadaire</Text>
-              <View style={{...s.row, justifyContent: 'center', gap: 16, paddingVertical: 5}}>
-                <IconButton icon="remove" label="Diminuer l’objectif" disabled={saving || editTarget === 1} onPress={() => setEditTarget(n => Math.max(1, n - 1))}/>
-                <View style={{minWidth: 100, alignItems: 'center'}}><Text accessibilityLiveRegion="polite" style={{...s.heading, fontSize: 42, lineHeight: 45}}>{editTarget}</Text><Text style={s.secondary}>fois / semaine</Text></View>
-                <IconButton icon="add" label="Augmenter l’objectif" disabled={saving || editTarget === 7} onPress={() => setEditTarget(n => Math.min(7, n + 1))}/>
-              </View>
-              <Text style={s.secondary}>{sheetVersions?.length ? 'Dès le ' + shortDate.format(nextWeek.days[0].date) : 'Dès cette semaine'} · Sur cet appareil</Text>
-              {editError ? <Text accessibilityRole="alert" style={s.text}>Impossible d’enregistrer l’objectif.</Text> : null}
-              <Action label={saving ? 'Enregistrement…' : 'Enregistrer'} icon="checkmark" primary onPress={saveGoal} disabled={saving}/>
-            </> : null}
+            {sheet.kind === 'edit' ? <RoutineGoalEditor target={editTarget} onChange={setEditTarget} onSave={saveGoal} saving={saving}
+              error={editError} effectiveLabel={sheetVersions?.length ? 'Dès le ' + shortDate.format(nextWeek.days[0].date) : 'Dès cette semaine'}/> : null}
           </ScrollView>
         </View>
       </View> : null}

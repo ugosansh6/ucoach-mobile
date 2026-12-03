@@ -70,7 +70,7 @@ const archivedCommitments=[{...habitRoutines[0],archived_at:new Date(2026,10,29,
 assert.equal(habits.routineCommitments(archivedCommitments,goalHistory,byRoutine,pastWeek,week).length,1);
 assert.equal(habits.routineCommitments(archivedCommitments,goalHistory,byRoutine,week,week).length,0);
 assert.equal(habits.routineCommitments(habitRoutines,goalHistory,byRoutine,routinePracticeWeek(sundayNight,-2),week).length,0);
-for(const path of ['app/routines.js','src/components/routines/RoutinePresentation.js','src/components/routines/RoutineRegularity.js','src/components/navigation/CategoryNavigation.js','src/components/creation/MechanicCarousel.js','src/components/routines/routineEditorNavigation.js','src/components/dashboard/DashboardCoachV6Screen.js','src/services/routineService.js','src/services/routineContract.js'])require('@babel/parser').parse(fs.readFileSync(path,'utf8'),{sourceType:'module',plugins:['jsx']});
+for(const path of ['app/routines.js','src/components/routines/RoutinePresentation.js','src/components/routines/RoutineRegularity.js','src/components/routines/RoutineGoalEditor.js','src/components/navigation/CategoryNavigation.js','src/components/creation/MechanicCarousel.js','src/components/routines/routineEditorNavigation.js','src/components/dashboard/DashboardCoachV6Screen.js','src/services/routineService.js','src/services/routineContract.js'])require('@babel/parser').parse(fs.readFileSync(path,'utf8'),{sourceType:'module',plugins:['jsx']});
 const navSource=fs.readFileSync('src/components/routines/routineEditorNavigation.js','utf8');
 const nav=new Function(source.replace(/export /g,'')+'\n'+navSource.replace(/^import .*;$/m,'').replace(/export /g,'')+';return {initialRoutineEditorState,openRoutineEditorSection,advanceRoutineEditor,routineEditorIssue,ROUTINE_EDITOR_SECTIONS};')();
 let navigation=nav.initialRoutineEditorState();assert.deepEqual(navigation,{active:0,revealed:0});assert.deepEqual(nav.openRoutineEditorSection(navigation,3),navigation);
@@ -260,6 +260,8 @@ assert.match(routineList,/ellipsis-vertical/);assert.match(routineList,/fn:onEdi
 assert.match(routineList,/source=\{ROUTINE_PHOTOS\[row.category\]/);
 assert.match(routineList,/LinearGradient/);assert.match(routineList,/minHeight:172/);assert.match(routineList,/\{row.name\}/);
 assert.ok(!routineList.includes('onCreate'));
+const routineDetail=presentation.slice(presentation.indexOf('export function RoutineDetail('),presentation.indexOf('function ProgressiveSection('));
+assert.match(routineDetail,/ROUTINE_PHOTOS\[routine.category\]/);assert.match(routineDetail,/ExerciseArtwork imagePath/);assert.match(routineDetail,/getRoutineExerciseById\(e.exercise_id\)/);assert.match(routineDetail,/<ExerciseDetail key=/);assert.match(routineDetail,/<RoutineGoalEditor/);assert.match(routineDetail,/setRoutineGoal\(ownerId,routine.id/);assert.match(route,/Lancer la routine',\(\)=>start\(selected\)/);
 assert.match(routineList,/\.\.\.s\.eyebrow,color:c\.secondaryAccent/);assert.match(routineList,/name="time-outline" size=\{15\} color=\{c\.secondaryAccent\}/);assert.match(routineList,/name="calendar-outline" size=\{14\} color=\{c\.secondaryAccent\}/);assert.match(route,/primary\?colors\.textOnAccent:colors\.text/);
 assert.match(route,/library\?<Image source=\{isDark\?darkBrandIcon:lightBrandIcon\}/);
 assert.match(route,/<\/ScrollView>\{library\?<View[^\n]+btn\('Créer une routine',createFromLibrary/);

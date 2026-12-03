@@ -18,6 +18,10 @@ import {useUgerodTheme} from '../../contexts/UgerodThemeContext';
 import {fontFamilies} from '../../constants/typography';
 import ExerciseArtwork from '../exercises/ExerciseArtwork';
 import CategoryNavigation from '../navigation/CategoryNavigation';
+import RoutineGoalEditor from './RoutineGoalEditor';
+import {readRoutineGoals,setRoutineGoal} from '../../services/routineGoals';
+import {routinePracticeWeek} from '../../services/routineRegularity';
+import {listWeeklyRoutineRealizations} from '../../services/routineService';
 import {ROUTINE_CATEGORIES,ROUTINE_DAYS,ROUTINE_MECHANICS,isIntervalRoutine,advanceRoutinePhase,isBlockTabata,availableTabataBlocks,tabataCycleExerciseIndices,routineTimeLimit,routineKnownSeconds,routineSideChoice,routineSideChoiceValue,routineSideLabel,routineStepReps,routineDoseUnit,routineCatalogGuidance,routineCountUnits,routineSetRecoverySeconds} from '../../services/routineContract';
 
 import {initialRoutineEditorState,openRoutineEditorSection,advanceRoutineEditor,routineEditorIssue,ROUTINE_EDITOR_SECTIONS} from './routineEditorNavigation';
@@ -274,13 +278,144 @@ export function RoutineList({rows,loading,checkpoint,busy,onOpen,onStart,onEdit,
 
 export {default as RoutineRegularity} from './RoutineRegularity';
 
-export function RoutineDetail({routine,catalogue,checkpoint,busy,onStart,onEdit,onCopy,onArchive}){
- const {colors:c}=useUgerodTheme(),s=theme(c);
- return <View style={{gap:15}}>
-  <View style={{...s.panel,backgroundColor:c.accentSoft}}><CategoryMark category={routine.category} size={62}/><Text style={s.eyebrow}>{ROUTINE_CATEGORIES[routine.category]?.toUpperCase()}</Text><Text style={{...s.heading,fontSize:39,lineHeight:42}}>{routine.name}</Text><Text style={s.muted}>{routine.planned_minutes} min prévues · {routine.exercises.length} exercices · {ROUTINE_MECHANICS[routine.mechanic]}</Text>{routine.recurrence_days?.length?<View style={{gap:6}}><Text style={s.muted}>Jours prévus</Text><DayStrip days={routine.recurrence_days}/></View>:<Text style={s.muted}>À la demande</Text>}<Button title={checkpoint?.routine?.id===routine.id?'Reprendre':'Lancer la routine'} primary icon="play-outline" disabled={busy} onPress={onStart}/></View>
-  <Text style={s.heading}>LES EXERCICES</Text>
-  <View style={s.panel}>{routine.exercises.map((e,i)=><View key={i} style={{...s.row,paddingVertical:9,borderBottomWidth:i===routine.exercises.length-1?0:1,borderBottomColor:c.border}}><View style={{width:32,height:32,borderRadius:9,backgroundColor:c.surfacePressed,alignItems:'center',justifyContent:'center'}}><Text style={s.label}>{i+1}</Text></View><View style={{flex:1,gap:3}}><ExerciseName exercise={displayedExercise(e,catalogue)} style={s.label}/><Text style={s.muted}>{doseText(e,routine)}</Text></View><Ionicons name={e.exercise_id?'fitness-outline':'create-outline'} size={19} color={c.textMuted}/></View>)}</View>
-  <View style={s.row}><View style={{flex:1}}><Button title="Modifier" icon="create-outline" onPress={onEdit} disabled={busy}/></View><View style={{flex:1}}><Button title="Dupliquer" icon="copy-outline" onPress={onCopy} disabled={busy}/></View><IconButton icon="trash-outline" label="Supprimer la routine" danger onPress={onArchive} disabled={busy}/></View>
+export function RoutineDetail({routine,catalogue,ownerId,busy,onEdit}){
+ const {colors:c,isDark}=useUgerodTheme(),s=theme(c);
+ const [goalState,setGoalState]=useState(null),[goalAttempt,setGoalAttempt]=useState(0);
+ const [editingGoal,setEditingGoal]=useState(false),[target,setTarget]=useState(1),[savingGoal,setSavingGoal]=useState(false),[goalError,setGoalError]=useState(false);
+ const goalLock=useRef(false);
+ const [metadata,setMetadata]=useState({}),[detail,setDetail]=useState(null),[detailLoading,setDetailLoading]=useState(null),[detailError,setDetailError]=useState('');
+ const detailRequest=useRef(0);
+ const recurring=Boolean(routine.recurrence_days?.length);
+ const week=routinePracticeWeek(new Date()),nextWeek=routinePracticeWeek(new Date(),1);
+ const weekKey=week.start,nextWeekKey=nextWeek.start;
+ const section={...s.label,fontSize:19,lineHeight:26};
+ const shortDate=new Intl.DateTimeFormat('fr-FR',{day:'numeric',month:'short'});
+ useEffect(()=>{
+  if(!ownerId||!recurring)return;
+  let live=true;
+  Promise.all([readRoutineGoals(ownerId),listWeeklyRoutineRealizations({start:weekKey,end:week.end},ownerId)])
+   .then(([goals,rows])=>{if(live)setGoalState({ownerId,weekKey,versions:goals[routine.id]??[],count:new Set(rows.filter(r=>r.routine_id===routine.id).map(r=>r.local_date)).size});})
+   .catch(()=>{if(live)setGoalState({ownerId,weekKey,error:true});});
+  return()=>{live=false;};
+ },[ownerId,routine.id,recurring,weekKey,goalAttempt]);
+ const current=goalState?.ownerId===ownerId&&goalState?.weekKey===weekKey?goalState:null;
+ const versions=current?.versions??[];
+ const activeGoal=[...versions].reverse().find(v=>v.starts<=weekKey);
+ const pending=versions.at(-1)?.starts>weekKey?versions.at(-1):null;
+ useEffect(()=>{
+  let live=true;
+  const ids=[...new Set(routine.exercises.map(e=>e.exercise_id).filter(Boolean))];
+  const known=Object.fromEntries((catalogue??[]).filter(row=>ids.includes(row.id)).map(row=>[row.id,row]));
+  setMetadata(known);
+  async function load(){
+   const missing=ids.filter(id=>!known[id]);
+   for(let i=0;i<missing.length&&live;i+=5){
+    const batch=await Promise.all(missing.slice(i,i+5).map(async id=>[id,await getRoutineExerciseById(id).catch(()=>null)]));
+    if(live)setMetadata(previous=>({...previous,...Object.fromEntries(batch.filter(([,row])=>row))}));
+   }
+  }
+  void load();
+  return()=>{live=false;detailRequest.current+=1;};
+ },[routine.id,routine.exercises,catalogue,ownerId]);
+ async function openDetail(e,index){
+  if(!e.exercise_id||detailLoading!==null)return;
+  const request=++detailRequest.current;
+  setDetailError('');setDetailLoading(index);
+  try{
+   const exercise=metadata[e.exercise_id]??await getRoutineExerciseById(e.exercise_id);
+   if(request!==detailRequest.current)return;
+   if(!exercise)throw new Error('Fiche exercice indisponible.');
+   setMetadata(previous=>({...previous,[e.exercise_id]:exercise}));
+   setDetail({exercise,index});
+  }catch{if(request===detailRequest.current)setDetailError('Fiche exercice indisponible. Réessaie en touchant le mouvement.');}
+  finally{if(request===detailRequest.current)setDetailLoading(null);}
+ }
+ function openGoal(){
+  if(!current||current.error||savingGoal)return;
+  setTarget(versions.at(-1)?.target??Math.max(1,Math.min(7,routine.recurrence_days.length)));
+  setGoalError(false);setEditingGoal(true);
+ }
+ async function saveGoal(){
+  if(goalLock.current||!ownerId||!current||current.error)return;
+  goalLock.current=true;setSavingGoal(true);setGoalError(false);
+  try{
+   const goals=await setRoutineGoal(ownerId,routine.id,target,weekKey,nextWeekKey);
+   setGoalState(old=>({...old,versions:goals[routine.id]??[]}));setEditingGoal(false);
+  }catch{setGoalError(true);}
+  finally{goalLock.current=false;setSavingGoal(false);}
+ }
+ const mechanic=isBlockTabata(routine)?'Tabata '+routine.parameters.blocks:routine.mechanic==='SETS_REPS'?'Séries & maintien':routine.mechanic==='HIIT'?'Intervalles':ROUTINE_MECHANICS[routine.mechanic];
+ return <View style={{gap:18}}>
+  <View style={{borderRadius:16,overflow:'hidden',backgroundColor:'#151D17',minHeight:180,justifyContent:'flex-end',paddingTop:58,paddingHorizontal:15,paddingBottom:15}}>
+   <ExpoImage source={ROUTINE_PHOTOS[routine.category]??ROUTINE_PHOTOS.MOBILITY} contentFit="cover" style={StyleSheet.absoluteFillObject} accessible={false}/>
+   <LinearGradient colors={['rgba(8,13,10,0.12)','rgba(8,13,10,0.62)','rgba(8,13,10,0.95)']} style={StyleSheet.absoluteFillObject} pointerEvents="none"/>
+   <View style={{gap:4}}>
+    <Text style={{...s.eyebrow,color:c.secondaryAccent}}>{ROUTINE_CATEGORIES[routine.category]?.toUpperCase()}</Text>
+    <Text style={{...s.heading,fontSize:39,lineHeight:42,color:'#F4F5F1'}}>{routine.name}</Text>
+    <View style={{...s.row,flexWrap:'wrap',columnGap:12,rowGap:4}}>
+     <View style={{...s.row,gap:4}}><Ionicons name="time-outline" size={15} color={c.secondaryAccent}/><Text style={{...s.muted,color:'#E0E5DB'}}>{routine.planned_minutes} min</Text></View>
+     <View style={{...s.row,gap:4}}><Ionicons name="list-outline" size={15} color={c.secondaryAccent}/><Text style={{...s.muted,color:'#E0E5DB'}}>{routine.exercises.length} exercice{routine.exercises.length===1?'':'s'}</Text></View>
+    </View>
+    <Text style={{...s.muted,color:'#E0E5DB'}}>{mechanic}</Text>
+   </View>
+  </View>
+  <View style={{gap:10}}>
+   <View style={s.row}>
+    <Text accessibilityRole="header" style={{...section,flex:1}}>Mon objectif</Text>
+    {recurring&&current&&!current.error&&!editingGoal?<Pressable accessibilityRole="button" disabled={busy} onPress={openGoal} style={{...s.row,minHeight:44,gap:5,paddingHorizontal:6}}>
+     <Ionicons name="create-outline" size={17} color={c.secondaryAccent}/><Text style={s.label}>{versions.length?'Modifier':'Définir'}</Text>
+    </Pressable>:null}
+   </View>
+   {!recurring?<Text style={s.muted}>À la demande</Text>:!current?<ActivityIndicator color={c.accent} accessibilityLabel="Chargement de l’objectif"/>:current.error?<View style={{gap:6}}><Text accessibilityRole="alert" style={s.muted}>Objectif indisponible.</Text><Button title="Réessayer" compact onPress={()=>setGoalAttempt(n=>n+1)}/></View>:<>
+    {activeGoal?<View style={{...s.row,gap:8}}>
+     <Ionicons name="locate-outline" size={26} color={c.secondaryAccent} accessible={false}/>
+     <Text style={{...s.heading,fontSize:36,lineHeight:39}}>{activeGoal.target}</Text>
+     <Text style={{...s.muted,flex:1}}>fois par semaine</Text>
+     <View style={{alignItems:'flex-end',gap:2}}>
+      <Text style={{...s.heading,fontSize:26,lineHeight:28}}>{current.count}/{activeGoal.target}</Text><Text style={s.muted}>Cette semaine</Text>
+     </View>
+    </View>:<Text style={s.muted}>Aucun objectif défini · {current.count} réalisation{current.count===1?'':'s'} cette semaine</Text>}
+    {pending?<Text style={s.muted}>Dès le {shortDate.format(nextWeek.days[0].date)} · {pending.target}/sem</Text>:null}
+    {editingGoal?<View style={{backgroundColor:c.surface,borderRadius:12,padding:12}}>
+     <RoutineGoalEditor target={target} onChange={setTarget} onSave={saveGoal} saving={savingGoal} error={goalError}
+      effectiveLabel={versions.length?'Dès le '+shortDate.format(nextWeek.days[0].date):'Dès cette semaine'} onCancel={()=>setEditingGoal(false)}/>
+    </View>:null}
+   </>}
+   {recurring?<View style={{gap:5}}>
+    <Text style={s.muted}>Jours prévus</Text>
+    <View style={{flexDirection:'row',gap:4}}>{order.map(day=>{
+     const active=routine.recurrence_days.includes(day);
+     return <View key={day} accessible accessibilityLabel={ROUTINE_DAYS[day]+(active?', prévu':', non prévu')} style={{flex:1,alignItems:'center',gap:4}}>
+      <Text style={{...s.muted,color:active?c.text:c.textSecondary,fontFamily:active?fontFamilies.semiBold:fontFamilies.regular}}>{ROUTINE_DAYS[day]}</Text>
+      <View style={{width:6,height:6,borderRadius:3,backgroundColor:active?c.accent:'transparent'}}/>
+     </View>;
+    })}</View>
+   </View>:null}
+  </View>
+  <View style={{height:StyleSheet.hairlineWidth,backgroundColor:c.border}}/>
+  <View style={{gap:9}}>
+   <View style={s.row}><Text accessibilityRole="header" style={{...section,flex:1}}>Les exercices</Text><Text style={s.muted}>{routine.exercises.length} mouvement{routine.exercises.length===1?'':'s'}</Text></View>
+   {routine.exercises.map((e,index)=>{
+    const entry=metadata[e.exercise_id];
+    const content=<>
+     <ExerciseArtwork imagePath={entry?.imagePath} colors={c} size={62}/>
+     <View style={{flex:1,minWidth:0,gap:4}}>
+      <ExerciseName exercise={entry??e} fallback={e.name} style={s.label}/>
+      <Text style={{...s.muted,color:c.text}}>{doseText(e,routine,index)}</Text>
+      {!e.exercise_id?<Text style={s.muted}>Exercice personnel</Text>:null}
+     </View>
+     {detailLoading===index?<ActivityIndicator color={c.accent}/>:e.exercise_id?<Ionicons name="chevron-forward" size={18} color={c.textSecondary}/>:null}
+    </>;
+    const card={...s.row,backgroundColor:c.surface,borderRadius:12,padding:9,minHeight:80};
+    return e.exercise_id?<Pressable key={index} accessibilityRole="button" accessibilityLabel={'Fiche de '+e.name} disabled={busy||detailLoading!==null} onPress={()=>openDetail(e,index)} style={({pressed})=>({...card,opacity:pressed?0.7:1})}>{content}</Pressable>:<View key={index} style={card}>{content}</View>;
+   })}
+   {detailError?<Text accessibilityRole="alert" style={s.muted}>{detailError}</Text>:null}
+  </View>
+  <Pressable accessibilityRole="button" disabled={busy} onPress={onEdit} style={{...s.row,justifyContent:'center',minHeight:44}}>
+   <Ionicons name="create-outline" size={18} color={c.textSecondary}/><Text style={s.label}>Modifier ma routine</Text>
+  </Pressable>
+  {detail?<ExerciseDetail key={detail.exercise.id} exercise={detail.exercise} doseLabel={doseText(routine.exercises[detail.index],routine,detail.index)}
+   index={detail.index} count={routine.exercises.length} colors={c} isDark={isDark} onClose={()=>setDetail(null)} closeLabel="Retour à ma routine"/>:null}
  </View>;
 }
 
