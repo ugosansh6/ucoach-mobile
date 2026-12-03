@@ -11,7 +11,7 @@ import {getRoutineExerciseById} from '../../services/routineCatalogueService';
 import {readRoutineSuggestionContext} from '../../services/routineSuggestionContext';
 import {hasRoutineSuggestions,selectRoutineSuggestions,routineSuggestionBudget,visibleRoutineSuggestions} from '../../services/routineSuggestions';
 import {routineCatalogueDoseModes,routineCatalogueSideChoices,routinePrescriptionFor} from '../../services/routineCatalogue';
-import {ActivityIndicator,Animated,Keyboard,PanResponder,Platform,Pressable,ScrollView,StyleSheet,Text,TextInput,View} from 'react-native';
+import {ActivityIndicator,Animated,FlatList,Keyboard,PanResponder,Platform,Pressable,ScrollView,StyleSheet,Text,TextInput,View} from 'react-native';
 import Svg,{Circle,Rect,Path} from 'react-native-svg';
 import {useUgerodTheme} from '../../contexts/UgerodThemeContext';
 import {fontFamilies} from '../../constants/typography';
@@ -22,13 +22,13 @@ import CoverChangeButton from '../covers/CoverChangeButton';
 import {ROUTINE_PHOTOS} from '../../utils/personalCoverPresets';
 import RoutineGoalEditor from './RoutineGoalEditor';
 import {intervalFormatPreview,changeFormatCounter} from './routineFormatPreview';
-import {intervalConfiguration,intervalExerciseCaption,reorderIntervalExercises,intervalDropTarget,circuitConfiguration,circuitPositionLabel} from './routineIntervalConfiguration';
+import {intervalConfiguration,intervalExerciseCaption,reorderIntervalExercises,intervalDropTarget,circuitConfiguration,circuitPositionLabel,seriesConfiguration,seriesVisualSet} from './routineIntervalConfiguration';
 import {routineSidePlan,splitRoutineSideEntries,routineSideWarnings} from '../../services/routineSidePlanning';
 import {tabataPreview,editTabataExercise,tabataDropTarget,tabataDragScrollDelta} from './routineTabataPreview';
 import {readRoutineGoals,setRoutineGoal} from '../../services/routineGoals';
 import {routinePracticeWeek} from '../../services/routineRegularity';
 import {listWeeklyRoutineRealizations} from '../../services/routineService';
-import {ROUTINE_CATEGORIES,ROUTINE_DAYS,ROUTINE_MECHANICS,isIntervalRoutine,advanceRoutinePhase,isBlockTabata,availableTabataBlocks,routineTimeLimit,routineKnownSeconds,routineSideChoice,routineSideChoiceValue,routineSideLabel,routineStepReps,routineStepWorkSeconds,routineDoseUnit,routineCatalogGuidance,routineCountUnits,routineSetRecoverySeconds,circuitDefaultDose} from '../../services/routineContract';
+import {ROUTINE_CATEGORIES,ROUTINE_DAYS,ROUTINE_MECHANICS,isIntervalRoutine,advanceRoutinePhase,isBlockTabata,availableTabataBlocks,routineTimeLimit,routineKnownSeconds,routineSideChoice,routineSideChoiceValue,routineSideLabel,routineStepReps,routineStepWorkSeconds,routineDoseUnit,routineCatalogGuidance,routineCountUnits,routineSetRecoverySeconds,circuitDefaultDose,setDefaultsAvailable} from '../../services/routineContract';
 
 import {initialRoutineEditorState,openRoutineEditorSection,advanceRoutineEditor,routineEditorIssue,ROUTINE_EDITOR_SECTIONS} from './routineEditorNavigation';
 
@@ -656,12 +656,36 @@ function ReactTabataMark({index,colors:c}){
  return <><Rect x={x} y={10} width={10} height={33} rx={2} fill={c.secondaryAccent}/><Rect x={x} y={46} width={10} height={16} rx={2} fill={c.accent}/></>;
 }
 
+function SeriesSequence({draft,index,prescription}){
+ const {colors:c}=useUgerodTheme(),s=theme(c);
+ if(!prescription.ready||prescription.needsSide)return null;
+ const paired=draft.exercises[index].execution_side_mode==='successive';
+ const count=prescription.sets;
+ const render=({item:ordinal})=>{
+  const visual=seriesVisualSet(draft,index,ordinal);if(!visual)return null;
+  return <View style={{flexDirection:'row',gap:4,alignItems:'flex-end'}}>
+    <View style={{gap:3,minWidth:paired?86:56}}>
+     <Text style={{...s.muted,fontSize:10,textAlign:'center'}}>S{ordinal}</Text>
+     <View style={{flexDirection:'row',gap:2,height:34}}>
+      {visual.units.map((unit,j)=><View key={j} style={{flexDirection:'row',gap:2,flex:1}}>
+       <View style={{flex:1,minWidth:paired?37:54,borderRadius:5,backgroundColor:unit.side==='right'?c.secondaryAccent:c.accent,alignItems:'center',justifyContent:'center',paddingHorizontal:2}}><Text style={{...s.label,fontSize:10,color:c.textOnAccent,textAlign:'center'}}>{unit.side?(unit.side==='left'?'G':'D')+' ':unit.alternating?'↔ ':''}{unit.label}</Text></View>
+       {j<visual.units.length-1&&unit.sideRest>0?<View style={{backgroundColor:c.surfacePressed,borderRadius:5,paddingHorizontal:3,alignItems:'center',justifyContent:'center'}}><Text style={{...s.muted,fontSize:10}}>{unit.sideRest} s</Text></View>:null}
+      </View>)}
+     </View>
+    </View>
+    {visual.rest>0?<View style={{minWidth:36,height:34,backgroundColor:c.surfacePressed,borderRadius:5,alignItems:'center',justifyContent:'center',paddingHorizontal:3}}><Ionicons name="timer-outline" size={12} color={c.textSecondary}/><Text style={{...s.muted,fontSize:10}}>{visual.rest} s</Text></View>:null}
+   </View>;
+ };
+ return <FlatList horizontal nestedScrollEnabled data={Array.from({length:count},(_,i)=>i+1)} keyExtractor={String} renderItem={render} initialNumToRender={5} showsHorizontalScrollIndicator={count>3||paired&&count>2} style={{flexGrow:0}} contentContainerStyle={{gap:4,paddingBottom:3}} accessibilityLabel="Déroulement des séries et récupérations"/>;
+}
+
 function IntervalConfiguration({draft,catalogue,busy,onChange,onRemove,onDetail,onFormat,onEditExercises,routineScrollRef,routineScrollMetrics,onDragActive}){
  const {colors:c}=useUgerodTheme(),s=theme(c);
  const [menu,setMenu]=useState(null),[manual,setManual]=useState(null),[drag,setDrag]=useState(null);
  const listRef=useRef(null),layouts=useRef({}),active=useRef(null),timer=useRef(null),latest=useRef(null);
  const circuit=draft.mechanic==='CIRCUIT';
- const f=circuit?circuitConfiguration(draft):intervalConfiguration(draft);
+ const series=draft.mechanic==='SETS_REPS',free=circuit||series;
+ const f=series?seriesConfiguration(draft):circuit?circuitConfiguration(draft):intervalConfiguration(draft);
  const cycleColors=[c.accent,c.secondaryAccent,'#365F91','#795080','#286F70','#886321','#9C4B50','#52647B'];
  const cycleColor=i=>cycleColors[i%cycleColors.length];
  latest.current={draft,busy,onEditExercises,onDragActive};
@@ -719,40 +743,41 @@ function IntervalConfiguration({draft,catalogue,busy,onChange,onRemove,onDetail,
  const chunks=circuit?Array.from({length:Math.ceil(f.tiles.length/5)},(_,i)=>f.tiles.slice(i*5,(i+1)*5)):Array.from({length:Math.ceil(f.count/8)},(_,i)=>draft.exercises.slice(i*8,(i+1)*8));
  return <View style={{gap:12}}>
   <View style={{...s.panel,padding:12,gap:10}}>
-   <Pressable accessibilityRole="button" accessibilityLabel={circuit?"Modifier le format Circuit":"Modifier le format Intervalles"} disabled={busy} onPress={onFormat} style={{...s.row,minHeight:48,gap:9}}>
+   <Pressable accessibilityRole="button" accessibilityLabel={series?'Modifier le format Séries & maintien':circuit?'Modifier le format Circuit':'Modifier le format Intervalles'} disabled={busy} onPress={onFormat} style={{...s.row,minHeight:48,gap:9}}>
 
-    {circuit?<Svg viewBox="0 0 140 76" width={94} height={48} accessible={false}><Path d="M56 13 H95 Q113 13 113 31 V45 M100 58 H45 Q27 58 27 40 V29" stroke={c.accent} strokeWidth={2.5} fill="none" strokeLinecap="round"/><Path d="M106 39 L113 46 L120 39 M20 36 L27 29 L34 36" stroke={c.accent} strokeWidth={2.5} fill="none" strokeLinecap="round" strokeLinejoin="round"/><Rect x={20} y={5} width={30} height={20} rx={5} fill={c.secondaryAccent}/><Rect x={98} y={49} width={30} height={20} rx={5} fill={c.accent}/><Rect x={56} y={49} width={30} height={20} rx={5} fill={c.accent} opacity={0.6}/></Svg>:<Svg viewBox="0 0 140 76" width={94} height={48} accessible={false}>{[0,1,2].map(i=><Rect key={'effort'+i} x={7+44*i} y={14} width={25} height={48} rx={4} fill={c.secondaryAccent}/>)}{[0,1,2].map(i=><Rect key={'rest'+i} x={35+44*i} y={42} width={13} height={20} rx={3} fill={c.accent}/>)}</Svg>}
-    <View style={{flex:1,minWidth:0}}><Text style={{...s.heading,fontSize:25,lineHeight:29}}>{circuit?'CIRCUIT':'INTERVALLES'}</Text><Text style={s.muted}>{circuit?draft.planned_minutes+' min prévues':(f.valid?f.rounds:'—')+' tours · '+f.count+' positions'}</Text></View><Ionicons name="create-outline" size={20} color={c.textSecondary}/>
+    {series?<Svg viewBox="0 0 140 76" width={94} height={48} accessible={false}>{[0,1].flatMap(row=>[0,1,2].map(col=><Rect key={row+'-'+col} x={14+39*col} y={13+28*row} width={33} height={20} rx={5} fill={row===0&&col===0?c.secondaryAccent:c.accent} opacity={row===1?0.45:1}/>))}</Svg>:circuit?<Svg viewBox="0 0 140 76" width={94} height={48} accessible={false}><Path d="M56 13 H95 Q113 13 113 31 V45 M100 58 H45 Q27 58 27 40 V29" stroke={c.accent} strokeWidth={2.5} fill="none" strokeLinecap="round"/><Path d="M106 39 L113 46 L120 39 M20 36 L27 29 L34 36" stroke={c.accent} strokeWidth={2.5} fill="none" strokeLinecap="round" strokeLinejoin="round"/><Rect x={20} y={5} width={30} height={20} rx={5} fill={c.secondaryAccent}/><Rect x={98} y={49} width={30} height={20} rx={5} fill={c.accent}/><Rect x={56} y={49} width={30} height={20} rx={5} fill={c.accent} opacity={0.6}/></Svg>:<Svg viewBox="0 0 140 76" width={94} height={48} accessible={false}>{[0,1,2].map(i=><Rect key={'effort'+i} x={7+44*i} y={14} width={25} height={48} rx={4} fill={c.secondaryAccent}/>)}{[0,1,2].map(i=><Rect key={'rest'+i} x={35+44*i} y={42} width={13} height={20} rx={3} fill={c.accent}/>)}</Svg>}
+    <View style={{flex:1,minWidth:0}}><Text style={{...s.heading,fontSize:25,lineHeight:29}}>{series?'SÉRIES & MAINTIEN':circuit?'CIRCUIT':'INTERVALLES'}</Text><Text style={s.muted}>{free?draft.planned_minutes+' min prévues':(f.valid?f.rounds:'—')+' tours · '+f.count+' positions'}</Text></View><Ionicons name="create-outline" size={20} color={c.textSecondary}/>
    </Pressable>
    <View style={{height:StyleSheet.hairlineWidth,backgroundColor:c.border}}/>
-   <View style={{...s.row,justifyContent:'space-between',gap:4}}>{(circuit?[[f.valid?f.rounds:'—','Tours',c.text],[f.valid?f.rest+' s':'—','Récupération',c.text],[f.count,'Exercices',c.text]]:[[f.valid?f.work+' s':'—','Effort',c.secondaryAccent],[f.valid?f.rest+' s':'—','Repos',c.accent],[f.valid?f.rounds:'—','Tours',c.text]]).map(([value,label,color])=><View key={label} style={{flex:1,alignItems:'center'}}><Text style={{...s.heading,fontSize:27,lineHeight:30,color}}>{value}</Text><Text style={s.muted}>{label}</Text></View>)}</View>
-   {!circuit?(f.valid&&f.planned>0?<><View style={{height:6,borderRadius:3,backgroundColor:c.border,overflow:'hidden'}}><View style={{height:6,width:Math.min(100,f.seconds/f.planned*100)+'%',backgroundColor:over?c.error:c.accent,borderRadius:3}}/></View>
+   <View style={{...s.row,justifyContent:'space-between',gap:4}}>{(series?[[draft.parameters?.default_sets||'—','Séries',c.text],[(draft.parameters?.default_reps||'—')+' / '+(draft.parameters?.default_duration_seconds||'—')+' s','Reps / maintien',c.text],[(draft.parameters?.default_set_rest_seconds??'—')+' s','Repos',c.text]]:circuit?[[f.valid?f.rounds:'—','Tours',c.text],[f.valid?f.rest+' s':'—','Récupération',c.text],[f.count,'Exercices',c.text]]:[[f.valid?f.work+' s':'—','Effort',c.secondaryAccent],[f.valid?f.rest+' s':'—','Repos',c.accent],[f.valid?f.rounds:'—','Tours',c.text]]).map(([value,label,color])=><View key={label} style={{flex:1,alignItems:'center'}}><Text style={{...s.heading,fontSize:27,lineHeight:30,color}}>{value}</Text><Text style={s.muted}>{label}</Text></View>)}</View>
+   {!free?(f.valid&&f.planned>0?<><View style={{height:6,borderRadius:3,backgroundColor:c.border,overflow:'hidden'}}><View style={{height:6,width:Math.min(100,f.seconds/f.planned*100)+'%',backgroundColor:over?c.error:c.accent,borderRadius:3}}/></View>
     <View style={{...s.row,justifyContent:'space-between',flexWrap:'wrap',gap:4}}><Text style={s.muted}>{fmt(f.seconds)} / {fmt(f.planned)}</Text><Text style={{...s.muted,color:over?c.error:c.textSecondary}}>{over?fmt(f.seconds-f.planned)+' de dépassement':fmt(f.planned-f.seconds)+' disponibles'}</Text></View>
     {over&&f.seconds<=limit?<Text style={s.muted}>Dépassement dans la tolérance existante du format.</Text>:null}
     {f.seconds>limit?<Text style={{...s.muted,color:c.error}}>Ajuste les paramètres ou la composition pour respecter la durée.</Text>:null}
    </>:<Text style={s.muted}>Complète les paramètres du format.</Text>):null}
   </View>
   <View style={{...s.panel,backgroundColor:c.surfaceElevated,padding:12,gap:9}}>
-   <View style={s.row}><Text style={{...s.heading,fontSize:23,lineHeight:27,flex:1}}>ENCHAÎNEMENT</Text><Text style={s.muted}>× {f.valid?f.rounds:'—'} tours</Text></View>
+   <View style={s.row}><Text style={{...s.heading,fontSize:23,lineHeight:27,flex:1}}>{series?'EXERCICES':'ENCHAÎNEMENT'}</Text><Text style={s.muted}>{series?f.count+' mouvements':'× '+(f.valid?f.rounds:'—')+' tours'}</Text></View>
    <View ref={listRef} collapsable={false} style={{position:'relative',gap:7}}>
     {draft.exercises.map((e,i)=>{
-     const entry=catalogue?.find(row=>row.id===e.exercise_id),open=menu===i,needsSide=e.requires_side&&!e.execution_side_mode,incompatible=!circuit&&e.interval_allowed===false;
-     const prescription=circuit?f.prescriptions[i]:null;
-     const caption=circuit?prescription.caption:intervalExerciseCaption(e,f.valid?f.work:'—'),sideOptions=routineCatalogueSideChoices({id:e.exercise_id},'TIME',true);
+     const entry=catalogue?.find(row=>row.id===e.exercise_id),open=menu===i,needsSide=e.requires_side&&!e.execution_side_mode,incompatible=!free&&e.interval_allowed===false;
+     const prescription=free?f.prescriptions[i]:null;
+     const caption=free?prescription.caption:intervalExerciseCaption(e,f.valid?f.work:'—'),sideOptions=routineCatalogueSideChoices({id:e.exercise_id},'TIME',true);
      const hasSide=!sideOptions||sideOptions.some(v=>v!=='total');
-     return <View key={i} onLayout={event=>{layouts.current[i]=event.nativeEvent.layout;}} style={{gap:6,paddingVertical:4,borderRadius:8}}>
+     return <View key={i} onLayout={event=>{layouts.current[i]=event.nativeEvent.layout;}} style={{gap:6,paddingVertical:4,borderRadius:8,...(series?{padding:9,backgroundColor:c.surface,borderWidth:1,borderColor:c.border}:{})}}>
       <View style={{...s.row,gap:7,minHeight:48,opacity:drag?.index===i?0.35:1,borderRadius:8,backgroundColor:drag?.target===i&&drag.index!==i?c.accentSoft:'transparent'}}>
        <TabataDragHandle index={i} label={'Réordonner '+(e.name||'l’exercice personnel')} hint="Glisse vers une autre position. Les options permettent aussi de réordonner." disabled={busy||f.count<2} onStart={start} onMove={moveDrag} onEnd={end} onCancel={stop}>{circuit?<View style={{minWidth:24,height:24,paddingHorizontal:3,borderRadius:5,backgroundColor:cycleColor(i),alignItems:'center',justifyContent:'center'}}><Text style={{...s.label,color:c.textOnAccent,fontSize:12}}>{circuitPositionLabel(i)}</Text></View>:<Text style={{...s.label,fontSize:12,color:c.textSecondary}}>{String(i+1).padStart(2,'0')}</Text>}<Ionicons name="reorder-two-outline" size={18} color={c.textMuted}/></TabataDragHandle>
-       {e.exercise_id?<Pressable accessibilityRole="button" accessibilityLabel={'Fiche de '+e.name} onPress={()=>onDetail(e)} style={{...s.row,flex:1,minWidth:0,gap:8,minHeight:44}}><ExerciseArtwork imagePath={entry?.imagePath} colors={c} size={40}/><View style={{flex:1,minWidth:0,gap:2}}><ExerciseName exercise={displayedExercise(e,catalogue)} fallback={e.name} bilingualPrimary="fr" style={{...s.label,fontSize:13}}/>{circuit?null:!needsSide&&caption?<Text style={s.muted}>{caption}</Text>:null}{incompatible?<Text style={{...s.muted,color:c.error}}>Prescription à vérifier</Text>:null}</View></Pressable>:<View style={{flex:1,minWidth:0}}><Text style={s.label}>{e.name||'Exercice personnel · à nommer'}</Text>{!circuit&&caption?<Text style={s.muted}>{caption}</Text>:null}</View>}
+       {e.exercise_id?<Pressable accessibilityRole="button" accessibilityLabel={'Fiche de '+e.name} onPress={()=>onDetail(e)} style={{...s.row,flex:1,minWidth:0,gap:8,minHeight:44}}><ExerciseArtwork imagePath={entry?.imagePath} colors={c} size={40}/><View style={{flex:1,minWidth:0,gap:2}}><ExerciseName exercise={displayedExercise(e,catalogue)} fallback={e.name} bilingualPrimary="fr" style={{...s.label,fontSize:13}}/>{free?null:!needsSide&&caption?<Text style={s.muted}>{caption}</Text>:null}{incompatible?<Text style={{...s.muted,color:c.error}}>Prescription à vérifier</Text>:null}</View></Pressable>:<View style={{flex:1,minWidth:0}}><Text style={s.label}>{e.name||'Exercice personnel · à nommer'}</Text>{!free&&caption?<Text style={s.muted}>{caption}</Text>:null}</View>}
        <Pressable accessibilityRole="button" accessibilityLabel={'Options de '+(e.name||'l’exercice personnel')} accessibilityState={{expanded:open}} disabled={busy} onPress={()=>{setMenu(open?null:i);setManual(null);}} style={{width:44,minHeight:44,alignItems:'center',justifyContent:'center'}}><Ionicons name="ellipsis-vertical" size={20} color={c.text}/></Pressable>
       </View>
-      {circuit?<Pressable accessibilityRole="button" accessibilityLabel={'Modifier la prescription de '+(e.name||'l’exercice personnel')} disabled={busy} onPress={()=>{setMenu(open?null:i);setManual(null);}} style={{...s.row,minHeight:44,marginLeft:48,gap:5}}><Text style={{...s.label,fontSize:13,color:!prescription.ready||needsSide?c.error:c.text}}>{caption}</Text><Ionicons name="create-outline" size={15} color={c.textSecondary}/></Pressable>:null}
-      {!circuit&&needsSide&&!open?<Pressable accessibilityRole="button" accessibilityLabel={'Choisir le côté de '+e.name} disabled={busy} onPress={()=>{setMenu(i);setManual(null);}} style={{...s.row,minHeight:44,marginLeft:48,gap:4}}><Text style={{...s.label,color:c.error,fontSize:12}}>Choisir le côté · obligatoire</Text><Ionicons name="chevron-forward" size={15} color={c.error}/></Pressable>:null}
+      {free?<Pressable accessibilityRole="button" accessibilityLabel={'Modifier la prescription de '+(e.name||'l’exercice personnel')} disabled={busy} onPress={()=>{setMenu(open?null:i);setManual(null);}} style={{...s.row,minHeight:44,marginLeft:48,gap:5}}><Text style={{...s.label,fontSize:13,color:!prescription.ready||needsSide?c.error:c.text}}>{caption}{series&&prescription.sets>1?' · repos '+routineSetRecoverySeconds(draft,i)+' s':''}</Text><Ionicons name="create-outline" size={15} color={c.textSecondary}/></Pressable>:null}
+      {!free&&needsSide&&!open?<Pressable accessibilityRole="button" accessibilityLabel={'Choisir le côté de '+e.name} disabled={busy} onPress={()=>{setMenu(i);setManual(null);}} style={{...s.row,minHeight:44,marginLeft:48,gap:4}}><Text style={{...s.label,color:c.error,fontSize:12}}>Choisir le côté · obligatoire</Text><Ionicons name="chevron-forward" size={15} color={c.error}/></Pressable>:null}
       {open?<View style={{backgroundColor:c.surface,borderRadius:10,padding:10,gap:8}}>
        {!e.exercise_id?<TextInput accessibilityLabel="Nom de l’exercice personnel" value={e.name} onChangeText={name=>onChange(i,{name})} placeholder="Nom de l’exercice" placeholderTextColor={c.textMuted} style={s.field} maxLength={200}/>:null}
        {incompatible?<Text accessibilityRole="alert" style={{...s.muted,color:c.error}}>Ce mouvement nécessite un format non chronométré. Vérifie la fiche ou modifie le format.</Text>:null}
        {circuit&&circuitDefaultDose(e,draft.parameters)?<View style={{...s.row,justifyContent:'space-between',gap:6}}><Text style={{...s.muted,flex:1}}>{e.dose_inherited===true?'Prescription du format':'Prescription personnalisée'}</Text>{e.dose_inherited!==true?<Pressable accessibilityRole="button" disabled={busy} onPress={()=>onChange(i,{dose_inherited:true})} style={{minHeight:44,justifyContent:'center',maxWidth:'60%'}}><Text style={{...s.label,fontSize:12,color:c.accent}}>Revenir à la valeur par défaut</Text></Pressable>:null}</View>:null}
-       {(circuit||hasSide)&&!incompatible?<RoutineExerciseDose exercise={e} mechanic={draft.mechanic} draft={draft} index={i} busy={busy} onSeparate={()=>{const next=splitRoutineSideEntries(draft,i);if(next!==draft.exercises){onEditExercises(next);close();}}} onChange={value=>onChange(i,value)}/>:null}
+       {series&&setDefaultsAvailable(e,draft.parameters)?<View style={{...s.row,justifyContent:'space-between',gap:6}}><Text style={{...s.muted,flex:1}}>{e.set_inherited?.length?'Valeurs héritées ou personnalisées':'Prescription personnalisée'}</Text><Pressable accessibilityRole="button" disabled={busy} onPress={()=>onChange(i,{set_defaults_reset:true})} style={{minHeight:44,justifyContent:'center',maxWidth:'60%'}}><Text style={{...s.label,fontSize:12,color:c.accent}}>Revenir aux valeurs par défaut</Text></Pressable></View>:null}
+       {(free||hasSide)&&!incompatible?<RoutineExerciseDose exercise={e} mechanic={draft.mechanic} draft={draft} index={i} busy={busy} onSeparate={()=>{const next=splitRoutineSideEntries(draft,i);if(next!==draft.exercises){onEditExercises(next);close();}}} onChange={value=>onChange(i,value)}/>:null}
        <View style={{height:StyleSheet.hairlineWidth,backgroundColor:c.border}}/>
        <View style={{...s.row,gap:4}}>
         {e.exercise_id?<Pressable accessibilityRole="button" onPress={()=>onDetail(e)} style={{...s.row,flex:1,minHeight:44,gap:5}}><Ionicons name="information-circle-outline" size={18} color={c.accent}/><Text style={{...s.label,fontSize:12}}>Fiche exercice</Text></Pressable>:<View style={{flex:1}}/>}
@@ -760,19 +785,21 @@ function IntervalConfiguration({draft,catalogue,busy,onChange,onRemove,onDetail,
         <IconButton icon="trash-outline" label="Retirer l’exercice" danger disabled={busy} onPress={()=>{close();onRemove(i);}}/>
        </View>
        {manual===i?<View style={s.row}><IconButton icon="arrow-up-outline" label="Monter" disabled={busy||i===0} onPress={()=>reorder(i,i-1)}/><IconButton icon="arrow-down-outline" label="Descendre" disabled={busy||i===f.count-1} onPress={()=>reorder(i,i+1)}/></View>:null}
-       <Button title="Valider" compact primary disabled={busy||needsSide||incompatible||!e.name?.trim()||circuit&&!prescription.ready} onPress={close}/>
+       <Button title="Valider" compact primary disabled={busy||needsSide||incompatible||!e.name?.trim()||free&&!prescription.ready} onPress={close}/>
       </View>:null}
+      {series?<SeriesSequence draft={draft} index={i} prescription={prescription}/>:null}
      </View>;
     })}
     {drag?<View pointerEvents="none" style={{position:'absolute',left:0,right:0,top:drag.y-24,zIndex:99,elevation:8,backgroundColor:c.surfaceElevated,borderColor:c.accent,borderWidth:1,borderRadius:10,padding:10,...s.row,shadowColor:c.shadow,shadowOpacity:0.18,shadowRadius:8,shadowOffset:{width:0,height:3}}}><Ionicons name="reorder-two-outline" size={20} color={c.accent}/><Text numberOfLines={1} style={{...s.label,flex:1}}>{draft.exercises[drag.index]?.name||'Exercice personnel'}</Text>{drag.target!=null?<Text style={s.muted}>Position {circuit?circuitPositionLabel(drag.target):drag.target+1}</Text>:null}</View>:null}
    </View>
-   {f.valid&&f.count>0?<><View style={{height:StyleSheet.hairlineWidth,backgroundColor:c.border}}/>
+   {!series&&f.valid&&f.count>0?<><View style={{height:StyleSheet.hairlineWidth,backgroundColor:c.border}}/>
     <View style={s.row}><Text style={{...s.muted,flex:1}}>{circuit?'Déroulement d’un tour':'Un tour · '+fmt(f.roundSeconds)}</Text><Ionicons name="repeat-outline" size={20} color={c.accent}/><Text style={s.label}>× {f.rounds}</Text></View>
     {circuit?chunks.map((chunk,row)=><View key={row} style={{flexDirection:'row',gap:4}}>{chunk.map(tile=><View key={tile.label} style={{flex:1,minWidth:0,minHeight:44,borderRadius:6,backgroundColor:tile.index===null?c.surfacePressed:cycleColor(tile.index),alignItems:'center',justifyContent:'center',paddingHorizontal:2,paddingVertical:4}}>{tile.index===null?<Ionicons name="timer-outline" size={15} color={c.textSecondary}/>:<Text style={{...s.label,fontSize:12,color:c.textOnAccent}}>{tile.label}</Text>}<Text style={{...s.muted,fontSize:10,color:tile.index===null?c.text:c.textOnAccent,textAlign:'center'}}>{tile.short}</Text></View>)}</View>):chunks.map((chunk,row)=><View key={row} style={{flexDirection:'row',gap:4}}>{chunk.map((_,i)=><View key={i} style={{flex:1,minWidth:0,alignItems:'center',gap:4}}><Text style={{...s.muted,fontSize:10}}>{row*8+i+1}</Text><View style={{flexDirection:'row',height:22,width:'100%',borderRadius:5,overflow:'hidden'}}><View style={{flex:f.work,backgroundColor:c.secondaryAccent}}/>{f.rest>0?<View style={{flex:f.rest,backgroundColor:c.accent}}/>:null}</View></View>)}</View>)}
     {circuit?<Text style={{...s.muted,textAlign:'center'}}>{f.rounds>1&&f.rest>0?'Récupération entre les tours uniquement':'Sans récupération entre les tours'}</Text>:<View style={{...s.row,justifyContent:'center',gap:14}}>{[[c.secondaryAccent,'Effort'],[c.accent,'Repos']].map(([color,label])=><View key={label} style={{...s.row,gap:4}}><View style={{width:9,height:9,borderRadius:2,backgroundColor:color}}/><Text style={s.muted}>{label}</Text></View>)}</View>}
    </>:null}
   </View>
-  {circuit?<View style={{...s.panel,padding:12,gap:5}}><View style={s.row}><Text style={{...s.label,flex:1}}>Temps chronométré</Text><Text style={{...s.heading,fontSize:23,color:f.seconds>limit?c.error:c.text}}>{fmt(f.seconds)}</Text></View><Text style={s.muted}>Hors répétitions, distances, comptages et transitions.</Text>{!f.complete?<Text style={s.muted}>Certaines prescriptions restent à définir.</Text>:null}{f.seconds>limit?<Text style={{...s.muted,color:c.error}}>Ajuste les prescriptions ou la durée prévue.</Text>:null}</View>:null}
+  {series?<View style={{...s.row,justifyContent:'center',gap:12}}><View style={{...s.row,gap:4}}><View style={{width:10,height:10,borderRadius:2,backgroundColor:c.accent}}/><Text style={s.muted}>Travail</Text></View><View style={{...s.row,gap:4}}><View style={{width:10,height:10,borderRadius:2,backgroundColor:c.surfacePressed,borderWidth:1,borderColor:c.border}}/><Text style={s.muted}>Repos</Text></View></View>:null}
+  {free?<View style={{...s.panel,padding:12,gap:5}}><View style={s.row}><Text style={{...s.label,flex:1}}>Temps chronométré</Text><Text style={{...s.heading,fontSize:23,color:f.seconds>limit?c.error:c.text}}>{fmt(f.seconds)}</Text></View><Text style={s.muted}>Hors répétitions, distances, comptages et transitions.</Text>{!f.complete?<Text style={s.muted}>Certaines prescriptions restent à définir.</Text>:null}{f.seconds>limit?<Text style={{...s.muted,color:c.error}}>Ajuste les prescriptions ou la durée prévue.</Text>:null}</View>:null}
  </View>;
 }
 
@@ -952,7 +979,7 @@ export function RoutineEditor({draft,busy,patch,changeExercise,move,addPersonal,
    </View>
    {formatInfo?<Text style={s.muted}>La durée totale sera calculée après le choix des exercices.</Text>:null}
   </View>:null}
- </View>:<Text style={s.muted}>Prescriptions à définir par exercice.</Text>}
+ </View>:<View style={{...s.panel,padding:12,gap:6}}><Text style={{...s.label,fontSize:15}}>Prescriptions par défaut</Text>{[['default_sets','Nombre de séries','layers-outline',1,1,undefined],['default_reps','Répétitions','repeat-outline',1,1,undefined],['default_duration_seconds','Temps de maintien','timer-outline',5,1,'s'],['default_set_rest_seconds','Repos entre séries','hourglass-outline',5,0,'s']].map(([key,label,icon,step,min,unit],i)=><View key={key} style={{gap:6}}>{i?<View style={{height:StyleSheet.hairlineWidth,backgroundColor:c.border}}/>:null}<FormatCounter label={label} icon={icon} step={step} min={min} unit={unit} value={p[key]} busy={busy} onChange={v=>updateFormatParameter(key,v)}/></View>)}<Text style={s.muted}>Appliquées selon le mouvement. Modifiables individuellement.</Text></View>}
  <Button title="Choisir ce format" icon="arrow-down-outline" primary disabled={busy||(shownMechanic==='TABATA'&&!legacyTabata&&!allowedTabatas.includes(Number(p.blocks)))} onPress={confirmMechanic}/>
  </View>,
  <View key="exercises" style={{gap:12}}>
@@ -977,7 +1004,7 @@ export function RoutineEditor({draft,busy,patch,changeExercise,move,addPersonal,
    <Button title="Configurer mes exercices" icon="arrow-down-outline" primary disabled={busy||count===0} onPress={()=>proceed()}/>
  </View>,
  <View key="prescriptions" style={{gap:12}}>
-   {fixed?<TabataConfiguration draft={draft} catalogue={catalogue} busy={busy} routineScrollRef={routineScrollRef} routineScrollMetrics={routineScrollMetrics} onDragActive={onTabataDragActive} onChange={(i,value)=>{changeExercise(i,value);setIssue('');}} onRemove={remove} onDetail={openDetail} onFormat={()=>open(2)} onEditExercises={exercises=>{patch({exercises});setIssue('');}}/>:(draft.mechanic==='HIIT'||draft.mechanic==='CIRCUIT')?<IntervalConfiguration key={draft.mechanic} draft={draft} catalogue={catalogue} busy={busy} routineScrollRef={routineScrollRef} routineScrollMetrics={routineScrollMetrics} onDragActive={onTabataDragActive} onChange={(i,value)=>{changeExercise(i,value);setIssue('');}} onRemove={remove} onDetail={openDetail} onFormat={()=>open(2)} onEditExercises={exercises=>{patch({exercises});setIssue('');}}/>:<>
+   {fixed?<TabataConfiguration draft={draft} catalogue={catalogue} busy={busy} routineScrollRef={routineScrollRef} routineScrollMetrics={routineScrollMetrics} onDragActive={onTabataDragActive} onChange={(i,value)=>{changeExercise(i,value);setIssue('');}} onRemove={remove} onDetail={openDetail} onFormat={()=>open(2)} onEditExercises={exercises=>{patch({exercises});setIssue('');}}/>:(draft.mechanic==='HIIT'||draft.mechanic==='CIRCUIT'||draft.mechanic==='SETS_REPS')?<IntervalConfiguration key={draft.mechanic} draft={draft} catalogue={catalogue} busy={busy} routineScrollRef={routineScrollRef} routineScrollMetrics={routineScrollMetrics} onDragActive={onTabataDragActive} onChange={(i,value)=>{changeExercise(i,value);setIssue('');}} onRemove={remove} onDetail={openDetail} onFormat={()=>open(2)} onEditExercises={exercises=>{patch({exercises});setIssue('');}}/>:<>
    <View style={s.row}><Text style={{...s.label,flex:1}}>{count} exercice{count!==1?'s':''}</Text><Ionicons name="time-outline" size={17} color={c.accent}/><Text style={s.muted}>{draft.planned_minutes} min prévues</Text></View>
    {draft.mechanic!=='SETS_REPS'?<View style={{...s.panel,padding:10}}><View style={{...s.row,justifyContent:'space-between'}}><Text style={{...s.label,flex:1}}>{fixed?'Tabata '+p.blocks:ROUTINE_MECHANICS[draft.mechanic]}</Text><Text style={s.muted}>{fixed||draft.mechanic==='TABATA'?'20 / 10 s':interval?p.work_seconds+' / '+p.rest_seconds+' s':p.rounds+' tours · '+p.rest_seconds+' s repos'}</Text></View><Pressable accessibilityRole="button" onPress={()=>open(2)} style={{...s.row,minHeight:44}}><Ionicons name="create-outline" size={17} color={c.accent}/><Text style={s.label}>Modifier les paramètres du format</Text></Pressable></View>:null}
    {draft.exercises.map((e,i)=>{

@@ -418,7 +418,7 @@ const intervalMarkup=presentation.slice(presentation.indexOf('function IntervalC
 assert.ok(!intervalMarkup.includes('RoutineExerciseInstructions'));
 assert.match(intervalMarkup,/<TabataDragHandle/);
 assert.match(intervalMarkup,/splitRoutineSideEntries\(draft,i\)/);
-assert.match(presentation,/draft.mechanic==='HIIT'\|\|draft.mechanic==='CIRCUIT'\)\?<IntervalConfiguration/);
+assert.match(presentation,/draft.mechanic==='HIIT'\|\|draft.mechanic==='CIRCUIT'\|\|draft.mechanic==='SETS_REPS'\)\?<IntervalConfiguration/);
 
 const circuitUI=new Function(source.replace(/export /g,'')+'\n'+intervalConfigSource.replace(/^import .*$/mg,'').replace(/export /g,'')+';return {circuitConfiguration,circuitExercisePrescription,circuitPositionLabel,reorderIntervalExercises};')();
 const circuitExample={name:'Circuit QA',category:'CORE',mechanic:'CIRCUIT',planned_minutes:20,recurrence_days:[],parameters:{rounds:3,rest_seconds:30},exercises:[{name:'Crunch',doseMode:'REPS',reps:12},{name:'Planche',doseMode:'TIME',duration_seconds:30},{name:'Planche latérale',doseMode:'TIME',duration_seconds:20,requires_side:true,execution_side_mode:'successive',duration_semantics:'per_side',rest_between_sides_seconds:0},{name:'Dead Bug',doseMode:'REPS',reps:10,execution_side_mode:'alternating',reps_semantics:'per_side'}]};
@@ -444,7 +444,7 @@ assert.equal(c.routineKnownSeconds(circuitNormalized),270);
 let circuitStep=c.initialRoutineStep(circuitNormalized),circuitClock=0,circuitRestCount=0,circuitGuard=0;
 while(circuitStep.phase!=='done'&&circuitGuard++<100){circuitClock+=circuitStep.remaining??0;if(circuitStep.phase==='rest')circuitRestCount++;circuitStep=c.advanceRoutinePhase(circuitNormalized,circuitStep);}
 assert.equal(circuitStep.phase,'done');assert.equal(circuitClock,270);assert.equal(circuitRestCount,2);
-assert.match(presentation,/circuit\?f.prescriptions\[i\]/);
+assert.match(presentation,/free\?f.prescriptions\[i\]/);
 assert.match(presentation,/Temps chronométré/);
 assert.match(presentation,/circuitPositionLabel\(i\)/);
 
@@ -533,3 +533,7 @@ const seriesSingle=seriesAPI.normalizeRoutineDraft({...seriesUpdated,exercises:[
 assert.equal(seriesSingle.set_recovery,undefined);assert.deepEqual(seriesAPI.normalizeRoutineDraft(seriesSingle),seriesSingle);
 assert.equal(seriesAPI.inheritSetDefaults({name:'Ancien',sets:'2',reps:'7',set_recovery_seconds:'0'},seriesBase.parameters,true).reps,'7');
 assert.throws(()=>seriesAPI.normalizeRoutineDraft({...seriesUpdated,exercises:[{...seriesUpdated.exercises[0],reps:'13'}]}));
+
+assert.match(presentation,/<SeriesSequence draft=\{draft\}/);
+assert.match(presentation,/seriesVisualSet\(draft,index,ordinal\)/);
+assert.match(presentation,/FlatList horizontal nestedScrollEnabled/);
