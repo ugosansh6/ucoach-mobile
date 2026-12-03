@@ -418,4 +418,32 @@ const intervalMarkup=presentation.slice(presentation.indexOf('function IntervalC
 assert.ok(!intervalMarkup.includes('RoutineExerciseInstructions'));
 assert.match(intervalMarkup,/<TabataDragHandle/);
 assert.match(intervalMarkup,/splitRoutineSideEntries\(draft,i\)/);
-assert.match(presentation,/draft.mechanic==='HIIT'\?<IntervalConfiguration/);
+assert.match(presentation,/draft.mechanic==='HIIT'\|\|draft.mechanic==='CIRCUIT'\)\?<IntervalConfiguration/);
+
+const circuitUI=new Function(source.replace(/export /g,'')+'\n'+intervalConfigSource.replace(/^import .*$/mg,'').replace(/export /g,'')+';return {circuitConfiguration,circuitExercisePrescription,circuitPositionLabel,reorderIntervalExercises};')();
+const circuitExample={name:'Circuit QA',category:'CORE',mechanic:'CIRCUIT',planned_minutes:20,recurrence_days:[],parameters:{rounds:3,rest_seconds:30},exercises:[{name:'Crunch',doseMode:'REPS',reps:12},{name:'Planche',doseMode:'TIME',duration_seconds:30},{name:'Planche latérale',doseMode:'TIME',duration_seconds:20,requires_side:true,execution_side_mode:'successive',duration_semantics:'per_side',rest_between_sides_seconds:0},{name:'Dead Bug',doseMode:'REPS',reps:10,execution_side_mode:'alternating',reps_semantics:'per_side'}]};
+const circuitSummary=circuitUI.circuitConfiguration(circuitExample);
+assert.equal(circuitSummary.seconds,270);
+assert.equal(circuitSummary.complete,true);
+assert.deepEqual(circuitSummary.tiles.map(e=>e.label),['A','B','C','D','Repos']);
+assert.equal(circuitSummary.tiles[2].short,'20 s ×2');
+assert.equal(circuitSummary.tiles[3].short,'10 r/c');
+assert.equal(circuitUI.circuitConfiguration({...circuitExample,parameters:{rounds:1,rest_seconds:30}}).seconds,70);
+assert.equal(circuitUI.circuitConfiguration({...circuitExample,parameters:{rounds:1,rest_seconds:30}}).tiles.length,4);
+assert.equal(circuitUI.circuitConfiguration({...circuitExample,parameters:{rounds:3,rest_seconds:0}}).seconds,210);
+assert.equal(circuitUI.circuitConfiguration({...circuitExample,parameters:{rounds:3,rest_seconds:0}}).tiles.length,4);
+assert.equal(circuitUI.circuitConfiguration({...circuitExample,exercises:circuitExample.exercises.map((e,i)=>i===2?{...e,rest_between_sides_seconds:5}:e)}).seconds,285);
+assert.equal(circuitUI.circuitConfiguration({...circuitExample,exercises:[{name:'Libre',doseMode:'REPS',reps:''}]}).complete,false);
+assert.equal(circuitUI.circuitConfiguration({...circuitExample,exercises:[{name:'Libre',doseMode:'TIME',duration_seconds:20,requires_side:true}]}).complete,false);
+assert.equal(circuitUI.circuitPositionLabel(26),'AA');
+assert.equal(circuitUI.circuitConfiguration({...circuitExample,exercises:Array.from({length:30},(_,i)=>({name:'Libre '+i,reps:5}))}).tiles.length,31);
+const circuitReordered={...circuitExample,exercises:circuitUI.reorderIntervalExercises(circuitExample.exercises,0,3)};
+const circuitNormalized=c.normalizeRoutineDraft(circuitReordered);
+assert.equal(circuitNormalized.exercises[c.initialRoutineStep(circuitNormalized).index].name,'Planche');
+assert.equal(c.routineKnownSeconds(circuitNormalized),270);
+let circuitStep=c.initialRoutineStep(circuitNormalized),circuitClock=0,circuitRestCount=0,circuitGuard=0;
+while(circuitStep.phase!=='done'&&circuitGuard++<100){circuitClock+=circuitStep.remaining??0;if(circuitStep.phase==='rest')circuitRestCount++;circuitStep=c.advanceRoutinePhase(circuitNormalized,circuitStep);}
+assert.equal(circuitStep.phase,'done');assert.equal(circuitClock,270);assert.equal(circuitRestCount,2);
+assert.match(presentation,/circuit\?f.prescriptions\[i\]/);
+assert.match(presentation,/Temps chronométré/);
+assert.match(presentation,/circuitPositionLabel\(i\)/);

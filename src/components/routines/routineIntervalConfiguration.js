@@ -1,4 +1,4 @@
-import {routineKnownSeconds,routineSideChoiceValue} from '../../services/routineContract';
+import {routineKnownSeconds,routineSideChoiceValue,routineDoseUnit,routineSideLabel} from '../../services/routineContract';
 
 // Read the authored order and exact interval duration; no extra exercise or recovery.
 export function intervalConfiguration(draft){
@@ -27,4 +27,28 @@ export function intervalDropTarget(layouts,count,y){
  if(rows.length!==count)return null;
  if(y<rows[0].box.y-36||y>rows[count-1].box.y+rows[count-1].box.height+36)return null;
  return rows.reduce((best,row)=>Math.abs(y-row.box.y-row.box.height/2)<Math.abs(y-best.box.y-best.box.height/2)?row:best).i;
+}
+
+// Circuit: the known clock includes holds and authored rests only, never estimated repetitions.
+const circuitFields={duration:['duration_seconds','s'],reps:['reps','reps'],distance:['distance_meters','m'],count:['execution_target_count','']};
+export function circuitExercisePrescription(e){
+ const unit=routineDoseUnit(e),[field,suffix]=circuitFields[unit];
+ const raw=e[field],value=Number(raw),ready=raw!==''&&raw!=null&&Number.isInteger(value)&&value>0;
+ const needsSide=Boolean(e.requires_side&&!e.execution_side_mode);
+ const label=unit==='count'?e.count_unit||'':suffix;
+ const short=ready?value+' '+(unit==='reps'?'r':label)+(e.execution_side_mode==='successive'?' ×2':e.reps_semantics==='per_side'?'/c':''):'—';
+ return {ready,needsSide,short,caption:!ready?'À prescrire':needsSide?'Choisir le côté':value+' '+label+routineSideLabel(e),unit};
+}
+export function circuitPositionLabel(index){
+ let n=index+1,s='';while(n>0){n--;s=String.fromCharCode(65+n%26)+s;n=Math.floor(n/26);}return s;
+}
+export function circuitConfiguration(draft){
+ const p=draft.parameters??{},rounds=Number(p.rounds),rest=Number(p.rest_seconds),count=draft.exercises.length;
+ const valid=Number.isInteger(rounds)&&rounds>0&&Number.isInteger(rest)&&rest>=0&&p.rest_seconds!==''&&p.rest_seconds!=null;
+ const prescriptions=draft.exercises.map(circuitExercisePrescription);
+ const known=valid?routineKnownSeconds(draft):null;
+ const seconds=Number.isFinite(known)?known:null;
+ const tiles=prescriptions.map((dose,index)=>({index,label:circuitPositionLabel(index),short:dose.short}));
+ if(valid&&rounds>1&&rest>0)tiles.push({index:null,label:'Repos',short:rest+' s'});
+ return {rounds,rest,count,valid,planned:Number(draft.planned_minutes)*60,seconds,prescriptions,tiles,complete:count>0&&prescriptions.every(p=>p.ready&&!p.needsSide)};
 }
