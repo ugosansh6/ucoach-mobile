@@ -3,11 +3,11 @@ import {supabase} from '../lib/supabase';
 import {getAuthenticatedUserWithRetry,runSupabaseRequestWithAuthRetry} from '../lib/supabaseAuthRetry';
 import {normalizeRoutineDraft,localRoutineDate,buildRoutineDayRows,validRoutineCheckpoint} from './routineContract';
 const columns='id,name,category,mechanic,parameters,planned_minutes,recurrence_days,exercises,set_recovery,archived_at,created_at,updated_at';
-async function ownedRoutines(userId,includeArchived=false){
+async function ownedRoutines(userId,includeArchived=false,fields=columns){
   const rows=[];
   for(let offset=0;;offset+=500){
     const batch=await runSupabaseRequestWithAuthRetry(()=>{
-      let query=supabase.from('user_routines').select(columns).eq('user_id',userId);
+      let query=supabase.from('user_routines').select(fields).eq('user_id',userId);
       if(!includeArchived)query=query.is('archived_at',null);
       return query.order('created_at',{ascending:true}).order('id').range(offset,offset+499);
     });
@@ -17,6 +17,11 @@ async function ownedRoutines(userId,includeArchived=false){
 }
 export async function listRoutines(){
   const user=await getAuthenticatedUserWithRetry();return ownedRoutines(user.id);
+}
+export async function listRoutinesForRegularity(ownerId){
+  const user=await getAuthenticatedUserWithRetry();
+  if(user.id!==ownerId)throw new Error('Compte modifié : reconnecte-toi.');
+  return ownedRoutines(ownerId,true,'id,name,category,recurrence_days,created_at,archived_at');
 }
 export async function saveRoutine(draft,id=null){
   const user=await getAuthenticatedUserWithRetry();
