@@ -9,7 +9,7 @@ import ExerciseDetail from '../exercises/ExerciseDetail';
 import MechanicCarousel from '../creation/MechanicCarousel';
 import {getRoutineExerciseById} from '../../services/routineCatalogueService';
 import {readRoutineSuggestionContext} from '../../services/routineSuggestionContext';
-import {hasRoutineSuggestions,selectRoutineSuggestions,routineSuggestionBudget,visibleRoutineSuggestions} from '../../services/routineSuggestions';
+import {hasRoutineSuggestions,selectRoutineSuggestions,routineSuggestionBudget,visibleRoutineSuggestions,nextSuggestedTabataBlock} from '../../services/routineSuggestions';
 import {routineCatalogueDoseModes,routineCatalogueSideChoices,routinePrescriptionFor} from '../../services/routineCatalogue';
 import {ActivityIndicator,Animated,FlatList,Keyboard,PanResponder,Platform,Pressable,ScrollView,StyleSheet,Text,TextInput,View} from 'react-native';
 import Svg,{Circle,Rect,Path} from 'react-native-svg';
@@ -23,6 +23,7 @@ import {ROUTINE_PHOTOS} from '../../utils/personalCoverPresets';
 import RoutineGoalEditor from './RoutineGoalEditor';
 import {intervalFormatPreview,changeFormatCounter} from './routineFormatPreview';
 import {intervalConfiguration,intervalExerciseCaption,reorderIntervalExercises,intervalDropTarget,circuitConfiguration,circuitPositionLabel,seriesConfiguration,seriesVisualSet,seriesSequenceLayout,seriesTileLabel} from './routineIntervalConfiguration';
+import {duplicateRoutineExercise} from './routinePickerSelection';
 import {routineSidePlan,splitRoutineSideEntries,routineSideWarnings} from '../../services/routineSidePlanning';
 import {tabataPreview,editTabataExercise,tabataDropTarget,tabataDragScrollDelta} from './routineTabataPreview';
 import {readRoutineGoals,setRoutineGoal} from '../../services/routineGoals';
@@ -617,6 +618,7 @@ function TabataConfiguration({draft,catalogue,busy,onChange,onRemove,onDetail,on
     <View style={{...s.row,gap:4}}>
      {e.exercise_id?<Pressable accessibilityRole="button" onPress={()=>onDetail(e)} style={{...s.row,flex:1,minHeight:44,gap:5}}><Ionicons name="information-circle-outline" size={18} color={c.accent}/><Text style={{...s.label,fontSize:12}}>Fiche exercice</Text></Pressable>:<View style={{flex:1}}/>}
      <IconButton icon="swap-horizontal-outline" label="Déplacer ou réordonner manuellement" disabled={busy} onPress={()=>setManualMove(manualMove===index?null:index)}/>
+     <IconButton icon="copy-outline" label="Dupliquer l’exercice" disabled={busy||duplicateRoutineExercise(draft,index,nextSuggestedTabataBlock)===draft.exercises} onPress={()=>{onEditExercises(duplicateRoutineExercise(draft,index,nextSuggestedTabataBlock));setMenu(null);setManualMove(null);}}/>
      <IconButton icon="trash-outline" label="Retirer l’exercice" danger disabled={busy} onPress={()=>{setMenu(null);setManualMove(null);onRemove(index);}}/>
     </View>
     {manualMove===index?<View style={{gap:5}}>
@@ -810,6 +812,7 @@ function IntervalConfiguration({draft,catalogue,busy,onChange,onRemove,onDetail,
        <View style={{...s.row,gap:4}}>
         {e.exercise_id?<Pressable accessibilityRole="button" onPress={()=>onDetail(e)} style={{...s.row,flex:1,minHeight:44,gap:5}}><Ionicons name="information-circle-outline" size={18} color={c.accent}/><Text style={{...s.label,fontSize:12}}>Fiche exercice</Text></Pressable>:<View style={{flex:1}}/>}
         <IconButton icon="swap-vertical-outline" label="Réordonner manuellement" disabled={busy} onPress={()=>setManual(manual===i?null:i)}/>
+        <IconButton icon="copy-outline" label="Dupliquer l’exercice" disabled={busy} onPress={()=>{onEditExercises(duplicateRoutineExercise(draft,i,nextSuggestedTabataBlock));close();}}/>
         <IconButton icon="trash-outline" label="Retirer l’exercice" danger disabled={busy} onPress={()=>{close();onRemove(i);}}/>
        </View>
        {manual===i?<View style={s.row}><IconButton icon="arrow-up-outline" label="Monter" disabled={busy||i===0} onPress={()=>reorder(i,i-1)}/><IconButton icon="arrow-down-outline" label="Descendre" disabled={busy||i===f.count-1} onPress={()=>reorder(i,i+1)}/></View>:null}
