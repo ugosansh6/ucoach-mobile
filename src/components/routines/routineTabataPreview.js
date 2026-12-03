@@ -1,9 +1,9 @@
-import {tabataBlockExerciseIndices,tabataCycleExerciseIndices,TABATA_CYCLES} from '../../services/routineContract';
+import {tabataBlockExerciseIndices,tabataCycleExerciseIndices,TABATA_CYCLES,MAX_TABATA_BLOCKS} from '../../services/routineContract';
 
 // The preview reads the same ordered indices as the Player. No parallel execution rule.
 export function tabataPreview(routine){
  const count=Number(routine.parameters?.blocks);
- const blocks=Number.isInteger(count)&&count>=1&&count<=3?Array.from({length:count},(_,i)=>{
+ const blocks=Number.isInteger(count)&&count>=1&&count<=MAX_TABATA_BLOCKS?Array.from({length:count},(_,i)=>{
   const block=i+1,indices=tabataBlockExerciseIndices(routine,block),cycles=tabataCycleExerciseIndices(routine,block);
   return {block,indices,cycles,balanced:indices.length>0&&TABATA_CYCLES%indices.length===0,startSeconds:i*240,
    passages:indices.map(index=>cycles.filter(cycle=>cycle===index).length)};

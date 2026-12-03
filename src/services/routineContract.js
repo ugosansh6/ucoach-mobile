@@ -9,7 +9,9 @@ const integer=(value,max,label)=>{
 };
 export const isIntervalRoutine=mechanic=>['HIIT','TABATA'].includes(mechanic);
 export const TABATA_CYCLES=8;
-export function availableTabataBlocks(minutes){const m=Number(minutes);return Number.isInteger(m)&&m>=4&&m<=30?[1,2,3].filter(b=>m>=[0,4,10,14][b]):[];}
+export const TABATA_BLOCK_MINUTES=4;
+export const MAX_TABATA_BLOCKS=Math.floor(30/TABATA_BLOCK_MINUTES);
+export function availableTabataBlocks(minutes){const m=Number(minutes);return Number.isInteger(m)&&m>=TABATA_BLOCK_MINUTES&&m<=30?Array.from({length:Math.floor(m/TABATA_BLOCK_MINUTES)},(_,i)=>i+1):[];}
 export const isBlockTabata=r=>r?.mechanic==='TABATA'&&r.parameters?.blocks!=null&&r.parameters.blocks!=='';
 export function tabataBlockExerciseIndices(r,block){return (r.exercises??[]).map((e,i)=>({e,i})).filter(({e})=>Number(e.tabata_block??1)===block).map(({i})=>i);}
 export function tabataCycleExerciseIndices(r,block){const indices=tabataBlockExerciseIndices(r,block);return indices.length?Array.from({length:8},(_,i)=>indices[i%indices.length]):[];}
@@ -131,7 +133,7 @@ export function normalizeRoutineDraft(draft){
   const raw=draft.parameters??{};
   const fixedTabata=isBlockTabata(draft);
   if(fixedTabata&&!availableTabataBlocks(planned_minutes).includes(Number(raw.blocks)))throw new Error('Choisis un nombre de Tabata compatible avec la durée prévue.');
-  const parameters=fixedTabata?{blocks:integer(raw.blocks,3,'Nombre de Tabata'),work_seconds:20,rest_seconds:10}:mechanic==='SETS_REPS'?{}:{rounds:integer(raw.rounds,9999,'Tours'),rest_seconds:mechanic==='TABATA'?10:nonnegative(raw.rest_seconds,9999,'Récupération'),...(isIntervalRoutine(mechanic)?{work_seconds:mechanic==='TABATA'?20:integer(raw.work_seconds,9999,'Effort')}: {})};
+  const parameters=fixedTabata?{blocks:integer(raw.blocks,MAX_TABATA_BLOCKS,'Nombre de Tabata'),work_seconds:20,rest_seconds:10}:mechanic==='SETS_REPS'?{}:{rounds:integer(raw.rounds,9999,'Tours'),rest_seconds:mechanic==='TABATA'?10:nonnegative(raw.rest_seconds,9999,'Récupération'),...(isIntervalRoutine(mechanic)?{work_seconds:mechanic==='TABATA'?20:integer(raw.work_seconds,9999,'Effort')}: {})};
   const exercises=draft.exercises.map((e,i)=>{
     const label=String(e.name??'').trim();
     if(!label||label.length>200)throw new Error('Renseigne le nom de l’exercice '+(i+1)+'.');

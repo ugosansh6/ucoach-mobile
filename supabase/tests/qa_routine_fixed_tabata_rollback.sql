@@ -7,7 +7,7 @@ do $$ declare a uuid; b uuid; r uuid; n int; cfg jsonb:='{"blocks":2,"work_secon
  perform set_config('role','authenticated',true);
  insert into public.user_routines(name,category,mechanic,parameters,planned_minutes,exercises) values('QA Tabata fixe','CONDITIONING','TABATA',cfg,12,es) returning id into r;
  begin update public.user_routines set parameters='{"blocks":3,"work_seconds":20,"rest_seconds":10}' where id=r; raise exception '3 blocks accepted at 12 min'; exception when check_violation then null; end;
- begin update public.user_routines set planned_minutes=9 where id=r; raise exception '2 blocks accepted at 9 min'; exception when check_violation then null; end;
+ begin update public.user_routines set planned_minutes=7 where id=r; raise exception '2 blocks accepted at 7 min'; exception when check_violation then null; end;
  begin update public.user_routines set exercises=es-2 where id=r; raise exception 'empty block accepted'; exception when check_violation then null; end;
  begin update public.user_routines set exercises=jsonb_set(es,'{2,tabata_block}','3') where id=r; raise exception 'orphan block accepted'; exception when check_violation then null; end;
  insert into public.user_routine_realizations(routine_id,local_date) values(r,date '2026-11-26') on conflict do nothing;

@@ -1,4 +1,5 @@
 import { routinePrescriptionFor, selectRoutineCatalogue, routineIntervalCompatible } from './routineCatalogue';
+import { availableTabataBlocks } from './routineContract';
 
 const categories = ['MOBILITY', 'CORE', 'CONDITIONING'];
 const formats = ['SETS_REPS', 'CIRCUIT', 'HIIT', 'TABATA'];
@@ -73,7 +74,7 @@ export function routineSuggestionBudget({mechanic,planned_minutes,parameters={},
   const rounds=positive(parameters.rounds);
   if(mechanic==='TABATA'&&positive(parameters.blocks)){
     const blocks=positive(parameters.blocks);
-    if(blocks>3||blocks*240>seconds)return {slots:0,estimated:false};
+    if(!availableTabataBlocks(planned_minutes).includes(blocks))return {slots:0,estimated:false};
     const counts=Array.from({length:blocks},(_,i)=>exercises.filter(e=>Number(e.tabata_block??1)===i+1).length);
     if(counts.some(n=>n>8)||counts.reduce((sum,n)=>sum+n,0)!==exercises.length)return {slots:0,estimated:false};
     return {slots:counts.reduce((sum,n)=>sum+8-n,0),estimated:false};
@@ -99,7 +100,7 @@ export function routineSuggestionBudget({mechanic,planned_minutes,parameters={},
 
 export function nextSuggestedTabataBlock(draft){
   const blocks=positive(draft.parameters?.blocks);
-  if(draft.mechanic!=='TABATA'||!blocks||blocks>3)return null;
+  if(draft.mechanic!=='TABATA'||!availableTabataBlocks(draft.planned_minutes).includes(blocks))return null;
   const counts=Array.from({length:blocks},(_,i)=>draft.exercises.filter(e=>Number(e.tabata_block??1)===i+1).length);
   const min=Math.min(...counts);
   return min<8?counts.indexOf(min)+1:null;

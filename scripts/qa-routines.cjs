@@ -9,7 +9,7 @@ let s={index:0,setNumber:1,finished:false};for(let i=0;i<5;i++)s=c.advanceRoutin
 const base={name:'HIIT',category:'CONDITIONING',planned_minutes:4,recurrence_days:[],exercises:[{name:'A',exercise_id:null},{name:'B',exercise_id:'EX087'}],mechanic:'TABATA',parameters:{rounds:4}};
 const tab=c.normalizeRoutineDraft(base);assert.equal(c.routineKnownSeconds(tab),240);assert.equal(c.initialRoutineStep(tab).remaining,20);let t=c.consumeRoutineSeconds(tab,c.initialRoutineStep(tab),20);assert.equal(t.phase,'rest');assert.equal(t.remaining,10);t=c.consumeRoutineSeconds(tab,t,10);assert.equal(t.index,1);assert.equal(t.phase,'work');assert.equal(c.consumeRoutineSeconds(tab,t,210).phase,'done');
 assert.throws(()=>c.normalizeRoutineDraft({...base,planned_minutes:3}));assert.throws(()=>c.normalizeRoutineDraft({...base,mechanic:'HIIT',parameters:{rounds:31,work_seconds:40,rest_seconds:20},planned_minutes:30}));
-for(let m=1;m<=30;m++)assert.deepEqual(c.availableTabataBlocks(m),m<4?[]:m<10?[1]:m<14?[1,2]:[1,2,3]);
+for(let m=1;m<=30;m++)assert.deepEqual(c.availableTabataBlocks(m),Array.from({length:Math.floor(m/4)},(_,i)=>i+1));
 const fixedDraft={...base,planned_minutes:12,parameters:{blocks:2},exercises:[{name:'A',tabata_block:1},{name:'B',tabata_block:1},{name:'C',tabata_block:2}]};
 const fixed=c.normalizeRoutineDraft(fixedDraft);assert.equal(c.routineKnownSeconds(fixed),480);assert.deepEqual(c.tabataCycleExerciseIndices(fixed,1),[0,1,0,1,0,1,0,1]);assert.deepEqual(c.tabataCycleExerciseIndices(fixed,2),Array(8).fill(2));
 let ft=c.initialRoutineStep(fixed);for(let i=1;i<=16;i++){assert.equal(ft.round,i);assert.equal(ft.index,c.tabataIndexForCycle(fixed,i));assert.equal(ft.remaining,20);ft=c.advanceRoutinePhase(fixed,ft);assert.equal(ft.phase,'rest');assert.equal(ft.remaining,10);ft=c.advanceRoutinePhase(fixed,ft);}assert.equal(ft.phase,'done');
@@ -197,8 +197,8 @@ assert.throws(()=>c.normalizeRoutineDraft({...draft,planned_minutes:1,exercises:
 assert.ok(!c.normalizeRoutineDraft({...draft,exercises:[{name:'Pas de repos',sets:3,reps:1,set_recovery_seconds:0}]}).set_recovery);
 const {pickerZoneMatches}=new Function(pickerSource.replace(/export /g,'')+';return {pickerZoneMatches};')();
 const suggestionSource=fs.readFileSync('src/services/routineSuggestions.js','utf8').replace(/^import .*$/mg,'');
-const {selectRoutineSuggestions,routineSuggestionBudget,nextSuggestedTabataBlock,visibleRoutineSuggestions}=new Function('routinePrescriptionFor','selectRoutineCatalogue','routineIntervalCompatible',
- suggestionSource.replace(/export /g,'')+';return {selectRoutineSuggestions,routineSuggestionBudget,nextSuggestedTabataBlock,visibleRoutineSuggestions};')(routinePrescriptionFor,selectRoutineCatalogue,routineIntervalCompatible);
+const {selectRoutineSuggestions,routineSuggestionBudget,nextSuggestedTabataBlock,visibleRoutineSuggestions}=new Function('routinePrescriptionFor','selectRoutineCatalogue','routineIntervalCompatible','availableTabataBlocks',
+ suggestionSource.replace(/export /g,'')+';return {selectRoutineSuggestions,routineSuggestionBudget,nextSuggestedTabataBlock,visibleRoutineSuggestions};')(routinePrescriptionFor,selectRoutineCatalogue,routineIntervalCompatible,c.availableTabataBlocks);
 const reviewed=(id,category,extra={})=>({id,routineOnly:true,routineCategories:[category],equipmentIds:[],difficulty:'beginner',...extra});
 const context={equipmentIds:[],compatibility:{}};
 const select=(options)=>selectRoutineSuggestions({mechanic:'SETS_REPS',planned_minutes:20,exercises:[],context,...options}).map(item=>item.row.id);
@@ -447,3 +447,26 @@ assert.equal(circuitStep.phase,'done');assert.equal(circuitClock,270);assert.equ
 assert.match(presentation,/circuit\?f.prescriptions\[i\]/);
 assert.match(presentation,/Temps chronométré/);
 assert.match(presentation,/circuitPositionLabel\(i\)/);
+
+const extendedTabataDraft={...fixedDraft,planned_minutes:30,parameters:{blocks:7},exercises:Array.from({length:7},(_,i)=>({name:'Bloc '+(i+1),tabata_block:i+1}))};
+const extendedTabata=c.normalizeRoutineDraft(extendedTabataDraft);
+assert.equal(c.routineKnownSeconds(extendedTabata),1680);
+assert.equal(tabataUI.tabataPreview(extendedTabataDraft).blocks.length,7);
+assert.equal(tabataUI.tabataPreview(extendedTabataDraft).duration,1680);
+assert.equal(routineSuggestionBudget(extendedTabataDraft).slots,49);
+assert.equal(nextSuggestedTabataBlock({...extendedTabataDraft,exercises:extendedTabataDraft.exercises.slice(0,6)}),7);
+assert.equal(tabataUI.editTabataExercise(extendedTabataDraft,0,'move',7).find(e=>e.name==='Bloc 1').tabata_block,7);
+let extendedStep=c.initialRoutineStep(extendedTabata);
+for(let cycle=1;cycle<=56;cycle++){assert.equal(extendedStep.round,cycle);assert.equal(extendedStep.index,Math.floor((cycle-1)/8));assert.equal(extendedStep.remaining,20);extendedStep=c.advanceRoutinePhase(extendedTabata,extendedStep);assert.equal(extendedStep.remaining,10);extendedStep=c.advanceRoutinePhase(extendedTabata,extendedStep);}
+assert.equal(extendedStep.phase,'done');
+assert.equal(c.consumeRoutineSeconds(extendedTabata,c.initialRoutineStep(extendedTabata),1680).phase,'done');
+assert.throws(()=>c.normalizeRoutineDraft({...extendedTabataDraft,planned_minutes:27}));
+assert.throws(()=>c.normalizeRoutineDraft({...extendedTabataDraft,parameters:{blocks:8}}));
+assert.throws(()=>c.normalizeRoutineDraft({...extendedTabataDraft,exercises:extendedTabataDraft.exercises.slice(0,6)}));
+const fullExtended={...extendedTabataDraft,exercises:Array.from({length:56},(_,i)=>({name:'Position '+i,tabata_block:Math.floor(i/8)+1}))};
+assert.equal(c.routineKnownSeconds(c.normalizeRoutineDraft(fullExtended)),1680);
+assert.equal(routineSuggestionBudget(fullExtended).slots,0);
+assert.equal(nextSuggestedTabataBlock(fullExtended),null);
+assert.throws(()=>c.normalizeRoutineDraft({...fullExtended,exercises:[...fullExtended.exercises,{name:'Trop',tabata_block:7}]}));
+assert.equal(c.routineKnownSeconds(c.normalizeRoutineDraft({...fixedDraft,planned_minutes:8})),480);
+assert.match(presentation,/allowedTabatas.slice\(row\*3,row\*3\+3\)/);
