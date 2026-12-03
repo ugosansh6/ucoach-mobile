@@ -29,7 +29,7 @@ function styles(c) {
     label: {...text, fontFamily: fontFamilies.semiBold},
     secondary: {...text, fontSize: 12, lineHeight: 17, color: c.textSecondary},
     heading: {fontFamily: fontFamilies.display, color: c.text, fontSize: 30, lineHeight: 34},
-    section: {fontFamily: fontFamilies.display, color: c.text, fontSize: 25, lineHeight: 29},
+    section: {fontFamily: fontFamilies.semiBold, color: c.text, fontSize: 19, lineHeight: 26},
     row: {flexDirection: 'row', alignItems: 'center', gap: 8},
     surface: {backgroundColor: c.surface, borderRadius: 12},
     target: {minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center'},
@@ -78,18 +78,28 @@ function categoryLabel(code) {return categories.find(item => item.code === code)
 
 function CommitmentCard({entry, onPress}) {
   const {colors: c} = useUgerodTheme(), s = styles(c);
-  return <Pressable accessibilityRole="button" accessibilityLabel={'Détail de ' + entry.routine.name + ', ' + entry.streak + ' semaines réussies d’affilée'}
-    onPress={onPress} style={({pressed}) => ({...s.surface, width: 148, minHeight: 116, padding: 11, gap: 5, opacity: pressed ? 0.72 : 1})}>
+  return <Pressable accessibilityRole="button" accessibilityLabel={'Détail de ' + entry.routine.name + ', ' + entry.streak + ' semaines réussies d’affilée, ' + entry.count + ' sur ' + entry.target + ' réalisations pour la semaine'}
+    onPress={onPress} style={({pressed}) => ({...s.surface, width: 148, padding: 11, gap: 6, opacity: pressed ? 0.72 : 1})}>
     <View style={s.row}>
       <Ionicons name={categoryIcons[entry.routine.category] ?? 'fitness-outline'} color={c.accent} size={18} accessible={false}/>
       <Text style={{...s.secondary, flex: 1}} numberOfLines={1}>{categoryLabel(entry.routine.category)}</Text>
       <Ionicons name="chevron-forward" color={c.textSecondary} size={15} accessible={false}/>
     </View>
-    <Text numberOfLines={2} style={{...s.label, minHeight: 38}}>{entry.routine.name}</Text>
+    <Text numberOfLines={2} style={s.label}>{entry.routine.name}</Text>
     <View style={{...s.row, gap: 5}}>
       <Ionicons name="flame-outline" size={20} color={c.secondaryAccent} accessible={false}/>
       <Text style={{...s.heading, fontSize: 28, lineHeight: 31}}>{entry.streak}</Text>
       <Text style={{...s.secondary, flex: 1}}>sem. d’affilée</Text>
+    </View>
+    <View style={{gap: 4}}>
+      <View style={{flexDirection: 'row', gap: 3}}>
+        {Array.from({length: entry.target}, (_, index) => <View key={index} style={{flex: 1, height: 4, borderRadius: 2,
+          backgroundColor: index < entry.count ? c.accent : c.borderStrong}}/>)}
+      </View>
+      <View style={{...s.row, gap: 4}}>
+        <Text style={{...s.secondary, flex: 1}}>{entry.count}/{entry.target} cette semaine</Text>
+        {entry.reached ? <Ionicons name="checkmark-circle" size={14} color={c.accent} accessible={false}/> : null}
+      </View>
     </View>
   </Pressable>;
 }
@@ -204,10 +214,12 @@ function HabitSection({week, today, routines, byRoutine, reduced, period, catego
     if (!reduced) Animated.timing(transition, {toValue: 1, duration: 270, useNativeDriver: true}).start();
   }
 
-  return <View style={{gap: 5}}>
+  return <View style={{gap: 9}}>
     <Text accessibilityRole="header" style={s.section}>Mes habitudes</Text>
-    <CategoryNavigation label="Période des habitudes" items={periods} value={period} onChange={changePeriod} slideIndicator={!reduced}/>
-    <CategoryNavigation label="Catégorie des habitudes" items={categories} value={category} onChange={onCategory} slideIndicator={!reduced}/>
+    <View style={{gap: 0}}>
+      <CategoryNavigation label="Période des habitudes" items={periods} value={period} onChange={changePeriod} slideIndicator={!reduced}/>
+      <CategoryNavigation label="Catégorie des habitudes" items={categories} value={category} onChange={onCategory} slideIndicator={!reduced}/>
+    </View>
     <Animated.View style={{gap: 8, opacity: transition.interpolate({inputRange: [0, 1], outputRange: [0.55, 1]}),
       transform: [{scaleX: transition.interpolate({inputRange: [0, 1], outputRange: [0.93, 1]})}]}}>
       {period ? <View style={{...s.surface, padding: 10, gap: 10}}>
@@ -216,7 +228,7 @@ function HabitSection({week, today, routines, byRoutine, reduced, period, catego
           <View style={{flex: 1}}><Text style={{...s.heading, fontSize: 28, lineHeight: 31}}>{counts.size}</Text><Text style={s.secondary}>Jours de pratique</Text></View>
         </View>
         <HabitHeatmap range={range} counts={counts} today={today}/>
-      </View> : rows.length ? <WeekHabits week={week} rows={rows} today={today}/> : null}
+      </View> : rows.length ? <View style={{...s.surface, padding: 10}}><WeekHabits week={week} rows={rows} today={today}/></View> : null}
       {period ? rows.map(({routine, dates}) => <View key={routine.id} style={{...s.row, paddingVertical: 5, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.border}}>
         <View style={{flex: 1, minWidth: 0}}><Text numberOfLines={2} style={s.label}>{routine.name}</Text><Text style={s.secondary}>{categoryLabel(routine.category)}</Text></View>
         <Text style={{...s.heading, fontSize: 24, lineHeight: 27}}>{dates.size}</Text><Text style={s.secondary}>réal.</Text>
@@ -297,7 +309,7 @@ export default function RoutineRegularity({ownerId, onClose}) {
 
   return <Modal visible animationType={reduced ? 'none' : 'slide'} presentationStyle="fullScreen" onRequestClose={dismiss}>
     <SafeAreaView style={{flex: 1, backgroundColor: c.background}}>
-      <ScrollView contentContainerStyle={{padding: 18, gap: 18}} accessibilityElementsHidden={Boolean(sheet)}
+      <ScrollView contentContainerStyle={{padding: 18, paddingBottom: 26, gap: 22}} accessibilityElementsHidden={Boolean(sheet)}
         importantForAccessibility={sheet ? 'no-hide-descendants' : 'auto'} aria-hidden={Boolean(sheet)}>
         <View style={s.row}>
           <IconButton icon="arrow-back" label="Retour à Mes routines" onPress={onClose}/>
@@ -322,8 +334,11 @@ export default function RoutineRegularity({ownerId, onClose}) {
             <Text style={{...s.heading, fontSize: 39, lineHeight: 43}}>{entries.length ? reached + '/' + entries.length : '—'}</Text>
             <Text style={{...s.label, flex: 1}}>{entries.length ? 'Objectifs atteints' : 'Aucun objectif défini'}</Text>
           </View>
-          <View style={{gap: 8}}>
-            <Text accessibilityRole="header" style={s.section}>Mes engagements</Text>
+          <View style={{gap: 10, paddingBottom: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.border}}>
+            <View style={s.row}>
+              <Text accessibilityRole="header" style={{...s.section, flex: 1}}>Mes engagements</Text>
+              {entries.length ? <Text style={s.secondary}>{entries.length} routine{entries.length === 1 ? '' : 's'}</Text> : null}
+            </View>
             {!entries.length ? <Text style={s.secondary}>Aucun objectif pour cette semaine.</Text> : null}
             {entries.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap: 8, paddingVertical: 2}}>
               {entries.map(entry => <CommitmentCard key={entry.routine.id} entry={entry} onPress={() => setSheet({kind: 'detail', id: entry.routine.id})}/>)}
