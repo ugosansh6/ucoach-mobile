@@ -14,18 +14,18 @@ export const routineMechanicCards=[
 const compactDescriptions={SETS_REPS:'Travaille chaque exercice série après série.',CIRCUIT:'Enchaîne les exercices sur plusieurs tours.',HIIT:'Alterne effort et récupération à ton rythme.',TABATA:'8 cycles · 4 min par bloc.'};
 // Decorative signatures: the detailed teaching diagram below remains authoritative.
 function MechanicSignature({mechanic,colors:c}){
- const effort=c.accent,rest=c.borderStrong,highlight=c.secondaryAccent;
+ const effort=c.secondaryAccent,rest=c.accent;
  return <View accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden={true} style={{alignSelf:'center',height:58,width:140}}>
   <Svg viewBox="0 0 140 76" width="100%" height="100%">
-   {mechanic==='SETS_REPS'?[0,1].flatMap(row=>[0,1,2].map(col=><Rect key={row+'-'+col} x={14+col*39} y={13+row*28} width={33} height={20} rx={5} fill={row===0&&col===0?highlight:effort} opacity={row===0?1:0.45}/>)):
+   {mechanic==='SETS_REPS'?[0,1].flatMap(row=>[0,1,2].map(col=><Rect key={row+'-'+col} x={14+col*39} y={13+row*28} width={33} height={20} rx={5} fill={row===0&&col===0?effort:rest} opacity={row===0?1:0.45}/>)):
     mechanic==='CIRCUIT'?<>
-     <Path d="M56 13 H95 Q113 13 113 31 V45 M100 58 H45 Q27 58 27 40 V29" fill="none" stroke={effort} strokeWidth={2.5} strokeLinecap="round"/>
-     <Path d="M106 39 L113 46 L120 39 M20 36 L27 29 L34 36" fill="none" stroke={effort} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round"/>
-     <Rect x={20} y={5} width={30} height={20} rx={5} fill={highlight}/>
-     <Rect x={98} y={49} width={30} height={20} rx={5} fill={effort}/>
-     <Rect x={56} y={49} width={30} height={20} rx={5} fill={effort} opacity={0.6}/>
-    </>:mechanic==='HIIT'?[0,1,2].map(i=><IntervalSignatureCycle key={i} x={7+i*44} effort={i===0?highlight:effort} rest={rest}/>):
-    mechanic==='TABATA'?Array.from({length:8},(_,i)=><TabataSignatureCycle key={i} x={7+i*16} effort={i===0?highlight:effort} rest={rest}/>):null}
+     <Path d="M56 13 H95 Q113 13 113 31 V45 M100 58 H45 Q27 58 27 40 V29" fill="none" stroke={rest} strokeWidth={2.5} strokeLinecap="round"/>
+     <Path d="M106 39 L113 46 L120 39 M20 36 L27 29 L34 36" fill="none" stroke={rest} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round"/>
+     <Rect x={20} y={5} width={30} height={20} rx={5} fill={effort}/>
+     <Rect x={98} y={49} width={30} height={20} rx={5} fill={rest}/>
+     <Rect x={56} y={49} width={30} height={20} rx={5} fill={rest} opacity={0.6}/>
+    </>:mechanic==='HIIT'?[0,1,2].map(i=><IntervalSignatureCycle key={i} x={7+i*44} effort={effort} rest={rest}/>):
+    mechanic==='TABATA'?Array.from({length:8},(_,i)=><TabataSignatureCycle key={i} x={7+i*16} effort={effort} rest={rest}/>):null}
   </Svg>
  </View>;
 }
