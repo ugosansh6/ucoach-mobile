@@ -10,7 +10,7 @@ import {personalModelMeta,canReusePersonalModel} from '../utils/personalWorkoutM
 
 export const localDraftId=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);
 
-export default function PersonalProgramDraftEditor({draft,savedDraft,coverLibrary,onChange,onSave,onBack,models,colors:c,busy}){
+export default function PersonalProgramDraftEditor({draft,savedDraft,coverLibrary,onCoverSaved,onChange,onSave,onBack,models,colors:c,busy}){
  const [picker,setPicker]=useState(null);
  const [exitConfirm,setExitConfirm]=useState(false);
  const txt={fontFamily:fontFamilies.regular,fontSize:14,color:c.text},bold={...txt,fontFamily:fontFamilies.semiBold},muted={...txt,fontSize:12,color:c.textSecondary};
@@ -25,7 +25,7 @@ export default function PersonalProgramDraftEditor({draft,savedDraft,coverLibrar
  <Text style={{fontFamily:fontFamilies.display,fontSize:30,color:c.text}}>MON PROGRAMME.</Text>
  <Text style={muted}>Brouillon privé sur cet appareil. Les séances et leur planification restent inchangées.</Text>
  <View style={{position:'relative'}}><ProgramCover entry={coverLibrary.get('program_draft',draft.id)} cover={savedDraft?.cover} height={148}/>
- {savedDraft?<CoverChangeButton library={coverLibrary} kind="program_draft" contentId={draft.id} draft={savedDraft}
+ {savedDraft?<CoverChangeButton library={coverLibrary} kind="program_draft" contentId={draft.id} draft={savedDraft} onSaved={onCoverSaved}
   legacy={savedDraft.cover} disabled={busy} style={{position:'absolute',right:8,top:8}}/>:null}</View>
  {!savedDraft?<Text style={muted}>Enregistre le brouillon pour personnaliser sa couverture.</Text>:null}
  <Text style={bold}>Nom du programme</Text><TextInput accessibilityLabel="Nom du programme" style={input} editable={!busy} value={draft.title} maxLength={120} placeholder="Ex. Préparation Spartan" placeholderTextColor={c.textMuted} onChangeText={title=>onChange({...draft,title})}/>

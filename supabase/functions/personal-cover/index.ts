@@ -89,22 +89,39 @@ async function verifiedTarget(userId: string, kind: string, key: string) {
   return Boolean(data);
 }
 
-async function cleanup(secret: string) {
-  const {data,error} = await admin.rpc('personal_cover_claim_cleanup_v1',{p_secret:secret});
-  if (error) return message(error.code==='42501'?403:503,'COVER_CLEANUP');
+async function cleanup(req: Request, secret: string) {
+  let input;
+  try {input = await requestJson(req);} catch {return message(400,'COVER_CLEANUP_INPUT');}
+  const mode = input?.mode ?? 'simulate';
+  const scope = input?.paths ?? null;
+  if ((mode!=='simulate' && mode!=='execute') || (scope!==null && (!Array.isArray(scope)
+    || !scope.length || scope.length>100 || !scope.every(path=>typeof path==='string')))) {
+    return message(400,'COVER_CLEANUP_INPUT');
+  }
+  const simulate = mode==='simulate';
+  const run = simulate ? null : crypto.randomUUID();
+  const {data,error} = await admin.rpc('personal_cover_prepare_cleanup_v2',{
+    p_secret:secret,p_simulate:simulate,p_paths:scope,p_run:run,
+  });
+  if (error) return message(error.code==='42501'?403:error.code==='22023'?400:503,'COVER_CLEANUP');
   const paths = data.map((row: {object_path:string})=>row.object_path);
-  if (!paths.length) return response(200,{removed:0});
-  const result = await admin.storage.from(bucket).remove(paths);
-  if (result.error) return message(503,'COVER_CLEANUP');
-  const registry = await admin.from('personal_cover_assets').delete().eq('status','deleting').in('object_path',paths);
-  return registry.error ? message(503,'COVER_CLEANUP') : response(200,{removed:paths.length});
+  if (simulate) return response(200,{mode,candidates:paths});
+  if (!paths.length) return response(200,{mode,run,deleted:0,already_missing:0,retry:0});
+  let storageOk = false;
+  try {storageOk = !(await admin.storage.from(bucket).remove(paths)).error;} catch {/* Kept for retry. */}
+  const finished = await admin.rpc('personal_cover_finish_cleanup_v2',{p_run:run,p_storage_ok:storageOk});
+  if (finished.error) return response(503,{code:'COVER_CLEANUP',run});
+  const totals = {deleted:0,already_missing:0,retry:0,...Object.fromEntries(
+    finished.data.map((row: {result:string,total:number})=>[row.result,Number(row.total)])
+  )};
+  return response(totals.retry?503:200,{mode,run,...totals});
 }
 
 Deno.serve(async req => {
   if (req.method==='OPTIONS') return new Response(null,{status:204,headers:cors});
   if (req.method!=='POST') return message(405,'METHOD');
   const cleanupKey = req.headers.get('x-cover-cleanup');
-  if (cleanupKey) return cleanup(cleanupKey);
+  if (cleanupKey) return cleanup(req,cleanupKey);
   const token = req.headers.get('authorization')?.match(/^Bearer (\S+)$/i)?.[1];
   if (!token) return message(401,'AUTH');
   const {data:auth, error:authError} = await admin.auth.getUser(token);
@@ -123,11 +140,11 @@ Deno.serve(async req => {
     if (readError) throw readError;
     if ((current?.revision??null)!==input.expected) return message(409,'COVER_CONFLICT');
 
+    const choice = input.choice;
     let draft = null;
-    if (input.kind==='program_draft' && input.draft!=null) {
+    if (input.kind==='program_draft' && (!current || choice?.type==='preserve')) {
       try {draft=programSnapshot(input.draft,input.key);} catch {return message(400,'COVER_DRAFT');}
     }
-    const choice = input.choice;
     const preserve = choice?.type==='preserve' && input.kind==='program_draft' && current && draft;
     if (!preserve && !['default','preset','photo'].includes(choice?.type)) return message(400,'COVER_REQUEST');
     const mode = preserve ? current.mode : choice.type;

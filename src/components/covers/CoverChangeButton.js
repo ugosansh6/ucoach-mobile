@@ -145,8 +145,8 @@ export default function CoverChangeButton({library,kind,contentId,draft,legacy,d
     <Ionicons name="image-outline" size={18} color={c.textOnAccent} accessible={false}/>
    </View>
   </Pressable>
-  {open?<CoverEditor library={{...library,save:async(...args)=>{const entry=await library.save(...args);handle.current=true;return entry;}}}
+  {open?<CoverEditor library={{...library,save:async(...args)=>{const entry=await library.save(...args);handle.current=entry;return entry;}}}
    kind={kind} contentId={contentId} draft={draft} legacy={legacy} defaultPhoto={defaultPhoto} fallback={fallback}
-   onClose={()=>{setOpen(false);if(handle.current)onSaved?.();}}/>:null}
+   onClose={()=>{setOpen(false);if(handle.current)onSaved?.(handle.current);}}/>:null}
  </>;
 }

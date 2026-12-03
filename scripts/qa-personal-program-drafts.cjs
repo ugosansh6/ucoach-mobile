@@ -1,5 +1,5 @@
 const fs=require('node:fs'),assert=require('node:assert/strict');
-const load=(p,names,deps={})=>new Function(...Object.keys(deps),fs.readFileSync(p,'utf8').replace(/^import .*;\n/gm,'').replaceAll('export const ','const ').replaceAll('export function ','function ')+';return {'+names+'};')(...Object.values(deps));
+const load=(p,names,deps={})=>new Function(...Object.keys(deps),fs.readFileSync(p,'utf8').replace(/^import .*;\n/gm,'').replaceAll('export const ','const ').replaceAll('export async function ','async function ').replaceAll('export function ','function ')+';return {'+names+'};')(...Object.values(deps));
 const coverApi=load('src/utils/programCovers.js','validProgramCover,MAX_PROGRAM_COVER_CHARS,programCoverPreset');
 const p=load('src/utils/personalProgramDrafts.js','newProgramDraft,newProgramPhase,duplicateProgramPhase,programDraftWeeks,programDraftIssues,validateStoredProgramDraft,upsertProgramDraft',{validProgramCover:coverApi.validProgramCover});
 const m=load('src/utils/personalWorkoutModels.js','groupPersonalModels');
@@ -40,4 +40,72 @@ async function verifyStorage(){
  store.set('ugerod.personal-program-drafts.v1:user-a','invalid');await assert.rejects(()=>service.saveLocalProgramDraft('user-a',draft));assert.equal(store.get('ugerod.personal-program-drafts.v1:user-a'),'invalid');
  console.log('PASS grouping, private phase draft, duplicate isolation, account-scoped persistence cover replacement/removal, existing group covers and corrupt storage protection');
 }
-verifyStorage().catch(e=>{console.error(e);process.exitCode=1;});
+
+async function verifySyncedSave(){
+ const original={...draft,cover:null};
+ const edited={...original,title:'Modification en cours'};
+ const base={revision:'first',program_draft:original};
+ const committed={revision:'second',program_draft:edited};
+ const offline=new Error('Connexion interrompue');
+ let reads,localWrites,remoteWrites;
+ function setup(...responses){
+  reads=responses;localWrites=[];remoteWrites=[];
+ }
+ const {saveProgramDraft}=load('src/services/programDraftSave.js','saveProgramDraft',{
+  getCoverProgramDraft:async(ownerId,id)=>{
+   assert.equal(ownerId,'user-a');assert.equal(id,draft.id);
+   assert.ok(reads.length,'unexpected server lookup');
+   const result=reads.shift();
+   if(result instanceof Error)throw result;
+   return result;
+  },
+  saveLocalProgramDraft:async(...args)=>localWrites.push(args),
+ });
+ async function saveCover(...args){
+  remoteWrites.push(args);
+  throw offline;
+ }
+ setup(offline);
+ await assert.rejects(saveProgramDraft('user-a',edited,base,saveCover),/Impossible de vérifier/);
+ assert.deepEqual([localWrites,remoteWrites],[[],[]]);
+
+ setup(base);
+ await assert.rejects(saveProgramDraft('user-a',edited,null,saveCover),/autre appareil/);
+ assert.deepEqual([localWrites,remoteWrites],[[],[]]);
+
+ setup(null);
+ await assert.rejects(saveProgramDraft('user-a',edited,base,saveCover),/autre appareil/);
+ assert.deepEqual([localWrites,remoteWrites],[[],[]]);
+
+ setup(null);
+ assert.deepEqual(await saveProgramDraft('user-a',edited,null,saveCover),{draft:edited,remote:null});
+ assert.deepEqual(localWrites,[['user-a',edited]]);
+ assert.deepEqual(remoteWrites,[]);
+
+ setup({...base,revision:'newer',program_draft:{...original,title:'Autre appareil'}});
+ await assert.rejects(saveProgramDraft('user-a',edited,base,saveCover),/autre appareil/);
+ assert.deepEqual([localWrites,remoteWrites],[[],[]]);
+
+ setup(base,offline);
+ await assert.rejects(saveProgramDraft('user-a',edited,base,saveCover),/Connexion interrompue/);
+ assert.deepEqual(remoteWrites,[['program_draft',draft.id,{type:'preserve'},base,edited]]);
+ assert.deepEqual(localWrites,[]);
+
+ const coverOnly={...base,revision:'cover-only'};
+ setup(coverOnly,committed);
+ assert.deepEqual(await saveProgramDraft('user-a',edited,base,saveCover),{draft:edited,remote:committed});
+ assert.deepEqual(remoteWrites,[['program_draft',draft.id,{type:'preserve'},coverOnly,edited]]);
+ assert.deepEqual(localWrites,[]);
+
+ setup(base,committed);
+ assert.deepEqual(await saveProgramDraft('user-a',edited,base,saveCover),{draft:edited,remote:committed});
+ assert.equal(remoteWrites.length,1);
+ assert.deepEqual(localWrites,[]);
+
+ setup(committed);
+ assert.deepEqual(await saveProgramDraft('user-a',{...edited,cover:{type:'preset',id:'outdoor'}},base,saveCover),{draft:edited,remote:committed});
+ assert.deepEqual([localWrites,remoteWrites],[[],[]]);
+ console.log('PASS synced drafts: fail closed on network errors, protect revisions, verify lost responses and avoid duplicate saves');
+}
+
+verifyStorage().then(verifySyncedSave).catch(e=>{console.error(e);process.exitCode=1;});

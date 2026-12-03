@@ -35,11 +35,17 @@ export async function listCoverProgramDrafts(ownerId){
  await verifyOwner(ownerId);
  const drafts=[];
  for(let index=0;;index+=200){
-  const rows=await runSupabaseRequestWithAuthRetry(()=>supabase.from(table).select('program_draft')
+  const rows=await runSupabaseRequestWithAuthRetry(()=>supabase.from(table).select('revision,program_draft')
    .eq('user_id',ownerId).eq('content_kind','program_draft').order('content_key').range(index,index+199));
-  drafts.push(...(rows??[]).map(row=>row.program_draft));
+  drafts.push(...(rows??[]));
   if(!rows||rows.length<200)return drafts;
  }
+}
+
+export async function getCoverProgramDraft(ownerId,id){
+ await verifyOwner(ownerId);
+ return runSupabaseRequestWithAuthRetry(()=>supabase.from(table).select('revision,program_draft')
+  .eq('user_id',ownerId).eq('content_kind','program_draft').eq('content_key',id).maybeSingle());
 }
 
 const errors={
@@ -65,7 +71,7 @@ export async function savePersonalCover({ownerId,kind,key,current,choice,draft})
  const data=await runSupabaseRequestWithAuthRetry(()=>invokeCover({
   ownerId,kind,key,expected:current?.revision??null,choice,draft,
  }));
- const {program_draft:unused,...entry}=data.cover;
+ const entry=data.cover;
  try{return (await signCovers([entry]))[0];}catch{return entry;}
 }
 
