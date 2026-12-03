@@ -420,15 +420,22 @@ export function RoutineDetail({routine,catalogue,ownerId,busy,onEdit}){
  </View>;
 }
 
-function ProgressiveSection({index,title,summary,active,completed,onOpen,onLayout,children}){
+function ProgressiveSection({index,title,shortTitle,summary,active,completed,onOpen,onLayout,children}){
  const {colors:c}=useUgerodTheme(),s=theme(c);
  const entrance=useRef(new Animated.Value(0)).current;
  useEffect(()=>{const animation=Animated.timing(entrance,{toValue:1,duration:180,useNativeDriver:true});animation.start();return()=>animation.stop();},[entrance]);
- return <Animated.View onLayout={onLayout} style={{opacity:entrance,transform:[{translateY:entrance.interpolate({inputRange:[0,1],outputRange:[5,0]})}],gap:12}}>
-  <Pressable accessibilityRole="button" accessibilityState={{expanded:active}} accessibilityLabel={title+(active?'':', modifier')} onPress={onOpen} style={{...s.panel,flexDirection:'row',alignItems:'center',padding:13,gap:12,borderColor:active?c.accent:c.border}}>
-   <View style={{width:36,height:36,borderRadius:11,backgroundColor:completed&&!active?c.accent:c.accentSoft,alignItems:'center',justifyContent:'center'}}>{completed&&!active?<Ionicons name="checkmark" size={20} color={c.textOnAccent}/>:<Text style={s.label}>{String(index+1).padStart(2,'0')}</Text>}</View>
-   <View style={{flex:1,minWidth:0,gap:3}}><Text style={{...s.heading,fontSize:23,lineHeight:26}}>{title}</Text>{!active&&summary?<Text style={s.muted}>{summary}</Text>:null}</View>
-   <Ionicons name={active?'chevron-down':'create-outline'} size={20} color={c.textMuted}/>
+ return <Animated.View onLayout={onLayout} style={{opacity:entrance,transform:[{translateY:entrance.interpolate({inputRange:[0,1],outputRange:[5,0]})}],gap:10}}>
+  <Pressable accessibilityRole="button" accessibilityState={{expanded:active}} accessibilityLabel={title+(active?'':', modifier')} onPress={onOpen}
+   style={({pressed})=>({flexDirection:'row',alignItems:'center',minHeight:active?44:49,paddingVertical:active?3:7,gap:11,
+    borderBottomWidth:active?0:StyleSheet.hairlineWidth,borderBottomColor:c.border,opacity:pressed?0.76:1})}>
+   <View style={{width:32,height:32,borderRadius:9,backgroundColor:completed&&!active?c.accent:'transparent',alignItems:'center',justifyContent:'center'}}>
+    {completed&&!active?<Ionicons name="checkmark" size={18} color={c.textOnAccent} accessible={false}/>:<Text style={{...s.heading,fontSize:23,lineHeight:26,color:active?c.secondaryAccent:c.textMuted}}>{String(index+1).padStart(2,'0')}</Text>}
+   </View>
+   <View style={{flex:1,minWidth:0,gap:1}}>
+    <Text style={active?{...s.label,fontSize:18,lineHeight:25}:s.muted}>{active?title:shortTitle}</Text>
+    {!active&&summary?<Text style={s.label}>{summary}</Text>:null}
+   </View>
+   <Ionicons name={active?'chevron-down':'create-outline'} size={18} color={c.textMuted} accessible={false}/>
   </Pressable>
   {active?<View style={{gap:12}}>{children}</View>:null}
  </Animated.View>;
@@ -520,14 +527,15 @@ export function RoutineEditor({draft,busy,patch,changeExercise,move,addPersonal,
  function remove(i){patch({exercises:draft.exercises.filter((_,j)=>i!==j)});setExpanded(null);setIssue('');}
  function reorder(i,delta){move(i,delta);setExpanded(open=>open===i?i+delta:open===i+delta?i:open);}
  function complete(){const message=routineEditorIssue(draft,4);if(message){setIssue(message);return;}Keyboard.dismiss();setIssue('');save();}
- const titles=['QUEL TYPE DE ROUTINE ?','COMBIEN DE TEMPS ?','CHOISIS TON FORMAT','COMPOSE TA ROUTINE','FINALISE TA ROUTINE'];
+ const titles=['Quel type de routine ?','Combien de temps ?','Choisis ton format','Compose ta routine','Finalise ta routine'];
+ const shortTitles=['Type de routine','Durée','Format de la routine','Exercices','Finalisation'];
  const summaries=[ROUTINE_CATEGORIES[draft.category]??'À choisir',draft.planned_minutes?draft.planned_minutes+' min':'À définir',fixed?'Tabata '+p.blocks:ROUTINE_MECHANICS[draft.mechanic]??'À choisir',count+' exercice'+(count===1?'':'s'),draft.name||'À nommer'];
  const finalIssue=nav.active===4?routineEditorIssue(draft,4):'';
  const sections=[
- <View key="category" style={{gap:12}}><PhotoChoiceGrid items={routineCategories} photos={ROUTINE_PHOTOS} value={draft.category} onChange={selectCategory} colors={c} disabled={busy} reselect/></View>,
+ <View key="category" style={{gap:12}}><PhotoChoiceGrid items={routineCategories} photos={ROUTINE_PHOTOS} value={draft.category} onChange={selectCategory} colors={c} disabled={busy} reselect selectionStyle="routine"/></View>,
  <View key="duration" style={{gap:12}}><DurationControl value={Number(draft.planned_minutes)||15} durations={ROUTINE_DURATION_VALUES} onChange={value=>{patch({planned_minutes:String(value)});setIssue('');}} colors={c} showTitle={false} accessibilityLabel="Durée de la routine" colorForValue={(_,colors)=>colors.text}/><Text style={s.muted}>30 minutes maximum.</Text><Button title="Continuer" icon="arrow-down-outline" primary disabled={busy} onPress={()=>proceed()}/></View>,
  <View key="format" style={{gap:12}}>
- <MechanicCarousel value={shownMechanic} onChange={selectMechanic} colors={c} disabled={busy}/>
+ <MechanicCarousel value={shownMechanic} onChange={selectMechanic} colors={c} disabled={busy} compact/>
  {shownMechanic==='TABATA'?<View style={s.panel}><Text style={s.label}>{draft.planned_minutes} minutes disponibles</Text>{allowedTabatas.length?<View style={s.row}>{allowedTabatas.map(blocks=><Pressable key={blocks} accessibilityRole="radio" accessibilityState={{selected:Number(p.blocks)===blocks}} onPress={()=>{patch({mechanic:'TABATA',parameters:{...p,blocks}});setIssue('');}} style={{flex:1,borderRadius:12,borderWidth:1,borderColor:Number(p.blocks)===blocks?c.accent:c.border,backgroundColor:Number(p.blocks)===blocks?c.accentSoft:c.surfacePressed,padding:10,alignItems:'center',gap:6}}><Text style={s.eyebrow}>TABATA {blocks}</Text><Text style={s.heading}>{blocks*4} min</Text><Text style={s.muted}>{blocks*8} cycles</Text></Pressable>)}</View>:<Text style={s.muted}>Un Tabata nécessite au moins 4 minutes. Modifie la durée pour le choisir.</Text>}{allowedTabatas.includes(Number(p.blocks))?<Text style={s.muted}>{Number(draft.planned_minutes)-Number(p.blocks)*4} min disponibles pour la préparation ou la récupération, sans ajout automatique.</Text>:null}</View>:shownMechanic!=='SETS_REPS'?<View style={s.panel}><View style={s.row}>{(shownMechanic==='HIIT'?[['rounds','Tours',''],['work_seconds','Effort','s'],['rest_seconds','Repos','s']]:[['rounds','Tours',''],['rest_seconds','Repos entre tours','s']]).map(([key,title,unit])=><NumberField key={key} title={title} unit={unit} value={p[key]} onChange={v=>patch({parameters:{...p,[key]:v}})}/>)}</View></View>:<Text style={s.muted}>Séries, répétitions et temps de maintien à définir pour chaque exercice.</Text>}
  <Button title="Choisir ce format" icon="arrow-down-outline" primary disabled={busy||(shownMechanic==='TABATA'&&!legacyTabata&&!allowedTabatas.includes(Number(p.blocks)))} onPress={confirmMechanic}/>
  </View>,
@@ -587,10 +595,10 @@ export function RoutineEditor({draft,busy,patch,changeExercise,move,addPersonal,
  {finalIssue&&draft.name.trim()&&finalIssue!==issue?<Text accessibilityRole="alert" style={{...s.muted,color:c.error}}>{finalIssue}</Text>:null}
  <Button title={editing?'Enregistrer la routine':'Créer ma routine'} icon="checkmark-outline" primary onPress={complete} disabled={busy||!draft.name.trim()}/>
  </View>];
- return <View style={{gap:16}}>
-  <View style={{...s.row,justifyContent:'space-between'}}><Text style={s.eyebrow}>{editing?'MODIFIER TA ROUTINE':'CRÉATION LIBRE'}</Text><Text style={s.muted}>{nav.active+1} / 5</Text></View>
+ return <View style={{gap:12}}>
+  <View style={{...s.row,justifyContent:'space-between'}}><Text style={s.muted}>{shortTitles[nav.active]}</Text><Text style={s.muted}>{nav.active+1} / 5</Text></View>
   <View style={{flexDirection:'row',gap:5}}>{ROUTINE_EDITOR_SECTIONS.map((key,i)=><View key={key} style={{flex:1,height:4,borderRadius:3,backgroundColor:i===nav.active?c.secondaryAccent:i<=nav.revealed?c.accent:c.border}}/>)}</View>
-  {ROUTINE_EDITOR_SECTIONS.slice(0,nav.revealed+1).map((key,i)=><ProgressiveSection key={key} index={i} title={titles[i]} summary={summaries[i]} active={nav.active===i} completed={i<nav.revealed&&!routineEditorIssue(draft,Math.min(i,3))} onOpen={()=>open(i)} onLayout={event=>layout(i,event)}>{sections[i]}{nav.active===i&&issue?<Text accessibilityRole="alert" style={{...s.label,color:c.error}}>{issue}</Text>:null}</ProgressiveSection>)}
+  {ROUTINE_EDITOR_SECTIONS.slice(0,nav.revealed+1).map((key,i)=><ProgressiveSection key={key} index={i} title={titles[i]} shortTitle={shortTitles[i]} summary={summaries[i]} active={nav.active===i} completed={i<nav.revealed&&!routineEditorIssue(draft,Math.min(i,3))} onOpen={()=>open(i)} onLayout={event=>layout(i,event)}>{sections[i]}{nav.active===i&&issue?<Text accessibilityRole="alert" style={{...s.label,color:c.error}}>{issue}</Text>:null}</ProgressiveSection>)}
  {detail?<ExerciseDetail key={detail.id} exercise={detail} colors={c} isDark={isDark} onClose={()=>setDetail(null)} closeLabel="Retour à ma routine"/>:null}
  </View>;
 }

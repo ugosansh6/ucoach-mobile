@@ -53,14 +53,14 @@ export function DurationControl({value,onChange,colors,durations,accessibilityLa
   </View>;
 }
 
-export function PhotoChoiceGrid({items,photos,value,onChange,colors,disabled=false,reselect=false}){
+export function PhotoChoiceGrid({items,photos,value,onChange,colors,disabled=false,reselect=false,selectionStyle='default'}){
  const styles=frameStyles(colors);
  return <View style={styles.environmentGrid}>{items.map(item=>{
-  const selected=value===item.code;
+  const selected=value===item.code,routineSelection=selectionStyle==='routine';
   return <Pressable key={item.code} accessibilityRole="radio" accessibilityLabel={item.label} accessibilityState={{selected,disabled}} disabled={disabled}
-   onPress={()=>{if(!selected||reselect)onChange(item.code);}} style={({pressed})=>[styles.frameEnvironment,selected&&styles.frameEnvironmentSelected,pressed&&!disabled&&styles.pressed]}>
-    <View style={styles.framePhoto}><ExpoImage source={photos[item.code]} style={styles.framePhotoImage} contentFit="cover" accessible={false}/></View>
-    <View style={[styles.frameEnvironmentLabelRow,selected&&styles.frameEnvironmentLabelRowSelected]}><Text style={[styles.frameEnvironmentLabel,selected&&styles.frameEnvironmentLabelSelected]}>{item.label}</Text>{selected?<View style={styles.frameSelectedDot}/>:null}</View>
+   onPress={()=>{if(!selected||reselect)onChange(item.code);}} style={({pressed})=>[styles.frameEnvironment,selected&&(routineSelection?{borderColor:colors.secondaryAccent}:styles.frameEnvironmentSelected),pressed&&!disabled&&styles.pressed]}>
+    <View style={styles.framePhoto}><ExpoImage source={photos[item.code]} style={styles.framePhotoImage} contentFit="cover" accessible={false}/>{selected&&routineSelection?<View style={{position:'absolute',top:7,right:7,width:26,height:26,borderRadius:13,backgroundColor:colors.secondaryAccent,alignItems:'center',justifyContent:'center'}}><Ionicons name="checkmark" size={18} color={colors.textOnAccent} accessible={false}/></View>:null}</View>
+    <View style={[styles.frameEnvironmentLabelRow,selected&&!routineSelection&&styles.frameEnvironmentLabelRowSelected]}><Text style={[styles.frameEnvironmentLabel,selected&&!routineSelection&&styles.frameEnvironmentLabelSelected]}>{item.label}</Text>{selected&&!routineSelection?<View style={styles.frameSelectedDot}/>:null}</View>
   </Pressable>;
  })}</View>;
 }
