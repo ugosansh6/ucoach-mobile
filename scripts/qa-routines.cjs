@@ -394,3 +394,28 @@ assert.equal(sideUI.routineSidePlan({...shortSides,planned_minutes:1},0).recomme
 assert.match(presentation,/function RoutineTimedSideEditor/);
 assert.match(presentation,/routineStepWorkSeconds\(routine,step\)/);
 assert.match(presentation,/Choisir le côté · obligatoire/);
+
+const intervalConfigSource=fs.readFileSync('src/components/routines/routineIntervalConfiguration.js','utf8');
+const intervalUI=new Function(source.replace(/export /g,'')+'\n'+intervalConfigSource.replace(/^import .*$/mg,'').replace(/export /g,'')+';return {intervalConfiguration,intervalExerciseCaption,reorderIntervalExercises,intervalDropTarget};')();
+const intervalExample={...hiitSides,planned_minutes:20,parameters:{rounds:2,work_seconds:50,rest_seconds:20},exercises:Array.from({length:6},(_,i)=>({name:'Exercice '+i}))};
+assert.equal(intervalUI.intervalConfiguration(intervalExample).seconds,840);
+assert.equal(intervalUI.intervalConfiguration(intervalExample).roundSeconds,420);
+const intervalReordered=intervalUI.reorderIntervalExercises(intervalExample.exercises,0,4);
+assert.deepEqual(intervalReordered.map(e=>e.name),['Exercice 1','Exercice 2','Exercice 3','Exercice 4','Exercice 0','Exercice 5']);
+assert.equal(intervalUI.intervalConfiguration({...intervalExample,exercises:intervalReordered}).seconds,840);
+assert.equal(intervalUI.reorderIntervalExercises(intervalExample.exercises,0,6),intervalExample.exercises);
+const intervalNormalized=c.normalizeRoutineDraft({...intervalExample,exercises:intervalReordered});
+assert.equal(intervalNormalized.exercises[c.initialRoutineStep(intervalNormalized).index].name,'Exercice 1');
+assert.equal(c.consumeRoutineSeconds(intervalNormalized,c.initialRoutineStep(intervalNormalized),840).phase,'done');
+assert.equal(intervalUI.intervalExerciseCaption({execution_side_mode:'split_interval'},50),'25 s gauche · 25 s droite');
+assert.equal(intervalUI.intervalExerciseCaption({execution_side_mode:'single_side',execution_side:'left'},50),'Gauche · 50 s');
+assert.equal(intervalUI.intervalConfiguration({...intervalExample,parameters:{rounds:2,work_seconds:50,rest_seconds:0}}).seconds,600);
+assert.equal(intervalUI.intervalConfiguration({...intervalExample,parameters:{rounds:2,work_seconds:50,rest_seconds:''}}).valid,false);
+assert.equal(intervalUI.intervalDropTarget({0:{y:0,height:50},1:{y:57,height:80},2:{y:144,height:50}},3,95),1);
+assert.equal(intervalUI.intervalDropTarget({0:{y:0,height:50},1:{y:57,height:80}},2,250),null);
+assert.equal(intervalUI.intervalDropTarget({0:{y:0,height:50}},2,25),null);
+const intervalMarkup=presentation.slice(presentation.indexOf('function IntervalConfiguration('),presentation.indexOf('function RoutineSuggestions('));
+assert.ok(!intervalMarkup.includes('RoutineExerciseInstructions'));
+assert.match(intervalMarkup,/<TabataDragHandle/);
+assert.match(intervalMarkup,/splitRoutineSideEntries\(draft,i\)/);
+assert.match(presentation,/draft.mechanic==='HIIT'\?<IntervalConfiguration/);
