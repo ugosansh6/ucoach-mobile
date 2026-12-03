@@ -193,53 +193,60 @@ assert.throws(()=>c.normalizeRoutineDraft({...draft,planned_minutes:1,exercises:
 assert.ok(!c.normalizeRoutineDraft({...draft,exercises:[{name:'Pas de repos',sets:3,reps:1,set_recovery_seconds:0}]}).set_recovery);
 const {pickerZoneMatches}=new Function(pickerSource.replace(/export /g,'')+';return {pickerZoneMatches};')();
 const suggestionSource=fs.readFileSync('src/services/routineSuggestions.js','utf8').replace(/^import .*$/mg,'');
-const {selectRoutineSuggestions}=new Function('pickerZoneMatches','routinePrescriptionFor','selectRoutineCatalogue',
- suggestionSource.replace(/export /g,'')+';return {selectRoutineSuggestions};')(pickerZoneMatches,routinePrescriptionFor,selectRoutineCatalogue);
+const {selectRoutineSuggestions,routineSuggestionBudget,nextSuggestedTabataBlock}=new Function('routinePrescriptionFor','selectRoutineCatalogue',
+ suggestionSource.replace(/export /g,'')+';return {selectRoutineSuggestions,routineSuggestionBudget,nextSuggestedTabataBlock};')(routinePrescriptionFor,selectRoutineCatalogue);
 const reviewed=(id,category,extra={})=>({id,routineOnly:true,routineCategories:[category],equipmentIds:[],difficulty:'beginner',...extra});
 const context={equipmentIds:[],compatibility:{}};
-const select=(options)=>selectRoutineSuggestions({mechanic:'SETS_REPS',exercises:[],context,...options}).map(item=>item.row.id);
+const select=(options)=>selectRoutineSuggestions({mechanic:'SETS_REPS',planned_minutes:20,exercises:[],context,...options}).map(item=>item.row.id);
 const mobility=[
  reviewed('RTN_ANKLE_CARS','MOBILITY',{bodyRegion:'Lower'}),
  reviewed('RTN_ACTIVE_STRAIGHT_LEG_RAISE','MOBILITY',{bodyRegion:'Lower'}),
  reviewed('RTN_CROSS_BODY_SHOULDER_STRETCH','MOBILITY',{bodyRegion:'Upper'}),
  reviewed('RTN_SUPINE_HAMSTRING_STRETCH','MOBILITY',{bodyRegion:'Lower'}),
 ];
-assert.deepEqual(select({rows:mobility,category:'MOBILITY',zone:'Lower',context:{...context,goal:'Strength'}}),
- ['RTN_ACTIVE_STRAIGHT_LEG_RAISE','RTN_ANKLE_CARS','RTN_SUPINE_HAMSTRING_STRETCH']);
-assert.deepEqual(select({rows:mobility,category:'MOBILITY',zone:'Upper'}),['RTN_CROSS_BODY_SHOULDER_STRETCH']);
+assert.equal(select({rows:mobility,category:'MOBILITY'}).length,4);
+assert.equal(select({rows:mobility,category:'MOBILITY',planned_minutes:4}).length,2);
+assert.equal(select({rows:mobility,category:'MOBILITY',exercises:[{exercise_id:mobility[0].id}]}).length,3);
 assert.deepEqual(select({rows:mobility,category:'MOBILITY',context:null}),[]);
 assert.deepEqual(select({rows:mobility,category:'MOBILITY',context:{restricted:true}}),[]);
 assert.deepEqual(select({rows:mobility,category:'PHYSIO'}),[]);
-const coreOptions=[
- {id:'EX081',difficulty:'Débutant'},{id:'EX101',difficulty:'Débutant'},
- reviewed('RTN_BENT_KNEE_SIDE_PLANK','CORE'),reviewed('RTN_BEAR_PLANK_HOLD','CORE'),
- reviewed('RTN_LONG_LEVER_PLANK','CORE',{difficulty:'advanced'}),reviewed('RTN_QUAD_SET','PHYSIO'),
-];
 const clear={equipment_ok:true,environment_ok:true,equipment_groups:[]};
-assert.deepEqual(select({rows:coreOptions,category:'CORE',exercises:[{exercise_id:'EX081'}],
- context:{...context,compatibility:{EX081:clear,EX101:clear}}}),['EX101','RTN_BENT_KNEE_SIDE_PLANK']);
-const conditioning=[
- {id:'EX156'},reviewed('RTN_SHADOW_BOXING','CONDITIONING'),
- reviewed('RTN_BOX_STEP_OVER','CONDITIONING',{equipmentIds:['E10']}),
- reviewed('RTN_INCLINE_MOUNTAIN_CLIMBER','CONDITIONING',{equipmentIds:['E20']}),
-];
+const timed=['EXW003','EX158','EX422','EX425','EX444','EXW012','EXW035','EXW036','EXW038','EXW039'].map(id=>({id,difficulty:'Débutant'}));
+const timedContext={...context,compatibility:Object.fromEntries(timed.map(row=>[row.id,clear]))};
+const hiit={mechanic:'HIIT',planned_minutes:20,parameters:{rounds:4,work_seconds:40,rest_seconds:20},category:'MOBILITY',rows:timed,context:timedContext};
+assert.equal(select(hiit).length,5);
+assert.equal(select({...hiit,exercises:[{exercise_id:'EXW003'}]}).length,4);
+assert.equal(select({...hiit,planned_minutes:3}).length,0);
+assert.deepEqual(selectRoutineCatalogue(timed,'MOBILITY','TABATA').map(row=>row.id),['EXW003']);
+assert.equal(routineSuggestionBudget({mechanic:'HIIT',planned_minutes:20,parameters:{rounds:4,work_seconds:20,rest_seconds:10}}).slots,10);
+assert.equal(routineSuggestionBudget({mechanic:'HIIT',planned_minutes:20,parameters:{rounds:4,work_seconds:50,rest_seconds:20}}).slots,4);
+assert.equal(routineSuggestionBudget({mechanic:'HIIT',planned_minutes:20,parameters:{rounds:4,work_seconds:50,rest_seconds:''}}).slots,0);
+assert.equal(routineSuggestionBudget({mechanic:'SETS_REPS',planned_minutes:4,exercises:[{sets:2,doseMode:'TIME',duration_seconds:60,set_recovery_seconds:30}]}).slots,0);
+assert.equal(routineSuggestionBudget({mechanic:'CIRCUIT',planned_minutes:10,parameters:{rounds:3,rest_seconds:30},exercises:[{doseMode:'TIME',duration_seconds:60}]}).slots,3);
+const tabataBudget={mechanic:'TABATA',planned_minutes:15,parameters:{blocks:3},exercises:[{tabata_block:1}]};
+assert.equal(routineSuggestionBudget(tabataBudget).slots,23);
+assert.equal(nextSuggestedTabataBlock(tabataBudget),2);
+const coreOptions=[{id:'EX081',difficulty:'Débutant'},{id:'EX101',difficulty:'Débutant'},reviewed('RTN_BENT_KNEE_SIDE_PLANK','CORE'),reviewed('RTN_BEAR_PLANK_HOLD','CORE'),reviewed('RTN_LONG_LEVER_PLANK','CORE',{difficulty:'advanced'}),reviewed('RTN_QUAD_SET','PHYSIO')];
+const coreResult=select({rows:coreOptions,category:'CORE',exercises:[{exercise_id:'EX081'}],context:{...context,compatibility:{EX081:clear,EX101:clear}}});
+assert.ok(coreResult.includes('EX101')&&coreResult.includes('RTN_BENT_KNEE_SIDE_PLANK'));
+assert.ok(!coreResult.includes('RTN_LONG_LEVER_PLANK')&&!coreResult.includes('EX081'));
+const conditioning=[{id:'EX156'},reviewed('RTN_SHADOW_BOXING','CONDITIONING'),reviewed('RTN_BOX_STEP_OVER','CONDITIONING',{equipmentIds:['E10']}),reviewed('RTN_INCLINE_MOUNTAIN_CLIMBER','CONDITIONING',{equipmentIds:['E20']})];
 const rope={equipment_ok:true,environment_ok:true,equipment_groups:[['E02']]};
-assert.deepEqual(select({rows:conditioning,category:'CONDITIONING',mechanic:'TABATA',
- context:{equipmentIds:['E02','E10'],compatibility:{EX156:rope}}}),['EX156','RTN_SHADOW_BOXING']);
-assert.deepEqual(select({rows:conditioning,category:'CONDITIONING',mechanic:'CIRCUIT',
- context:{equipmentIds:['E02'],compatibility:{EX156:{...rope,equipment_ok:false}}}}),['RTN_SHADOW_BOXING']);
-assert.deepEqual(select({rows:conditioning,category:'CONDITIONING',mechanic:'HIIT',
- context:{equipmentIds:[],compatibility:{EX156:rope}}}),['RTN_SHADOW_BOXING']);
-assert.match(route,/onAddSuggestion={addCatalogueExercise}/);
+assert.deepEqual(select({rows:conditioning,category:'CONDITIONING',mechanic:'TABATA',parameters:{blocks:1},context:{equipmentIds:['E02','E10'],compatibility:{EX156:rope}}}),['EX156','RTN_SHADOW_BOXING']);
+assert.deepEqual(select({rows:conditioning,category:'CONDITIONING',mechanic:'CIRCUIT',parameters:{rounds:2,rest_seconds:0},context:{equipmentIds:['E02'],compatibility:{EX156:{...rope,equipment_ok:false}}}}),['RTN_SHADOW_BOXING']);
+assert.deepEqual(select({rows:conditioning,category:'CONDITIONING',mechanic:'HIIT',parameters:{rounds:2,work_seconds:30,rest_seconds:15},context:{equipmentIds:[],compatibility:{EX156:rope}}}),['RTN_SHADOW_BOXING']);
+assert.match(route,/onAddSuggestion={addRoutineSuggestion}/);
 assert.ok(presentation.includes('hasRoutineSuggestions(draft.category)?<RoutineSuggestions'));
 assert.ok(presentation.includes('onPress={()=>onAdd(row)}'));
+assert.ok(presentation.indexOf('<RoutineSuggestions draft=')<presentation.indexOf('<Button title="Catalogue"'));
+assert.ok(!presentation.slice(presentation.indexOf('function RoutineSuggestions('),presentation.indexOf('export function RoutineEditor(')).includes('RoutineSegments'));
 const nameSource=fs.readFileSync('src/utils/exerciseNames.js','utf8');
 const {exerciseSearchMatches,resolveExerciseNames}=new Function('catalogue',nameSource.replace(/^import .*$/m,'').replace(/export /g,'')+';return {exerciseSearchMatches,resolveExerciseNames};')({});
 const bilingual={...dedicated,nameEntry:{fr:'Exercice de genou',en:'Knee movement',priority:'fr',aliases:['Flexion de test']}};
 assert.deepEqual(resolveExerciseNames(bilingual,'en',{detail:true}),{primary:'Knee movement',secondary:'Exercice de genou'});
 assert.ok(exerciseSearchMatches(bilingual,'flexion de test'));
 assert.equal(c.normalizeRoutineDraft({...draft,mechanic:'SETS_REPS',exercises:[{name:dedicated.name,exercise_id:dedicated.id,sets:2,reps:5}]}).exercises[0].exercise_id,dedicated.id);
-assert.match(route,/doseMode=routineCatalogueDoseMode\(e,draft.mechanic\)/);
+assert.match(route,/doseMode=routineCatalogueDoseMode\(e,current.mechanic\)/);
 assert.match(route,/rows=\{pickerRows\} unrestricted equipmentIds/);
 const routinePickerUI=fs.readFileSync('src/workout/ComposerExercisePickerPage.js','utf8');
 require('@babel/parser').parse(routinePickerUI,{sourceType:'module',plugins:['jsx']});

@@ -10,7 +10,8 @@ import RoutineWeekPreview from '../src/components/routines/RoutineWeekPreview';
 import usePersonalCovers from '../src/components/covers/usePersonalCovers';
 import {copyPersonalCoverPreset} from '../src/services/personalCoverService';
 import ComposerExercisePickerPage from '../src/workout/ComposerExercisePickerPage';
-import {isDedicatedRoutineExerciseId,selectRoutineCatalogue,routineCatalogueDoseMode,routineCatalogueFilters,routinePrescriptionFor} from '../src/services/routineCatalogue';
+import {routineSuggestionBudget,nextSuggestedTabataBlock} from '../src/services/routineSuggestions';
+import {isDedicatedRoutineExerciseId,selectRoutineCatalogue,routineCatalogueDoseMode,routineCatalogueFilters,routinePrescriptionFor,routineIntervalCompatible} from '../src/services/routineCatalogue';
 import {getDedicatedRoutineCatalogue,getRoutineCatalogue,getRoutineExerciseFavorites,setRoutineExerciseFavorite} from '../src/services/routineCatalogueService';
 import {isIntervalRoutine,initialRoutineStep,advanceRoutinePhase,consumeRoutineSeconds,localRoutineDate,normalizeRoutineDraft,routineSetRecoverySeconds,routineSideChoice,routineCountUnits} from '../src/services/routineContract';
 import {archiveRoutine,canStartRoutine,completeRoutine,loadRoutineScreen,saveRoutine,writeRoutineCheckpoint,clearRoutineCheckpoint} from '../src/services/routineService';
@@ -29,7 +30,7 @@ function fieldDraft(row){
    exercises:row.exercises.map((e,index)=>({
      ...personal(),...e,
      set_recovery_seconds:String(routineSetRecoverySeconds(row,index)),
-     interval_allowed:e.exercise_id?routinePrescriptionFor(e.exercise_id)?.interval===true:undefined,
+     interval_allowed:e.exercise_id?routineIntervalCompatible(e.exercise_id,row.mechanic,row.category):undefined,
      sets:String(e.sets??''),reps:String(e.reps??''),duration_seconds:String(e.duration_seconds??''),
      distance_meters:String(e.distance_meters??''),execution_target_count:String(e.execution_target_count??''),
      doseMode:interval?'TIME':e.execution_target_count!=null?'COUNT':e.distance_meters!=null?'DISTANCE':e.duration_seconds!=null?'TIME':'REPS',
@@ -80,21 +81,30 @@ export default function RoutinesScreen(){
  const movementFilters=useMemo(()=>routineCatalogueFilters(draft?.category,pickerRows),[draft?.category,pickerRows]);
  const pickerEquipment=useMemo(()=>{const names=new Map();for(const row of pickerRows){for(const item of row.equipmentOptions??[]){if(item.id!=='E00'&&!names.has(item.id))names.set(item.id,item.name);}}return [...names].map(([id,name])=>({id,name}));},[pickerRows]);
  function edit(row=null,copy=false){if(row&&!copy&&checkpointRef.current?.routine.id===row.id){setError('Termine ou abandonne la routine avant de la modifier.');return;}copiedCover.current=copy?coverLibrary.get('routine',row.id):null;setError('');setSelected(null);setDraft(row?{...fieldDraft(row),name:copy?row.name+' (copie)':row.name}:blank());setEditId(row&&!copy?row.id:null);setEditingExisting(Boolean(row));setShowCatalogue(false);}
- function patch(p){setDraft(d=>({...d,...p}));}
+ function patch(p){setDraft(d=>{const next={...d,...p};if(next.mechanic!==d.mechanic||next.category!==d.category)next.exercises=next.exercises.map(e=>e.exercise_id?{...e,interval_allowed:routineIntervalCompatible(e.exercise_id,next.mechanic,next.category)}:e);return next;});}
  function changeExercise(i,p){setDraft(d=>({...d,exercises:d.exercises.map((e,j)=>i===j?{...e,...p}:e)}));}
  function move(i,delta){setDraft(d=>{const a=[...d.exercises];const j=i+delta;if(j<0||j>=a.length)return d;[a[i],a[j]]=[a[j],a[i]];return {...d,exercises:a};});}
  function add(exercise,close=true){
    setDraft(d=>({...d,exercises:[...d.exercises,exercise]}));
    if(close)setShowCatalogue(false);
  }
- function addCatalogueExercise(e){
+ function catalogueExercise(e,current){
    const profile=routinePrescriptionFor(e.id);
-   const doseMode=routineCatalogueDoseMode(e,draft.mechanic);
+   const doseMode=routineCatalogueDoseMode(e,current.mechanic);
    const exercise={...personal(),name:e.name,exercise_id:e.id,doseMode,count_unit:doseMode==='COUNT'?routineCountUnits(e.id)[0]:'',
-     requires_side:profile?.side==='one',interval_allowed:profile?.interval===true,new_catalogue_pick:true};
-   add(profile?.side==='alternate'&&doseMode==='REPS'
-     ?{...exercise,...routineSideChoice(exercise,'alternating')}
-     :exercise,false);
+     requires_side:profile?.side==='one',interval_allowed:routineIntervalCompatible(e.id,current.mechanic,current.category),new_catalogue_pick:true};
+   return profile?.side==='alternate'&&(doseMode==='REPS'||isIntervalRoutine(current.mechanic))
+     ?{...exercise,...routineSideChoice(exercise,'alternating')}:exercise;
+ }
+ function addCatalogueExercise(e){add(catalogueExercise(e,draft),false);}
+ function addRoutineSuggestion(e){
+   setDraft(d=>{
+     if(!d||d.category==='PHYSIO'||d.exercises.some(x=>x.exercise_id===e.id)||!routineSuggestionBudget(d).slots
+       ||!selectRoutineCatalogue([e],d.category,d.mechanic).length)return d;
+     const exercise=catalogueExercise(e,d);
+     const block=nextSuggestedTabataBlock(d);
+     return {...d,exercises:[...d.exercises,{...exercise,...(block!=null?{tabata_block:block}:{})}]};
+   });
  }
  function openCatalogue(){
    setShowCatalogue(true);
@@ -148,7 +158,7 @@ export default function RoutinesScreen(){
   {playing&&step?<RoutinePlayer routine={playing} catalogue={presentationCatalogue} step={step} running={running} busy={busy} onToggle={()=>changeRunning(!runningRef.current)} onNext={next} onFinish={finish} onAside={back} onAbandon={abandon}/>
   :draft?<View onLayout={event=>{editorTop.current=event.nativeEvent.layout.y;}}><RoutineEditor editorBackRef={editorBackRef} editing={editingExisting} onReveal={revealEditorSection} draft={draft} busy={busy} patch={patch} changeExercise={changeExercise} move={move} addPersonal={()=>add(personal())} openCatalogue={openCatalogue} closeCatalogue={()=>setShowCatalogue(false)} save={save} catalogue={presentationCatalogue}
    suggestionRows={pickerRows} suggestionOwner={ownerId} suggestionCatalogueReady={catalogue!==null}
-   suggestionCatalogueError={catalogueError} onOpenSuggestions={loadCatalogue} onAddSuggestion={addCatalogueExercise}/></View>
+   suggestionCatalogueError={catalogueError} onOpenSuggestions={loadCatalogue} onAddSuggestion={addRoutineSuggestion}/></View>
   :selected?<RoutineDetail key={ownerId+':'+selected.id} routine={selected} catalogue={presentationCatalogue} ownerId={ownerId} busy={busy} coverLibrary={coverLibrary} onEdit={()=>{edit(selected);scrollRef.current?.scrollTo({y:0,animated:false});}}/>
   :<RoutineList rows={rows} coverLibrary={coverLibrary} loading={loading} checkpoint={checkpoint} busy={busy} onOpen={row=>{setSelected(row);scrollRef.current?.scrollTo({y:0,animated:false});}} onStart={start} onEdit={row=>{edit(row);scrollRef.current?.scrollTo({y:0,animated:false});}} onCopy={row=>{edit(row,true);scrollRef.current?.scrollTo({y:0,animated:false});}} onArchive={row=>{archive(row);scrollRef.current?.scrollTo({y:0,animated:true});}}/>}
 

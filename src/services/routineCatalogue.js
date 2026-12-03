@@ -24,7 +24,11 @@ const FILTERS = {
   },
 };
 export const routinePrescriptionFor = id => Object.prototype.hasOwnProperty.call(profiles,id) ? profiles[id] : null;
-export const routineIntervalCompatible = id => routinePrescriptionFor(id)?.interval===true;
+// Controlled mobility repetitions can use a clock in a Mobility routine.
+// This is not a sports/WOD or Tabata qualification, nor a change to the recorded dose units.
+const MOBILITY_TIMED_MOVEMENTS=new Set(['EX158','EX422','EX425','EX444','EXW012','EXW035','EXW036','EXW038','EXW039']);
+export const routineIntervalCompatible = (id,mechanic,category) => routinePrescriptionFor(id)?.interval===true
+  ||(mechanic==='HIIT'&&category==='MOBILITY'&&MOBILITY_TIMED_MOVEMENTS.has(id));
 
 export function routineCatalogueFilters(category,rows){
   return Object.entries(FILTERS[category]??{}).map(([id,label])=>{
@@ -43,7 +47,7 @@ export function selectRoutineCatalogue(rows,category,mechanic){
   const ids=new Set(ROUTINE_CATALOGUE_IDS[category]??[]);
   const interval=mechanic==='HIIT'||mechanic==='TABATA';
   const selected=(rows??[]).filter(row=>(row.routineOnly ? row.routineCategories.includes(category) : ids.has(row.id))
-    &&(!interval||routineIntervalCompatible(row.id)));
+    &&(!interval||routineIntervalCompatible(row.id,mechanic,category)));
   if(category!=='CORE')return selected;
 
   const explicit=selected.filter(row=>row.routineOnly&&GENERIC_PLANKS.has(row.variantOf));
