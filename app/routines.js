@@ -84,10 +84,6 @@ export default function RoutinesScreen(){
  function patch(p){setDraft(d=>{const next={...d,...p};if(next.mechanic!==d.mechanic)next.exercises=next.exercises.map(e=>{const adapted=adaptRoutineExerciseFormat(e,d.mechanic,next.mechanic);return adapted.doseMode==='COUNT'&&!adapted.count_unit?{...adapted,count_unit:routineCountUnits(e.exercise_id)[0]}:adapted;});return next;});}
  function changeExercise(i,p){setDraft(d=>({...d,exercises:d.exercises.map((e,j)=>i===j?{...e,...p}:e)}));}
  function move(i,delta){setDraft(d=>{const a=[...d.exercises];const j=i+delta;if(j<0||j>=a.length)return d;[a[i],a[j]]=[a[j],a[i]];return {...d,exercises:a};});}
- function add(exercise,close=true){
-   setDraft(d=>({...d,exercises:[...d.exercises,exercise]}));
-   if(close)setShowCatalogue(false);
- }
  function catalogueExercise(e,current){
    const profile=routinePrescriptionFor(e.id);
    const doseMode=routineCatalogueDoseMode(e,current.mechanic);
