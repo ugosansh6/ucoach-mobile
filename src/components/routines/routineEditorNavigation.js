@@ -17,6 +17,7 @@ export function routineEditorIssue(draft,section){
  if(draft.mechanic!=='SETS_REPS'&&!isBlockTabata(draft)&&!editorPositive(p.rounds))return 'Renseigne le nombre de tours.';
  if(['CIRCUIT','HIIT'].includes(draft.mechanic)&&!editorNonnegative(p.rest_seconds))return 'Renseigne la récupération (0 seconde est possible).';
  if(draft.mechanic==='CIRCUIT'&&['default_duration_seconds','default_reps'].some(k=>p[k]!=null&&p[k]!==''&&!editorPositive(p[k])))return 'Vérifie les prescriptions par défaut.';
+ if(draft.mechanic==='SETS_REPS'&&['default_sets','default_reps','default_duration_seconds','default_set_rest_seconds'].some(k=>p[k]!=null&&p[k]!==''&&!(k==='default_set_rest_seconds'?editorNonnegative(p[k]):editorPositive(p[k]))))return 'Vérifie les prescriptions par défaut.';
  if(draft.mechanic==='HIIT'&&!editorPositive(p.work_seconds))return 'Renseigne le temps d’effort.';
  if(section===2)return '';
  if(!draft.exercises?.length)return 'Ajoute au moins un exercice.';

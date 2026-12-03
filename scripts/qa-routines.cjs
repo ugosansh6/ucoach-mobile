@@ -508,3 +508,28 @@ assert.throws(()=>circuitDefaultsAPI.normalizeRoutineDraft({...adjusted,exercise
 assert.match(presentation,/Prescriptions par défaut/);
 assert.match(presentation,/Revenir à la valeur par défaut/);
 assert.match(route,/updateCircuitDefaults\(next,d\)/);
+
+const seriesAPI=new Function(source.replace(/export /g,'')+'\n'+intervalConfigSource.replace(/^import .*$/mg,'').replace(/export /g,'')+';return {inheritSetDefaults,editSetDefaults,updateSetDefaults,normalizeRoutineDraft,routineKnownSeconds,initialRoutineStep,advanceRoutinePhase,seriesConfiguration,seriesVisualSet,validRoutineCheckpoint};')();
+const seriesBase={name:'Séries QA',mechanic:'SETS_REPS',category:'CORE',planned_minutes:20,recurrence_days:[],parameters:{default_sets:'3',default_reps:'12',default_duration_seconds:'30',default_set_rest_seconds:'45'},exercises:[]};
+assert.equal(seriesAPI.updateSetDefaults({...seriesBase,parameters:{}},{mechanic:'',parameters:{}}).parameters.default_sets,'3');
+assert.equal(seriesAPI.updateSetDefaults({...seriesBase,category:'PHYSIO',parameters:{}},{mechanic:'',parameters:{}}).parameters.default_sets,undefined);
+const seriesA=seriesAPI.inheritSetDefaults({name:'Crunch',doseMode:'REPS',reps:'',sets:''},seriesBase.parameters,true);
+const seriesB=seriesAPI.inheritSetDefaults({name:'Planche',doseMode:'TIME',duration_seconds:'',sets:'',execution_side_mode:'successive',duration_semantics:'per_side',rest_between_sides_seconds:5},seriesBase.parameters,true);
+assert.equal(seriesA.reps,'12');assert.equal(seriesA.sets,'3');assert.equal(seriesA.set_recovery_seconds,'45');
+const seriesCustom=seriesAPI.editSetDefaults(seriesB,{duration_seconds:'20'},seriesBase.parameters);
+const seriesDraft={...seriesBase,exercises:[seriesA,seriesCustom]};
+const seriesUpdated=seriesAPI.updateSetDefaults({...seriesDraft,parameters:{...seriesDraft.parameters,default_sets:'2',default_duration_seconds:'40',default_set_rest_seconds:'30'}},seriesDraft);
+assert.equal(seriesUpdated.exercises[1].duration_seconds,'20');assert.equal(seriesUpdated.exercises[1].sets,'2');assert.equal(seriesUpdated.exercises[1].set_recovery_seconds,'30');
+const seriesSaved=seriesAPI.normalizeRoutineDraft(seriesUpdated);
+assert.deepEqual(seriesAPI.normalizeRoutineDraft(seriesSaved),seriesSaved);
+assert.equal(seriesAPI.routineKnownSeconds(seriesSaved),150);
+const seriesVisual=seriesAPI.seriesVisualSet(seriesSaved,1,1);
+assert.deepEqual(seriesVisual.units.map(u=>u.side),['left','right']);assert.equal(seriesVisual.units[0].sideRest,5);assert.equal(seriesVisual.rest,30);
+assert.equal(seriesAPI.seriesVisualSet(seriesSaved,1,2).rest,0);
+assert.equal(seriesAPI.seriesVisualSet(seriesSaved,0,1).units[0].label,'12 r');
+const seriesReset=seriesAPI.editSetDefaults(seriesCustom,{set_defaults_reset:true},seriesUpdated.parameters);
+assert.equal(seriesReset.duration_seconds,'40');assert.equal(seriesReset.sets,'2');
+const seriesSingle=seriesAPI.normalizeRoutineDraft({...seriesUpdated,exercises:[seriesAPI.editSetDefaults(seriesUpdated.exercises[0],{sets:'1'},seriesUpdated.parameters)]});
+assert.equal(seriesSingle.set_recovery,undefined);assert.deepEqual(seriesAPI.normalizeRoutineDraft(seriesSingle),seriesSingle);
+assert.equal(seriesAPI.inheritSetDefaults({name:'Ancien',sets:'2',reps:'7',set_recovery_seconds:'0'},seriesBase.parameters,true).reps,'7');
+assert.throws(()=>seriesAPI.normalizeRoutineDraft({...seriesUpdated,exercises:[{...seriesUpdated.exercises[0],reps:'13'}]}));

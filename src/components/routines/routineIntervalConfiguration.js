@@ -1,4 +1,4 @@
-import {routineKnownSeconds,routineSideChoiceValue,routineDoseUnit,routineSideLabel} from '../../services/routineContract';
+import {routineKnownSeconds,routineSideChoiceValue,routineDoseUnit,routineSideLabel,routineExecutionUnits,routineSetRecoverySeconds} from '../../services/routineContract';
 
 // Read the authored order and exact interval duration; no extra exercise or recovery.
 export function intervalConfiguration(draft){
@@ -51,4 +51,23 @@ export function circuitConfiguration(draft){
  const tiles=prescriptions.map((dose,index)=>({index,label:circuitPositionLabel(index),short:dose.short}));
  if(valid&&rounds>1&&rest>0)tiles.push({index:null,label:'Repos',short:rest+' s'});
  return {rounds,rest,count,valid,planned:Number(draft.planned_minutes)*60,seconds,prescriptions,tiles,complete:count>0&&prescriptions.every(p=>p.ready&&!p.needsSide)};
+}
+
+// Build a set's visual from exactly the same execution units as the Player.
+export function seriesExercisePrescription(e){
+ const dose=circuitExercisePrescription(e),sets=Number(e.sets);
+ const validSets=Number.isInteger(sets)&&sets>=1&&sets<=9999;
+ return {...dose,sets:validSets?sets:0,ready:dose.ready&&validSets,caption:!validSets||!dose.ready?'À prescrire':dose.needsSide?'Choisir le côté':sets+' × '+dose.caption};
+}
+export function seriesVisualSet(routine,index,ordinal){
+ const e=routine.exercises[index],p=seriesExercisePrescription(e);
+ if(!p.ready||p.needsSide||ordinal<1||ordinal>p.sets)return null;
+ try{
+  const units=routineExecutionUnits(e,ordinal).map(u=>({side:u.side,alternating:u.alternating,label:u.seconds!=null?u.seconds+' s':u.reps!=null?u.reps+' r':u.distance!=null?u.distance+' m':u.count+' '+u.countUnit,sideRest:u.restSeconds??0}));
+  return {ordinal,units,rest:ordinal<p.sets?routineSetRecoverySeconds(routine,index):0};
+ }catch{return null;}
+}
+export function seriesConfiguration(draft){
+ const prescriptions=draft.exercises.map(seriesExercisePrescription);
+ return {count:draft.exercises.length,valid:true,planned:Number(draft.planned_minutes)*60,seconds:routineKnownSeconds(draft),prescriptions,complete:prescriptions.length>0&&prescriptions.every(p=>p.ready&&!p.needsSide)};
 }

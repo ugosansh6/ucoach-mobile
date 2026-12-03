@@ -161,6 +161,50 @@ export function updateCircuitDefaults(draft,previous){
  return {...draft,parameters,exercises:draft.exercises.map(e=>inheritCircuitDose(e,parameters,true))};
 }
 
+// Set defaults are independently inherited; an edit to one field never freezes the others.
+export const SET_DOSE_DEFAULTS=Object.freeze({default_sets:'3',default_reps:'12',default_duration_seconds:'30',default_set_rest_seconds:'45'});
+const setDefaultFields=e=>({sets:'default_sets',...({reps:{reps:'default_reps'},duration:{duration_seconds:'default_duration_seconds'}}[routineDoseUnit(e)]??{}),set_recovery_seconds:'default_set_rest_seconds'});
+const setDefaultValid=(field,v)=>field==='set_recovery_seconds'?String(v)==='0'||validCircuitDefault(v):validCircuitDefault(v);
+export function inheritSetDefaults(e,parameters={},fillBlank=false,reset=false){
+ const next={...e},fields=setDefaultFields(e),flags=[];
+ for(const [field,key] of Object.entries(fields)){
+  const valid=setDefaultValid(field,parameters[key]);
+  const inherited=Array.isArray(e.set_inherited)&&e.set_inherited.includes(field);
+  if(inherited||valid&&(reset||fillBlank&&(e[field]==null||e[field]===''))){
+   flags.push(field);
+   next[field]=valid?String(parameters[key]):'';
+  }
+ }
+ next.set_inherited=flags.length?flags:undefined;
+ return next;
+}
+export function editSetDefaults(e,patch,parameters={}){
+ const next={...e,...patch},fields=setDefaultFields(next);
+ if(patch.set_defaults_reset===true){
+  delete next.set_defaults_reset;
+  return inheritSetDefaults(next,parameters,true,true);
+ }
+ const flags=(e.set_inherited??[]).filter(field=>Object.prototype.hasOwnProperty.call(fields,field)&&!Object.prototype.hasOwnProperty.call(patch,field));
+ if(patch.doseMode&&patch.doseMode!==e.doseMode){
+  const field=Object.keys(fields).find(f=>f!=='sets'&&f!=='set_recovery_seconds');
+  const oldDoseInherited=(e.set_inherited??[]).some(f=>f==='reps'||f==='duration_seconds');
+  if(field&&(oldDoseInherited||next[field]==null||next[field]==='')&&setDefaultValid(field,parameters[fields[field]]))flags.push(field);
+ }
+ return inheritSetDefaults({...next,set_inherited:[...new Set(flags)]},parameters);
+}
+export function updateSetDefaults(draft,previous){
+ if(draft.mechanic!=='SETS_REPS')return draft;
+ const entering=previous.mechanic!=='SETS_REPS',parameters={...draft.parameters};
+ if(entering&&!draft.original_mechanic&&draft.category!=='PHYSIO'){
+  for(const [key,value] of Object.entries(SET_DOSE_DEFAULTS))if(parameters[key]==null)parameters[key]=value;
+ }
+ const changed=entering||Object.keys(SET_DOSE_DEFAULTS).some(k=>parameters[k]!==previous.parameters?.[k]);
+ return changed?{...draft,parameters,exercises:draft.exercises.map(e=>inheritSetDefaults(e,parameters,true))}:draft;
+}
+export function setDefaultsAvailable(e,parameters={}){
+ return Object.entries(setDefaultFields(e)).some(([f,k])=>setDefaultValid(f,parameters[k]));
+}
+
 export function normalizeRoutineDraft(draft){
   const name=String(draft.name??'').trim();
   if(!name||name.length>120)throw new Error('Renseigne un nom de routine.');
@@ -176,6 +220,7 @@ export function normalizeRoutineDraft(draft){
   if(fixedTabata&&!availableTabataBlocks(planned_minutes).includes(Number(raw.blocks)))throw new Error('Choisis un nombre de Tabata compatible avec la durée prévue.');
   const parameters=fixedTabata?{blocks:integer(raw.blocks,MAX_TABATA_BLOCKS,'Nombre de Tabata'),work_seconds:20,rest_seconds:10}:mechanic==='SETS_REPS'?{}:{rounds:integer(raw.rounds,9999,'Tours'),rest_seconds:mechanic==='TABATA'?10:nonnegative(raw.rest_seconds,9999,'Récupération'),...(isIntervalRoutine(mechanic)?{work_seconds:mechanic==='TABATA'?20:integer(raw.work_seconds,9999,'Effort')}: {})};
   if(mechanic==='CIRCUIT')for(const key of ['default_duration_seconds','default_reps'])if(raw[key]!=null&&raw[key]!=='')parameters[key]=integer(raw[key],9999,'Prescription par défaut');
+  if(mechanic==='SETS_REPS')for(const key of Object.keys(SET_DOSE_DEFAULTS))if(raw[key]!=null&&raw[key]!=='')parameters[key]=key==='default_set_rest_seconds'?nonnegative(raw[key],9999,'Repos par défaut'):integer(raw[key],9999,'Prescription par défaut');
   const exercises=draft.exercises.map((e,i)=>{
     const label=String(e.name??'').trim();
     if(!label||label.length>200)throw new Error('Renseigne le nom de l’exercice '+(i+1)+'.');
@@ -194,7 +239,13 @@ export function normalizeRoutineDraft(draft){
     const value=integer(e[field],9999,(unit==='duration'?'Maintien':unit==='distance'?'Distance':unit==='count'?'Quantité':'Répétitions')+' — '+label);
     const inherited=mechanic==='CIRCUIT'&&e.dose_inherited===true;
     if(inherited){const dose=circuitDefaultDose(e,parameters);if(!dose||Number(dose.value)!==value)throw new Error('Vérifie la prescription par défaut de '+label+'.');}
-    return {...base,sets,...routineSideConfig(e,unit),[field]:value,...(unit==='count'?{count_unit:e.count_unit}:{}),...(inherited?{dose_inherited:true}:{})};
+    const setFlags=mechanic==='SETS_REPS'?(e.set_inherited??[]):[];
+    if(!Array.isArray(setFlags)||new Set(setFlags).size!==setFlags.length)throw new Error('Héritage des séries invalide.');
+    for(const f of setFlags){
+      const key=setDefaultFields(e)[f],actual=f==='sets'?sets:f==='set_recovery_seconds'?(sets===1?parameters[key]:Number(authoredSetRecovery(draft,i)??0)):f===field?value:null;
+      if(!key||!setDefaultValid(f,parameters[key])||actual!==parameters[key])throw new Error('Vérifie la prescription par défaut de '+label+'.');
+    }
+    return {...base,sets,...routineSideConfig(e,unit),[field]:value,...(unit==='count'?{count_unit:e.count_unit}:{}),...(inherited?{dose_inherited:true}:{}),...(setFlags.length?{set_inherited:setFlags}:{})};
   });
   const seconds=mechanic==='SETS_REPS'?exercises.map((exercise,index)=>{
     const rest=authoredSetRecovery(draft,index);
