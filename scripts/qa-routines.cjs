@@ -305,7 +305,7 @@ assert.match(mechanicCarousel,/x=\{7\+i\*16\} effort=\{effort\} rest=\{rest\}/);
 assert.match(mechanicCarousel,/compactDescriptions\[item.key\]/);
 assert.match(mechanicCarousel,/height:7,gap:3/);
 const editorPresentation=presentation.slice(presentation.indexOf('export function RoutineEditor('),presentation.indexOf('export function RoutinePlayer('));
-assert.match(editorPresentation,/shortTitle=\{shortTitles\[i\]\}/);assert.match(editorPresentation,/selectionStyle="routine"/);assert.match(editorPresentation,/<MechanicCarousel[^\n]+ compact\/>/);assert.match(editorPresentation,/parameters=\{p\} compact/);assert.match(editorPresentation,/<FormatCounter label="Tours"/);assert.match(editorPresentation,/selectedTabata\*4/);assert.match(editorPresentation,/Array.from\(\{length:blocks\}/);assert.match(editorPresentation,/Information sur le temps restant/);assert.match(editorPresentation,/Information sur la durée totale/);assert.ok(!editorPresentation.includes('CRÉATION LIBRE'));
+assert.match(editorPresentation,/shortTitle=\{shortTitles\[i\]\}/);assert.match(editorPresentation,/selectionStyle="routine"/);assert.match(editorPresentation,/<MechanicCarousel[^\n]+ compact\/>/);assert.match(editorPresentation,/parameters=\{p\} compact/);assert.match(editorPresentation,/<FormatCounter label="Tours"/);assert.match(editorPresentation,/selectedTabata\*4/);assert.match(editorPresentation,/<TabataBlockSelector allowedTabatas=\{allowedTabatas\}/);assert.match(editorPresentation,/Information sur le temps restant/);assert.match(editorPresentation,/Information sur la durée totale/);assert.ok(!editorPresentation.includes('CRÉATION LIBRE'));
 const routineDetail=presentation.slice(presentation.indexOf('export function RoutineDetail('),presentation.indexOf('function ProgressiveSection('));
 assert.match(routineDetail,/ROUTINE_PHOTOS\[routine.category\]/);assert.match(routineDetail,/ExerciseArtwork imagePath/);assert.match(routineDetail,/getRoutineExerciseById\(e.exercise_id\)/);assert.match(routineDetail,/<ExerciseDetail key=/);assert.match(routineDetail,/<RoutineGoalEditor/);assert.match(routineDetail,/setRoutineGoal\(ownerId,routine.id/);assert.match(route,/Lancer la routine',\(\)=>start\(selected\)/);
 assert.match(routineList,/\.\.\.s\.eyebrow,color:c\.secondaryAccent/);assert.match(routineList,/name="time-outline" size=\{15\} color=\{c\.secondaryAccent\}/);assert.match(routineList,/name="calendar-outline" size=\{14\} color=\{c\.secondaryAccent\}/);assert.match(route,/primary\?colors\.textOnAccent:colors\.text/);
@@ -472,6 +472,7 @@ assert.equal(c.routineKnownSeconds(c.normalizeRoutineDraft({...fixedDraft,planne
 const blockSelector=presentation.slice(presentation.indexOf('function TabataBlockSelector('),presentation.indexOf('export function RoutineEditor('));
 assert.match(blockSelector,/<ScrollView ref=\{scroll\} horizontal nestedScrollEnabled/);
 assert.match(blockSelector,/allowedTabatas.map\(blocks=>/);
+assert.match(blockSelector,/Array.from\(\{length:blocks\}/);
 assert.match(blockSelector,/width:cardWidth,flexShrink:0/);
 assert.match(blockSelector,/scroll.current\?\.scrollTo/);
 assert.match(presentation,/<TabataBlockSelector allowedTabatas=\{allowedTabatas\}/);
