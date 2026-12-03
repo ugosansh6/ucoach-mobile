@@ -22,7 +22,8 @@ export function duplicateRoutineExercise(draft,index,chooseBlock){
  const copy={...source};
  if(draft.mechanic==='TABATA'){
   const same=Number(source.tabata_block??1),count=draft.exercises.filter(e=>Number(e.tabata_block??1)===same).length;
-  const block=count<8?same:chooseBlock(draft);
+  const valid=Number.isInteger(same)&&same>=1&&same<=Number(draft.parameters?.blocks??1);
+  const block=valid&&count<8?same:chooseBlock(draft);
   // A full Tabata has no extra execution position; do not silently overflow it.
   if(block==null)return draft.exercises;
   copy.tabata_block=block;
