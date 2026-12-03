@@ -828,6 +828,40 @@ function RoutineSuggestions({draft,rows,ownerId,catalogueReady,catalogueError,on
  </View>;
 }
 
+function TabataBlockSelector({allowedTabatas,selectedTabata,busy,onChange}){
+ const {colors:c}=useUgerodTheme(),s=theme(c);
+ const [width,setWidth]=useState(0),scroll=useRef(null);
+ const gap=7,count=allowedTabatas.length;
+ const cardWidth=width>0?(count<=3?Math.max(1,(width-gap*(count-1))/Math.max(1,count)):Math.min(140,Math.max(96,(width-2*gap)/2.65))):110;
+ const scrollable=count*cardWidth+Math.max(0,count-1)*gap>width+1;
+ useEffect(()=>{
+  if(!width||selectedTabata==null||!scrollable)return;
+  const index=allowedTabatas.indexOf(selectedTabata);
+  if(index<0)return;
+  const frame=requestAnimationFrame(()=>scroll.current?.scrollTo({x:Math.max(0,Math.min(index*(cardWidth+gap)-(width-cardWidth)/2,count*cardWidth+(count-1)*gap-width)),animated:false}));
+  return()=>cancelAnimationFrame(frame);
+ },[width,cardWidth,count,selectedTabata,scrollable]);
+ if(!count)return <Text style={s.muted}>Un Tabata nécessite au moins 4 minutes. Modifie la durée pour le choisir.</Text>;
+ return <View style={{gap:4}} onLayout={event=>setWidth(event.nativeEvent.layout.width)}>
+  <ScrollView ref={scroll} horizontal nestedScrollEnabled keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={scrollable} accessibilityLabel="Nombre de Tabata" contentContainerStyle={{gap,alignItems:'stretch',paddingBottom:scrollable?5:0}} style={{flexGrow:0}}>
+  {allowedTabatas.map(blocks=>{
+   const selected=selectedTabata===blocks;
+   return <Pressable key={blocks} accessibilityRole="radio" accessibilityLabel={blocks+' bloc'+(blocks>1?'s':'')+', '+blocks*4+' minutes, '+blocks*8+' cycles'} accessibilityState={{selected,disabled:busy}} disabled={busy} onPress={()=>{onChange(blocks);}}
+    style={({pressed})=>({width:cardWidth,flexShrink:0,minWidth:0,borderRadius:12,borderWidth:1,borderColor:selected?c.secondaryAccent:c.border,backgroundColor:selected?c.surfacePressed:c.surface,padding:7,alignItems:'center',gap:6,opacity:busy||pressed?0.65:1})}>
+    <Text style={s.label}>{blocks} bloc{blocks>1?'s':''}</Text>
+    <View style={{flexDirection:'row',gap:2,alignItems:'center',width:'100%',justifyContent:'center',maxWidth:100}}>{Array.from({length:blocks},(_,i)=><View key={i} style={{flex:1,maxWidth:12,height:24,gap:2}}>
+     <View style={{flex:2,borderRadius:2,backgroundColor:c.accent}}/><View style={{flex:1,borderRadius:2,backgroundColor:c.borderStrong}}/>
+    </View>)}</View>
+    <View style={{flexDirection:'row',alignItems:'baseline',gap:3}}><Text style={{...s.heading,fontSize:32,lineHeight:35}}>{blocks*4}</Text><Text style={s.muted}>min</Text></View>
+    <Text style={s.muted}>{blocks*8} cycles</Text>
+    <Ionicons name={selected?'checkmark-circle':'ellipse-outline'} size={19} color={selected?c.secondaryAccent:c.borderStrong} accessible={false}/>
+   </Pressable>;
+  })}
+  </ScrollView>
+  {scrollable?<View style={{...s.row,justifyContent:'center',gap:4}}><Ionicons name="swap-horizontal-outline" size={14} color={c.textMuted}/><Text style={s.muted}>Fais défiler pour voir les autres durées</Text></View>:null}
+ </View>;
+}
+
 export function RoutineEditor({draft,busy,patch,changeExercise,move,addPersonal,openCatalogue,closeCatalogue,save,catalogue,onReveal,editing=false,editorBackRef,
  suggestionRows,suggestionOwner,suggestionCatalogueReady,suggestionCatalogueError,onOpenSuggestions,onAddSuggestion,routineScrollRef,routineScrollMetrics,onTabataDragActive,
 }){
@@ -885,19 +919,7 @@ export function RoutineEditor({draft,busy,patch,changeExercise,move,addPersonal,
    <Text style={{...s.label,fontSize:17,flex:1}}>Nombre de blocs</Text>
    <Ionicons name="time-outline" size={16} color={c.accent} accessible={false}/><Text style={s.muted}>{draft.planned_minutes} min disponibles</Text>
   </View>
-  {allowedTabatas.length?<View style={{gap:7}}>{Array.from({length:Math.ceil(allowedTabatas.length/3)},(_,row)=><View key={row} style={{...s.row,gap:7,alignItems:'stretch'}}>{allowedTabatas.slice(row*3,row*3+3).map(blocks=>{
-   const selected=selectedTabata===blocks;
-   return <Pressable key={blocks} accessibilityRole="radio" accessibilityLabel={blocks+' bloc'+(blocks>1?'s':'')+', '+blocks*4+' minutes, '+blocks*8+' cycles'} accessibilityState={{selected,disabled:busy}} disabled={busy} onPress={()=>{patch({mechanic:'TABATA',parameters:{...p,blocks}});setIssue('');}}
-    style={({pressed})=>({flex:1,minWidth:0,borderRadius:12,borderWidth:1,borderColor:selected?c.secondaryAccent:c.border,backgroundColor:selected?c.surfacePressed:c.surface,padding:7,alignItems:'center',gap:6,opacity:busy||pressed?0.65:1})}>
-    <Text style={s.label}>{blocks} bloc{blocks>1?'s':''}</Text>
-    <View style={{flexDirection:'row',gap:2,alignItems:'center',width:'100%',justifyContent:'center',maxWidth:100}}>{Array.from({length:blocks},(_,i)=><View key={i} style={{flex:1,maxWidth:12,height:24,gap:2}}>
-     <View style={{flex:2,borderRadius:2,backgroundColor:c.accent}}/><View style={{flex:1,borderRadius:2,backgroundColor:c.borderStrong}}/>
-    </View>)}</View>
-    <View style={{flexDirection:'row',alignItems:'baseline',gap:3}}><Text style={{...s.heading,fontSize:32,lineHeight:35}}>{blocks*4}</Text><Text style={s.muted}>min</Text></View>
-    <Text style={s.muted}>{blocks*8} cycles</Text>
-    <Ionicons name={selected?'checkmark-circle':'ellipse-outline'} size={19} color={selected?c.secondaryAccent:c.borderStrong} accessible={false}/>
-   </Pressable>;
-  })}{Array.from({length:Math.max(0,Math.min(3,allowedTabatas.length)-allowedTabatas.slice(row*3,row*3+3).length)},(_,i)=><View key={'spacer'+i} style={{flex:1}}/>)}</View>)}</View>:<Text style={s.muted}>Un Tabata nécessite au moins 4 minutes. Modifie la durée pour le choisir.</Text>}
+  <TabataBlockSelector allowedTabatas={allowedTabatas} selectedTabata={selectedTabata} busy={busy} onChange={blocks=>{patch({mechanic:'TABATA',parameters:{...p,blocks}});setIssue('');}}/>
   {selectedTabata!==null?<View style={{gap:6}}>
    <View style={{flexDirection:'row',gap:2}}>{Array.from({length:planned},(_,i)=><View key={i} style={{flex:1,height:7,borderRadius:2,backgroundColor:i<selectedTabata*4?c.accent:c.border}}/>)}</View>
    <View style={{...s.row,justifyContent:'space-between',flexWrap:'wrap',gap:4}}><Text style={{...s.label,flex:1}}>{selectedTabata*4} min de Tabata</Text><Text style={s.muted}>{planned-selectedTabata*4} min restantes</Text><Pressable accessibilityRole="button" accessibilityLabel="Information sur le temps restant" accessibilityState={{expanded:formatInfo}} onPress={()=>setFormatInfo(v=>!v)} style={{width:44,minHeight:44,alignItems:'center',justifyContent:'center'}}><Ionicons name="information-circle-outline" size={19} color={c.textSecondary}/></Pressable></View>
