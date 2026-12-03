@@ -390,3 +390,7 @@ const shortSides={...hiitSides,parameters:{rounds:2,work_seconds:20,rest_seconds
 assert.equal(sideUI.routineSidePlan(shortSides,0).recommended,'separate');
 assert.equal(sideUI.routineSidePlan({...shortSides,planned_minutes:1},0).separateAllowed,false);
 assert.equal(sideUI.routineSidePlan({...shortSides,planned_minutes:1},0).recommended,'alternate_sets');
+
+assert.match(presentation,/function RoutineTimedSideEditor/);
+assert.match(presentation,/routineStepWorkSeconds\(routine,step\)/);
+assert.match(presentation,/Choisir le côté · obligatoire/);

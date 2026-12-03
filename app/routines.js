@@ -30,6 +30,7 @@ function fieldDraft(row){
    exercises:row.exercises.map((e,index)=>({
      ...personal(),...e,
      set_recovery_seconds:String(routineSetRecoverySeconds(row,index)),
+     requires_side:routinePrescriptionFor(e.exercise_id)?.side==='one',
      interval_allowed:e.exercise_id?routineIntervalCompatible(e.exercise_id,row.mechanic,row.category):undefined,
      sets:String(e.sets??''),reps:String(e.reps??''),duration_seconds:String(e.duration_seconds??''),
      distance_meters:String(e.distance_meters??''),execution_target_count:String(e.execution_target_count??''),
