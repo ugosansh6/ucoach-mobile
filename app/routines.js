@@ -13,7 +13,7 @@ import ComposerExercisePickerPage from '../src/workout/ComposerExercisePickerPag
 import {routineSuggestionBudget,nextSuggestedTabataBlock} from '../src/services/routineSuggestions';
 import {isDedicatedRoutineExerciseId,selectRoutineCatalogue,routineCatalogueDoseMode,routineCatalogueFilters,routinePrescriptionFor,routineIntervalCompatible,adaptRoutineExerciseFormat} from '../src/services/routineCatalogue';
 import {getDedicatedRoutineCatalogue,getRoutineCatalogue,getRoutineExerciseFavorites,setRoutineExerciseFavorite} from '../src/services/routineCatalogueService';
-import {isIntervalRoutine,initialRoutineStep,advanceRoutinePhase,consumeRoutineSeconds,localRoutineDate,normalizeRoutineDraft,routineSetRecoverySeconds,routineSideChoice,routineCountUnits} from '../src/services/routineContract';
+import {isIntervalRoutine,initialRoutineStep,advanceRoutinePhase,consumeRoutineSeconds,localRoutineDate,normalizeRoutineDraft,routineSetRecoverySeconds,routineSideChoice,routineCountUnits,inheritCircuitDose,editCircuitDose,updateCircuitDefaults} from '../src/services/routineContract';
 import {archiveRoutine,canStartRoutine,completeRoutine,loadRoutineScreen,saveRoutine,writeRoutineCheckpoint,clearRoutineCheckpoint} from '../src/services/routineService';
 
 const darkBrandIcon=require('../assets/branding/ugerod-icon.png');
@@ -84,19 +84,20 @@ export default function RoutinesScreen(){
  const movementFilters=useMemo(()=>routineCatalogueFilters(draft?.category,pickerRows),[draft?.category,pickerRows]);
  const pickerEquipment=useMemo(()=>{const names=new Map();for(const row of pickerRows){for(const item of row.equipmentOptions??[]){if(item.id!=='E00'&&!names.has(item.id))names.set(item.id,item.name);}}return [...names].map(([id,name])=>({id,name}));},[pickerRows]);
  function edit(row=null,copy=false){if(row&&!copy&&checkpointRef.current?.routine.id===row.id){setError('Termine ou abandonne la routine avant de la modifier.');return;}copiedCover.current=copy?coverLibrary.get('routine',row.id):null;setError('');setSelected(null);setDraft(row?{...fieldDraft(row),name:copy?row.name+' (copie)':row.name}:blank());setEditId(row&&!copy?row.id:null);setEditingExisting(Boolean(row));setShowCatalogue(false);}
- function patch(p){setDraft(d=>{const next={...d,...p};if(next.mechanic!==d.mechanic)next.exercises=next.exercises.map(e=>{const adapted=adaptRoutineExerciseFormat(e,d.mechanic,next.mechanic);return adapted.doseMode==='COUNT'&&!adapted.count_unit?{...adapted,count_unit:routineCountUnits(e.exercise_id)[0]}:adapted;});return next;});}
- function changeExercise(i,p){setDraft(d=>({...d,exercises:d.exercises.map((e,j)=>i===j?{...e,...p}:e)}));}
+ function patch(p){setDraft(d=>{const next={...d,...p};if(next.mechanic!==d.mechanic)next.exercises=next.exercises.map(e=>{const adapted=adaptRoutineExerciseFormat(e,d.mechanic,next.mechanic);return adapted.doseMode==='COUNT'&&!adapted.count_unit?{...adapted,count_unit:routineCountUnits(e.exercise_id)[0]}:adapted;});return updateCircuitDefaults(next,d);});}
+ function changeExercise(i,p){setDraft(d=>({...d,exercises:d.exercises.map((e,j)=>i===j?(d.mechanic==='CIRCUIT'?editCircuitDose(e,p,d.parameters):{...e,...p}):e)}));}
  function move(i,delta){setDraft(d=>{const a=[...d.exercises];const j=i+delta;if(j<0||j>=a.length)return d;[a[i],a[j]]=[a[j],a[i]];return {...d,exercises:a};});}
  function catalogueExercise(e,current){
    const profile=routinePrescriptionFor(e.id);
    const doseMode=routineCatalogueDoseMode(e,current.mechanic);
    const exercise={...personal(),name:e.name,exercise_id:e.id,doseMode,count_unit:doseMode==='COUNT'?routineCountUnits(e.id)[0]:'',
      requires_side:profile?.side==='one',interval_allowed:routineIntervalCompatible(e.id,current.mechanic,current.category),new_catalogue_pick:true};
-   return profile?.side==='alternate'&&(doseMode==='REPS'||isIntervalRoutine(current.mechanic))
+   const authored=profile?.side==='alternate'&&(doseMode==='REPS'||isIntervalRoutine(current.mechanic))
      ?{...exercise,...routineSideChoice(exercise,'alternating')}:exercise;
+   return current.mechanic==='CIRCUIT'?inheritCircuitDose(authored,current.parameters,true):authored;
  }
  function addCatalogueExercise(e){setDraft(d=>{const block=nextSuggestedTabataBlock(d);return {...d,exercises:[...d.exercises,{...catalogueExercise(e,d),...(block!=null?{tabata_block:block}:{})}]};});}
- function addPersonalExercise(){setDraft(d=>{const block=nextSuggestedTabataBlock(d);return {...d,exercises:[...d.exercises,{...personal(),doseMode:isIntervalRoutine(d.mechanic)?'TIME':'REPS',...(block!=null?{tabata_block:block}:{})}]};});setShowCatalogue(false);}
+ function addPersonalExercise(){setDraft(d=>{const block=nextSuggestedTabataBlock(d),e={...personal(),doseMode:isIntervalRoutine(d.mechanic)?'TIME':'REPS',...(block!=null?{tabata_block:block}:{})};return {...d,exercises:[...d.exercises,d.mechanic==='CIRCUIT'?inheritCircuitDose(e,d.parameters,true):e]};});setShowCatalogue(false);}
  function addRoutineSuggestion(e){
    setDraft(d=>{
      if(!d||d.category==='PHYSIO'||d.exercises.some(x=>x.exercise_id===e.id)||!routineSuggestionBudget(d).slots

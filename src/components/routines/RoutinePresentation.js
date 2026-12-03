@@ -28,7 +28,7 @@ import {tabataPreview,editTabataExercise,tabataDropTarget,tabataDragScrollDelta}
 import {readRoutineGoals,setRoutineGoal} from '../../services/routineGoals';
 import {routinePracticeWeek} from '../../services/routineRegularity';
 import {listWeeklyRoutineRealizations} from '../../services/routineService';
-import {ROUTINE_CATEGORIES,ROUTINE_DAYS,ROUTINE_MECHANICS,isIntervalRoutine,advanceRoutinePhase,isBlockTabata,availableTabataBlocks,routineTimeLimit,routineKnownSeconds,routineSideChoice,routineSideChoiceValue,routineSideLabel,routineStepReps,routineStepWorkSeconds,routineDoseUnit,routineCatalogGuidance,routineCountUnits,routineSetRecoverySeconds} from '../../services/routineContract';
+import {ROUTINE_CATEGORIES,ROUTINE_DAYS,ROUTINE_MECHANICS,isIntervalRoutine,advanceRoutinePhase,isBlockTabata,availableTabataBlocks,routineTimeLimit,routineKnownSeconds,routineSideChoice,routineSideChoiceValue,routineSideLabel,routineStepReps,routineStepWorkSeconds,routineDoseUnit,routineCatalogGuidance,routineCountUnits,routineSetRecoverySeconds,circuitDefaultDose} from '../../services/routineContract';
 
 import {initialRoutineEditorState,openRoutineEditorSection,advanceRoutineEditor,routineEditorIssue,ROUTINE_EDITOR_SECTIONS} from './routineEditorNavigation';
 
@@ -751,6 +751,7 @@ function IntervalConfiguration({draft,catalogue,busy,onChange,onRemove,onDetail,
       {open?<View style={{backgroundColor:c.surface,borderRadius:10,padding:10,gap:8}}>
        {!e.exercise_id?<TextInput accessibilityLabel="Nom de l’exercice personnel" value={e.name} onChangeText={name=>onChange(i,{name})} placeholder="Nom de l’exercice" placeholderTextColor={c.textMuted} style={s.field} maxLength={200}/>:null}
        {incompatible?<Text accessibilityRole="alert" style={{...s.muted,color:c.error}}>Ce mouvement nécessite un format non chronométré. Vérifie la fiche ou modifie le format.</Text>:null}
+       {circuit&&circuitDefaultDose(e,draft.parameters)?<View style={{...s.row,justifyContent:'space-between',gap:6}}><Text style={{...s.muted,flex:1}}>{e.dose_inherited===true?'Prescription du format':'Prescription personnalisée'}</Text>{e.dose_inherited!==true?<Pressable accessibilityRole="button" disabled={busy} onPress={()=>onChange(i,{dose_inherited:true})} style={{minHeight:44,justifyContent:'center',maxWidth:'60%'}}><Text style={{...s.label,fontSize:12,color:c.accent}}>Revenir à la valeur par défaut</Text></Pressable>:null}</View>:null}
        {(circuit||hasSide)&&!incompatible?<RoutineExerciseDose exercise={e} mechanic={draft.mechanic} draft={draft} index={i} busy={busy} onSeparate={()=>{const next=splitRoutineSideEntries(draft,i);if(next!==draft.exercises){onEditExercises(next);close();}}} onChange={value=>onChange(i,value)}/>:null}
        <View style={{height:StyleSheet.hairlineWidth,backgroundColor:c.border}}/>
        <View style={{...s.row,gap:4}}>
@@ -935,6 +936,13 @@ export function RoutineEditor({draft,busy,patch,changeExercise,move,addPersonal,
    <View style={{height:StyleSheet.hairlineWidth,backgroundColor:c.border}}/>
    <FormatCounter label={shownMechanic==='HIIT'?'Repos':'Repos entre tours'} icon="hourglass-outline" iconColor={c.accent} unit="s" step={5} min={0} value={p.rest_seconds} busy={busy} onChange={v=>updateFormatParameter('rest_seconds',v)}/>
   </View>
+  {shownMechanic==='CIRCUIT'?<View style={{...s.panel,padding:12,gap:6}}>
+   <Text style={{...s.label,fontSize:15}}>Prescriptions par défaut</Text>
+   <FormatCounter label="Durée par exercice" icon="timer-outline" unit="s" step={5} value={p.default_duration_seconds} busy={busy} onChange={v=>updateFormatParameter('default_duration_seconds',v)}/>
+   <View style={{height:StyleSheet.hairlineWidth,backgroundColor:c.border}}/>
+   <FormatCounter label="Répétitions par exercice" icon="repeat-outline" value={p.default_reps} busy={busy} onChange={v=>updateFormatParameter('default_reps',v)}/>
+   <Text style={s.muted}>Appliquées selon le type de mouvement. Modifiables individuellement.</Text>
+  </View>:null}
   {shownMechanic==='HIIT'&&intervalPreview.secondsPerExercise!==null?<View style={{gap:4}}>
    <View style={{...s.row,gap:5}}>
     <Ionicons name="time-outline" size={20} color={c.accent} accessible={false}/>

@@ -120,6 +120,47 @@ export function routineKnownSeconds(routine){
   if(routine.mechanic==='CIRCUIT')return holds*p.rounds+(p.rounds-1)*p.rest_seconds;
   return holds+es.reduce((sum,e,index)=>sum+routineSetRecoverySeconds(routine,index)*Math.max(0,(Number(e.sets)||1)-1),0);
 }
+// Circuit defaults are editor preferences, not extra execution phases.
+export const CIRCUIT_DOSE_DEFAULTS=Object.freeze({default_duration_seconds:'40',default_reps:'12'});
+const circuitDefaultField=e=>({duration:['duration_seconds','default_duration_seconds'],reps:['reps','default_reps']}[routineDoseUnit(e)]??null);
+const validCircuitDefault=v=>/^[1-9][0-9]{0,3}$/.test(String(v));
+export function circuitDefaultDose(e,parameters={}){
+ const fields=circuitDefaultField(e);
+ if(!fields||!validCircuitDefault(parameters[fields[1]]))return null;
+ return {field:fields[0],value:String(parameters[fields[1]])};
+}
+export function inheritCircuitDose(e,parameters={},fillBlank=false){
+ const fields=circuitDefaultField(e);
+ if(!fields)return {...e,dose_inherited:undefined};
+ if(e.dose_inherited!==true&&!(fillBlank&&(e[fields[0]]==null||e[fields[0]]==='')))return e;
+ const dose=circuitDefaultDose(e,parameters);
+ return {...e,[fields[0]]:dose?.value??'',dose_inherited:true};
+}
+export function editCircuitDose(e,patch,parameters={}){
+ let next={...e,...patch};
+ if(patch.dose_inherited===true)return inheritCircuitDose(next,parameters);
+ if(patch.doseMode&&patch.doseMode!==e.doseMode){
+   const fields=circuitDefaultField(next);
+   if(!fields)return {...next,dose_inherited:undefined};
+   if(e.dose_inherited===true||next[fields[0]]==null||next[fields[0]]==='')return inheritCircuitDose({...next,dose_inherited:true},parameters);
+   return {...next,dose_inherited:undefined};
+ }
+ const fields=circuitDefaultField(next);
+ if(fields&&Object.prototype.hasOwnProperty.call(patch,fields[0]))next.dose_inherited=undefined;
+ return next;
+}
+export function updateCircuitDefaults(draft,previous){
+ if(draft.mechanic!=='CIRCUIT')return draft;
+ const entering=previous.mechanic!=='CIRCUIT';
+ const parameters={...draft.parameters};
+ if(entering&&!draft.original_mechanic&&draft.category!=='PHYSIO'){
+   for(const [key,value] of Object.entries(CIRCUIT_DOSE_DEFAULTS))if(parameters[key]==null)parameters[key]=value;
+ }
+ const changed=entering||['default_duration_seconds','default_reps'].some(k=>parameters[k]!==previous.parameters?.[k]);
+ if(!changed)return draft;
+ return {...draft,parameters,exercises:draft.exercises.map(e=>inheritCircuitDose(e,parameters,true))};
+}
+
 export function normalizeRoutineDraft(draft){
   const name=String(draft.name??'').trim();
   if(!name||name.length>120)throw new Error('Renseigne un nom de routine.');
@@ -134,6 +175,7 @@ export function normalizeRoutineDraft(draft){
   const fixedTabata=isBlockTabata(draft);
   if(fixedTabata&&!availableTabataBlocks(planned_minutes).includes(Number(raw.blocks)))throw new Error('Choisis un nombre de Tabata compatible avec la durée prévue.');
   const parameters=fixedTabata?{blocks:integer(raw.blocks,MAX_TABATA_BLOCKS,'Nombre de Tabata'),work_seconds:20,rest_seconds:10}:mechanic==='SETS_REPS'?{}:{rounds:integer(raw.rounds,9999,'Tours'),rest_seconds:mechanic==='TABATA'?10:nonnegative(raw.rest_seconds,9999,'Récupération'),...(isIntervalRoutine(mechanic)?{work_seconds:mechanic==='TABATA'?20:integer(raw.work_seconds,9999,'Effort')}: {})};
+  if(mechanic==='CIRCUIT')for(const key of ['default_duration_seconds','default_reps'])if(raw[key]!=null&&raw[key]!=='')parameters[key]=integer(raw[key],9999,'Prescription par défaut');
   const exercises=draft.exercises.map((e,i)=>{
     const label=String(e.name??'').trim();
     if(!label||label.length>200)throw new Error('Renseigne le nom de l’exercice '+(i+1)+'.');
@@ -150,7 +192,9 @@ export function normalizeRoutineDraft(draft){
     const unit=routineDoseUnit(e),field=unit==='duration'?'duration_seconds':unit==='distance'?'distance_meters':unit==='count'?'execution_target_count':'reps';
     if(unit==='count'&&!routineCountUnits(e.exercise_id).includes(e.count_unit))throw new Error('Choisis une unité de comptage autorisée pour ce mouvement.');
     const value=integer(e[field],9999,(unit==='duration'?'Maintien':unit==='distance'?'Distance':unit==='count'?'Quantité':'Répétitions')+' — '+label);
-    return {...base,sets,...routineSideConfig(e,unit),[field]:value,...(unit==='count'?{count_unit:e.count_unit}:{})};
+    const inherited=mechanic==='CIRCUIT'&&e.dose_inherited===true;
+    if(inherited){const dose=circuitDefaultDose(e,parameters);if(!dose||Number(dose.value)!==value)throw new Error('Vérifie la prescription par défaut de '+label+'.');}
+    return {...base,sets,...routineSideConfig(e,unit),[field]:value,...(unit==='count'?{count_unit:e.count_unit}:{}),...(inherited?{dose_inherited:true}:{})};
   });
   const seconds=mechanic==='SETS_REPS'?exercises.map((exercise,index)=>{
     const rest=authoredSetRecovery(draft,index);
