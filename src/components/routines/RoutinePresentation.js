@@ -1,7 +1,6 @@
 import ExerciseName from '../exercises/ExerciseName';
 import {Ionicons} from '@expo/vector-icons';
 import {LinearGradient} from 'expo-linear-gradient';
-import {Image as ExpoImage} from 'expo-image';
 import {useEffect,useRef,useState} from 'react';
 import {DurationControl,PhotoChoiceGrid} from '../creation/CreationFrameControls';
 import ExerciseDetailText from '../exercises/ExerciseDetailText';
@@ -18,6 +17,9 @@ import {useUgerodTheme} from '../../contexts/UgerodThemeContext';
 import {fontFamilies} from '../../constants/typography';
 import ExerciseArtwork from '../exercises/ExerciseArtwork';
 import CategoryNavigation from '../navigation/CategoryNavigation';
+import CoverArtwork from '../covers/CoverArtwork';
+import CoverChangeButton from '../covers/CoverChangeButton';
+import {ROUTINE_PHOTOS} from '../../utils/personalCoverPresets';
 import RoutineGoalEditor from './RoutineGoalEditor';
 import {intervalFormatPreview,changeFormatCounter} from './routineFormatPreview';
 import {readRoutineGoals,setRoutineGoal} from '../../services/routineGoals';
@@ -27,13 +29,6 @@ import {ROUTINE_CATEGORIES,ROUTINE_DAYS,ROUTINE_MECHANICS,isIntervalRoutine,adva
 
 import {initialRoutineEditorState,openRoutineEditorSection,advanceRoutineEditor,routineEditorIssue,ROUTINE_EDITOR_SECTIONS} from './routineEditorNavigation';
 
-// Category photos approved by the product owner.
-const ROUTINE_PHOTOS={
- MOBILITY:require('../../../assets/routine-categories/mobility.webp'),
- CORE:require('../../../assets/routine-categories/core.webp'),
- PHYSIO:require('../../../assets/routine-categories/physio.webp'),
- CONDITIONING:require('../../../assets/routine-categories/conditioning.webp'),
-};
 const ROUTINE_DURATION_VALUES=Array.from({length:30},(_,i)=>i+1);
 const routineCategories=Object.entries(ROUTINE_CATEGORIES).map(([code,label])=>({code,label}));
 const categoryIcons={MOBILITY:'body-outline',CORE:'shield-checkmark-outline',PHYSIO:'heart-outline',CONDITIONING:'flame-outline'};
@@ -237,7 +232,7 @@ function RoutineExerciseInstructions({exerciseId,catalogue}){
 
 const libraryCategories=[{code:'',label:'Toutes'},{code:'MOBILITY',label:'Mobilité'},{code:'CORE',label:'Gainage'},{code:'PHYSIO',label:'Kiné'},{code:'CONDITIONING',label:'Conditioning'}];
 
-export function RoutineList({rows,loading,checkpoint,busy,onOpen,onStart,onEdit,onCopy,onArchive}){
+export function RoutineList({rows,loading,checkpoint,busy,coverLibrary,onOpen,onStart,onEdit,onCopy,onArchive}){
  const {colors:c}=useUgerodTheme(),s=theme(c);
  const [category,setCategory]=useState(''),[menuId,setMenuId]=useState(null);
  const visible=rows.filter(row=>!category||row.category===category);
@@ -252,7 +247,7 @@ export function RoutineList({rows,loading,checkpoint,busy,onOpen,onStart,onEdit,
    return <View key={row.id} style={{backgroundColor:c.surface,borderRadius:16,borderWidth:1,borderColor:c.border,overflow:'hidden'}}>
     <View style={{backgroundColor:'#151D17',position:'relative'}}>
      <Pressable accessibilityRole="button" accessibilityLabel={'Voir '+row.name} disabled={busy} onPress={()=>action(onOpen,row)} style={({pressed})=>({minHeight:172,justifyContent:'flex-end',paddingTop:58,paddingHorizontal:15,paddingBottom:15,opacity:pressed?0.86:1})}>
-      <ExpoImage source={ROUTINE_PHOTOS[row.category]??ROUTINE_PHOTOS.MOBILITY} contentFit="cover" style={StyleSheet.absoluteFillObject} accessible={false}/>
+      <CoverArtwork entry={coverLibrary?.get("routine",row.id)} defaultPhoto={ROUTINE_PHOTOS[row.category]??ROUTINE_PHOTOS.MOBILITY}/>
       <LinearGradient colors={['rgba(8,13,10,0.12)','rgba(8,13,10,0.62)','rgba(8,13,10,0.95)']} style={StyleSheet.absoluteFillObject} pointerEvents="none"/>
       <View style={{gap:3}}>
        <Text style={{...s.eyebrow,color:c.secondaryAccent}}>{ROUTINE_CATEGORIES[row.category]?.toUpperCase()}</Text>
@@ -291,7 +286,7 @@ export function RoutineList({rows,loading,checkpoint,busy,onOpen,onStart,onEdit,
 
 export {default as RoutineRegularity} from './RoutineRegularity';
 
-export function RoutineDetail({routine,catalogue,ownerId,busy,onEdit}){
+export function RoutineDetail({routine,catalogue,ownerId,busy,coverLibrary,onEdit}){
  const {colors:c,isDark}=useUgerodTheme(),s=theme(c);
  const [goalState,setGoalState]=useState(null),[goalAttempt,setGoalAttempt]=useState(0);
  const [editingGoal,setEditingGoal]=useState(false),[target,setTarget]=useState(1),[savingGoal,setSavingGoal]=useState(false),[goalError,setGoalError]=useState(false);
@@ -361,7 +356,7 @@ export function RoutineDetail({routine,catalogue,ownerId,busy,onEdit}){
  const mechanic=isBlockTabata(routine)?'Tabata '+routine.parameters.blocks:routine.mechanic==='SETS_REPS'?'Séries & maintien':routine.mechanic==='HIIT'?'Intervalles':ROUTINE_MECHANICS[routine.mechanic];
  return <View style={{gap:18}}>
   <View style={{borderRadius:16,overflow:'hidden',backgroundColor:'#151D17',minHeight:180,justifyContent:'flex-end',paddingTop:58,paddingHorizontal:15,paddingBottom:15}}>
-   <ExpoImage source={ROUTINE_PHOTOS[routine.category]??ROUTINE_PHOTOS.MOBILITY} contentFit="cover" style={StyleSheet.absoluteFillObject} accessible={false}/>
+   <CoverArtwork entry={coverLibrary?.get("routine",routine.id)} defaultPhoto={ROUTINE_PHOTOS[routine.category]??ROUTINE_PHOTOS.MOBILITY}/>
    <LinearGradient colors={['rgba(8,13,10,0.12)','rgba(8,13,10,0.62)','rgba(8,13,10,0.95)']} style={StyleSheet.absoluteFillObject} pointerEvents="none"/>
    <View style={{gap:4}}>
     <Text style={{...s.eyebrow,color:c.secondaryAccent}}>{ROUTINE_CATEGORIES[routine.category]?.toUpperCase()}</Text>
@@ -372,6 +367,9 @@ export function RoutineDetail({routine,catalogue,ownerId,busy,onEdit}){
     </View>
     <Text style={{...s.muted,color:'#E0E5DB'}}>{mechanic}</Text>
    </View>
+   {coverLibrary&&ownerId?<CoverChangeButton library={coverLibrary} kind="routine" contentId={routine.id}
+    defaultPhoto={ROUTINE_PHOTOS[routine.category]??ROUTINE_PHOTOS.MOBILITY}
+    disabled={busy} style={{position:'absolute',top:10,right:10}}/>:null}
   </View>
   <View style={{gap:10}}>
    <View style={s.row}>

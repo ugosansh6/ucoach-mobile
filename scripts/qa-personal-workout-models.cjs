@@ -61,7 +61,7 @@ assert.match(fs.readFileSync('src/workout/PersonalModelsPage.js','utf8'),/Ajoute
  const failure=x.calculateProgram();x.reject(new Error('network'));await failure;assert.equal(x.state().busy,false);
  const copy={id:'copy',origin:'PROGRAM',source_payload:{rows:[{id:'copy-ex',authored_dose:{target:8}}]}};
  await x.action(async()=>x.selectModel(copy));assert.equal(x.state().selectedId,'copy');assert.equal(x.state().programRows[0].id,'copy-ex');assert.equal(x.state().gearConfirmed,false);assert.equal(x.state().surface,null);assert.equal(x.state().preview,null);
- assert.match(page,/duplicatePersonalWorkoutModel\(selected.id\);selectModel\(copy\)/);
+ assert.match(page,/duplicatePersonalWorkoutModel\(selected.id\);[\s\S]{0,100}selectModel\(copy\)/);
  console.log('PASS personal model concurrent requests, stale preview, failure unlock and duplicate state');
  }
  checkPersonalModelOperations().catch(e=>{console.error(e);process.exitCode=1;});

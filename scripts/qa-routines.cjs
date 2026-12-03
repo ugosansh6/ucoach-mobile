@@ -257,7 +257,7 @@ assert.match(presentation,/ExerciseDetail key=\{detail.id\}/);assert.match(prese
 const routineList=presentation.slice(presentation.indexOf('export function RoutineList('),presentation.indexOf('export function RoutineDetail('));
 assert.ok(!/TES HABITUDES|UN PEU, SOUVENT|À TA DISPOSITION/.test(routineList));
 assert.match(routineList,/ellipsis-vertical/);assert.match(routineList,/fn:onEdit/);assert.match(routineList,/fn:onCopy/);assert.match(routineList,/fn:onArchive/);assert.match(routineList,/Reprendre/);assert.match(route,/onArchive=\{row=>\{archive\(row\)/);
-assert.match(routineList,/source=\{ROUTINE_PHOTOS\[row.category\]/);
+assert.match(routineList,/defaultPhoto=\{ROUTINE_PHOTOS\[row.category\]/);
 assert.match(routineList,/LinearGradient/);assert.match(routineList,/minHeight:172/);assert.match(routineList,/\{row.name\}/);
 assert.ok(!routineList.includes('onCreate'));
 const formatPreviewSource=fs.readFileSync('src/components/routines/routineFormatPreview.js','utf8');

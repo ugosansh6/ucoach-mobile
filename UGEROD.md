@@ -10,6 +10,10 @@ Dans Mes routines, **Régularité** distingue les engagements hebdomadaires des 
 
 L’accueil de Mes routines ouvre Régularité depuis un aperçu de la semaine. La navigation horizontale par catégories utilise des libellés sans contour et un trait orange sous la sélection. Le bouton fixe de création utilise l’orange officiel et du texte foncé. Les cartes conservent leurs photographies en arrière-plan et leurs commandes. [Arbitrage et recette #52](https://github.com/ugosansh6/ucoach-mobile/issues/52).
 
+## Couvertures des contenus personnels
+
+Routines, modèles et programmes partagent la prévisualisation, le recadrage et le stockage privé des couvertures. Les anciennes couvertures de programmes peuvent être importées volontairement. Contrat et recette dans le [dossier Couvertures](docs/backend/TICKET59_PERSONAL_COVERS.md) et le [#59](https://github.com/ugosansh6/ucoach-mobile/issues/59).
+
 ## Choix direct d’un exercice de remplacement
 
 Après P4, Adapter et Remplacer présentent l’exercice de la station, sa prescription et les candidats déterminés par le moteur. **Arbitrage UX du 01/12/2026 :** les premières recommandations restent classées équivalent, plus facile, plus difficile, mais le plafond antérieur de trois propositions au total est levé. Le panneau commun reprend les cartes Mouvements de Ma semaine, miniatures 64 px, nom FR/EN, difficulté relative discrète, consultation de la fiche existante sans mutation et action explicite de choix. Les autres alternatives sont recherchées progressivement par direction avec le même moteur et les exclusions précédentes ; une liste épuisée ou un refus n’est pas compensé par un exercice non qualifié. Les cibles techniques et relations strictes sont préservées. L’occurrence d’effet du remplacement différé reste indiquée. Le rétablissement du mouvement précédent reste une action distincte lorsque le moteur l’autorise. Aucun média supplémentaire importé.

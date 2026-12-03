@@ -1,26 +1,51 @@
-const fs=require('node:fs'),assert=require('node:assert/strict');
-const utility=fs.readFileSync('src/utils/programCovers.js','utf8').replaceAll('export const ','const ').replaceAll('export function ','function ');
-const {validProgramCover,MAX_PROGRAM_COVER_CHARS}=new Function(utility+';return {validProgramCover,MAX_PROGRAM_COVER_CHARS};')();
-const source=fs.readFileSync('src/components/programs/ProgramPhotoPicker.web.js','utf8');
-const from=source.indexOf('export async function compressProgramPhoto'),to=source.indexOf('export default function ProgramPhotoPicker');
-assert.ok(from>=0&&to>from);
-function harness({decodeFailure=false,dimensions=[1600,1200],canvasFailure=false,oversize=false}={}){
- const log={created:0,revoked:0,draws:[],qualities:[]};
- const URL={createObjectURL(){log.created++;return 'blob:qa'},revokeObjectURL(){log.revoked++}};
- const window={Image:class {constructor(){[this.naturalWidth,this.naturalHeight]=dimensions}set src(v){if(decodeFailure)this.onerror();else this.onload()}}};
- const canvas={width:0,height:0,getContext:()=>canvasFailure?null:{fillRect(){},drawImage(...args){log.draws.push(args.slice(1))}},toDataURL(type,q){log.qualities.push(q);return 'data:image/jpeg;base64,/9j/'+(oversize||q>0.65?'A'.repeat(MAX_PROGRAM_COVER_CHARS):'AA==')}};
- const document={createElement(tag){assert.equal(tag,'canvas');return canvas}};
- const compress=new Function('validProgramCover','URL','window','document',source.slice(from,to).replace('export async function','async function')+';return compressProgramPhoto;')(validProgramCover,URL,window,document);
- return {compress,log};
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const load=path=>fs.readFileSync(path,'utf8').replace(/^import .*$/mg,'').replace(/export /g,'');
+const browser=load('src/components/covers/coverPhoto.web.js');
+const contract=load('src/utils/personalCoverPhoto.js');
+const fake='/9j/'+ 'a'.repeat(12);
+function harness({failed=false,w=1600,h=1200}={}){
+ const log={revoke:0,draws:[],qualities:[]};
+ const URL={createObjectURL:()=> 'blob:fixture',revokeObjectURL:()=>log.revoke++};
+ const window={Image:class{
+  constructor(){this.naturalWidth=w;this.naturalHeight=h;}
+  set src(value){queueMicrotask(()=>failed?this.onerror():this.onload());}
+ }};
+ const canvas={toDataURL(_,quality){log.qualities.push(quality);return 'data:image/jpeg;base64,'+(quality>.7?'/9j/'+'A'.repeat(600001):fake);},
+  getContext:()=>({fillRect(){},drawImage(_, ...args){log.draws.push(args);}})};
+ const document={createElement:()=>canvas};
+ const api=new Function('window','document','URL',contract+'\n'+browser+
+  ';return {readCoverFile,prepareCoverJpeg,coverCrop,acceptCoverPhoto};')(window,document,URL);
+ return {log,...api};
 }
-async function test(){
- const file={type:'image/png',size:12000};
- const h=harness();const cover=await h.compress(file);
- assert.equal(validProgramCover(cover),true);assert.deepEqual(h.log.qualities,[0.82,0.65]);assert.deepEqual(h.log.draws[0],[0,150,1600,900,0,0,960,540]);assert.equal(h.log.revoked,1);
- for(const opts of [{decodeFailure:true},{dimensions:[10000,10000]},{canvasFailure:true},{oversize:true}]){
-  const h=harness(opts);await assert.rejects(()=>h.compress(file));assert.equal(h.log.revoked,1);
- }
- const invalid=harness();await assert.rejects(()=>invalid.compress({type:'image/svg+xml',size:1200}));await assert.rejects(()=>invalid.compress({type:'image/jpeg',size:21*1024*1024}));assert.equal(invalid.log.created,0);
- console.log('PASS cover compression control flow, crop geometry, limits, decode errors and temporary URL cleanup (browser primitives simulated)');
-}
-test().catch(e=>{console.error(e);process.exitCode=1;});
+const file={size:25000,type:'image/jpeg',name:'photo.jpg'};
+(async()=>{
+ const h=harness();
+ const photo=await h.readCoverFile(file);
+ assert.deepEqual(h.coverCrop(photo),{originX:0,originY:150,width:1600,height:900});
+ const moved=h.coverCrop(photo,{zoom:2,x:1,y:0});
+ assert.deepEqual(moved,{originX:800,originY:0,width:800,height:450});
+ assert.equal(await h.prepareCoverJpeg(photo,h.coverCrop(photo)),fake);
+ assert.deepEqual(h.log.draws[0],[0,150,1600,900,0,0,960,540]);
+ assert.deepEqual(h.log.qualities,[0.82,0.65]);
+ photo.cleanup();assert.equal(h.log.revoke,1);
+ const broken=harness({failed:true});
+ await assert.rejects(broken.readCoverFile(file),/ne peut pas être ouverte/);
+ assert.equal(broken.log.revoke,1);
+ await assert.rejects(h.readCoverFile({...file,type:'image/svg+xml'}),/JPEG/);
+ await assert.rejects(h.readCoverFile({...file,size:21000000}),/20 Mo/);
+ const portrait=harness({w:800,h:1600});
+ assert.deepEqual(portrait.coverCrop(await portrait.readCoverFile(file)),{originX:0,originY:575,width:800,height:450});
+ const native=fs.readFileSync('src/components/covers/coverPhoto.js','utf8');
+ assert.match(native,/requestCameraPermissionsAsync/);
+ assert.match(native,/launchCameraAsync/);
+ assert.match(native,/launchImageLibraryAsync/);
+ assert.match(native,/context\.crop\(crop\)/);
+ assert.match(native,/exif:false/);
+ const edge=fs.readFileSync('supabase/functions/personal-cover/index.ts','utf8');
+ assert.match(edge,/jpeg\.decode\(/);
+ assert.match(edge,/jpeg\.encode\(/);
+ assert.match(edge,/getUser\(token\)/);
+ assert.doesNotMatch(load('src/services/personalCoverService.js'),/service_role|getPublicUrl|AsyncStorage/);
+ console.log('PASS photo geometry, preview size, bounded encoding, temporary URLs, native gallery/camera contracts and private server pipeline');
+})().catch(error=>{console.error(error);process.exitCode=1;});
