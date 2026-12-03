@@ -8,7 +8,7 @@ import { StatusBar } from 'expo-status-bar';
 import { fontFamilies } from '../../constants/typography';
 import AthleticMuscleMap from '../body/AthleticMuscleMap';
 import { getExerciseMuscles } from '../../services/exerciseService';
-import { exerciseRegionLabel, exerciseMovementLabel } from '../../utils/exerciseCatalogue';
+import { exerciseRegionLabel, exerciseMovementLabel, exerciseImageUri } from '../../utils/exerciseCatalogue';
 
 const MUSCLE_NAMES={M01:'Pectoraux',M02:'Grands dorsaux',M03:'Épaules',M04:'Biceps',M05:'Triceps',M06:'Quadriceps',M07:'Ischio-jambiers',M08:'Fessiers',M09:'Mollets',M10:'Grands droits',M11:'Obliques',M12:'Lombaires',M13:'Trapèzes'};
 
@@ -22,7 +22,7 @@ export default function ExerciseDetail({ visible=true, embedded=false, exercise,
   const [favoriteBusy,setFavoriteBusy]=useState(false),[favoriteError,setFavoriteError]=useState(false);
   const [imageFailed,setImageFailed]=useState(false);
   const id=exercise?.id;
-  const imageUri=/^https?:\/\//i.test(String(exercise?.imagePath??''))?exercise.imagePath:null;
+  const imageUri=exerciseImageUri(exercise);
   useEffect(()=>{setImageFailed(false);},[imageUri]);
   useEffect(()=>{
     let active=true;
@@ -39,7 +39,10 @@ export default function ExerciseDetail({ visible=true, embedded=false, exercise,
   const colorsByMuscle={};
   secondary.forEach(m=>{colorsByMuscle[m.id]='#A7B19F';});
   primary.forEach(m=>{colorsByMuscle[m.id]=colors.accent;});
+  const description=normalizeExerciseDetailText(exercise.description);
   const instructions=normalizeExerciseDetailText(exercise.instructions);
+  const tips=normalizeExerciseDetailText(exercise.tips);
+  const area=exercise.area||exerciseRegionLabel(exercise.bodyRegion);
   const prescription=dose?.prescription_json??dose??{};
   const kg=prescription.load_kg??dose?.load_kg;
   const load=kg!=null?`${kg} kg${prescription.load_scope==='per_implement'?' par élément':''}`:prescription.band_resistance_label?`Élastique ${prescription.band_resistance_label}`:null;
@@ -59,9 +62,9 @@ export default function ExerciseDetail({ visible=true, embedded=false, exercise,
         <Pressable accessibilityRole="button" accessibilityLabel="Fermer la fiche" onPress={onClose} style={styles.iconButton}><Ionicons name="close" size={22} color={colors.text}/></Pressable>
       </View>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
-        {!exercise.routineOnly||imageUri?<View style={styles.hero}>
+        <View style={styles.hero}>
           {imageUri&&!imageFailed?<Image source={{uri:imageUri}} resizeMode="contain" style={styles.heroImage} onError={()=>setImageFailed(true)} accessibilityLabel={'Démonstration de '+exercise.name}/>:<View style={styles.placeholder}><Ionicons name="image-outline" size={34} color={colors.textMuted}/><Text style={styles.muted}>Visuel non disponible</Text></View>}
-        </View>:null}
+        </View>
         <View style={{gap:5}}>
           {Number.isInteger(index)&&count>0?<Text style={styles.kicker}>EXERCICE {index+1}/{count}</Text>:null}
           <ExerciseName exercise={exercise} detail accessibilityRole="header" style={styles.title}/>
@@ -75,21 +78,22 @@ export default function ExerciseDetail({ visible=true, embedded=false, exercise,
         </View>
         {exercise.warning?<View style={styles.warning}><Ionicons name="alert-circle-outline" size={18} color={colors.secondaryAccent}/><Text style={[styles.body,{flex:1}]}>{exercise.recommendationReason||'Mouvement similaire déjà sélectionné'}</Text></View>:null}
         <View style={styles.panel}>
-          {exercise.description?<View style={styles.section}><Text style={styles.sectionTitle}>Objectif du mouvement</Text><ExerciseDetailText value={exercise.description} style={styles.body} markerStyle={styles.number}/></View>:null}
-          {instructions?<View style={styles.section}><Text style={styles.sectionTitle}>Consignes</Text><ExerciseDetailText value={instructions} style={styles.body} markerStyle={styles.number}/></View>:null}
-          {exercise.tips?<View style={styles.section}><Text style={styles.sectionTitle}>Point d’attention</Text><ExerciseDetailText value={exercise.tips} style={styles.body} markerStyle={styles.number}/></View>:null}
-          {!exercise.routineOnly?<View style={styles.section}>
+          {description?<View style={styles.section}><Text style={styles.sectionTitle}>Objectif du mouvement</Text><ExerciseDetailText value={description} style={styles.body} markerStyle={styles.number}/></View>:null}
+          {instructions&&instructions!==description?<View style={styles.section}><Text style={styles.sectionTitle}>Consignes</Text><ExerciseDetailText value={instructions} style={styles.body} markerStyle={styles.number}/></View>:null}
+          {tips&&tips!==description&&tips!==instructions?<View style={styles.section}><Text style={styles.sectionTitle}>Point d’attention</Text><ExerciseDetailText value={tips} style={styles.body} markerStyle={styles.number}/></View>:null}
+          {!description&&!instructions&&!tips?<View style={styles.section}><Text style={styles.sectionTitle}>Objectif du mouvement</Text><Text style={styles.muted}>Consignes détaillées non renseignées.</Text></View>:null}
+          <View style={styles.section}>
             <Text style={styles.sectionTitle}>Zones ciblées</Text>
             {muscleState==='loading'?<ActivityIndicator color={colors.accent}/>:muscleState==='error'?<Pressable onPress={()=>setRetry(v=>v+1)}><Text style={styles.link}>Zones indisponibles · Réessayer</Text></Pressable>:null}
-            {muscleState==='ready'&&!primary.length&&!secondary.length?<Text style={styles.muted}>Muscles ciblés non renseignés.</Text>:null}
+            {muscleState==='ready'&&!primary.length&&!secondary.length?<>{area?<Text style={styles.body}>{area}</Text>:null}<Text style={styles.muted}>Cartographie musculaire non renseignée.</Text></>:null}
             {primary.length||secondary.length?<><View style={styles.maps} pointerEvents="none">
               <View style={styles.mapColumn}><View style={styles.map}><AthleticMuscleMap side="front" colorsByMuscle={colorsByMuscle}/></View><Text style={styles.muted}>Face</Text></View>
               <View style={styles.mapColumn}><View style={styles.map}><AthleticMuscleMap side="back" colorsByMuscle={colorsByMuscle}/></View><Text style={styles.muted}>Dos</Text></View>
             </View>
             {primary.length?<Text style={styles.body}><Text style={styles.strong}>Principaux · </Text>{primary.map(m=>MUSCLE_NAMES[m.id]).join(' · ')}</Text>:null}
             {secondary.length?<Text style={styles.body}><Text style={styles.strong}>Secondaires · </Text>{secondary.map(m=>MUSCLE_NAMES[m.id]).join(' · ')}</Text>:null}</>:null}
-          </View>:null}
-          <View style={styles.section}><Text style={styles.sectionTitle}>Matériel</Text><Text style={styles.body}>{(exercise.equipmentNames??[]).join(' · ')||'Poids du corps'}</Text>
+          </View>
+          <View style={styles.section}><Text style={styles.sectionTitle}>Matériel</Text><Text style={styles.body}>{Array.isArray(exercise.equipmentNames)?exercise.equipmentNames.join(' · ')||'Poids du corps':'Matériel non renseigné'}</Text>
             {load?<Text style={styles.body}><Text style={styles.strong}>Charge conseillée · </Text>{load}</Text>:null}
             {exercise.missingEquipment?.length?<Text style={styles.muted}>Matériel manquant : {exercise.missingEquipment.join(' · ')}</Text>:null}
           </View>

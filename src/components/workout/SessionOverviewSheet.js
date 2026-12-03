@@ -1,9 +1,9 @@
-import ExerciseDetailText from '../exercises/ExerciseDetailText';
+import ExerciseDetail from '../exercises/ExerciseDetail';
+import { getExerciseById } from '../../services/exerciseService';
 import ExerciseName from '../exercises/ExerciseName';
 import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Image,
   Modal,
   Pressable,
   SafeAreaView,
@@ -15,7 +15,6 @@ import {
 
 import { useUgerodTheme } from '../../contexts/UgerodThemeContext';
 import { useWorkout } from '../../contexts/WorkoutContext';
-import { exerciseImageUri } from '../../utils/exerciseCatalogue';
 import { workoutSwapTiming } from '../../utils/workoutSwapChoices';
 import WorkoutSwapSheet from './WorkoutSwapSheet';
 import { composerSwapProtectedInstanceIds, composerCanSwapFutureWodStation } from '../../utils/composerPlayerProgress';
@@ -667,86 +666,21 @@ function PrescriptionLine({ text, styles, large = false }) {
   );
 }
 
-function ExerciseDetailModal({ visible, exercise, blockTitle, canSwap, onClose, onSwap, styles, colors }) {
-  const imageUri = exerciseImageUri(exercise);
-  const description = normalizeText(exercise?.description);
-  const instructions = normalizeText(exercise?.instructions);
-  const tips = normalizeText(exercise?.tips);
-  const uniqueInstructions = instructions && instructions !== description ? instructions : '';
-  const uniqueTips = tips && tips !== description && tips !== instructions ? tips : '';
-
-  return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <SafeAreaView style={styles.detailScreen}>
-        <View style={styles.detailHeader}>
-          <View style={styles.detailHeaderCopy}>
-            <Text style={styles.detailEyebrow}>{blockTitle ?? 'EXERCICE'}</Text>
-            <ExerciseName style={styles.detailTitle} exercise={exercise} fallback={exercise?.name ?? 'Exercice'} detail/>
-          </View>
-          <Pressable onPress={onClose} hitSlop={10} style={styles.closeButton}>
-            <Ionicons name="close" size={22} color={colors.text} />
-          </Pressable>
-        </View>
-
-        <ScrollView contentContainerStyle={styles.detailContent} showsVerticalScrollIndicator={false}>
-          <View style={styles.detailPrescriptionCard}>
-            <Text style={styles.detailSectionLabel}>À FAIRE AUJOURD’HUI</Text>
-            {exercise?.prescription ? (
-              <PrescriptionLine text={exercise.prescription} styles={styles} large />
-            ) : (
-              <Text style={styles.detailBody}>Suis la prescription affichée dans ta séance.</Text>
-            )}
-          </View>
-
-          {imageUri ? (
-            <Image source={{ uri: imageUri }} style={styles.detailImage} resizeMode="cover" />
-          ) : (
-            <View style={styles.detailImageFallback}>
-              <View style={styles.detailImageFallbackIcon}>
-                <Ionicons name="barbell-outline" size={34} color={colors.accent} />
-              </View>
-              <Text style={styles.detailImageFallbackText}>Visuel non disponible pour cet exercice</Text>
-            </View>
-          )}
-
-          {description ? (
-            <View style={styles.detailSection}>
-              <Text style={styles.detailSectionLabel}>DESCRIPTION</Text>
-              <ExerciseDetailText value={description} style={styles.detailBody} markerStyle={{color:colors.accent}}/>
-            </View>
-          ) : null}
-
-          {uniqueInstructions ? (
-            <View style={styles.detailSection}>
-              <Text style={styles.detailSectionLabel}>EXÉCUTION</Text>
-              <ExerciseDetailText value={uniqueInstructions} style={styles.detailBody} markerStyle={{color:colors.accent}}/>
-            </View>
-          ) : null}
-
-          {uniqueTips ? (
-            <View style={styles.detailSection}>
-              <Text style={styles.detailSectionLabel}>CONSEIL UGEROD</Text>
-              <ExerciseDetailText value={uniqueTips} style={styles.detailBody} markerStyle={{color:colors.accent}}/>
-            </View>
-          ) : null}
-
-          {!description && !uniqueInstructions && !uniqueTips ? (
-            <View style={styles.detailSection}>
-              <Text style={styles.detailSectionLabel}>DESCRIPTION</Text>
-              <Text style={styles.detailBody}>Aucune consigne détaillée supplémentaire n’est disponible pour cet exercice.</Text>
-            </View>
-          ) : null}
-
-          {canSwap ? (
-            <Pressable onPress={onSwap} style={({ pressed }) => [styles.detailSwapButton, pressed && styles.pressed]}>
-              <Ionicons name="swap-horizontal-outline" size={18} color={colors.secondaryAccent} />
-              <Text style={styles.detailSwapText}>Adapter / remplacer l’exercice</Text>
-            </Pressable>
-          ) : null}
-        </ScrollView>
-      </SafeAreaView>
-    </Modal>
-  );
+function ExerciseDetailModal({ visible, exercise, canSwap, onClose, onSwap, colors }) {
+  const {isDark}=useUgerodTheme();
+  const id=exercise?.exerciseId??exercise?.exercise_id??exercise?.id;
+  const [metadata,setMetadata]=useState(null);
+  useEffect(()=>{
+    let active=true;setMetadata(null);
+    if(visible&&id)getExerciseById(id).then(row=>{if(active&&row)setMetadata(row);}).catch(()=>{});
+    return ()=>{active=false;};
+  },[visible,id]);
+  if(!visible||!exercise)return null;
+  const row=metadata?.id===id?metadata:null;
+  const detail={...exercise,...(row??{}),id,exerciseId:id};
+  return <ExerciseDetail key={id??exercise.name} exercise={detail} colors={colors} isDark={isDark}
+    doseLabel={exercise.prescription||'Suis la prescription affichée dans ta séance.'}
+    onClose={onClose} closeLabel="Retour à la séance" editable={canSwap} onReplace={canSwap?onSwap:undefined}/>;
 }
 
 function createStyles(colors) {

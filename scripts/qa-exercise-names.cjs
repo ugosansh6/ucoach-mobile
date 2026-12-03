@@ -4,7 +4,9 @@ assert.equal(Object.keys(catalogue).length,360);
 assert.ok(Object.values(catalogue).every(e=>e.fr&&e.en&&['fr','en'].includes(e.priority)));
 const source=fs.readFileSync('src/utils/exerciseNames.js','utf8').replace(/^import .*?;\s*/,'').replace(/export /g,'');
 const {resolveExerciseNames,exerciseSearchMatches,normalizeExerciseNameMode,matchingExerciseNameIds,exerciseNameText}=new Function('catalogue',source+';return {resolveExerciseNames,exerciseSearchMatches,normalizeExerciseNameMode,matchingExerciseNameIds,exerciseNameText};')(catalogue);
-assert.deepEqual(resolveExerciseNames({id:'EX081',name:'Old name'}),{primary:'Dead Bug',secondary:catalogue.EX081.fr});
+assert.deepEqual(resolveExerciseNames({id:'EX081',name:'Old name'}),{primary:'Dead Bug',secondary:'Extensions croisées sur le dos'});
+assert.ok(exerciseSearchMatches({id:'EX081'},'Extension bras et jambe opposés sur le dos'));
+assert.equal(resolveExerciseNames({id:'EX081'},'fr').primary,'Extensions croisées sur le dos');
 assert.deepEqual(resolveExerciseNames({id:'EX411'}),{primary:'Tractions scapulaires',secondary:'Scapular Pull-up'});
 assert.equal(resolveExerciseNames({id:'EX081'},'fr').secondary,null);
 assert.equal(resolveExerciseNames({id:'EX081'},'fr',{detail:true}).secondary,'Dead Bug');
@@ -109,9 +111,21 @@ assert.deepEqual(parseExerciseDetailText('1.\nMarche sur place.\\n2. Monte les g
 assert.deepEqual(parseExerciseDetailText('• Premier\n- Deuxième'),[{marker:'•',text:'Premier'},{marker:'•',text:'Deuxième'}]);
 assert.deepEqual(parseExerciseDetailText('30 secondes de maintien.\nRespire normalement.'),[{marker:null,text:'30 secondes de maintien.\nRespire normalement.'}]);
 assert.deepEqual(parseExerciseDetailText(''),[]);
-for(const p of ['app/exercise/[exerciseId].js','src/components/exercises/ExerciseDetail.js','src/components/workout/SessionOverviewSheet.js','app/workout/environment-session-core.js','app/workout/session-focused-core.js','app/workout/session-arena-core.js','src/components/workout/ComposerSkillPlayer.js']){
+for(const p of ['src/components/exercises/ExerciseDetail.js','app/workout/environment-session-core.js','app/workout/session-focused-core.js','app/workout/session-arena-core.js','src/components/workout/ComposerSkillPlayer.js']){
   const body=fs.readFileSync(p,'utf8');
   assert.match(body,/<ExerciseDetailText\b/,p);
   parser.parse(body,{sourceType:'module',plugins:['jsx']});
 }
-console.log('PASS exercise detail formatting: escaped/real breaks, numbered rows, bullets, standalone marker, prose, all seven surfaces');
+console.log('PASS exercise detail formatting: escaped/real breaks, numbered rows, bullets, standalone marker, prose, shared detail and inline player surfaces');
+
+// Full exercise sheets delegate to a single component. No substitute variant imagery.
+const sharedDetail=fs.readFileSync('src/components/exercises/ExerciseDetail.js','utf8');
+assert.ok(sharedDetail.includes('<View style={styles.hero}>'));
+assert.ok(!sharedDetail.includes('!exercise.routineOnly||imageUri'));
+assert.ok(!sharedDetail.includes('!exercise.routineOnly?<View style={styles.section}'));
+assert.ok(sharedDetail.includes('Cartographie musculaire non renseignée.'));
+assert.ok(sharedDetail.includes('if(!id||exercise?.routineOnly)'));
+assert.match(fs.readFileSync('app/exercise/[exerciseId].js','utf8'),/<ExerciseDetail key=\{exercise.id\} embedded/);
+assert.match(fs.readFileSync('src/components/workout/SessionOverviewSheet.js','utf8'),/<ExerciseDetail key=\{id\?\?exercise.name\}/);
+assert.match(fs.readFileSync('src/components/workout/SessionOverviewSheet.js','utf8'),/onReplace=\{canSwap\?onSwap:undefined\}/);
+console.log('PASS unified full exercise sheets, missing-media placeholder, explicit unmapped muscle zone and preserved swap action');
