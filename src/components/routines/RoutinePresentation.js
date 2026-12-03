@@ -1,4 +1,5 @@
 import ExerciseName from '../exercises/ExerciseName';
+import {exerciseRegionLabel} from '../../utils/exerciseCatalogue';
 import {Ionicons} from '@expo/vector-icons';
 import {LinearGradient} from 'expo-linear-gradient';
 import {useEffect,useRef,useState} from 'react';
@@ -578,7 +579,7 @@ function RoutineSuggestions({draft,rows,ownerId,catalogueReady,catalogueError,on
      return <View key={row.id} style={{...s.row,paddingVertical:6,borderTopWidth:index?StyleSheet.hairlineWidth:0,borderTopColor:c.border}}>
       <Pressable accessibilityRole="button" accessibilityLabel={'Fiche de '+row.name} onPress={()=>onDetail({exercise_id:row.id})} disabled={detailLoading===row.id} style={{...s.row,flex:1,minWidth:0,minHeight:48,gap:9}}>
        <ExerciseArtwork imagePath={row.imagePath} colors={c} size={48}/>
-       <View style={{flex:1,minWidth:0,gap:2}}><ExerciseName exercise={row} bilingualPrimary="fr" style={{...s.label,fontSize:13}}/><Text style={s.muted}>{reason}</Text></View>
+       <View style={{flex:1,minWidth:0,gap:2}}><ExerciseName exercise={row} bilingualPrimary="fr" style={{...s.label,fontSize:13}}/><Text style={s.muted}>{row.area?.trim()||exerciseRegionLabel(row.bodyRegion)||'Zone non renseignée'}</Text></View>
        {detailLoading===row.id?<ActivityIndicator color={c.accent}/>:<Ionicons name="chevron-forward" size={15} color={c.textMuted}/>}
       </Pressable>
       <Pressable accessibilityRole="checkbox" accessibilityLabel={(selected?'Retirer ':'Ajouter ')+row.name} accessibilityState={{checked:selected,disabled:busy}} disabled={busy} onPress={()=>{if(selected)onRemove(row.id);else{onPick({row,reason});onAdd(row);}}} style={({pressed})=>({width:44,height:44,borderRadius:11,backgroundColor:selected?c.accent:c.surfacePressed,alignItems:'center',justifyContent:'center',opacity:busy||pressed?0.65:1})}><Ionicons name={selected?'checkmark':'add-outline'} size={21} color={selected?c.textOnAccent:c.text}/></Pressable>
