@@ -10,7 +10,7 @@ import {personalModelMeta,canReusePersonalModel} from '../utils/personalWorkoutM
 
 export const localDraftId=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);
 
-export default function PersonalProgramDraftEditor({draft,savedDraft,coverLibrary,onCoverSaved,onChange,onSave,onBack,models,colors:c,busy}){
+export default function PersonalProgramDraftEditor({draft,savedDraft,coverLibrary,synced,onCoverSaved,onChange,onSave,onBack,models,colors:c,busy}){
  const [picker,setPicker]=useState(null);
  const [exitConfirm,setExitConfirm]=useState(false);
  const txt={fontFamily:fontFamilies.regular,fontSize:14,color:c.text},bold={...txt,fontFamily:fontFamilies.semiBold},muted={...txt,fontSize:12,color:c.textSecondary};
@@ -23,7 +23,7 @@ export default function PersonalProgramDraftEditor({draft,savedDraft,coverLibrar
  <Pressable accessibilityRole="button" onPress={()=>setExitConfirm(true)} disabled={busy} style={{flexDirection:'row',alignItems:'center',gap:8,minHeight:44}}><Ionicons name="arrow-back" size={20} color={c.text}/><Text style={bold}>Mes programmes</Text></Pressable>
  {exitConfirm?<View accessibilityRole="alert" style={{padding:12,backgroundColor:c.surfacePressed,borderRadius:10,gap:8}}><Text style={txt}>Quitter sans enregistrer les dernières modifications ?</Text>{action('Continuer l’édition','pencil-outline',()=>setExitConfirm(false))}{action('Quitter sans enregistrer','exit-outline',onBack)}</View>:null}
  <Text style={{fontFamily:fontFamilies.display,fontSize:30,color:c.text}}>MON PROGRAMME.</Text>
- <Text style={muted}>Brouillon privé sur cet appareil. Les séances et leur planification restent inchangées.</Text>
+ <Text style={muted}>{synced?'Brouillon privé synchronisé sur ton compte.':'Brouillon local sur cet appareil.'}</Text>
  <View style={{position:'relative'}}><ProgramCover entry={coverLibrary.get('program_draft',draft.id)} cover={savedDraft?.cover} height={148}/>
  {savedDraft?<CoverChangeButton library={coverLibrary} kind="program_draft" contentId={draft.id} draft={savedDraft} onSaved={onCoverSaved}
   legacy={savedDraft.cover} disabled={busy} style={{position:'absolute',right:8,top:8}}/>:null}</View>

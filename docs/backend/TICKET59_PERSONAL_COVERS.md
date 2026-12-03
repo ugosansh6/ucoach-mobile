@@ -42,6 +42,7 @@ La tâche `personal-cover-cleanup-v1` est définie et absente de `cron.job` sur 
 | Témoins de rétention | Photo attachée, photo de groupe récemment retirée, import de 23 h et photo retirée depuis 6 jours toujours présents. |
 | Cycle d’un groupe de programmes | Photo conservée après la première suppression, puis référence remise par défaut et fichier retiré après la suppression du dernier modèle. |
 | Couverture d’un brouillon synchronisé | Une modification de couverture envoyée avec un ancien titre conserve le titre le plus récent sur le serveur. |
+| Éditeur Web sous Chromium avec erreurs réseau simulées | À 390 px en clair et 320 px en sombre, une lecture en échec garde la saisie dans l’éditeur. Une réponse perdue après écriture est confirmée par relecture. Un conflit laisse la saisie et la version distante intactes. L’ancienne copie locale reste identique dans les trois cas. |
 | Exécution globale et cron | Appel global refusé avec HTTP 403. Zéro tâche planifiée pour ce worker. |
 
 Le compte de recette et les quatre objets témoins restent sur DEV pour contrôle. La recette du passage quotidien reste à faire après validation de son activation.
