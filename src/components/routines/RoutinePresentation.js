@@ -19,6 +19,7 @@ import {fontFamilies} from '../../constants/typography';
 import ExerciseArtwork from '../exercises/ExerciseArtwork';
 import CategoryNavigation from '../navigation/CategoryNavigation';
 import RoutineGoalEditor from './RoutineGoalEditor';
+import {intervalFormatPreview,changeFormatCounter} from './routineFormatPreview';
 import {readRoutineGoals,setRoutineGoal} from '../../services/routineGoals';
 import {routinePracticeWeek} from '../../services/routineRegularity';
 import {listWeeklyRoutineRealizations} from '../../services/routineService';
@@ -78,9 +79,21 @@ function doseText(e,routine,index=routine.exercises.indexOf(e)){
  const rest=index>=0?routineSetRecoverySeconds(routine,index):0;
  return routine.mechanic==='CIRCUIT'?dose:e.sets+' × '+dose+(rest?' · '+rest+' s repos':'');
 }
-function NumberField({title,value,onChange,unit}){
+function FormatCounter({label,value,onChange,unit,step=1,min=1,icon,iconColor,busy}){
  const {colors:c}=useUgerodTheme(),s=theme(c);
- return <View style={{flex:1,minWidth:70,gap:6}}><Text style={s.muted}>{title}</Text><View style={{...s.field,flexDirection:'row',alignItems:'center',gap:4}}><TextInput accessibilityLabel={title} value={String(value??'')} onChangeText={onChange} keyboardType="number-pad" placeholder="—" placeholderTextColor={c.textMuted} style={{...s.text,fontFamily:fontFamilies.bold,flex:1,fontSize:19,minWidth:0,paddingVertical:0}}/>{unit?<Text style={s.muted}>{unit}</Text>:null}</View></View>;
+ const numeric=value===''||value==null?null:Number(value);
+ return <View style={{...s.row,gap:5,minHeight:48}}>
+  <Ionicons name={icon} size={19} color={iconColor??c.textSecondary} accessible={false}/>
+  <Text style={{...s.label,flex:1,fontSize:13}}>{label}</Text>
+  <IconButton icon="remove" label={'Réduire '+label.toLowerCase()} disabled={busy||numeric===null||numeric<=min} onPress={()=>onChange(changeFormatCounter(value,-1,min,step))}/>
+  <View style={{width:70,flexDirection:'row',alignItems:'center',gap:2}}>
+   <TextInput accessibilityLabel={label+(unit?' en secondes':'')} keyboardType="number-pad" editable={!busy} value={String(value??'')} placeholder="—" placeholderTextColor={c.textMuted}
+    onChangeText={v=>{if(/^\d{0,4}$/.test(v))onChange(v===''?'':String(Number(v)));}}
+    style={{...s.heading,fontSize:25,lineHeight:29,flex:1,minWidth:0,minHeight:44,padding:0,textAlign:'center',fontVariant:['tabular-nums']}}/>
+   {unit?<Text style={s.muted}>{unit}</Text>:null}
+  </View>
+  <IconButton icon="add" label={'Augmenter '+label.toLowerCase()} disabled={busy||numeric>=9999} onPress={()=>onChange(changeFormatCounter(value,1,min,step))}/>
+ </View>;
 }
 function Choice({title,icon,selected,onPress}){
  const {colors:c}=useUgerodTheme(),s=theme(c);
@@ -531,12 +544,58 @@ export function RoutineEditor({draft,busy,patch,changeExercise,move,addPersonal,
  const shortTitles=['Type de routine','Durée','Format de la routine','Exercices','Finalisation'];
  const summaries=[ROUTINE_CATEGORIES[draft.category]??'À choisir',draft.planned_minutes?draft.planned_minutes+' min':'À définir',fixed?'Tabata '+p.blocks:ROUTINE_MECHANICS[draft.mechanic]??'À choisir',count+' exercice'+(count===1?'':'s'),draft.name||'À nommer'];
  const finalIssue=nav.active===4?routineEditorIssue(draft,4):'';
+ const intervalPreview=intervalFormatPreview(p);
+ const selectedTabata=allowedTabatas.includes(Number(p.blocks))?Number(p.blocks):null;
+ const planned=Number(draft.planned_minutes);
+ const updateFormatParameter=(key,value)=>{patch({parameters:{...p,[key]:value}});setIssue('');};
  const sections=[
  <View key="category" style={{gap:12}}><PhotoChoiceGrid items={routineCategories} photos={ROUTINE_PHOTOS} value={draft.category} onChange={selectCategory} colors={c} disabled={busy} reselect selectionStyle="routine"/></View>,
  <View key="duration" style={{gap:12}}><DurationControl value={Number(draft.planned_minutes)||15} durations={ROUTINE_DURATION_VALUES} onChange={value=>{patch({planned_minutes:String(value)});setIssue('');}} colors={c} showTitle={false} accessibilityLabel="Durée de la routine" colorForValue={(_,colors)=>colors.text}/><Text style={s.muted}>30 minutes maximum.</Text><Button title="Continuer" icon="arrow-down-outline" primary disabled={busy} onPress={()=>proceed()}/></View>,
  <View key="format" style={{gap:12}}>
- <MechanicCarousel value={shownMechanic} onChange={selectMechanic} colors={c} disabled={busy} compact/>
- {shownMechanic==='TABATA'?<View style={s.panel}><Text style={s.label}>{draft.planned_minutes} minutes disponibles</Text>{allowedTabatas.length?<View style={s.row}>{allowedTabatas.map(blocks=><Pressable key={blocks} accessibilityRole="radio" accessibilityState={{selected:Number(p.blocks)===blocks}} onPress={()=>{patch({mechanic:'TABATA',parameters:{...p,blocks}});setIssue('');}} style={{flex:1,borderRadius:12,borderWidth:1,borderColor:Number(p.blocks)===blocks?c.accent:c.border,backgroundColor:Number(p.blocks)===blocks?c.accentSoft:c.surfacePressed,padding:10,alignItems:'center',gap:6}}><Text style={s.eyebrow}>TABATA {blocks}</Text><Text style={s.heading}>{blocks*4} min</Text><Text style={s.muted}>{blocks*8} cycles</Text></Pressable>)}</View>:<Text style={s.muted}>Un Tabata nécessite au moins 4 minutes. Modifie la durée pour le choisir.</Text>}{allowedTabatas.includes(Number(p.blocks))?<Text style={s.muted}>{Number(draft.planned_minutes)-Number(p.blocks)*4} min disponibles pour la préparation ou la récupération, sans ajout automatique.</Text>:null}</View>:shownMechanic!=='SETS_REPS'?<View style={s.panel}><View style={s.row}>{(shownMechanic==='HIIT'?[['rounds','Tours',''],['work_seconds','Effort','s'],['rest_seconds','Repos','s']]:[['rounds','Tours',''],['rest_seconds','Repos entre tours','s']]).map(([key,title,unit])=><NumberField key={key} title={title} unit={unit} value={p[key]} onChange={v=>patch({parameters:{...p,[key]:v}})}/>)}</View></View>:<Text style={s.muted}>Séries, répétitions et temps de maintien à définir pour chaque exercice.</Text>}
+ <MechanicCarousel value={shownMechanic} onChange={selectMechanic} colors={c} disabled={busy} parameters={p} compact/>
+ {shownMechanic==='TABATA'?<View style={{gap:10}}>
+  <View style={s.row}>
+   <Text style={{...s.label,fontSize:17,flex:1}}>Nombre de blocs</Text>
+   <Ionicons name="time-outline" size={16} color={c.secondaryAccent} accessible={false}/><Text style={s.muted}>{draft.planned_minutes} min disponibles</Text>
+  </View>
+  {allowedTabatas.length?<View style={{...s.row,gap:7,alignItems:'stretch'}}>{allowedTabatas.map(blocks=>{
+   const selected=selectedTabata===blocks;
+   return <Pressable key={blocks} accessibilityRole="radio" accessibilityLabel={blocks+' bloc'+(blocks>1?'s':'')+', '+blocks*4+' minutes, '+blocks*8+' cycles'} accessibilityState={{selected,disabled:busy}} disabled={busy} onPress={()=>{patch({mechanic:'TABATA',parameters:{...p,blocks}});setIssue('');}}
+    style={({pressed})=>({flex:1,minWidth:0,borderRadius:12,borderWidth:1,borderColor:selected?c.secondaryAccent:c.border,backgroundColor:c.surface,padding:7,alignItems:'center',gap:6,opacity:busy||pressed?0.65:1})}>
+    <Text style={s.label}>{blocks} bloc{blocks>1?'s':''}</Text>
+    <View style={{flexDirection:'row',gap:3,alignItems:'center'}}>{Array.from({length:blocks},(_,i)=><View key={i} style={{width:12,height:24,gap:2}}>
+     <View style={{flex:2,borderRadius:2,backgroundColor:c.secondaryAccent}}/><View style={{flex:1,borderRadius:2,backgroundColor:c.accent}}/>
+    </View>)}</View>
+    <View style={{flexDirection:'row',alignItems:'baseline',gap:3}}><Text style={{...s.heading,fontSize:32,lineHeight:35}}>{blocks*4}</Text><Text style={s.muted}>min</Text></View>
+    <Text style={s.muted}>{blocks*8} cycles</Text>
+    <Ionicons name={selected?'checkmark-circle':'ellipse-outline'} size={19} color={selected?c.secondaryAccent:c.borderStrong} accessible={false}/>
+   </Pressable>;
+  })}</View>:<Text style={s.muted}>Un Tabata nécessite au moins 4 minutes. Modifie la durée pour le choisir.</Text>}
+  {selectedTabata!==null?<View style={{gap:6}}>
+   <View style={{flexDirection:'row',gap:2}}>{Array.from({length:planned},(_,i)=><View key={i} style={{flex:1,height:7,borderRadius:2,backgroundColor:i<selectedTabata*4?c.accent:c.border}}/>)}</View>
+   <View style={{...s.row,justifyContent:'space-between',flexWrap:'wrap'}}><Text style={s.label}>{selectedTabata*4} min de Tabata</Text><Text style={s.muted}>{planned-selectedTabata*4} min restantes</Text></View>
+   <Text style={s.muted}>Temps restant disponible pour la préparation ou la récupération, non ajouté automatiquement.</Text>
+  </View>:null}
+ </View>:shownMechanic!=='SETS_REPS'?<View style={{gap:9}}>
+  <Text style={{...s.label,fontSize:17}}>{shownMechanic==='HIIT'?'Configure tes intervalles':'Configure ton circuit'}</Text>
+  <View style={{...s.panel,padding:9,gap:6}}>
+   <FormatCounter label="Tours" icon="repeat-outline" value={p.rounds} busy={busy} onChange={v=>updateFormatParameter('rounds',v)}/>
+   {shownMechanic==='HIIT'?<><View style={{height:StyleSheet.hairlineWidth,backgroundColor:c.border}}/>
+    <FormatCounter label="Effort" icon="timer-outline" iconColor={c.secondaryAccent} unit="s" step={5} value={p.work_seconds} busy={busy} onChange={v=>updateFormatParameter('work_seconds',v)}/>
+   </>:null}
+   <View style={{height:StyleSheet.hairlineWidth,backgroundColor:c.border}}/>
+   <FormatCounter label={shownMechanic==='HIIT'?'Récupération':'Repos entre tours'} icon="hourglass-outline" iconColor={c.accent} unit="s" step={5} min={0} value={p.rest_seconds} busy={busy} onChange={v=>updateFormatParameter('rest_seconds',v)}/>
+  </View>
+  {shownMechanic==='HIIT'&&intervalPreview.secondsPerExercise!==null?<View style={{gap:4}}>
+   <View style={{...s.row,gap:8}}>
+    <Ionicons name="time-outline" size={22} color={c.secondaryAccent} accessible={false}/>
+    <View style={{flex:1,gap:2}}><Text style={s.muted}>Temps par exercice sur {intervalPreview.rounds} tour{intervalPreview.rounds===1?'':'s'}</Text>
+     <Text style={{...s.heading,fontSize:28,lineHeight:31}}>{Math.floor(intervalPreview.secondsPerExercise/60)} min{intervalPreview.secondsPerExercise%60?' '+intervalPreview.secondsPerExercise%60+' s':''}</Text>
+    </View>
+   </View>
+   <Text style={s.muted}>La durée totale sera calculée après le choix des exercices.</Text>
+  </View>:null}
+ </View>:<Text style={s.muted}>Séries, répétitions et temps de maintien à définir pour chaque exercice.</Text>}
  <Button title="Choisir ce format" icon="arrow-down-outline" primary disabled={busy||(shownMechanic==='TABATA'&&!legacyTabata&&!allowedTabatas.includes(Number(p.blocks)))} onPress={confirmMechanic}/>
  </View>,
  <View key="exercises" style={{gap:12}}><Text style={s.muted}>{count} mouvement{count===1?'':'s'} · {fixed?'Tabata '+p.blocks:ROUTINE_MECHANICS[draft.mechanic]}</Text>{fixed?<Text style={s.muted}>Choisis le bloc de chaque mouvement. Les 8 cycles de chaque bloc alternent les mouvements dans l’ordre affiché.</Text>:null}
