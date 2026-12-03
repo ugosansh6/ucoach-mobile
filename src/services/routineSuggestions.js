@@ -1,4 +1,4 @@
-import { routinePrescriptionFor, selectRoutineCatalogue } from './routineCatalogue';
+import { routinePrescriptionFor, selectRoutineCatalogue, routineIntervalCompatible } from './routineCatalogue';
 
 const categories = ['MOBILITY', 'CORE', 'CONDITIONING'];
 const formats = ['SETS_REPS', 'CIRCUIT', 'HIIT', 'TABATA'];
@@ -110,7 +110,7 @@ export function selectRoutineSuggestions({
   const priority=category==='MOBILITY'?mobilityGoalFamilies.get(context.goal):null;
   const candidates = selectRoutineCatalogue(rows, category, mechanic).flatMap(row => {
     const profile = routinePrescriptionFor(row.id);
-    if (!profile || profile.review || selectedIds.has(row.id)) return [];
+    if (!profile || profile.review || selectedIds.has(row.id) || (['HIIT','TABATA'].includes(mechanic)&&!routineIntervalCompatible(row.id))) return [];
     if(category==='CORE'&&!['beginner','débutant'].includes(row.difficulty?.toLowerCase()))return [];
     const equipment = equipmentContext(row, equipmentIds, compatibility);
     return equipment ? [{ row, profile, family:familyOf(profile), ...equipment }] : [];

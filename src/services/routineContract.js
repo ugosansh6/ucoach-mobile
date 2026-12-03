@@ -126,7 +126,7 @@ export function normalizeRoutineDraft(draft){
     const base={name:label,exercise_id:e.exercise_id??null};
     if(e.requires_side&&!e.execution_side_mode)throw new Error('Choisis le côté à travailler pour '+label+'.');
     if(isIntervalRoutine(mechanic)){
-      if(e.interval_allowed===false&&(e.new_catalogue_pick||(draft.original_mechanic&&!isIntervalRoutine(draft.original_mechanic))))throw new Error('Choisis un mouvement adapté aux intervalles à la place de '+label+'.');
+      if(e.interval_allowed===false&&(e.new_catalogue_pick||(draft.original_mechanic&&draft.original_mechanic!==mechanic)))throw new Error(label+' : comptage ou prescription non compatible avec les intervalles. Change le format ou retire ce mouvement.');
       if(routineDoseUnit(e)==='count')throw new Error('Choisis une dose chronométrée pour ce format à intervalles.');
       if(e.execution_side_mode==='successive'||(e.execution_side_mode&&e.duration_semantics!=='total'))throw new Error('Format à temps fixe : choisis une exécution compatible sans doubler le créneau.');
       return {...base,...(fixedTabata?{tabata_block:integer(e.tabata_block??1,parameters.blocks,'Bloc — '+label)}:{}),...routineSideConfig(e,'duration')};

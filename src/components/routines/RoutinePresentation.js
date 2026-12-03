@@ -450,7 +450,7 @@ function ProgressiveSection({index,title,shortTitle,summary,active,completed,onO
   {active?<View style={{gap:12}}>{children}</View>:null}
  </Animated.View>;
 }
-function RoutineSuggestions({draft,rows,ownerId,catalogueReady,catalogueError,onOpen,onAdd,busy}){
+function RoutineSuggestions({draft,rows,ownerId,catalogueReady,catalogueError,onOpen,onAdd,onRemove,onDetail,detailLoading,picked,onPick,busy}){
  const {colors:c}=useUgerodTheme(),s=theme(c);
  const {category}=draft;
  const [open,setOpen]=useState(true),[result,setResult]=useState(null),[attempt,setAttempt]=useState(0);
@@ -467,6 +467,9 @@ function RoutineSuggestions({draft,rows,ownerId,catalogueReady,catalogueError,on
  const loading=open&&!catalogueError&&(!catalogueReady||(rows.length>0&&ownerId&&!current));
  const budget=routineSuggestionBudget(draft);
  const suggestions=selectRoutineSuggestions({...draft,rows,context:current?.context});
+ const selectedIds=new Set(draft.exercises.map(e=>e.exercise_id));
+ const retained=current?.context&&!current.context.restricted?picked.filter(item=>selectedIds.has(item.row.id)&&rows.some(row=>row.id===item.row.id)):[];
+ const visible=[...retained,...suggestions.filter(item=>!retained.some(old=>old.row.id===item.row.id))];
  return <View style={{...s.panel,padding:12,gap:8}}>
   <Pressable accessibilityRole="button" accessibilityLabel="Suggestions du coach" accessibilityState={{expanded:open}} disabled={busy} onPress={()=>setOpen(v=>!v)}
    style={{...s.row,minHeight:44}}>
@@ -477,15 +480,18 @@ function RoutineSuggestions({draft,rows,ownerId,catalogueReady,catalogueError,on
   {open?<View style={{gap:8}}>
    {loading?<ActivityIndicator accessibilityLabel="Chargement des suggestions" color={c.accent}/>:<>
     {suggestions.length?<Text style={s.muted}>{budget.estimated?'Sélection selon le temps estimé · prescriptions à définir':'Mouvements adaptés au temps disponible'}</Text>:null}
-    {suggestions.map(({row,reason},index)=><View key={row.id} style={{...s.row,paddingVertical:6,borderTopWidth:index?StyleSheet.hairlineWidth:0,borderTopColor:c.border}}>
-     <ExerciseArtwork imagePath={row.imagePath} colors={c} size={48}/>
-     <View style={{flex:1,minWidth:0,gap:2}}>
-      <ExerciseName exercise={row} bilingualPrimary="fr" style={{...s.label,fontSize:13}}/>
-      <Text style={s.muted}>{reason}</Text>
-     </View>
-     <IconButton icon="add-outline" label={'Ajouter '+row.name+' depuis les suggestions'} disabled={busy} onPress={()=>onAdd(row)}/>
-    </View>)}
-    {!suggestions.length?<Text style={s.muted}>
+    {visible.map(({row,reason},index)=>{
+     const selected=selectedIds.has(row.id);
+     return <View key={row.id} style={{...s.row,paddingVertical:6,borderTopWidth:index?StyleSheet.hairlineWidth:0,borderTopColor:c.border}}>
+      <Pressable accessibilityRole="button" accessibilityLabel={'Fiche de '+row.name} onPress={()=>onDetail({exercise_id:row.id})} disabled={detailLoading===row.id} style={{...s.row,flex:1,minWidth:0,minHeight:48,gap:9}}>
+       <ExerciseArtwork imagePath={row.imagePath} colors={c} size={48}/>
+       <View style={{flex:1,minWidth:0,gap:2}}><ExerciseName exercise={row} bilingualPrimary="fr" style={{...s.label,fontSize:13}}/><Text style={s.muted}>{reason}</Text></View>
+       {detailLoading===row.id?<ActivityIndicator color={c.accent}/>:<Ionicons name="chevron-forward" size={15} color={c.textMuted}/>}
+      </Pressable>
+      <Pressable accessibilityRole="checkbox" accessibilityLabel={(selected?'Retirer ':'Ajouter ')+row.name} accessibilityState={{checked:selected,disabled:busy}} disabled={busy} onPress={()=>{if(selected)onRemove(row.id);else{onPick({row,reason});onAdd(row);}}} style={({pressed})=>({width:44,height:44,borderRadius:11,backgroundColor:selected?c.accent:c.surfacePressed,alignItems:'center',justifyContent:'center',opacity:busy||pressed?0.65:1})}><Ionicons name={selected?'checkmark':'add-outline'} size={21} color={selected?c.textOnAccent:c.text}/></Pressable>
+     </View>;
+    })}
+    {!visible.length?<Text style={s.muted}>
      {current?.context?.restricted?'Choisis tes exercices dans le catalogue en tenant compte de tes précautions.'
       :catalogueError||current&&!current.context?'Suggestions indisponibles pour l’instant.'
       :!budget.slots?(budget.estimated?'Budget estimé atteint. Tu peux ajuster tes prescriptions.':'Temps disponible utilisé pour ce format.')
@@ -504,6 +510,7 @@ export function RoutineEditor({draft,busy,patch,changeExercise,move,addPersonal,
  const [nav,setNav]=useState(()=>initialRoutineEditorState(editing));
  const [expanded,setExpanded]=useState(null),[issue,setIssue]=useState('');
  const [formatInfo,setFormatInfo]=useState(false);
+ const [coachPicked,setCoachPicked]=useState([]),[selectionOpen,setSelectionOpen]=useState(false);
  const [detail,setDetail]=useState(null),[detailLoading,setDetailLoading]=useState(null);
  const detailRequest=useRef(0);
  const {isDark}=useUgerodTheme();
@@ -519,7 +526,7 @@ export function RoutineEditor({draft,busy,patch,changeExercise,move,addPersonal,
  useEffect(()=>{if(pending.current!==nav.active)return;const frame=requestAnimationFrame(()=>scrollTo(nav.active));return()=>cancelAnimationFrame(frame);},[nav.active,nav.revealed]);
  function layout(index,event){layouts.current[index]=event.nativeEvent.layout.y;if(pending.current===index&&activeRef.current===index)scrollTo(index);}
  function open(index){if(busy||index===nav.active)return;detailRequest.current+=1;setDetailLoading(null);setDetail(null);Keyboard.dismiss();setIssue('');setExpanded(null);closeCatalogue();pending.current=index;setNav(old=>openRoutineEditorSection(old,index));}
- function proceed(candidate=draft){if(busy)return;const message=routineEditorIssue(candidate,nav.active);if(message){setIssue(message);return;}Keyboard.dismiss();setIssue('');setExpanded(null);closeCatalogue();pending.current=Math.min(4,nav.active+1);setNav(advanceRoutineEditor);}
+ function proceed(candidate=draft){if(busy)return;const message=routineEditorIssue(candidate,nav.active);if(message){setIssue(message);return;}Keyboard.dismiss();setIssue('');setExpanded(nav.active===3?0:null);closeCatalogue();pending.current=Math.min(ROUTINE_EDITOR_SECTIONS.length-1,nav.active+1);setNav(advanceRoutineEditor);}
  function selectCategory(category){if(busy)return;patch({category,...(!draft.planned_minutes?{planned_minutes:'15'}:{})});proceed({...draft,category});}
  function selectMechanic(mechanic){if(busy)return;setFormatInfo(false);patch({mechanic});setIssue('');}
  function confirmMechanic(){
@@ -528,17 +535,17 @@ export function RoutineEditor({draft,busy,patch,changeExercise,move,addPersonal,
   patch(updates);
   proceed({...draft,...updates});
  }
- useEffect(()=>{if(!editorBackRef)return;editorBackRef.current=()=>{if(nav.active===0)return false;open(nav.active-1);return true;};return()=>{editorBackRef.current=null;};},[nav.active,nav.revealed,busy]);
+ useEffect(()=>{if(!editorBackRef)return;editorBackRef.current=()=>{if(detail){setDetail(null);return true;}if(nav.active===0)return false;open(nav.active-1);return true;};return()=>{editorBackRef.current=null;};},[nav.active,nav.revealed,busy,detail]);
  useEffect(()=>()=>{detailRequest.current+=1;},[]);
  async function openDetail(e){if(!e.exercise_id)return;const request=++detailRequest.current;setDetailLoading(e.exercise_id);setIssue('');try{const exercise=(catalogue??[]).find(x=>x.id===e.exercise_id)??await getRoutineExerciseById(e.exercise_id);if(request!==detailRequest.current)return;if(!exercise)throw new Error('Fiche exercice indisponible.');setDetail(exercise);}catch(error){if(request===detailRequest.current)setIssue(error.message||'Fiche exercice indisponible.');}finally{if(request===detailRequest.current)setDetailLoading(null);}}
  function addFree(){setExpanded(count);setIssue('');addPersonal();}
  function remove(i){patch({exercises:draft.exercises.filter((_,j)=>i!==j)});setExpanded(null);setIssue('');}
  function reorder(i,delta){move(i,delta);setExpanded(open=>open===i?i+delta:open===i+delta?i:open);}
- function complete(){const message=routineEditorIssue(draft,4);if(message){setIssue(message);return;}Keyboard.dismiss();setIssue('');save();}
- const titles=['Quel type de routine ?','Combien de temps ?','Choisis ton format','Compose ta routine','Finalise ta routine'];
- const shortTitles=['Type de routine','Durée','Format de la routine','Exercices','Finalisation'];
- const summaries=[ROUTINE_CATEGORIES[draft.category]??'À choisir',draft.planned_minutes?draft.planned_minutes+' min':'À définir',fixed?'Tabata '+p.blocks:ROUTINE_MECHANICS[draft.mechanic]??'À choisir',count+' exercice'+(count===1?'':'s'),draft.name||'À nommer'];
- const finalIssue=nav.active===4?routineEditorIssue(draft,4):'';
+ function complete(){const message=routineEditorIssue(draft,5);if(message){setIssue(message);return;}Keyboard.dismiss();setIssue('');save();}
+ const titles=['Quel type de routine ?','Combien de temps ?','Choisis ton format','Choisis tes exercices','Configure tes exercices','Finalise ta routine'];
+ const shortTitles=['Type de routine','Durée','Format de la routine','Exercices','Configuration','Finalisation'];
+ const summaries=[ROUTINE_CATEGORIES[draft.category]??'À choisir',draft.planned_minutes?draft.planned_minutes+' min':'À définir',fixed?'Tabata '+p.blocks:ROUTINE_MECHANICS[draft.mechanic]??'À choisir',count+' exercice'+(count===1?'':'s'),routineEditorIssue(draft,4)?'À configurer':'Prescriptions définies',draft.name||'À nommer'];
+ const finalIssue=nav.active===5?routineEditorIssue(draft,5):'';
  const intervalPreview=intervalFormatPreview(p);
  const selectedTabata=allowedTabatas.includes(Number(p.blocks))?Number(p.blocks):null;
  const planned=Number(draft.planned_minutes);
@@ -601,32 +608,44 @@ export function RoutineEditor({draft,busy,patch,changeExercise,move,addPersonal,
    </View>
    {hasRoutineSuggestions(draft.category)?<RoutineSuggestions draft={draft} rows={suggestionRows} ownerId={suggestionOwner}
     catalogueReady={suggestionCatalogueReady} catalogueError={suggestionCatalogueError} onOpen={onOpenSuggestions}
-    onAdd={onAddSuggestion} busy={busy}/>:null}
+    onAdd={onAddSuggestion} onRemove={id=>{const i=draft.exercises.findIndex(e=>e.exercise_id===id);if(i>=0)remove(i);}} onDetail={openDetail} detailLoading={detailLoading} picked={coachPicked} onPick={item=>setCoachPicked(old=>[...old.filter(x=>x.row.id!==item.row.id),item])} busy={busy}/>:null}
    <View style={s.row}><View style={{flex:1}}><Button title="Catalogue" icon="search-outline" onPress={openCatalogue} disabled={busy}/></View><View style={{flex:1}}><Button title="Exercice personnel" icon="add-outline" onPress={addFree} disabled={busy}/></View></View>
    <View style={{height:StyleSheet.hairlineWidth,backgroundColor:c.border}}/>
-   <View style={s.row}><Text style={{...s.label,fontSize:17,flex:1}}>Mes exercices</Text><Text style={s.muted}>{count} mouvement{count!==1?'s':''}</Text></View>
-   {!count?<View style={{alignItems:'center',padding:12,gap:5}}><Ionicons name="list-outline" size={24} color={c.textMuted}/><Text style={s.muted}>Ajoute tes premiers exercices.</Text></View>:null}
-   {fixed?<Text style={s.muted}>Choisis le bloc de chaque mouvement. Les 8 cycles de chaque bloc alternent les mouvements dans l’ordre affiché.</Text>:null}
+   <Pressable accessibilityRole="button" accessibilityState={{expanded:selectionOpen}} disabled={!count} onPress={()=>setSelectionOpen(v=>!v)} style={{...s.row,minHeight:44}}><Ionicons name="list-outline" size={20} color={c.accent}/><Text style={{...s.label,flex:1}}>{count} exercice{count!==1?'s':''} sélectionné{count!==1?'s':''}</Text>{count?<Ionicons name={selectionOpen?'chevron-up':'chevron-down'} size={18} color={c.textSecondary}/>:null}</Pressable>
+   {selectionOpen?draft.exercises.map((e,i)=>{
+    const entry=catalogue?.find(row=>row.id===e.exercise_id);
+    return <View key={i} style={{...s.row,minHeight:48,gap:8}}>
+     {e.exercise_id?<Pressable accessibilityRole="button" accessibilityLabel={'Fiche de '+e.name} onPress={()=>openDetail(e)} style={{...s.row,flex:1,minWidth:0,minHeight:44,gap:8}}><ExerciseArtwork imagePath={entry?.imagePath} colors={c} size={40}/><View style={{flex:1,minWidth:0}}><ExerciseName exercise={displayedExercise(e,catalogue)} fallback={e.name} bilingualPrimary="fr" style={{...s.label,fontSize:13}}/></View><Ionicons name="chevron-forward" size={15} color={c.textMuted}/></Pressable>:<Text style={{...s.label,flex:1}}>{e.name||'Exercice personnel · à nommer'}</Text>}
+     <IconButton icon="close-outline" label={'Retirer '+(e.name||'le mouvement')} disabled={busy} onPress={()=>remove(i)}/>
+    </View>;
+   }):null}
+   <Button title="Configurer mes exercices" icon="arrow-down-outline" primary disabled={busy||count===0} onPress={()=>proceed()}/>
+ </View>,
+ <View key="prescriptions" style={{gap:12}}>
+   <View style={s.row}><Text style={{...s.label,flex:1}}>{count} exercice{count!==1?'s':''}</Text><Ionicons name="time-outline" size={17} color={c.accent}/><Text style={s.muted}>{draft.planned_minutes} min prévues</Text></View>
+   {draft.mechanic!=='SETS_REPS'?<View style={{...s.panel,padding:10}}><View style={{...s.row,justifyContent:'space-between'}}><Text style={{...s.label,flex:1}}>{fixed?'Tabata '+p.blocks:ROUTINE_MECHANICS[draft.mechanic]}</Text><Text style={s.muted}>{fixed||draft.mechanic==='TABATA'?'20 / 10 s':interval?p.work_seconds+' / '+p.rest_seconds+' s':p.rounds+' tours · '+p.rest_seconds+' s repos'}</Text></View><Pressable accessibilityRole="button" onPress={()=>open(2)} style={{...s.row,minHeight:44}}><Ionicons name="create-outline" size={17} color={c.accent}/><Text style={s.label}>Modifier les paramètres du format</Text></Pressable></View>:null}
+   {fixed?<Text style={s.muted}>Les 8 cycles de chaque bloc alternent les mouvements dans l’ordre affiché.</Text>:null}
    {draft.exercises.map((e,i)=>{
     const entry=catalogue?.find(row=>row.id===e.exercise_id);
     const open=expanded===i;
     return <View key={i} style={{...s.panel,padding:8,gap:open?10:0,borderRadius:12}}>
      <View style={{...s.row,gap:4}}>
+      {e.exercise_id?<Pressable accessibilityRole="button" accessibilityLabel={'Fiche de '+e.name} onPress={()=>openDetail(e)} style={{minHeight:48,justifyContent:'center'}}><ExerciseArtwork imagePath={entry?.imagePath} colors={c} size={46}/></Pressable>:null}
       <Pressable accessibilityRole="button" accessibilityLabel={'Modifier '+(e.name||'exercice personnel')} accessibilityState={{expanded:open}}
        onPress={()=>setExpanded(open?null:i)} style={{...s.row,minHeight:52,flex:1,gap:7}}>
-       <ExerciseArtwork imagePath={entry?.imagePath} colors={c} size={38}/>
+       <Text style={{...s.muted,width:21}}>{String(i+1).padStart(2,'0')}</Text>
        <View style={{flex:1,gap:1}}>
         <ExerciseName exercise={displayedExercise(e,catalogue)} fallback={e.name||'Exercice personnel'} bilingualPrimary="fr" style={{...s.label,fontSize:13}}/>
-        <Text style={s.muted}>{doseText(e,draft,i)}</Text>
+        <Text style={{...s.muted,color:interval&&e.interval_allowed===false?c.error:c.textSecondary}}>{interval&&e.interval_allowed===false?'Prescription à vérifier':e.requires_side&&!e.execution_side_mode?'Choisir le côté':doseText(e,draft,i)}</Text>
        </View>
        <Ionicons name={open?'chevron-up':'chevron-down'} size={16} color={c.textSecondary}/>
       </Pressable>
-      <IconButton icon="arrow-up" label={'Monter '+(e.name||'le mouvement')} disabled={busy||i===0} onPress={()=>reorder(i,-1)}/>
-      <IconButton icon="arrow-down" label={'Descendre '+(e.name||'le mouvement')} disabled={busy||i===count-1} onPress={()=>reorder(i,1)}/>
+ 
      </View>
      {open?<View style={{gap:9,borderTopWidth:1,borderTopColor:c.border,paddingTop:9}}>
       {!e.exercise_id?<TextInput accessibilityLabel="Nom de l’exercice" value={e.name} onChangeText={name=>changeExercise(i,{name})}
        placeholder="Nom de l’exercice" placeholderTextColor={c.textMuted} style={s.field} maxLength={200}/>:null}
+      {interval&&e.interval_allowed===false?<Text accessibilityRole="alert" style={{...s.muted,color:c.error}}>Ce mouvement nécessite un comptage ou une prescription non chronométrable. Change le format ou retire-le.</Text>:null}
       <RoutineExerciseDose exercise={e} mechanic={draft.mechanic} onChange={patch=>changeExercise(i,patch)}/>
       {fixed&&Number(p.blocks)>1?<RoutineSegments label="Bloc Tabata" options={Array.from({length:Number(p.blocks)},(_,j)=>[j+1,'Tabata '+(j+1)])}
        value={Number(e.tabata_block??1)} onChange={tabata_block=>changeExercise(i,{tabata_block})}/>:null}
@@ -641,7 +660,7 @@ export function RoutineEditor({draft,busy,patch,changeExercise,move,addPersonal,
         {detailLoading===e.exercise_id?<ActivityIndicator color={c.accent}/>:<Ionicons name="information-circle-outline" size={18} color={c.accent}/>}
         <Text style={s.label}>Fiche complète</Text>
        </Pressable>:<View style={{flex:1}}/>}
-       <IconButton icon="trash-outline" label="Retirer l’exercice" danger disabled={busy} onPress={()=>remove(i)}/>
+       <IconButton icon="arrow-up" label={'Monter '+(e.name||'le mouvement')} disabled={busy||i===0} onPress={()=>reorder(i,-1)}/><IconButton icon="arrow-down" label={'Descendre '+(e.name||'le mouvement')} disabled={busy||i===count-1} onPress={()=>reorder(i,1)}/><IconButton icon="trash-outline" label="Retirer l’exercice" danger disabled={busy} onPress={()=>remove(i)}/>
       </View>
      </View>:null}
     </View>;
@@ -651,6 +670,7 @@ export function RoutineEditor({draft,busy,patch,changeExercise,move,addPersonal,
  {fixed?<View style={s.panel}>{Array.from({length:Number(p.blocks)},(_,i)=>i+1).map(block=>{const indices=tabataCycleExerciseIndices(draft,block);return <View key={block} style={{gap:5}}><Text style={s.label}>TABATA {block} · 4 min</Text>{indices.length?<View style={{flexDirection:'row',gap:3,flexWrap:'wrap'}}>{indices.map((id,j)=><View key={j} style={{backgroundColor:c.accentSoft,borderRadius:6,padding:6}}><ExerciseName exercise={displayedExercise(draft.exercises[id],catalogue)} fallback={draft.exercises[id]?.name||'À nommer'} prefix={(j+1)+'. '} style={s.muted}/></View>)}</View>:<Text style={{...s.muted,color:c.error}}>Ajoute au moins un mouvement à ce bloc.</Text>}</View>;})}</View>:null}
  {!interval&&routineKnownSeconds(draft)>0?<Text style={{...s.label,color:routineKnownSeconds(draft)>routineTimeLimit(draft.planned_minutes)?c.error:c.text}}>Temps chronométré et repos connus : {Math.floor(routineKnownSeconds(draft)/60)} min {routineKnownSeconds(draft)%60} s · hors répétitions, distances et transitions</Text>:null}
  {interval&&Number.isFinite(duration)&&duration>0?<Text style={{...s.label,color:duration>(fixed?Number(draft.planned_minutes)*60:routineTimeLimit(draft.planned_minutes))?c.error:c.text}}>Durée calculée : {Math.floor(duration/60)} min {duration%60} s</Text>:null}
+ <Button title="Ajouter des exercices" icon="add-outline" disabled={busy} onPress={()=>open(3)}/>
  <Button title="Continuer" icon="arrow-down-outline" primary disabled={busy||count===0} onPress={()=>proceed()}/>
  </View>,
  <View key="final" style={{gap:14}}>
@@ -660,9 +680,9 @@ export function RoutineEditor({draft,busy,patch,changeExercise,move,addPersonal,
  <Button title={editing?'Enregistrer la routine':'Créer ma routine'} icon="checkmark-outline" primary onPress={complete} disabled={busy||!draft.name.trim()}/>
  </View>];
  return <View style={{gap:12}}>
-  <View style={{...s.row,justifyContent:'space-between'}}><Text style={s.muted}>{shortTitles[nav.active]}</Text><Text style={s.muted}>{nav.active+1} / 5</Text></View>
+  <View style={{...s.row,justifyContent:'space-between'}}><Text style={s.muted}>{shortTitles[nav.active]}</Text><Text style={s.muted}>{nav.active+1} / {ROUTINE_EDITOR_SECTIONS.length}</Text></View>
   <View style={{flexDirection:'row',gap:5}}>{ROUTINE_EDITOR_SECTIONS.map((key,i)=><View key={key} style={{flex:1,height:4,borderRadius:3,backgroundColor:i===nav.active?c.secondaryAccent:i<=nav.revealed?c.accent:c.border}}/>)}</View>
-  {ROUTINE_EDITOR_SECTIONS.slice(0,nav.revealed+1).map((key,i)=><ProgressiveSection key={key} index={i} title={titles[i]} shortTitle={shortTitles[i]} summary={summaries[i]} active={nav.active===i} completed={i<nav.revealed&&!routineEditorIssue(draft,Math.min(i,3))} onOpen={()=>open(i)} onLayout={event=>layout(i,event)}>{sections[i]}{nav.active===i&&issue?<Text accessibilityRole="alert" style={{...s.label,color:c.error}}>{issue}</Text>:null}</ProgressiveSection>)}
+  {ROUTINE_EDITOR_SECTIONS.slice(0,nav.revealed+1).map((key,i)=><ProgressiveSection key={key} index={i} title={titles[i]} shortTitle={shortTitles[i]} summary={summaries[i]} active={nav.active===i} completed={i<nav.revealed&&!routineEditorIssue(draft,Math.min(i,4))} onOpen={()=>open(i)} onLayout={event=>layout(i,event)}>{sections[i]}{nav.active===i&&issue?<Text accessibilityRole="alert" style={{...s.label,color:c.error}}>{issue}</Text>:null}</ProgressiveSection>)}
  {detail?<ExerciseDetail key={detail.id} exercise={detail} colors={c} isDark={isDark} onClose={()=>setDetail(null)} closeLabel="Retour à ma routine"/>:null}
  </View>;
 }

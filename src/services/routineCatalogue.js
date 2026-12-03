@@ -24,11 +24,9 @@ const FILTERS = {
   },
 };
 export const routinePrescriptionFor = id => Object.prototype.hasOwnProperty.call(profiles,id) ? profiles[id] : null;
-// Controlled mobility repetitions can use a clock in a Mobility routine.
-// This is not a sports/WOD or Tabata qualification, nor a change to the recorded dose units.
-const MOBILITY_TIMED_MOVEMENTS=new Set(['EX158','EX422','EX425','EX444','EXW012','EXW035','EXW036','EXW038','EXW039']);
-export const routineIntervalCompatible = (id,mechanic,category) => routinePrescriptionFor(id)?.interval===true
-  ||(mechanic==='HIIT'&&category==='MOBILITY'&&MOBILITY_TIMED_MOVEMENTS.has(id));
+// Routine-only: ordinary repetitions and holds can be performed against a clock.
+// Count-only or unqualified prescriptions cannot be silently converted.
+export const routineIntervalCompatible = id => Boolean(routinePrescriptionFor(id)?.units?.some(unit=>unit==='REPS'||unit==='TIME'));
 
 export function routineCatalogueFilters(category,rows){
   return Object.entries(FILTERS[category]??{}).map(([id,label])=>{
@@ -45,9 +43,7 @@ export const isDedicatedRoutineExerciseId = id => typeof id === 'string' && id.s
 
 export function selectRoutineCatalogue(rows,category,mechanic){
   const ids=new Set(ROUTINE_CATALOGUE_IDS[category]??[]);
-  const interval=mechanic==='HIIT'||mechanic==='TABATA';
-  const selected=(rows??[]).filter(row=>(row.routineOnly ? row.routineCategories.includes(category) : ids.has(row.id))
-    &&(!interval||routineIntervalCompatible(row.id,mechanic,category)));
+  const selected=(rows??[]).filter(row=>row.routineOnly ? row.routineCategories.includes(category) : ids.has(row.id));
   if(category!=='CORE')return selected;
 
   const explicit=selected.filter(row=>row.routineOnly&&GENERIC_PLANKS.has(row.variantOf));
@@ -82,4 +78,26 @@ export function routineCatalogueDoseMode(row,mechanic){
   if(modes.includes('time'))return 'TIME';
   if(modes.includes('distance'))return 'DISTANCE';
   return 'REPS';
+}
+
+// Draft-only conversion. Keep authored free-format doses when switching back.
+// No invented doses or silent removal. The persisted contract selects its own fields.
+const sideFields=['execution_side_mode','execution_side','reps_semantics','duration_semantics','distance_semantics','count_semantics','rest_between_sides_seconds'];
+const timedFormat=mechanic=>mechanic==='HIIT'||mechanic==='TABATA';
+function clearedSide(){return Object.fromEntries(sideFields.map(key=>[key,undefined]));}
+function compatibleSide(exercise,unit){
+  const mode=exercise.execution_side_mode;
+  if(unit==='count'||!['single_side','alternate_sets','alternating'].includes(mode))return {};
+  return {execution_side_mode:mode,[unit+'_semantics']:'total',...(mode==='single_side'?{execution_side:exercise.execution_side}:{})};
+}
+export function adaptRoutineExerciseFormat(exercise,previousMechanic,nextMechanic){
+  const next={...exercise,...(exercise.exercise_id?{interval_allowed:routineIntervalCompatible(exercise.exercise_id)}:{})};
+  if(timedFormat(previousMechanic)===timedFormat(nextMechanic))return next;
+  if(timedFormat(nextMechanic)){
+    const previous={doseMode:exercise.doseMode,requires_side:exercise.requires_side,...Object.fromEntries(sideFields.map(key=>[key,exercise[key]]))};
+    return {...next,...clearedSide(),...compatibleSide(exercise,'duration'),doseMode:'TIME',requires_side:Boolean(exercise.requires_side||exercise.execution_side_mode==='successive'),free_format_prescription:previous};
+  }
+  const mode=routineCatalogueDoseMode({id:exercise.exercise_id,trackingModes:[]},nextMechanic);
+  const unit={REPS:'reps',TIME:'duration',DISTANCE:'distance',COUNT:'count'}[mode];
+  return {...next,...clearedSide(),...compatibleSide(exercise,unit),doseMode:mode,requires_side:mode!=='COUNT'&&Boolean(routinePrescriptionFor(exercise.exercise_id)?.side==='one'),...(exercise.free_format_prescription??{}),free_format_prescription:undefined};
 }

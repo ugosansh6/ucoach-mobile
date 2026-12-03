@@ -78,17 +78,17 @@ const empty={name:'',category:'',mechanic:'',planned_minutes:'',parameters:{},re
 assert.match(nav.routineEditorIssue(empty,0),/catégorie/);const cat={...empty,category:'PHYSIO'};assert.equal(nav.routineEditorIssue(cat,0),'');navigation=nav.advanceRoutineEditor(navigation);assert.deepEqual(navigation,{active:1,revealed:1});assert.match(nav.routineEditorIssue(cat,1),/durée/);
 const frame={...cat,planned_minutes:'15'};assert.equal(nav.routineEditorIssue(frame,1),'');assert.match(nav.routineEditorIssue(frame,2),/format/);
 const format={...frame,mechanic:'HIIT',parameters:{rounds:'3',work_seconds:'40',rest_seconds:'0'}};assert.equal(nav.routineEditorIssue(format,2),'');assert.match(nav.routineEditorIssue({...format,parameters:{...format.parameters,rest_seconds:''}},2),/récupération/);assert.match(nav.routineEditorIssue(format,3),/exercice/);
-const composed={...format,exercises:[{name:'Libre',exercise_id:null}]};assert.equal(nav.routineEditorIssue(composed,3),'');assert.match(nav.routineEditorIssue(composed,4),/nom/);assert.equal(nav.routineEditorIssue({...composed,name:'Ma routine'},4),'');assert.equal(nav.routineEditorIssue({...composed,planned_minutes:'1'},3),'');assert.match(nav.routineEditorIssue({...composed,planned_minutes:'1',parameters:{...composed.parameters,work_seconds:'90'}},3),/durée/);
-const manual={...frame,mechanic:'SETS_REPS',exercises:[{name:'Kiné',sets:'3',reps:'15'}]};assert.equal(nav.routineEditorIssue(manual,3),'');assert.match(nav.routineEditorIssue({...manual,exercises:[{name:'Kiné',sets:'',reps:'15'}]},3),/Séries/);
-navigation=nav.advanceRoutineEditor(nav.advanceRoutineEditor(nav.advanceRoutineEditor(navigation)));assert.deepEqual(navigation,{active:4,revealed:4});navigation=nav.openRoutineEditorSection(navigation,1);assert.deepEqual(navigation,{active:1,revealed:4});assert.deepEqual(nav.advanceRoutineEditor(navigation),{active:2,revealed:4});assert.deepEqual(nav.initialRoutineEditorState(true),{active:4,revealed:4});
+const composed={...format,exercises:[{name:'Libre',exercise_id:null}]};assert.equal(nav.routineEditorIssue(composed,3),'');assert.equal(nav.routineEditorIssue(composed,4),'');assert.match(nav.routineEditorIssue(composed,5),/nom/);assert.equal(nav.routineEditorIssue({...composed,name:'Ma routine'},5),'');assert.equal(nav.routineEditorIssue({...composed,planned_minutes:'1'},4),'');assert.match(nav.routineEditorIssue({...composed,planned_minutes:'1',parameters:{...composed.parameters,work_seconds:'90'}},4),/durée/);
+const manual={...frame,mechanic:'SETS_REPS',exercises:[{name:'Kiné',sets:'3',reps:'15'}]};assert.equal(nav.routineEditorIssue(manual,3),'');assert.equal(nav.routineEditorIssue({...manual,exercises:[{name:'Kiné',sets:'',reps:'15'}]},3),'');assert.match(nav.routineEditorIssue({...manual,exercises:[{name:'Kiné',sets:'',reps:'15'}]},4),/Séries/);
+navigation=nav.advanceRoutineEditor(nav.advanceRoutineEditor(nav.advanceRoutineEditor(nav.advanceRoutineEditor(navigation))));assert.deepEqual(navigation,{active:5,revealed:5});navigation=nav.openRoutineEditorSection(navigation,1);assert.deepEqual(navigation,{active:1,revealed:5});assert.deepEqual(nav.advanceRoutineEditor(navigation),{active:2,revealed:5});assert.deepEqual(nav.initialRoutineEditorState(true),{active:5,revealed:5});assert.equal(nav.ROUTINE_EDITOR_SECTIONS.length,6);
 const dash=fs.readFileSync('src/components/dashboard/DashboardCoachV6Screen.js','utf8');assert.ok(dash.indexOf('MON PROGRAMME DU JOUR')<dash.indexOf('<DashboardHistoryCalendarCoach'));assert.ok(dash.indexOf('Mes routines</Text>')>dash.indexOf('<DashboardHistoryCalendarCoach'));assert.match(dash,/section:'models'/);assert.match(dash,/\(tabs\)\/programmes/);const presentation=fs.readFileSync('src/components/routines/RoutinePresentation.js','utf8');const route=fs.readFileSync('app/routines.js','utf8');assert.match(presentation,/export function RoutineEditor/);assert.match(presentation,/ROUTINE_EDITOR_SECTIONS\.slice\(0,nav\.revealed\+1\)/);assert.match(presentation,/routineEditorIssue\(candidate,nav\.active\)/);assert.match(route,/scrollRef\.current\?\.scrollTo/);assert.match(presentation,/PhotoChoiceGrid items=\{routineCategories\}/);assert.match(presentation,/MechanicCarousel value=\{shownMechanic\}/);assert.match(presentation,/allowedTabatas.map/);assert.match(presentation,/tabataCycleExerciseIndices\(draft,block\)/);assert.match(presentation,/DurationControl value=\{Number\(draft\.planned_minutes\)\|\|15\}/);assert.doesNotMatch(presentation,/Retour au format/);assert.match(presentation,/onOpen=\{\(\)=>open\(i\)\}/);assert.match(route,/editorBackRef\.current\?\.\(\)/);assert.match(route,/ComposerExercisePickerPage colors=\{colors\}/);assert.match(route,/unrestricted equipmentIds/);
 // Routine category is an independent scope, before all shared picker filters.
 const pickerSource=fs.readFileSync('src/utils/composerPickerPresentation.js','utf8');
 const {filterPickerRows}=new Function(pickerSource.replace(/export /g,'')+';return {filterPickerRows};')();
 const profiles=require('../src/services/routinePrescriptionProfiles.json');
 const catalogueSource=fs.readFileSync('src/services/routineCatalogue.js','utf8').replace(/^import .*$/m,'');
-const catalogueApi='{ROUTINE_CATALOGUE_IDS,selectRoutineCatalogue,routineCatalogueDoseMode,routineCatalogueDoseModes,routineCatalogueSideChoices,routineCatalogueFilters,routinePrescriptionFor}';
-const {ROUTINE_CATALOGUE_IDS,selectRoutineCatalogue,routineCatalogueDoseMode,routineCatalogueDoseModes,routineCatalogueSideChoices,routineCatalogueFilters,routinePrescriptionFor}
+const catalogueApi='{ROUTINE_CATALOGUE_IDS,selectRoutineCatalogue,routineCatalogueDoseMode,routineCatalogueDoseModes,routineCatalogueSideChoices,routineCatalogueFilters,routinePrescriptionFor,routineIntervalCompatible,adaptRoutineExerciseFormat}';
+const {ROUTINE_CATALOGUE_IDS,selectRoutineCatalogue,routineCatalogueDoseMode,routineCatalogueDoseModes,routineCatalogueSideChoices,routineCatalogueFilters,routinePrescriptionFor,routineIntervalCompatible,adaptRoutineExerciseFormat}
   =new Function('profiles',catalogueSource.replace(/export /g,'')+';return '+catalogueApi)(profiles);
 assert.match(route,/selectRoutineCatalogue\(catalogue,draft\?\.category,draft\?\.mechanic\)/);
 const counts={MOBILITY:52,CORE:56,PHYSIO:87,CONDITIONING:58};
@@ -154,11 +154,15 @@ assert.deepEqual(routineCatalogueDoseModes({id:'RTN_BRISK_WALKING'}),['TIME','DI
 assert.deepEqual(routineCatalogueDoseModes({id:'EXW011'}),['COUNT']);
 assert.equal(routineCatalogueFilters('PHYSIO',fixture).length,0);
 assert.ok(routineCatalogueFilters('MOBILITY',fixture).find(f=>f.key==='MOBILITY:static').exerciseIds.has('EX161'));
-assert.ok(!selectRoutineCatalogue(fixture,'MOBILITY','TABATA').some(e=>e.id==='EX161'));
+assert.ok(selectRoutineCatalogue(fixture,'MOBILITY','TABATA').some(e=>e.id==='EX161'));
+for(const category of Object.keys(ROUTINE_CATALOGUE_IDS))for(const mechanic of ['SETS_REPS','CIRCUIT','HIIT','TABATA'])assert.deepEqual(selectRoutineCatalogue(fixture,category,mechanic),selectRoutineCatalogue(fixture,category,'SETS_REPS'));
+assert.equal(routineIntervalCompatible('EX432'),false);assert.equal(routineIntervalCompatible('EXW011'),false);assert.equal(routineIntervalCompatible('EX158'),true);assert.equal(routineIntervalCompatible('EX161'),true);
+const beforeFormat={exercise_id:'EX161',name:'Test',doseMode:'TIME',duration_seconds:'20',sets:'3',execution_side_mode:'successive',duration_semantics:'per_side',rest_between_sides_seconds:'10',requires_side:true};
+const converted=adaptRoutineExerciseFormat(beforeFormat,'SETS_REPS','HIIT');assert.equal(converted.exercise_id,beforeFormat.exercise_id);assert.equal(converted.execution_side_mode,undefined);assert.equal(converted.requires_side,true);assert.equal(converted.duration_seconds,'20');const restored=adaptRoutineExerciseFormat(converted,'HIIT','SETS_REPS');assert.equal(restored.execution_side_mode,'successive');assert.equal(restored.duration_semantics,'per_side');assert.equal(restored.rest_between_sides_seconds,'10');assert.equal(restored.sets,'3');
 assert.throws(()=>c.normalizeRoutineDraft({...fixedDraft,exercises:[
  {name:'Interdite',tabata_block:1,new_catalogue_pick:true,interval_allowed:false},
  {name:'A',tabata_block:2}
-]}),/adapté aux intervalles/);
+]}),/non compatible avec les intervalles/);
 assert.throws(()=>c.normalizeRoutineDraft({...draft,exercises:[{...prescribed,requires_side:true,execution_side_mode:undefined}]}),/côté/);
 assert.equal(nav.routineEditorIssue({...base,original_mechanic:'TABATA'},2),'');
 const recovery=c.normalizeRoutineDraft({...draft,category:'CORE',exercises:[
@@ -193,8 +197,8 @@ assert.throws(()=>c.normalizeRoutineDraft({...draft,planned_minutes:1,exercises:
 assert.ok(!c.normalizeRoutineDraft({...draft,exercises:[{name:'Pas de repos',sets:3,reps:1,set_recovery_seconds:0}]}).set_recovery);
 const {pickerZoneMatches}=new Function(pickerSource.replace(/export /g,'')+';return {pickerZoneMatches};')();
 const suggestionSource=fs.readFileSync('src/services/routineSuggestions.js','utf8').replace(/^import .*$/mg,'');
-const {selectRoutineSuggestions,routineSuggestionBudget,nextSuggestedTabataBlock}=new Function('routinePrescriptionFor','selectRoutineCatalogue',
- suggestionSource.replace(/export /g,'')+';return {selectRoutineSuggestions,routineSuggestionBudget,nextSuggestedTabataBlock};')(routinePrescriptionFor,selectRoutineCatalogue);
+const {selectRoutineSuggestions,routineSuggestionBudget,nextSuggestedTabataBlock}=new Function('routinePrescriptionFor','selectRoutineCatalogue','routineIntervalCompatible',
+ suggestionSource.replace(/export /g,'')+';return {selectRoutineSuggestions,routineSuggestionBudget,nextSuggestedTabataBlock};')(routinePrescriptionFor,selectRoutineCatalogue,routineIntervalCompatible);
 const reviewed=(id,category,extra={})=>({id,routineOnly:true,routineCategories:[category],equipmentIds:[],difficulty:'beginner',...extra});
 const context={equipmentIds:[],compatibility:{}};
 const select=(options)=>selectRoutineSuggestions({mechanic:'SETS_REPS',planned_minutes:20,exercises:[],context,...options}).map(item=>item.row.id);
@@ -217,7 +221,7 @@ const hiit={mechanic:'HIIT',planned_minutes:20,parameters:{rounds:4,work_seconds
 assert.equal(select(hiit).length,5);
 assert.equal(select({...hiit,exercises:[{exercise_id:'EXW003'}]}).length,4);
 assert.equal(select({...hiit,planned_minutes:3}).length,0);
-assert.deepEqual(selectRoutineCatalogue(timed,'MOBILITY','TABATA').map(row=>row.id),['EXW003']);
+assert.deepEqual(selectRoutineCatalogue(timed,'MOBILITY','TABATA'),timed);
 assert.equal(routineSuggestionBudget({mechanic:'HIIT',planned_minutes:20,parameters:{rounds:4,work_seconds:20,rest_seconds:10}}).slots,10);
 assert.equal(routineSuggestionBudget({mechanic:'HIIT',planned_minutes:20,parameters:{rounds:4,work_seconds:50,rest_seconds:20}}).slots,4);
 assert.equal(routineSuggestionBudget({mechanic:'HIIT',planned_minutes:20,parameters:{rounds:4,work_seconds:50,rest_seconds:''}}).slots,0);
@@ -232,12 +236,12 @@ assert.ok(coreResult.includes('EX101')&&coreResult.includes('RTN_BENT_KNEE_SIDE_
 assert.ok(!coreResult.includes('RTN_LONG_LEVER_PLANK')&&!coreResult.includes('EX081'));
 const conditioning=[{id:'EX156'},reviewed('RTN_SHADOW_BOXING','CONDITIONING'),reviewed('RTN_BOX_STEP_OVER','CONDITIONING',{equipmentIds:['E10']}),reviewed('RTN_INCLINE_MOUNTAIN_CLIMBER','CONDITIONING',{equipmentIds:['E20']})];
 const rope={equipment_ok:true,environment_ok:true,equipment_groups:[['E02']]};
-assert.deepEqual(select({rows:conditioning,category:'CONDITIONING',mechanic:'TABATA',parameters:{blocks:1},context:{equipmentIds:['E02','E10'],compatibility:{EX156:rope}}}),['EX156','RTN_SHADOW_BOXING']);
+assert.deepEqual(select({rows:conditioning,category:'CONDITIONING',mechanic:'TABATA',parameters:{blocks:1},context:{equipmentIds:['E02','E10'],compatibility:{EX156:rope}}}),["EX156","RTN_BOX_STEP_OVER","RTN_SHADOW_BOXING"]);
 assert.deepEqual(select({rows:conditioning,category:'CONDITIONING',mechanic:'CIRCUIT',parameters:{rounds:2,rest_seconds:0},context:{equipmentIds:['E02'],compatibility:{EX156:{...rope,equipment_ok:false}}}}),['RTN_SHADOW_BOXING']);
 assert.deepEqual(select({rows:conditioning,category:'CONDITIONING',mechanic:'HIIT',parameters:{rounds:2,work_seconds:30,rest_seconds:15},context:{equipmentIds:[],compatibility:{EX156:rope}}}),['RTN_SHADOW_BOXING']);
 assert.match(route,/onAddSuggestion={addRoutineSuggestion}/);
 assert.ok(presentation.includes('hasRoutineSuggestions(draft.category)?<RoutineSuggestions'));
-assert.ok(presentation.includes('onPress={()=>onAdd(row)}'));
+assert.ok(presentation.includes('onPick({row,reason});onAdd(row)'));assert.ok(presentation.includes('onDetail({exercise_id:row.id})'));assert.ok(presentation.includes('key="prescriptions"'));assert.ok(presentation.includes('Configurer mes exercices'));assert.ok(presentation.includes('accessibilityState={{checked:selected,disabled:busy}}'));
 assert.ok(presentation.indexOf('<RoutineSuggestions draft=')<presentation.indexOf('<Button title="Catalogue"'));
 assert.ok(!presentation.slice(presentation.indexOf('function RoutineSuggestions('),presentation.indexOf('export function RoutineEditor(')).includes('RoutineSegments'));
 const nameSource=fs.readFileSync('src/utils/exerciseNames.js','utf8');
