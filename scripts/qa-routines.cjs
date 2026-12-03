@@ -534,6 +534,26 @@ assert.equal(seriesSingle.set_recovery,undefined);assert.deepEqual(seriesAPI.nor
 assert.equal(seriesAPI.inheritSetDefaults({name:'Ancien',sets:'2',reps:'7',set_recovery_seconds:'0'},seriesBase.parameters,true).reps,'7');
 assert.throws(()=>seriesAPI.normalizeRoutineDraft({...seriesUpdated,exercises:[{...seriesUpdated.exercises[0],reps:'13'}]}));
 
+assert.match(presentation,/<SeriesRoutinePreview draft=\{draft\}/);
 assert.match(presentation,/<SeriesSequence draft=\{draft\}/);
 assert.match(presentation,/seriesVisualSet\(draft,index,ordinal\)/);
 assert.match(presentation,/FlatList horizontal nestedScrollEnabled/);
+
+const seriesPreviewAPI=new Function(intervalConfigSource.replace(/^import .*$/mg,'').replace(/export /g,'')+';return {seriesTileLabel,seriesSequenceLayout};')();
+const previewWork={units:[{side:null,alternating:true,label:'10 r'}],rest:20};
+assert.equal(seriesPreviewAPI.seriesTileLabel(previewWork.units[0]),'10 reps');
+assert.equal(seriesPreviewAPI.seriesTileLabel({side:'right',label:'30 s'}),'D 30 s');
+const fitFour=seriesPreviewAPI.seriesSequenceLayout(previewWork,4,300);
+assert.equal(fitFour.horizontal,false);
+assert.ok(4*fitFour.workWidth+3*fitFour.restWidth+6*fitFour.gap<=300.0001);
+assert.equal(seriesPreviewAPI.seriesSequenceLayout(previewWork,5,300).horizontal,true);
+assert.equal(seriesPreviewAPI.seriesSequenceLayout(previewWork,4,230).horizontal,true);
+assert.equal(seriesPreviewAPI.seriesSequenceLayout({units:[{side:'left',label:'30 s'},{side:'right',label:'30 s'}],rest:20},4,300).horizontal,true);
+assert.equal(seriesPreviewAPI.seriesSequenceLayout({units:[{label:'30 s'}],rest:0},4,300).horizontal,false);
+const seriesListMarkup=presentation.slice(presentation.indexOf('function IntervalConfiguration('),presentation.indexOf('function RoutineSuggestions('));
+assert.doesNotMatch(seriesListMarkup,/<SeriesSequence/);
+const seriesPreviewMarkup=presentation.slice(presentation.indexOf('function SeriesRoutinePreview('),presentation.indexOf('function IntervalConfiguration('));
+assert.match(seriesPreviewMarkup,/accessibilityState=\{\{expanded\}\}/);
+assert.match(seriesPreviewMarkup,/<SeriesSequence/);
+assert.match(seriesListMarkup,/<SeriesRoutinePreview/);
+assert.doesNotMatch(presentation.slice(presentation.indexOf('function SeriesSequence('),presentation.indexOf('function SeriesRoutinePreview(')),/↔/);

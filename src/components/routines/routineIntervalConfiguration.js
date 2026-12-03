@@ -71,3 +71,20 @@ export function seriesConfiguration(draft){
  const prescriptions=draft.exercises.map(seriesExercisePrescription);
  return {count:draft.exercises.length,valid:true,planned:Number(draft.planned_minutes)*60,seconds:routineKnownSeconds(draft),prescriptions,complete:prescriptions.length>0&&prescriptions.every(p=>p.ready&&!p.needsSide)};
 }
+
+// Fit the complete sequence when it genuinely fits. Keep legible tiles on narrow screens.
+export function seriesTileLabel(unit){
+ return (unit.side?(unit.side==='left'?'G ':'D '):'')+unit.label.replace(/ r$/,' reps');
+}
+export function seriesSequenceLayout(visual,count,width){
+ const gap=3,units=visual?.units??[],restCount=visual?.rest>0?Math.max(0,count-1):0;
+ const sideRestWidth=n=>Math.max(29,String(n+' s').length*6+5);
+ const workMin=Math.max(40,units.reduce((sum,u,j)=>sum+Math.max(32,seriesTileLabel(u).length*6+6)+(j<units.length-1&&u.sideRest>0?sideRestWidth(u.sideRest)+gap:0),0)+Math.max(0,units.length-1)*gap);
+ const restMin=Math.max(29,String((visual?.rest??0)+' s').length*6+5);
+ const gaps=Math.max(0,count+restCount-1)*gap;
+ const required=count*workMin+restCount*restMin+gaps;
+ const horizontal=!Number.isFinite(width)||width<required;
+ const extra=horizontal?0:Math.min(Math.max(0,width-required),count*Math.max(0,84-workMin)+restCount*Math.max(0,50-restMin));
+ const weight=count*1.6+restCount;
+ return {gap,horizontal,workWidth:workMin+(weight?extra*1.6/weight:0),restWidth:restMin+(weight?extra/weight:0)};
+}
