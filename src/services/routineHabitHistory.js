@@ -36,13 +36,15 @@ export function routinePracticeById(realizations) {
   return byRoutine;
 }
 
-export function routineHabitView(routines, byRoutine, range, category) {
+export function routineHabitView(routines, byRoutine, range, category, includeEmpty = false) {
   const counts = new Map();
   const rows = [];
   for (const routine of routines) {
     if (category && routine.category !== category) continue;
     const dates = new Set([...(byRoutine.get(routine.id) ?? [])].filter(date => date >= range.start && date <= range.end));
-    if (!dates.size) continue;
+    const created = routine.created_at ? localRoutineDate(new Date(routine.created_at)) : null;
+    const archived = routine.archived_at ? localRoutineDate(new Date(routine.archived_at)) : null;
+    if (!dates.size && (!includeEmpty || archived || (created && created > range.end))) continue;
     rows.push({routine, dates});
     for (const date of dates) counts.set(date, (counts.get(date) ?? 0) + 1);
   }

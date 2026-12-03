@@ -59,6 +59,8 @@ const byRoutine=habits.routinePracticeById(realizations);
 const coreHabits=habits.routineHabitView(habitRoutines,byRoutine,{start:week.start,end:week.end},'CORE');
 assert.equal(coreHabits.counts.get(week.start),1);
 assert.equal(habits.routineHabitView(habitRoutines,byRoutine,{start:week.start,end:week.end},'PHYSIO').rows.length,1);
+assert.equal(habits.routineHabitView([{id:'empty',category:'CORE',created_at:'2026-11-30T12:00:00Z'}],new Map(),{start:week.start,end:week.end},'CORE',true).rows.length,1);
+assert.equal(habits.routineHabitView([{id:'future',category:'CORE',created_at:'2027-01-01T12:00:00Z'}],new Map(),{start:week.start,end:week.end},'CORE',true).rows.length,0);
 const goalHistory={core:[{starts:pastWeek.start,target:1},{starts:week.start,target:3}],archived:[{starts:pastWeek.start,target:1}]};
 const currentCommitments=habits.routineCommitments(habitRoutines,goalHistory,byRoutine,week,week);
 assert.deepEqual(currentCommitments.map(({target,count,streak,record,reached})=>[target,count,streak,record,reached]),[[3,2,1,1,false]]);
@@ -68,7 +70,7 @@ const archivedCommitments=[{...habitRoutines[0],archived_at:new Date(2026,10,29,
 assert.equal(habits.routineCommitments(archivedCommitments,goalHistory,byRoutine,pastWeek,week).length,1);
 assert.equal(habits.routineCommitments(archivedCommitments,goalHistory,byRoutine,week,week).length,0);
 assert.equal(habits.routineCommitments(habitRoutines,goalHistory,byRoutine,routinePracticeWeek(sundayNight,-2),week).length,0);
-for(const path of ['app/routines.js','src/components/routines/RoutinePresentation.js','src/components/creation/MechanicCarousel.js','src/components/routines/routineEditorNavigation.js','src/components/dashboard/DashboardCoachV6Screen.js','src/services/routineService.js','src/services/routineContract.js'])require('@babel/parser').parse(fs.readFileSync(path,'utf8'),{sourceType:'module',plugins:['jsx']});
+for(const path of ['app/routines.js','src/components/routines/RoutinePresentation.js','src/components/routines/RoutineRegularity.js','src/components/navigation/CategoryNavigation.js','src/components/creation/MechanicCarousel.js','src/components/routines/routineEditorNavigation.js','src/components/dashboard/DashboardCoachV6Screen.js','src/services/routineService.js','src/services/routineContract.js'])require('@babel/parser').parse(fs.readFileSync(path,'utf8'),{sourceType:'module',plugins:['jsx']});
 const navSource=fs.readFileSync('src/components/routines/routineEditorNavigation.js','utf8');
 const nav=new Function(source.replace(/export /g,'')+'\n'+navSource.replace(/^import .*;$/m,'').replace(/export /g,'')+';return {initialRoutineEditorState,openRoutineEditorSection,advanceRoutineEditor,routineEditorIssue,ROUTINE_EDITOR_SECTIONS};')();
 let navigation=nav.initialRoutineEditorState();assert.deepEqual(navigation,{active:0,revealed:0});assert.deepEqual(nav.openRoutineEditorSection(navigation,3),navigation);

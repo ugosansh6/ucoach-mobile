@@ -44,84 +44,140 @@ function IconButton({icon, label, onPress, disabled}) {
   </Pressable>;
 }
 
-function Action({label, accessibilityLabel, onPress, disabled}) {
+function Action({label, accessibilityLabel, onPress, disabled, icon, primary = false}) {
   const {colors: c} = useUgerodTheme(), s = styles(c);
   return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} disabled={disabled} onPress={onPress}
-    style={({pressed}) => [s.target, {alignSelf: 'flex-start', opacity: disabled || pressed ? 0.55 : 1}]}>
-    <Text style={{...s.label, textDecorationLine: 'underline'}}>{label}</Text>
+    style={({pressed}) => [s.target, {alignSelf: primary ? 'stretch' : 'flex-start', flexDirection: 'row', gap: 6,
+      paddingHorizontal: primary ? 14 : 9, borderRadius: 9, borderWidth: primary ? 0 : 1, borderColor: c.accent,
+      backgroundColor: primary ? c.accent : c.background, opacity: disabled || pressed ? 0.55 : 1}]}>
+    {icon ? <Ionicons name={icon} color={primary ? c.textOnAccent : c.secondaryAccent} size={17} accessible={false}/> : null}
+    <Text style={{...s.label, fontSize: 13, color: primary ? c.textOnAccent : c.text}}>{label}</Text>
   </Pressable>;
 }
 
-function DayChecks({week, dates, showDays = true}) {
+function DayChecks({week, dates, showDays = true, today}) {
   const {colors: c} = useUgerodTheme(), s = styles(c);
-  return <View style={{flexDirection: 'row', gap: 3}}>
+  return <View style={{flexDirection: 'row', gap: 4}}>
     {week.days.map(({date, key}) => {
-      const completed = dates.has(key);
-      return <View key={key} accessible accessibilityLabel={namedDay.format(date) + (completed ? ', réalisée' : ', sans réalisation')}
-        style={{flex: 1, minWidth: 0, minHeight: showDays ? 32 : 24, alignItems: 'center', justifyContent: 'center'}}>
-        {showDays ? <Text style={s.secondary}>{ROUTINE_DAYS[date.getDay()][0]}</Text> : null}
-        {completed ? <Ionicons name="checkmark" color={c.accent} size={16} accessible={false}/> : <View style={{height: 16}}/>}
+      const completed = dates.has(key), future = key > today;
+      return <View key={key} accessible accessibilityLabel={namedDay.format(date) + (completed ? ', réalisée' : future ? ', à venir' : ', sans réalisation')}
+        style={{flex: 1, minWidth: 0, alignItems: 'center', gap: 3}}>
+        {showDays ? <Text style={{...s.secondary, color: key === today ? c.text : c.textSecondary}}>{ROUTINE_DAYS[date.getDay()][0]}</Text> : null}
+        <View style={{width: '100%', maxWidth: 34, height: 24, borderRadius: 5, alignItems: 'center', justifyContent: 'center',
+          backgroundColor: completed ? c.accent : future ? c.background : c.surfacePressed,
+          borderWidth: future || key === today ? 1 : 0, borderColor: key === today ? c.secondaryAccent : c.border}}>
+          {completed ? <Ionicons name="checkmark" color={c.textOnAccent} size={15} accessible={false}/> : null}
+        </View>
       </View>;
     })}
   </View>;
 }
 
-function CommitmentStats({entry, week, isCurrent}) {
+const categoryIcons = {MOBILITY: 'body-outline', CORE: 'shield-outline', PHYSIO: 'medkit-outline', CONDITIONING: 'flash-outline'};
+function categoryLabel(code) {return categories.find(item => item.code === code)?.label ?? 'Routine';}
+
+function CommitmentCard({entry, onPress}) {
   const {colors: c} = useUgerodTheme(), s = styles(c);
-  return <>
-    <View style={{...s.row, justifyContent: 'space-between', flexWrap: 'wrap'}}>
-      <Text style={s.secondary}>Objectif · {entry.target}/sem</Text>
-      <Text style={s.label}>{entry.count}/{entry.target}{isCurrent ? ' cette semaine' : ' réalisés'}</Text>
+  return <Pressable accessibilityRole="button" accessibilityLabel={'Détail de ' + entry.routine.name + ', ' + entry.streak + ' semaines réussies d’affilée'}
+    onPress={onPress} style={({pressed}) => ({...s.surface, width: 148, minHeight: 116, padding: 11, gap: 5, opacity: pressed ? 0.72 : 1})}>
+    <View style={s.row}>
+      <Ionicons name={categoryIcons[entry.routine.category] ?? 'fitness-outline'} color={c.accent} size={18} accessible={false}/>
+      <Text style={{...s.secondary, flex: 1}} numberOfLines={1}>{categoryLabel(entry.routine.category)}</Text>
+      <Ionicons name="chevron-forward" color={c.textSecondary} size={15} accessible={false}/>
     </View>
-    <DayChecks week={week} dates={entry.dates}/>
-    <View style={{...s.row, gap: 16, flexWrap: 'wrap'}}>
-      <View style={s.row} accessible accessibilityLabel={entry.streak + ' semaines réussies d’affilée'}>
-        <Ionicons name="flame-outline" size={16} color={c.secondaryAccent} accessible={false}/>
-        <Text style={s.secondary}>{entry.streak} {entry.streak > 1 ? 'semaines' : 'semaine'}</Text>
-      </View>
-      <View style={s.row} accessible accessibilityLabel={'Record, ' + entry.record + ' semaines'}>
-        <Ionicons name="trophy-outline" size={16} color={c.secondaryAccent} accessible={false}/>
-        <Text style={s.secondary}>Record {entry.record}</Text>
-      </View>
+    <Text numberOfLines={2} style={{...s.label, minHeight: 38}}>{entry.routine.name}</Text>
+    <View style={{...s.row, gap: 5}}>
+      <Ionicons name="flame-outline" size={20} color={c.secondaryAccent} accessible={false}/>
+      <Text style={{...s.heading, fontSize: 28, lineHeight: 31}}>{entry.streak}</Text>
+      <Text style={{...s.secondary, flex: 1}}>sem. d’affilée</Text>
     </View>
-  </>;
+  </Pressable>;
 }
 
-function HabitHeatmap({range, counts}) {
+function CommitmentStats({entry, week, today, isCurrent, onEdit}) {
+  const {colors: c} = useUgerodTheme(), s = styles(c);
+  return <View style={{gap: 12}}>
+    <View style={{...s.row, justifyContent: 'space-between'}}>
+      <Text style={s.secondary}>Objectif · {entry.target}/sem</Text>
+      {onEdit ? <Action label="Modifier" onPress={onEdit} icon="create-outline"/> : null}
+    </View>
+    <View style={s.row}>
+      <Ionicons name="checkmark-circle-outline" size={23} color={c.secondaryAccent} accessible={false}/>
+      <Text style={{...s.heading, fontSize: 37, lineHeight: 40}}>{entry.count}/{entry.target}</Text>
+      <Text style={{...s.secondary, flex: 1}}>{isCurrent ? 'cette semaine' : 'réalisations'}</Text>
+      {entry.reached ? <Ionicons name="checkmark-circle" size={20} color={c.accent} accessible={false}/> : null}
+    </View>
+    <DayChecks week={week} dates={entry.dates} today={today}/>
+    <View style={{...s.row, gap: 12, paddingTop: 7, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border}}>
+      <View style={{flex: 1, gap: 2}} accessible accessibilityLabel={entry.streak + ' semaines réussies d’affilée'}>
+        <View style={s.row}><Ionicons name="flame-outline" size={22} color={c.secondaryAccent} accessible={false}/><Text style={{...s.heading, fontSize: 29, lineHeight: 32}}>{entry.streak}</Text></View>
+        <Text style={s.secondary}>Sem. d’affilée</Text>
+      </View>
+      <View style={{width: 1, height: 38, backgroundColor: c.border}}/>
+      <View style={{flex: 1, gap: 2}} accessible accessibilityLabel={'Record, ' + entry.record + ' semaines'}>
+        <View style={s.row}><Ionicons name="trophy-outline" size={21} color={c.accent} accessible={false}/><Text style={{...s.heading, fontSize: 29, lineHeight: 32}}>{entry.record}</Text></View>
+        <Text style={s.secondary}>Record (sem.)</Text>
+      </View>
+    </View>
+  </View>;
+}
+
+function HabitHeatmap({range, counts, today}) {
   const {colors: c} = useUgerodTheme(), s = styles(c);
   const weeks = routineHabitDays(range);
   const days = weeks.flat().filter(day => day.key >= range.start && day.key <= range.end);
-  return <View style={{gap: 5}}>
+  const compact = weeks.length > 7;
+  return <View style={{gap: compact ? 3 : 5}}>
     <Text style={s.secondary}>{formatRange(days[0].date, days[days.length - 1].date)}</Text>
+    <View style={{flexDirection: 'row', gap: 3}}>
+      <View style={{width: 25}}/>
+      {weeks.map((week, i) => <Text key={week[0].key} numberOfLines={1} style={{...s.secondary, flex: 1, fontSize: 10, textAlign: 'center'}}>
+        {!compact || i % 4 === 0 ? (week.find(day => day.key >= range.start && day.key <= range.end)?.date.getDate() ?? '') : ''}
+      </Text>)}
+    </View>
     {weeks[0].map((day, index) => <View key={day.key} style={{flexDirection: 'row', alignItems: 'center', gap: 3}}>
-      <Text style={{...s.secondary, width: 14}}>{ROUTINE_DAYS[day.date.getDay()][0]}</Text>
+      <Text style={{...s.secondary, width: 25, fontSize: 11}}>{ROUTINE_DAYS[day.date.getDay()]}</Text>
       {weeks.map(week => {
-        const cell = week[index];
-        const shown = cell.key >= range.start && cell.key <= range.end;
+        const cell = week[index], shown = cell.key >= range.start && cell.key <= range.end;
         const count = counts.get(cell.key) ?? 0;
         return <View key={cell.key} accessible={shown}
           accessibilityLabel={shown ? namedDay.format(cell.date) + ', ' + count + (count === 1 ? ' réalisation' : ' réalisations') : undefined}
-          style={{flex: 1, minWidth: 0, height: weeks.length > 7 ? 17 : 23, borderRadius: 3,
-            backgroundColor: !shown ? c.background : count ? c.accent : c.surfacePressed,
-            opacity: count ? (count >= 3 ? 1 : count === 2 ? 0.86 : 0.69) : 1}}/>;
+          style={{flex: 1, minWidth: 0, aspectRatio: compact ? 1 : 1.65, borderRadius: compact ? 3 : 5,
+            alignItems: 'center', justifyContent: 'center',
+            backgroundColor: !shown ? 'transparent' : count ? c.accent : c.surfacePressed,
+            borderWidth: shown && cell.key === today ? 1.5 : 0, borderColor: c.secondaryAccent}}>
+          {shown && count > 0 && !compact ? <Ionicons name="checkmark" size={15} color={c.textOnAccent} accessible={false}/> : null}
+        </View>;
       })}
+    </View>)}
+    <View style={{...s.row, flexWrap: 'wrap', gap: 12, marginTop: 4}}>
+      <View style={s.row}><View style={{width: 11, height: 11, borderRadius: 3, backgroundColor: c.accent}}/><Text style={s.secondary}>Pratiqué</Text></View>
+      <View style={s.row}><View style={{width: 11, height: 11, borderRadius: 3, backgroundColor: c.surfacePressed}}/><Text style={s.secondary}>Sans réalisation</Text></View>
+    </View>
+  </View>;
+}
+
+function WeekHabits({week, rows, today}) {
+  const {colors: c} = useUgerodTheme(), s = styles(c);
+  return <View style={{gap: 5}}>
+    <Text style={s.secondary}>{formatRange(week.days[0].date, week.days[6].date)}</Text>
+    <View style={s.row}><View style={{flex: 3}}/><View style={{flex: 5, flexDirection: 'row', gap: 4}}>
+      {week.days.map(day => <View key={day.key} style={{flex: 1, alignItems: 'center'}}>
+        <Text style={{...s.secondary, fontSize: 10}}>{ROUTINE_DAYS[day.date.getDay()][0]}</Text>
+        <Text style={{...s.secondary, fontSize: 10, color: day.key === today ? c.secondaryAccent : c.textSecondary}}>{day.date.getDate()}</Text>
+      </View>)}
+    </View></View>
+    {rows.map(({routine, dates}) => <View key={routine.id}
+      style={{...s.row, minHeight: 40, paddingVertical: 5, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.border}}>
+      <View style={{flex: 3, minWidth: 0}}>
+        <Text numberOfLines={2} style={{...s.label, fontSize: 12}}>{routine.name}</Text>
+        <Text style={{...s.secondary, fontSize: 11}}>{categoryLabel(routine.category)}</Text>
+      </View>
+      <View style={{flex: 5}}><DayChecks week={week} dates={dates} showDays={false} today={today}/></View>
     </View>)}
   </View>;
 }
 
-function WeekHabits({week, rows}) {
-  const {colors: c} = useUgerodTheme(), s = styles(c);
-  return <View style={{gap: 4}}>
-    <View style={s.row}><View style={{flex: 3}}/><View style={{flex: 5, flexDirection: 'row', gap: 3}}>
-      {week.days.map(day => <Text key={day.key} style={{...s.secondary, flex: 1, textAlign: 'center'}}>{ROUTINE_DAYS[day.date.getDay()][0]}</Text>)}
-    </View></View>
-    {rows.map(({routine, dates}) => <View key={routine.id}
-      style={{...s.row, minHeight: 33, paddingVertical: 4, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.border}}>
-      <Text numberOfLines={2} style={{...s.label, flex: 3, fontSize: 12}}>{routine.name}</Text>
-      <View style={{flex: 5}}><DayChecks week={week} dates={dates} showDays={false}/></View>
-    </View>)}
-  </View>;
-}
 
 function useReducedMotion() {
   const [reduced, setReduced] = useState(true);
@@ -138,7 +194,7 @@ function HabitSection({week, today, routines, byRoutine, reduced, period, catego
   const {colors: c} = useUgerodTheme(), s = styles(c);
   const transition = useRef(new Animated.Value(1)).current;
   const range = routineHabitPeriod(week, today, period);
-  const {rows, counts} = routineHabitView(routines, byRoutine, range, category);
+  const {rows, counts} = routineHabitView(routines, byRoutine, range, category, true);
 
   function changePeriod(value) {
     if (value === period) return;
@@ -154,8 +210,18 @@ function HabitSection({week, today, routines, byRoutine, reduced, period, catego
     <CategoryNavigation label="Catégorie des habitudes" items={categories} value={category} onChange={onCategory} slideIndicator={!reduced}/>
     <Animated.View style={{gap: 8, opacity: transition.interpolate({inputRange: [0, 1], outputRange: [0.55, 1]}),
       transform: [{scaleX: transition.interpolate({inputRange: [0, 1], outputRange: [0.93, 1]})}]}}>
-      {period ? <HabitHeatmap range={range} counts={counts}/> : rows.length ? <WeekHabits week={week} rows={rows}/> : null}
-      {!rows.length ? <Text style={s.secondary}>Aucune réalisation sur cette période.</Text> : null}
+      {period ? <View style={{...s.surface, padding: 10, gap: 10}}>
+        <View style={{...s.row, gap: 12}}>
+          <View style={{flex: 1}}><Text style={{...s.heading, fontSize: 28, lineHeight: 31}}>{[...counts.values()].reduce((sum, n) => sum + n, 0)}</Text><Text style={s.secondary}>Routines réalisées</Text></View>
+          <View style={{flex: 1}}><Text style={{...s.heading, fontSize: 28, lineHeight: 31}}>{counts.size}</Text><Text style={s.secondary}>Jours de pratique</Text></View>
+        </View>
+        <HabitHeatmap range={range} counts={counts} today={today}/>
+      </View> : rows.length ? <WeekHabits week={week} rows={rows} today={today}/> : null}
+      {period ? rows.map(({routine, dates}) => <View key={routine.id} style={{...s.row, paddingVertical: 5, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.border}}>
+        <View style={{flex: 1, minWidth: 0}}><Text numberOfLines={2} style={s.label}>{routine.name}</Text><Text style={s.secondary}>{categoryLabel(routine.category)}</Text></View>
+        <Text style={{...s.heading, fontSize: 24, lineHeight: 27}}>{dates.size}</Text><Text style={s.secondary}>réal.</Text>
+      </View>) : null}
+      {!counts.size ? <Text style={s.secondary}>Aucune réalisation sur cette période.</Text> : null}
     </Animated.View>
   </View>;
 }
@@ -201,7 +267,7 @@ export default function RoutineRegularity({ownerId, onClose}) {
   const start = week.days[0].date, end = week.days[6].date;
 
   function openEditor(routine) {
-    setEditTarget(data.goals[routine.id]?.at(-1)?.target ?? 1);
+    setEditTarget(data.goals[routine.id]?.at(-1)?.target ?? Math.max(1, Math.min(7, routine.recurrence_days.length)));
     setEditError(false);
     setSheet({kind: 'edit', id: routine.id});
   }
@@ -239,7 +305,10 @@ export default function RoutineRegularity({ownerId, onClose}) {
         </View>
         <View style={s.row}>
           <IconButton icon="chevron-back" label="Semaine précédente" onPress={() => setOffset(value => value - 1)}/>
-          <Text accessibilityLiveRegion="polite" style={{...s.label, flex: 1, textAlign: 'center'}}>{formatRange(start, end)}</Text>
+          <View style={{flex: 1, alignItems: 'center', gap: 2}}>
+            <Text style={s.secondary}>{offset === 0 ? 'Cette semaine' : offset === -1 ? 'Semaine dernière' : 'Semaine sélectionnée'}</Text>
+            <Text accessibilityLiveRegion="polite" style={{...s.label, textAlign: 'center'}}>{formatRange(start, end)}</Text>
+          </View>
           <IconButton icon="chevron-forward" label="Semaine suivante" disabled={offset === 0} onPress={() => setOffset(value => Math.min(0, value + 1))}/>
         </View>
         {!status ? <ActivityIndicator accessibilityLabel="Chargement des réalisations" color={c.accent}/> : null}
@@ -249,31 +318,18 @@ export default function RoutineRegularity({ownerId, onClose}) {
         </View> : null}
         {data ? <>
           <View style={{...s.row, gap: 13, paddingBottom: 9, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.border}}>
-            <Text style={{...s.heading, fontSize: 43, lineHeight: 46}}>{entries.length ? reached + '/' + entries.length : '—'}</Text>
-            <Text style={s.label}>Objectifs atteints</Text>
+            <Ionicons name="locate-outline" color={c.secondaryAccent} size={25} accessible={false}/>
+            <Text style={{...s.heading, fontSize: 39, lineHeight: 43}}>{entries.length ? reached + '/' + entries.length : '—'}</Text>
+            <Text style={{...s.label, flex: 1}}>{entries.length ? 'Objectifs atteints' : 'Aucun objectif défini'}</Text>
           </View>
           <View style={{gap: 8}}>
             <Text accessibilityRole="header" style={s.section}>Mes engagements</Text>
             {!entries.length ? <Text style={s.secondary}>Aucun objectif pour cette semaine.</Text> : null}
-            {entries.map(entry => {
-              const pending = data.goals[entry.routine.id].at(-1);
-              return <View key={entry.routine.id} style={s.surface}>
-                <Pressable accessibilityRole="button" accessibilityLabel={'Détail de ' + entry.routine.name}
-                  accessibilityHint={entry.count + ' sur ' + entry.target + ' jours réalisés'}
-                  onPress={() => setSheet({kind: 'detail', id: entry.routine.id})}
-                  style={{gap: 4, paddingHorizontal: 12, paddingBottom: 10}}>
-                  <Text style={{...s.label, minHeight: 44, paddingVertical: 12,
-                    paddingRight: entry.routine.archived_at ? 0 : 68}}>{entry.routine.name}</Text>
-                  <CommitmentStats entry={entry} week={week} isCurrent={offset === 0}/>
-                  {offset === 0 && !entry.routine.archived_at && pending.starts > currentWeek.start
-                    ? <Text style={s.secondary}>Dès le {shortDate.format(nextWeek.days[0].date)} · {pending.target}/sem</Text> : null}
-                </Pressable>
-                {!entry.routine.archived_at ? <View style={{position: 'absolute', top: 0, right: 12}}>
-                  <Action label="Modifier" accessibilityLabel={'Modifier l’objectif de ' + entry.routine.name} onPress={() => openEditor(entry.routine)}/>
-                </View> : null}
-              </View>;
-            })}
-            {offset === 0 && available.length ? <Action label="Définir un objectif" onPress={() => setSheet({kind: 'pick'})}/> : null}
+            {entries.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap: 8, paddingVertical: 2}}>
+              {entries.map(entry => <CommitmentCard key={entry.routine.id} entry={entry} onPress={() => setSheet({kind: 'detail', id: entry.routine.id})}/>)}
+            </ScrollView> : null}
+            {offset === 0 && available.length ? <Action label="Définir un objectif" icon="add-outline" onPress={() => setSheet({kind: 'pick'})}/> : null}
+
           </View>
           <HabitSection week={week} today={today} routines={data.routines} byRoutine={data.byRoutine} reduced={reduced}
             period={period} category={category} onPeriod={setPeriod} onCategory={setCategory}/>
@@ -290,21 +346,27 @@ export default function RoutineRegularity({ownerId, onClose}) {
             <IconButton icon="close" label="Fermer" disabled={saving} onPress={dismiss}/>
           </View>
           <ScrollView contentContainerStyle={{gap: 8}}>
-            {sheet.kind === 'pick' ? available.map(routine => <Action key={routine.id} label={routine.name} onPress={() => openEditor(routine)}/>) : null}
+            {sheet.kind === 'pick' ? available.map(routine => <Pressable key={routine.id} accessibilityRole="button" onPress={() => openEditor(routine)}
+              style={({pressed}) => ({...s.row, ...s.surface, minHeight: 50, padding: 10, opacity: pressed ? 0.7 : 1})}>
+              <Ionicons name={categoryIcons[routine.category] ?? 'fitness-outline'} size={21} color={c.accent}/>
+              <View style={{flex: 1}}><Text style={s.label}>{routine.name}</Text><Text style={s.secondary}>{categoryLabel(routine.category)} · {routine.recurrence_days.length}/sem</Text></View>
+              <Ionicons name="chevron-forward" color={c.textSecondary} size={18}/>
+            </Pressable>) : null}
             {sheet.kind === 'detail' && sheetEntry ? <>
-              <CommitmentStats entry={sheetEntry} week={week} isCurrent={offset === 0}/>
-              {!sheetRoutine.archived_at ? <Action label="Modifier" onPress={() => openEditor(sheetRoutine)}/> : null}
+              <CommitmentStats entry={sheetEntry} week={week} today={today} isCurrent={offset === 0}
+                onEdit={!sheetRoutine.archived_at && offset === 0 ? () => openEditor(sheetRoutine) : undefined}/>
+              {offset === 0 && sheetVersions?.at(-1)?.starts > currentWeek.start ? <Text style={s.secondary}>Dès le {shortDate.format(nextWeek.days[0].date)} · {sheetVersions.at(-1).target}/sem</Text> : null}
             </> : null}
             {sheet.kind === 'edit' ? <>
-              <Text style={s.label}>Jours de pratique par semaine</Text>
-              <View style={s.row}>
+              <Text style={s.label}>Objectif hebdomadaire</Text>
+              <View style={{...s.row, justifyContent: 'center', gap: 16, paddingVertical: 5}}>
                 <IconButton icon="remove" label="Diminuer l’objectif" disabled={saving || editTarget === 1} onPress={() => setEditTarget(n => Math.max(1, n - 1))}/>
-                <Text accessibilityLiveRegion="polite" style={{...s.heading, minWidth: 35, textAlign: 'center'}}>{editTarget}</Text>
+                <View style={{minWidth: 100, alignItems: 'center'}}><Text accessibilityLiveRegion="polite" style={{...s.heading, fontSize: 42, lineHeight: 45}}>{editTarget}</Text><Text style={s.secondary}>fois / semaine</Text></View>
                 <IconButton icon="add" label="Augmenter l’objectif" disabled={saving || editTarget === 7} onPress={() => setEditTarget(n => Math.min(7, n + 1))}/>
               </View>
               <Text style={s.secondary}>{sheetVersions?.length ? 'Dès le ' + shortDate.format(nextWeek.days[0].date) : 'Dès cette semaine'} · Sur cet appareil</Text>
               {editError ? <Text accessibilityRole="alert" style={s.text}>Impossible d’enregistrer l’objectif.</Text> : null}
-              <Action label={saving ? 'Enregistrement…' : 'Enregistrer'} onPress={saveGoal} disabled={saving}/>
+              <Action label={saving ? 'Enregistrement…' : 'Enregistrer'} icon="checkmark" primary onPress={saveGoal} disabled={saving}/>
             </> : null}
           </ScrollView>
         </View>
