@@ -197,8 +197,8 @@ assert.throws(()=>c.normalizeRoutineDraft({...draft,planned_minutes:1,exercises:
 assert.ok(!c.normalizeRoutineDraft({...draft,exercises:[{name:'Pas de repos',sets:3,reps:1,set_recovery_seconds:0}]}).set_recovery);
 const {pickerZoneMatches}=new Function(pickerSource.replace(/export /g,'')+';return {pickerZoneMatches};')();
 const suggestionSource=fs.readFileSync('src/services/routineSuggestions.js','utf8').replace(/^import .*$/mg,'');
-const {selectRoutineSuggestions,routineSuggestionBudget,nextSuggestedTabataBlock}=new Function('routinePrescriptionFor','selectRoutineCatalogue','routineIntervalCompatible',
- suggestionSource.replace(/export /g,'')+';return {selectRoutineSuggestions,routineSuggestionBudget,nextSuggestedTabataBlock};')(routinePrescriptionFor,selectRoutineCatalogue,routineIntervalCompatible);
+const {selectRoutineSuggestions,routineSuggestionBudget,nextSuggestedTabataBlock,visibleRoutineSuggestions}=new Function('routinePrescriptionFor','selectRoutineCatalogue','routineIntervalCompatible',
+ suggestionSource.replace(/export /g,'')+';return {selectRoutineSuggestions,routineSuggestionBudget,nextSuggestedTabataBlock,visibleRoutineSuggestions};')(routinePrescriptionFor,selectRoutineCatalogue,routineIntervalCompatible);
 const reviewed=(id,category,extra={})=>({id,routineOnly:true,routineCategories:[category],equipmentIds:[],difficulty:'beginner',...extra});
 const context={equipmentIds:[],compatibility:{}};
 const select=(options)=>selectRoutineSuggestions({mechanic:'SETS_REPS',planned_minutes:20,exercises:[],context,...options}).map(item=>item.row.id);
@@ -219,6 +219,17 @@ const timed=['EXW003','EX158','EX422','EX425','EX444','EXW012','EXW035','EXW036'
 const timedContext={...context,compatibility:Object.fromEntries(timed.map(row=>[row.id,clear]))};
 const hiit={mechanic:'HIIT',planned_minutes:20,parameters:{rounds:4,work_seconds:40,rest_seconds:20},category:'MOBILITY',rows:timed,context:timedContext};
 assert.equal(select(hiit).length,5);
+const longHiit={...hiit,parameters:{rounds:4,work_seconds:20,rest_seconds:10}};
+assert.equal(routineSuggestionBudget(longHiit).slots,10);
+assert.equal(select(longHiit).length,8);
+const selectedCoach=timed.slice(0,3).map(row=>({row,reason:'Test'}));
+const newCoach=timed.slice(2).map(row=>({row,reason:'Test'}));
+const shownCoach=visibleRoutineSuggestions(selectedCoach,newCoach);
+assert.equal(shownCoach.length,8);
+assert.deepEqual(shownCoach.slice(0,3),selectedCoach);
+assert.equal(new Set(shownCoach.map(item=>item.row.id)).size,8);
+assert.deepEqual(visibleRoutineSuggestions(selectedCoach,[]),selectedCoach);
+assert.ok(presentation.includes('visibleRoutineSuggestions(retained,suggestions)'));
 assert.equal(select({...hiit,exercises:[{exercise_id:'EXW003'}]}).length,4);
 assert.equal(select({...hiit,planned_minutes:3}).length,0);
 assert.deepEqual(selectRoutineCatalogue(timed,'MOBILITY','TABATA'),timed);

@@ -4,6 +4,15 @@ const categories = ['MOBILITY', 'CORE', 'CONDITIONING'];
 const formats = ['SETS_REPS', 'CIRCUIT', 'HIIT', 'TABATA'];
 
 export const hasRoutineSuggestions = category => categories.includes(category);
+export const ROUTINE_SUGGESTION_LIMIT=8;
+
+// Selected coach suggestions keep their checkmarks and count toward the display limit.
+// This is not a limit on the authored routine or its time budget.
+export function visibleRoutineSuggestions(retained,suggestions){
+  const unique=new Map();
+  for(const item of [...retained,...suggestions])if(!unique.has(item.row.id))unique.set(item.row.id,item);
+  return [...unique.values()].slice(0,ROUTINE_SUGGESTION_LIMIT);
+}
 
 const mobilityFamilies = [
   ['dynamic', 'Mobilité dynamique'],
@@ -124,7 +133,7 @@ export function selectRoutineSuggestions({
   }
   // Prefer complementary families and body regions, then fill with compatible alternatives.
   // Never reuse an exercise ID. Equipment and precaution gates remain unchanged.
-  while(candidates.length&&result.length<slots){
+  while(candidates.length&&result.length<Math.min(slots,ROUTINE_SUGGESTION_LIMIT)){
     candidates.sort((a,b)=>
       (familyUse.get(a.family)??0)-(familyUse.get(b.family)??0)
       ||(regionUse.get(region(a.row))??0)-(regionUse.get(region(b.row))??0)

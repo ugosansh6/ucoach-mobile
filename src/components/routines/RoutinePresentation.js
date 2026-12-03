@@ -8,7 +8,7 @@ import ExerciseDetail from '../exercises/ExerciseDetail';
 import MechanicCarousel from '../creation/MechanicCarousel';
 import {getRoutineExerciseById} from '../../services/routineCatalogueService';
 import {readRoutineSuggestionContext} from '../../services/routineSuggestionContext';
-import {hasRoutineSuggestions,selectRoutineSuggestions,routineSuggestionBudget} from '../../services/routineSuggestions';
+import {hasRoutineSuggestions,selectRoutineSuggestions,routineSuggestionBudget,visibleRoutineSuggestions} from '../../services/routineSuggestions';
 import {routineCatalogueDoseModes,routineCatalogueSideChoices,routinePrescriptionFor} from '../../services/routineCatalogue';
 import {ActivityIndicator,Animated,Keyboard,Pressable,ScrollView,StyleSheet,Text,TextInput,View} from 'react-native';
 import Svg,{Circle} from 'react-native-svg';
@@ -469,7 +469,7 @@ function RoutineSuggestions({draft,rows,ownerId,catalogueReady,catalogueError,on
  const suggestions=selectRoutineSuggestions({...draft,rows,context:current?.context});
  const selectedIds=new Set(draft.exercises.map(e=>e.exercise_id));
  const retained=current?.context&&!current.context.restricted?picked.filter(item=>selectedIds.has(item.row.id)&&rows.some(row=>row.id===item.row.id)):[];
- const visible=[...retained,...suggestions.filter(item=>!retained.some(old=>old.row.id===item.row.id))];
+ const visible=visibleRoutineSuggestions(retained,suggestions);
  return <View style={{...s.panel,padding:12,gap:8}}>
   <Pressable accessibilityRole="button" accessibilityLabel="Suggestions du coach" accessibilityState={{expanded:open}} disabled={busy} onPress={()=>setOpen(v=>!v)}
    style={{...s.row,minHeight:44}}>
