@@ -73,8 +73,12 @@ for(const theme of Object.values(ugerodThemes)){
  const mixed=renderToStaticMarkup(React.createElement(Overview.ComposerMovementTabs,{blocks:[{type:'STRENGTH',label:'Musculation',minutes:20},{type:'WOD',label:'WOD',minutes:15}],selectedIndex:1,colors}));
  assert.match(mixed,/WOD/);assert.match(mixed,/aria-selected="true"/);
  const detail=renderToStaticMarkup(React.createElement(Detail,{exercise:{id:'EX321',name:'Band Row',description:'Tirage',instructions:'1. Fixe l’élastique.\n2. Tire.',tips:'Contrôle',equipmentNames:['Élastiques']},doseLabel:'5 séries × 5 reps · repos 75 s',index:0,count:4,colors,editable:true,onReplace(){},onRemove(){},onClose(){},onNext(){}}));
- assert.match(detail,/Band Row/);assert.ok(detail.includes("Tirage horizontal avec élastique"));assert.match(detail,/5 séries × 5 reps/);assert.match(detail,/Fixe l’élastique/);assert.match(detail,/Élastiques/);assert.match(detail,/Remplacer/);assert.match(detail,/Retirer/);assert.match(detail,/Démonstration de Band Row/);assert.doesNotMatch(detail,/Visuel non disponible/);assert.doesNotMatch(detail,/Commencer l’exercice/);
- const readonly=renderToStaticMarkup(React.createElement(Detail,{exercise:{id:'cardio',name:'Cardio'},colors,onClose(){}}));assert.doesNotMatch(readonly,/Remplacer|Retirer/);assert.match(readonly,/Visuel non disponible/);assert.doesNotMatch(readonly,/Démonstration de Cardio/);
+ assert.match(detail,/Band Row/);assert.ok(detail.includes("Tirage horizontal avec élastique"));assert.match(detail,/5 séries × 5 reps/);assert.match(detail,/Fixe l’élastique/);assert.match(detail,/Élastiques/);assert.match(detail,/Remplacer/);assert.match(detail,/Retirer/);assert.match(detail,/Démonstration de Band Row · Départ/);assert.match(detail,/Position : Départ/);assert.match(detail,/Position : Arrivée/);assert.doesNotMatch(detail,/Position : Intermédiaire/);assert.doesNotMatch(detail,/Visuel non disponible/);assert.doesNotMatch(detail,/Commencer l’exercice/);
+ const readonly=renderToStaticMarkup(React.createElement(Detail,{exercise:{id:'cardio',name:'Cardio'},colors,onClose(){}}));assert.doesNotMatch(readonly,/Remplacer|Retirer/);assert.match(readonly,/Visuel non disponible/);assert.doesNotMatch(readonly,/Démonstration de Cardio/);assert.doesNotMatch(readonly,/Position : Départ/);
+ const three=renderToStaticMarkup(React.createElement(Detail,{exercise:{id:'EX146',name:'Burpee'},colors,onClose(){}}));
+ assert.match(three,/Position : Départ/);assert.match(three,/Position : Intermédiaire/);assert.match(three,/Position : Arrivée/);
+ const hold=renderToStaticMarkup(React.createElement(Detail,{exercise:{id:'RTN_HIGH_PLANK',name:'Planche haute',routineOnly:true},colors,onClose(){}}));
+ assert.match(hold,/Démonstration de Planche haute/);assert.doesNotMatch(hold,/Position : Départ|Position : Arrivée/);
 }
 console.log('PASS compact movement header, solo/mixed tabs, reusable exercise detail in both themes (SSR, not device)');
 

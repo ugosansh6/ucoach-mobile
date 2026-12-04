@@ -5,7 +5,7 @@ const rows=[{id:'one',name:'Élévation',bodyRegion:'Upper',movementPattern:'pus
 assert.equal(f.filterExerciseCatalogue(rows,{search:'elevation'}).length,1);assert.equal(f.filterExerciseCatalogue(rows,{region:'Lower'})[0].id,'two');
 assert.equal(f.filterExerciseCatalogue(rows,{family:'push_vertical',focus:'Strength'})[0].id,'one');assert.equal(f.filterExerciseCatalogue(rows,{favoritesOnly:true},['two'])[0].id,'two');
 const artworkSource=fs.readFileSync('src/utils/exerciseArtwork.js','utf8').replaceAll('export const ','const ').replaceAll('export function ','function ');
-const artwork=new Function(artworkSource+'\nreturn {EXERCISE_ARTWORK,exerciseArtworkPath};')();
+const artwork=new Function(artworkSource+'\nreturn {EXERCISE_ARTWORK,exerciseArtworkPath,exerciseArtworkFrames};')();
 assert.equal(Object.keys(artwork.EXERCISE_ARTWORK).length,210);
 assert.equal(Object.keys(artwork.EXERCISE_ARTWORK).filter(id=>id.startsWith('RTN_')).length,24);
 for(const [id,value] of Object.entries(artwork.EXERCISE_ARTWORK)){assert.match(value,/^images\/[a-z0-9-]+\/(?:start|end|mid|hold)\.webp$/);assert.ok(artwork.exerciseArtworkPath(id).endsWith(value));}
@@ -14,6 +14,18 @@ assert.equal(artwork.exerciseArtworkPath('EX583'),null);
 assert.equal(artwork.exerciseArtworkPath('EX587'),null);
 assert.equal(artwork.exerciseArtworkPath('constructor'),null);
 assert.equal(artwork.exerciseArtworkPath('EX585','https://example.com/owned.webp'),'https://example.com/owned.webp');
+
+const frameCounts={1:0,2:0,3:0};
+for(const id of Object.keys(artwork.EXERCISE_ARTWORK)){const frames=artwork.exerciseArtworkFrames(id,artwork.exerciseArtworkPath(id));frameCounts[frames.length]++;assert.ok(frames.every(frame=>/^https:\/\/raw\.githubusercontent\.com\/hitmanrepo\/open-exercise-illustrations\//.test(frame.uri)));if(frames.length>1)assert.deepEqual(frames.map(f=>f.key),frames.length===3?['start','mid','end']:['start','end']);}
+assert.deepEqual(frameCounts,{"1":39,"2":162,"3":9});
+assert.equal(artwork.exerciseArtworkFrames('EX146').length,3);
+assert.equal(artwork.exerciseArtworkFrames('EX009').length,2);
+for(const id of ["EX_C03","EX412","EX430","EX450","EX470","EX562","RTN_HIGH_PLANK","EX458","EX471","EX479"])assert.equal(artwork.exerciseArtworkFrames(id).length,1,id);
+assert.equal(artwork.exerciseArtworkFrames('EX583').length,0);
+assert.equal(artwork.exerciseArtworkFrames('EX587').length,0);
+assert.equal(artwork.exerciseArtworkFrames('constructor').length,0);
+assert.deepEqual(artwork.exerciseArtworkFrames('EX009','https://example.com/owned.webp'),[{key:'position',label:'Position',uri:'https://example.com/owned.webp'}]);
+console.log('PASS ordered artwork positions, exact IDs, position-only variants and explicit image precedence');
 const source=fs.readFileSync('src/services/exerciseService.js','utf8').replace(/import[\s\S]*?from\s+['"][^'"]+['"];\s*/g,'').replaceAll('export const ','const ').replaceAll('export async function ','async function ');
 const calls=[];const data={exercise_muscles:[{muscle_id:'M02',priority:'primary'}],exercises:[{id:'one',name:'Real exercise',body_region:'Upper'}],exercise_equipment:[{exercise_id:'one',equipment_id:'E01'}],equipment:[{id:'E01',name:'Haltère'}],user_exercise_preferences:[{exercise_id:'one',preference_state:'FAVORI'}]};
 const supabase={from(table){let id=null;return {select(){return this},order(){return this},range(){return this},in(){return this},eq(k,v){calls.push([table,k,v]);if(k==='id')id=v;return this},maybeSingle(){return Promise.resolve((data[table]??[]).find(e=>e.id===id)??null)},then(resolve){resolve(data[table]??[])}}},rpc:async(name,args)=>{assert.equal(name,'set_user_exercise_preference_v1');assert.equal(args.p_user_id,'athlete');calls.push([name,args.p_preference_state]);return {status:'SAVED',preference_state:args.p_preference_state}}};

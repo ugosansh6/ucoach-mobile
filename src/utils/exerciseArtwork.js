@@ -219,3 +219,739 @@ export function exerciseArtworkPath(id, existing = null) {
   if (typeof existing === 'string' && /^https:\/\//i.test(existing)) return existing;
   return typeof id === 'string' && Object.hasOwn(EXERCISE_ARTWORK,id) ? SOURCE + EXERCISE_ARTWORK[id] : null;
 }
+
+// Ordered source frames, verified against the pinned manifest and Git tree.
+const SOURCE_FRAMES = Object.freeze({
+  "ab-wheel-rollout": [
+    "start",
+    "end"
+  ],
+  "adductor-rock-backs": [
+    "start",
+    "end"
+  ],
+  "air-bike": [
+    "hold"
+  ],
+  "alternating-dumbbell-curl": [
+    "start",
+    "end"
+  ],
+  "ankle-circles": [
+    "start",
+    "mid",
+    "end"
+  ],
+  "ankle-rocks": [
+    "start",
+    "end"
+  ],
+  "archer-push-up": [
+    "start",
+    "end"
+  ],
+  "arm-circles": [
+    "start",
+    "mid",
+    "end"
+  ],
+  "back-extensions": [
+    "start",
+    "end"
+  ],
+  "band-external-rotation": [
+    "start",
+    "end"
+  ],
+  "band-lat-pulldown": [
+    "start",
+    "end"
+  ],
+  "band-lateral-walk": [
+    "start",
+    "end"
+  ],
+  "band-overhead-press": [
+    "start",
+    "end"
+  ],
+  "band-pallof-press": [
+    "start",
+    "end"
+  ],
+  "band-pull-apart": [
+    "start",
+    "end"
+  ],
+  "band-row": [
+    "start",
+    "end"
+  ],
+  "barbell-curl": [
+    "start",
+    "end"
+  ],
+  "bear-crawl": [
+    "start",
+    "end"
+  ],
+  "bear-plank": [
+    "hold"
+  ],
+  "bench-dip": [
+    "start",
+    "end"
+  ],
+  "bench-press": [
+    "start",
+    "end"
+  ],
+  "bent-over-row": [
+    "start",
+    "end"
+  ],
+  "biceps-curl": [
+    "start",
+    "end"
+  ],
+  "bicycle-crunch": [
+    "start",
+    "end"
+  ],
+  "bird-dog": [
+    "start",
+    "end"
+  ],
+  "bodyweight-good-mornings": [
+    "start",
+    "end"
+  ],
+  "bodyweight-squat": [
+    "start",
+    "end"
+  ],
+  "box-jump": [
+    "start",
+    "end"
+  ],
+  "box-squat": [
+    "start",
+    "end"
+  ],
+  "broad-jump": [
+    "start",
+    "end"
+  ],
+  "bulgarian-split-squat": [
+    "start",
+    "end"
+  ],
+  "burpees": [
+    "start",
+    "mid",
+    "end"
+  ],
+  "butt-kicks": [
+    "start",
+    "end"
+  ],
+  "butterfly-stretch": [
+    "hold"
+  ],
+  "cable-crunch": [
+    "start",
+    "end"
+  ],
+  "cable-curl": [
+    "start",
+    "end"
+  ],
+  "cable-overhead-triceps-extension": [
+    "start",
+    "end"
+  ],
+  "cat-cow": [
+    "start",
+    "end"
+  ],
+  "chest-press-machine": [
+    "start",
+    "end"
+  ],
+  "childs-pose": [
+    "hold"
+  ],
+  "chin-up": [
+    "start",
+    "end"
+  ],
+  "clamshells": [
+    "start",
+    "end"
+  ],
+  "cossack-squat": [
+    "start",
+    "end"
+  ],
+  "cross-body-shoulder-stretch": [
+    "hold"
+  ],
+  "crunches": [
+    "start",
+    "end"
+  ],
+  "dead-bug": [
+    "start",
+    "end"
+  ],
+  "dead-hang": [
+    "hold"
+  ],
+  "deadlift": [
+    "start",
+    "end"
+  ],
+  "diamond-push-up": [
+    "start",
+    "end"
+  ],
+  "dips": [
+    "start",
+    "end"
+  ],
+  "doorway-chest-stretch": [
+    "hold"
+  ],
+  "downward-dog": [
+    "hold"
+  ],
+  "dumbbell-chest-press": [
+    "start",
+    "end"
+  ],
+  "dumbbell-deadlift": [
+    "start",
+    "end"
+  ],
+  "dumbbell-floor-press": [
+    "start",
+    "end"
+  ],
+  "dumbbell-hip-thrust": [
+    "start",
+    "end"
+  ],
+  "dumbbell-push-press": [
+    "start",
+    "end"
+  ],
+  "dumbbell-romanian-deadlift": [
+    "start",
+    "end"
+  ],
+  "dumbbell-row": [
+    "start",
+    "end"
+  ],
+  "dumbbell-shoulder-press": [
+    "start",
+    "end"
+  ],
+  "dumbbell-thruster": [
+    "start",
+    "end"
+  ],
+  "face-pulls": [
+    "start",
+    "end"
+  ],
+  "farmers-walk": [
+    "start",
+    "end"
+  ],
+  "figure-four-stretch": [
+    "hold"
+  ],
+  "flutter-kicks": [
+    "start",
+    "end"
+  ],
+  "foam-rolling-quads": [
+    "hold"
+  ],
+  "front-squat": [
+    "start",
+    "end"
+  ],
+  "glute-bridge": [
+    "start",
+    "end"
+  ],
+  "glute-bridge-march": [
+    "start",
+    "end"
+  ],
+  "goblet-squat": [
+    "start",
+    "end"
+  ],
+  "hack-squat": [
+    "start",
+    "end"
+  ],
+  "hammer-curls": [
+    "start",
+    "end"
+  ],
+  "hamstring-walkout": [
+    "start",
+    "end"
+  ],
+  "handstand-push-up": [
+    "start",
+    "end"
+  ],
+  "hanging-knee-raise": [
+    "start",
+    "end"
+  ],
+  "hanging-leg-raise": [
+    "start",
+    "end"
+  ],
+  "heel-taps": [
+    "start",
+    "end"
+  ],
+  "high-knees": [
+    "start",
+    "end"
+  ],
+  "hip-abduction-machine": [
+    "start",
+    "end"
+  ],
+  "hip-adduction-machine": [
+    "start",
+    "end"
+  ],
+  "hip-thrust-machine": [
+    "start",
+    "end"
+  ],
+  "hip-thrusts": [
+    "start",
+    "end"
+  ],
+  "hollow-body-hold": [
+    "hold"
+  ],
+  "hollow-body-rock": [
+    "start",
+    "end"
+  ],
+  "incline-dumbbell-press": [
+    "start",
+    "end"
+  ],
+  "incline-push-up": [
+    "start",
+    "end"
+  ],
+  "jump-lunge": [
+    "start",
+    "end"
+  ],
+  "jump-rope": [
+    "start",
+    "end"
+  ],
+  "jump-squat": [
+    "start",
+    "end"
+  ],
+  "jumping-jacks": [
+    "start",
+    "end"
+  ],
+  "kettlebell-clean": [
+    "start",
+    "end"
+  ],
+  "kettlebell-deadlift": [
+    "start",
+    "end"
+  ],
+  "kettlebell-goblet-squat": [
+    "start",
+    "end"
+  ],
+  "kettlebell-snatch": [
+    "start",
+    "end"
+  ],
+  "kettlebell-swing": [
+    "start",
+    "end"
+  ],
+  "knee-plank": [
+    "hold"
+  ],
+  "knee-push-up": [
+    "start",
+    "end"
+  ],
+  "knee-side-plank": [
+    "hold"
+  ],
+  "kneeling-hip-flexor-stretch": [
+    "hold"
+  ],
+  "l-sit": [
+    "hold"
+  ],
+  "lat-pulldown": [
+    "start",
+    "end"
+  ],
+  "lateral-lunge": [
+    "start",
+    "end"
+  ],
+  "lateral-raises": [
+    "start",
+    "end"
+  ],
+  "leg-extension": [
+    "start",
+    "end"
+  ],
+  "leg-press": [
+    "start",
+    "end"
+  ],
+  "leg-raises": [
+    "start",
+    "end"
+  ],
+  "machine-row": [
+    "start",
+    "end"
+  ],
+  "marching-in-place": [
+    "start",
+    "end"
+  ],
+  "medicine-ball-slam": [
+    "start",
+    "end"
+  ],
+  "mountain-climbers": [
+    "start",
+    "end"
+  ],
+  "muscle-up": [
+    "start",
+    "mid",
+    "end"
+  ],
+  "negative-pull-up": [
+    "start",
+    "end"
+  ],
+  "overhead-carry": [
+    "start",
+    "end"
+  ],
+  "overhead-press": [
+    "start",
+    "end"
+  ],
+  "overhead-squat": [
+    "start",
+    "end"
+  ],
+  "overhead-triceps-stretch": [
+    "hold"
+  ],
+  "pec-deck": [
+    "start",
+    "end"
+  ],
+  "pigeon-stretch": [
+    "hold"
+  ],
+  "pike-push-up": [
+    "start",
+    "end"
+  ],
+  "pistol-squat": [
+    "start",
+    "end"
+  ],
+  "plank": [
+    "hold"
+  ],
+  "plank-shoulder-tap": [
+    "start",
+    "end"
+  ],
+  "plank-up-down": [
+    "start",
+    "end"
+  ],
+  "power-clean": [
+    "start",
+    "mid",
+    "end"
+  ],
+  "prone-t-raise": [
+    "start",
+    "end"
+  ],
+  "prone-w-raise": [
+    "start",
+    "end"
+  ],
+  "prone-y-raise": [
+    "start",
+    "end"
+  ],
+  "pull-up": [
+    "start",
+    "end"
+  ],
+  "push-jerk": [
+    "start",
+    "end"
+  ],
+  "push-press": [
+    "start",
+    "end"
+  ],
+  "push-up": [
+    "start",
+    "end"
+  ],
+  "rear-delt-fly": [
+    "start",
+    "end"
+  ],
+  "renegade-row": [
+    "start",
+    "end"
+  ],
+  "reverse-crunch": [
+    "start",
+    "end"
+  ],
+  "reverse-lunge": [
+    "start",
+    "end"
+  ],
+  "reverse-plank": [
+    "hold"
+  ],
+  "reverse-snow-angels": [
+    "start",
+    "end"
+  ],
+  "romanian-deadlift": [
+    "start",
+    "end"
+  ],
+  "rowing-machine": [
+    "start",
+    "end"
+  ],
+  "russian-twists": [
+    "start",
+    "end"
+  ],
+  "scap-pulls": [
+    "start",
+    "end"
+  ],
+  "seated-cable-row": [
+    "start",
+    "end"
+  ],
+  "seated-knee-extension": [
+    "start",
+    "end"
+  ],
+  "seated-knee-tuck": [
+    "start",
+    "end"
+  ],
+  "shadow-boxing": [
+    "start",
+    "end"
+  ],
+  "shoulder-press-machine": [
+    "start",
+    "end"
+  ],
+  "side-lying-leg-raise": [
+    "start",
+    "end"
+  ],
+  "side-plank": [
+    "hold"
+  ],
+  "side-plank-hip-dip": [
+    "start",
+    "end"
+  ],
+  "single-leg-glute-bridge": [
+    "start",
+    "end"
+  ],
+  "single-leg-romanian-deadlift": [
+    "start",
+    "end"
+  ],
+  "sit-up": [
+    "start",
+    "end"
+  ],
+  "skater-jump": [
+    "start",
+    "end"
+  ],
+  "ski-machine": [
+    "start",
+    "end"
+  ],
+  "smith-machine-bench-press": [
+    "start",
+    "end"
+  ],
+  "smith-machine-romanian-deadlift": [
+    "start",
+    "end"
+  ],
+  "smith-machine-squat": [
+    "start",
+    "end"
+  ],
+  "snatch": [
+    "start",
+    "mid",
+    "end"
+  ],
+  "squat": [
+    "start",
+    "end"
+  ],
+  "squat-thrust": [
+    "start",
+    "mid",
+    "end"
+  ],
+  "squat-to-stand": [
+    "start",
+    "end"
+  ],
+  "standing-cable-chest-press": [
+    "start",
+    "end"
+  ],
+  "standing-knee-drive": [
+    "start",
+    "end"
+  ],
+  "standing-quad-stretch": [
+    "hold"
+  ],
+  "stationary-bike": [
+    "hold"
+  ],
+  "step-jack": [
+    "start",
+    "mid",
+    "end"
+  ],
+  "step-ups": [
+    "start",
+    "end"
+  ],
+  "suitcase-carry": [
+    "start",
+    "end"
+  ],
+  "superman-pulldown": [
+    "start",
+    "end"
+  ],
+  "suspension-hamstring-curl": [
+    "start",
+    "end"
+  ],
+  "suspension-row": [
+    "start",
+    "end"
+  ],
+  "thruster": [
+    "start",
+    "end"
+  ],
+  "toe-touches": [
+    "start",
+    "end"
+  ],
+  "toes-to-bar": [
+    "start",
+    "end"
+  ],
+  "treadmill-run": [
+    "hold"
+  ],
+  "tricep-pushdowns": [
+    "start",
+    "end"
+  ],
+  "turkish-get-up": [
+    "start",
+    "mid",
+    "end"
+  ],
+  "v-up": [
+    "start",
+    "end"
+  ],
+  "wall-calf-stretch": [
+    "hold"
+  ],
+  "wall-handstand-hold": [
+    "hold"
+  ],
+  "wall-push-up": [
+    "start",
+    "end"
+  ],
+  "wall-slides": [
+    "start",
+    "end"
+  ],
+  "wrist-extensor-stretch": [
+    "hold"
+  ],
+  "wrist-flexor-stretch": [
+    "hold"
+  ]
+});
+// Position-only mappings: holds, eccentric variants and partial Turkish Get-Up.
+// A related source's full movement must not replace the prescribed variant.
+const POSITION_ONLY = new Set(["EX_C03","EX412","EX430","EX450","EX470","EX562","RTN_HIGH_PLANK","EX458","EX471","EX479"]);
+const FRAME_LABELS = {start:'Départ',mid:'Intermédiaire',end:'Arrivée',hold:'Position'};
+export function exerciseArtworkFrames(id, existing = null) {
+  const mapped = exerciseArtworkPath(id);
+  const effective = exerciseArtworkPath(id,existing);
+  if (!effective) return [];
+  if (!mapped || effective !== mapped || POSITION_ONLY.has(id)) return [{key:'position',label:'Position',uri:effective}];
+  const sourceId = EXERCISE_ARTWORK[id].split('/')[1];
+  const frames = SOURCE_FRAMES[sourceId];
+  if (!frames?.length) return [{key:'position',label:'Position',uri:effective}];
+  return frames.map(key=>({key,label:FRAME_LABELS[key],uri:SOURCE+'images/'+sourceId+'/'+key+'.webp'}));
+}

@@ -1,5 +1,5 @@
 import ExerciseName from './ExerciseName';
-import { exerciseArtworkPath } from '../../utils/exerciseArtwork';
+import { exerciseArtworkFrames } from '../../utils/exerciseArtwork';
 import ExerciseDetailText from './ExerciseDetailText';
 import { normalizeExerciseDetailText } from '../../utils/exerciseDetailText';
 import { useEffect, useState } from 'react';
@@ -21,10 +21,14 @@ export default function ExerciseDetail({ visible=true, embedded=false, exercise,
   const styles=makeStyles(colors);
   const [muscles,setMuscles]=useState([]),[muscleState,setMuscleState]=useState('loading'),[retry,setRetry]=useState(0);
   const [favoriteBusy,setFavoriteBusy]=useState(false),[favoriteError,setFavoriteError]=useState(false);
-  const [imageFailed,setImageFailed]=useState(false);
+  const [frameChoice,setFrameChoice]=useState(null);
+  const [failedUri,setFailedUri]=useState(null);
   const id=exercise?.id;
-  const imageUri=exerciseArtworkPath(id,exerciseImageUri(exercise));
-  useEffect(()=>{setImageFailed(false);},[imageUri]);
+  const frames=exerciseArtworkFrames(id,exerciseImageUri(exercise));
+  const frameKey=JSON.stringify([id,frames.map(frame=>frame.uri)]);
+  const frameIndex=frameChoice?.key===frameKey && frameChoice.index<frames.length ? frameChoice.index : 0;
+  const imageUri=frames[frameIndex]?.uri;
+  useEffect(()=>{setFrameChoice(null);setFailedUri(null);},[frameKey]);
   useEffect(()=>{
     let active=true;
     setMuscles([]);setMuscleState('loading');
@@ -63,8 +67,11 @@ export default function ExerciseDetail({ visible=true, embedded=false, exercise,
         <Pressable accessibilityRole="button" accessibilityLabel="Fermer la fiche" onPress={onClose} style={styles.iconButton}><Ionicons name="close" size={22} color={colors.text}/></Pressable>
       </View>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
-        <View style={styles.hero}>
-          {imageUri&&!imageFailed?<Image source={{uri:imageUri}} resizeMode="contain" style={styles.heroImage} onError={()=>setImageFailed(true)} accessibilityLabel={'Démonstration de '+exercise.name}/>:<View style={styles.placeholder}><Ionicons name="image-outline" size={34} color={colors.textMuted}/><Text style={styles.muted}>Visuel non disponible</Text></View>}
+        <View style={{gap:8}}>
+          <View style={styles.hero}>
+            {imageUri&&failedUri!==imageUri?<Image key={imageUri} source={{uri:imageUri}} resizeMode="contain" style={styles.heroImage} onError={()=>setFailedUri(imageUri)} accessibilityLabel={'Démonstration de '+exercise.name+(frames.length>1?' · '+frames[frameIndex].label:'')}/>:<View style={styles.placeholder}><Ionicons name="image-outline" size={34} color={colors.textMuted}/><Text style={styles.muted}>Visuel non disponible</Text>{imageUri?<Pressable accessibilityRole="button" onPress={()=>setFailedUri(null)}><Text style={styles.link}>Réessayer</Text></Pressable>:null}</View>}
+          </View>
+          {frames.length>1?<View style={styles.frameTabs}>{frames.map((frame,i)=><Pressable key={frame.key} accessibilityRole="radio" accessibilityState={{checked:i===frameIndex}} accessibilityLabel={'Position : '+frame.label} onPress={()=>{setFrameChoice({key:frameKey,index:i});setFailedUri(null);}} style={[styles.frameTab,i===frameIndex&&{backgroundColor:colors.surfacePressed,borderColor:colors.accent}]}><Text style={[styles.frameLabel,{color:i===frameIndex?colors.text:colors.textSecondary}]}>{frame.label}</Text></Pressable>)}</View>:null}
         </View>
         <View style={{gap:5}}>
           {Number.isInteger(index)&&count>0?<Text style={styles.kicker}>EXERCICE {index+1}/{count}</Text>:null}
@@ -127,6 +134,9 @@ function makeStyles(c){return StyleSheet.create({
   scroll:{width:'100%',maxWidth:820,alignSelf:'center',padding:16,gap:16,paddingBottom:24},
   hero:{width:'100%',aspectRatio:16/9,maxHeight:340,borderRadius:12,overflow:'hidden',backgroundColor:c.surfaceElevated??c.surface},
   heroImage:{width:'100%',height:'100%'},placeholder:{flex:1,alignItems:'center',justifyContent:'center',gap:9},
+  frameTabs:{flexDirection:'row',gap:6},
+  frameTab:{flex:1,minHeight:44,borderWidth:1,borderColor:c.border,borderRadius:9,alignItems:'center',justifyContent:'center',paddingHorizontal:4},
+  frameLabel:{fontFamily:fontFamilies.semiBold,fontSize:12,lineHeight:17,textAlign:'center'},
   kicker:{fontFamily:fontFamilies.bold,fontSize:10,letterSpacing:1,color:c.accent},
   title:{fontFamily:fontFamilies.bold,fontSize:24,lineHeight:30,color:c.text},
   dose:{fontFamily:fontFamilies.semiBold,fontSize:14,lineHeight:20,color:c.text},
