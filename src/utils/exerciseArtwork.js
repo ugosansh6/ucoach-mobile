@@ -955,3 +955,14 @@ export function exerciseArtworkFrames(id, existing = null) {
   if (!frames?.length) return [{key:'position',label:'Position',uri:effective}];
   return frames.map(key=>({key,label:FRAME_LABELS[key],uri:SOURCE+'images/'+sourceId+'/'+key+'.webp'}));
 }
+
+// Player rows may be session instances or routine snapshots. Never match by name.
+// A private exercise has no public identity. Occurrence replacements carry their
+// current exerciseId even if other fields still describe the original row.
+export function playerExerciseArtworkFrames(exercise) {
+  if (!exercise || exercise.personal_exercise || exercise.exercise_id === null) return [];
+  const id = exercise.exerciseId ?? exercise.exercise_id ?? exercise.id;
+  // Only the exact validated catalogue association; stale session image URLs
+  // must not leak into a replacement movement.
+  return exerciseArtworkFrames(id);
+}

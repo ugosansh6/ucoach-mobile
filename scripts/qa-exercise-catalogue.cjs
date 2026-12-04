@@ -5,7 +5,7 @@ const rows=[{id:'one',name:'Élévation',bodyRegion:'Upper',movementPattern:'pus
 assert.equal(f.filterExerciseCatalogue(rows,{search:'elevation'}).length,1);assert.equal(f.filterExerciseCatalogue(rows,{region:'Lower'})[0].id,'two');
 assert.equal(f.filterExerciseCatalogue(rows,{family:'push_vertical',focus:'Strength'})[0].id,'one');assert.equal(f.filterExerciseCatalogue(rows,{favoritesOnly:true},['two'])[0].id,'two');
 const artworkSource=fs.readFileSync('src/utils/exerciseArtwork.js','utf8').replaceAll('export const ','const ').replaceAll('export function ','function ');
-const artwork=new Function(artworkSource+'\nreturn {EXERCISE_ARTWORK,exerciseArtworkPath,exerciseArtworkFrames};')();
+const artwork=new Function(artworkSource+'\nreturn {EXERCISE_ARTWORK,exerciseArtworkPath,exerciseArtworkFrames,playerExerciseArtworkFrames};')();
 assert.equal(Object.keys(artwork.EXERCISE_ARTWORK).length,210);
 assert.equal(Object.keys(artwork.EXERCISE_ARTWORK).filter(id=>id.startsWith('RTN_')).length,24);
 for(const [id,value] of Object.entries(artwork.EXERCISE_ARTWORK)){assert.match(value,/^images\/[a-z0-9-]+\/(?:start|end|mid|hold)\.webp$/);assert.ok(artwork.exerciseArtworkPath(id).endsWith(value));}
@@ -26,6 +26,19 @@ assert.equal(artwork.exerciseArtworkFrames('EX587').length,0);
 assert.equal(artwork.exerciseArtworkFrames('constructor').length,0);
 assert.deepEqual(artwork.exerciseArtworkFrames('EX009','https://example.com/owned.webp'),[{key:'position',label:'Position',uri:'https://example.com/owned.webp'}]);
 console.log('PASS ordered artwork positions, exact IDs, position-only variants and explicit image precedence');
+
+// Session instance IDs, routine snapshots, and replacements must select the exact movement.
+const playerFrames=artwork.playerExerciseArtworkFrames;
+assert.deepEqual(playerFrames({id:'session-instance',exerciseId:'EX009'}),artwork.exerciseArtworkFrames('EX009'));
+assert.deepEqual(playerFrames({exercise_id:'RTN_HIGH_PLANK'}),artwork.exerciseArtworkFrames('RTN_HIGH_PLANK'));
+assert.deepEqual(playerFrames({id:'EX009',exerciseId:'EX146',imagePath:artwork.exerciseArtworkPath('EX009')}),artwork.exerciseArtworkFrames('EX146'));
+assert.deepEqual(playerFrames({id:'EX009',exerciseId:'EX583',imagePath:artwork.exerciseArtworkPath('EX009')}),[]);
+assert.deepEqual(playerFrames({id:'EX009',exercise_id:null,name:'Pompes'}),[]);
+assert.deepEqual(playerFrames({id:'EX009',personal_exercise:{id:'private'}}),[]);
+assert.deepEqual(playerFrames({name:'Pompes'}),[]);
+for(const file of ["app/workout/session-focused-core.js","app/workout/session-arena-core.js","app/workout/environment-session-core.js","src/components/workout/ComposerSkillPlayer.js","src/components/workout/WodProtocolPlayerV3.js","src/components/workout/WodProtocolPlayer.js","src/components/routines/RoutinePresentation.js"]){const body=fs.readFileSync(file,'utf8');assert.match(body,/<PlayerExerciseArtwork\b/,file);require('@babel/parser').parse(body,{sourceType:'module',plugins:['jsx']});}
+const playerArtworkSource=fs.readFileSync('src/components/exercises/PlayerExerciseArtwork.js','utf8');assert.match(playerArtworkSource,/if \(!frames.length\) return null/);assert.match(playerArtworkSource,/expanded initialIndex=\{viewer\}/);assert.match(playerArtworkSource,/onOpen=\{setViewer\}/);require('@babel/parser').parse(playerArtworkSource,{sourceType:'module',plugins:['jsx']});
+console.log('PASS player catalogue identity, occurrence replacement, private/unknown guard and player wiring');
 const source=fs.readFileSync('src/services/exerciseService.js','utf8').replace(/import[\s\S]*?from\s+['"][^'"]+['"];\s*/g,'').replaceAll('export const ','const ').replaceAll('export async function ','async function ');
 const calls=[];const data={exercise_muscles:[{muscle_id:'M02',priority:'primary'}],exercises:[{id:'one',name:'Real exercise',body_region:'Upper'}],exercise_equipment:[{exercise_id:'one',equipment_id:'E01'}],equipment:[{id:'E01',name:'Haltère'}],user_exercise_preferences:[{exercise_id:'one',preference_state:'FAVORI'}]};
 const supabase={from(table){let id=null;return {select(){return this},order(){return this},range(){return this},in(){return this},eq(k,v){calls.push([table,k,v]);if(k==='id')id=v;return this},maybeSingle(){return Promise.resolve((data[table]??[]).find(e=>e.id===id)??null)},then(resolve){resolve(data[table]??[])}}},rpc:async(name,args)=>{assert.equal(name,'set_user_exercise_preference_v1');assert.equal(args.p_user_id,'athlete');calls.push([name,args.p_preference_state]);return {status:'SAVED',preference_state:args.p_preference_state}}};

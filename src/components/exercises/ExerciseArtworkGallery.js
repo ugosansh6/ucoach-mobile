@@ -5,12 +5,12 @@ import { fontFamilies } from '../../constants/typography';
 
 // A paged, horizontally scrollable sequence of still illustrations, not a video.
 // The same component is used in the exercise card and its enlarged viewer.
-export default function ExerciseArtworkGallery({frames, name, colors, expanded=false, initialIndex=0, onOpen}) {
+export default function ExerciseArtworkGallery({frames, name, colors, expanded=false, initialIndex=0, onOpen, maxHeight=340}) {
   const windowSize=useWindowDimensions();
   const fallbackWidth=Math.max(1,expanded?windowSize.width:Math.min(788,windowSize.width-32));
   const [size,setSize]=useState(null);
   const width=size?.width||fallbackWidth;
-  const height=expanded?(size?.height||Math.max(1,windowSize.height-150)):Math.min(340,width*9/16);
+  const height=expanded?(size?.height||Math.max(1,windowSize.height-150)):Math.min(maxHeight,width*9/16);
   const first=Math.max(0,Math.min(frames.length-1,initialIndex));
   const [index,setIndex]=useState(first);
   const active=useRef(first), scroll=useRef(null), alignedWidth=useRef(0);

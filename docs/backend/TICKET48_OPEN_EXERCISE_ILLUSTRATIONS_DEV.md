@@ -13,3 +13,7 @@ GO PO : conserver la vignette existante et exposer dans la fiche partagée les p
 ## UX : galerie horizontale et agrandissement
 
 GO PO : les boutons textuels Départ/Intermédiaire/Arrivée sont remplacés par un ScrollView horizontal paginé, des points discrets et un repère de position. Appui sur une illustration : visionneuse grand format sur fond sombre avec la position touchée, défilement horizontal, fermeture dédiée et retour à la fiche conservée. Fonctionne aussi pour les fiches à image unique ; aucun agrandissement d'un placeholder. Pas de modification des 390 associations ni de la vignette. Tests SSR des 0/1/2/3 positions dans les deux thèmes ; gestes et rendu réel iPhone à recetter.
+
+## Raccordement des Players (GO PO)
+
+Résolution au rendu par identifiant de catalogue courant (exerciseId / exercise_id / id), sans dépendre de l'ancien image_path de la séance ni d'un nom. Pas d'illustration automatique d'un exercice personnel ou B/C. Galerie compacte de l'exercice actif et miniatures ouvrant la galerie plein écran pour les listes de WOD ; même composant de positions, aucun nouveau média. Couverture : focused/arena, environnement simple, force séquentielle et manuelle, Skill, Unlock/échauffement, Tabata, WOD V3 et legacy, cardio machine/chronométré et course si image disponible, routines. Aucun changement de chrono, checkpoint, prescription ou écriture de performance. Contrôles d'identité/raccordement intégrés à CI. Recette tactile et de continuité du chrono à faire sur iPhone.

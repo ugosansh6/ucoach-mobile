@@ -1,3 +1,4 @@
+import PlayerExerciseArtwork from '../../src/components/exercises/PlayerExerciseArtwork';
 import { prescriptionScopeSuffix } from '../../src/utils/prescriptionDisplay';
 import ExerciseDetailText from '../../src/components/exercises/ExerciseDetailText';
 import ExerciseName from '../../src/components/exercises/ExerciseName';
@@ -209,16 +210,6 @@ function buildBlocks(workout) {
       exercises: rows,
     };
   }).filter((block) => block.exercises.length > 0);
-}
-
-function exerciseImageUri(exercise) {
-  const value =
-    exercise?.imagePath ??
-    exercise?.image_path ??
-    exercise?.imageUrl ??
-    exercise?.image_url ??
-    null;
-  return typeof value === 'string' && /^https?:\/\//i.test(value) ? value : null;
 }
 
 function displayExerciseName(exercise) {
@@ -670,7 +661,6 @@ export default function SessionArenaCore() {
     );
   }
 
-  const imageUri = exerciseImageUri(activeExercise);
   const cue = shortCue(activeExercise);
   const swapItem = activeExercise?.sessionExerciseId
     ? swapAvailability?.[activeExercise.sessionExerciseId]
@@ -807,23 +797,8 @@ export default function SessionArenaCore() {
           />
         ) : (
           <>
-            <View style={styles.mediaCard}>
-              {imageUri ? (
-                <Image source={{ uri: imageUri }} style={styles.exerciseImage} resizeMode="cover" />
-              ) : (
-                <View style={styles.mediaFallback}>
-                  <View style={styles.mediaFallbackIcon}>
-                    <Ionicons name="barbell-outline" size={36} color={colors.accent} />
-                  </View>
-                  <Text style={styles.mediaFallbackText}>{activeBlock.title}</Text>
-                </View>
-              )}
-              <View style={styles.mediaPositionBadge}>
-                <Text style={styles.mediaPositionText}>
-                  {activeExerciseIndex + 1}/{activeBlock.exercises.length}
-                </Text>
-              </View>
-            </View>
+            <PlayerExerciseArtwork exercise={activeExercise} maxHeight={180}/>
+            <Text style={styles.mediaPositionText}>Exercice {activeExerciseIndex + 1} / {activeBlock.exercises.length}</Text>
 
             <View style={styles.exercisePanel}>
               <ExerciseName style={styles.exerciseName} exercise={activeExercise} fallback={displayExerciseName(activeExercise)}/>
@@ -1170,6 +1145,7 @@ function ArenaTabata({ block, onFinish, styles, colors }) {
       <View style={styles.tabataExercisePanel}>
         <Text style={styles.tabataExerciseLabel}>{resting ? 'SUIVANT' : 'EXERCICE ACTUEL'}</Text>
         <ExerciseName style={styles.tabataExerciseName} exercise={shownExercise} fallback={displayExerciseName(shownExercise)}/>
+        <PlayerExerciseArtwork exercise={shownExercise}/>
         {shownExercise?.prescription ? (
           <Text style={styles.tabataExercisePrescription}>{String(shownExercise.prescription)}</Text>
         ) : null}

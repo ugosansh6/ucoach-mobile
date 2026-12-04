@@ -1,3 +1,4 @@
+import PlayerExerciseArtwork from '../../src/components/exercises/PlayerExerciseArtwork';
 import { prescriptionScopeSuffix } from '../../src/utils/prescriptionDisplay';
 import ExerciseDetailText from '../../src/components/exercises/ExerciseDetailText';
 import ExerciseName from '../../src/components/exercises/ExerciseName';
@@ -192,17 +193,6 @@ function buildBlocks(workout) {
       exercises: rows,
     };
   }).filter((block) => block.exercises.length > 0);
-}
-
-function exerciseImageUri(exercise) {
-  const value =
-    exercise?.imagePath ??
-    exercise?.image_path ??
-    exercise?.imageUrl ??
-    exercise?.image_url ??
-    null;
-
-  return typeof value === 'string' && /^https?:\/\//i.test(value) ? value : null;
 }
 
 function displayExerciseName(exercise) {
@@ -663,7 +653,6 @@ export default function SessionFocusedCore({
     );
   }
 
-  const imageUri = exerciseImageUri(activeExercise);
   const cue = shortCue(activeExercise);
   const exercisePrescription =
     activeBlock?.id === 'skill' && activeBlock?.structure
@@ -791,24 +780,8 @@ export default function SessionFocusedCore({
           />
         ) : (
           <>
-            <View style={styles.mediaCard}>
-              {imageUri ? (
-                <Image source={{ uri: imageUri }} style={styles.exerciseImage} resizeMode="cover" />
-              ) : (
-                <View style={styles.mediaFallback}>
-                  <View style={styles.mediaFallbackIcon}>
-                    <Ionicons name="barbell-outline" size={34} color={colors.accent} />
-                  </View>
-                  <Text style={styles.mediaFallbackText}>{activeBlock.title}</Text>
-                </View>
-              )}
-
-              <View style={styles.mediaOverlayTop}>
-                <Text style={styles.exercisePosition}>
-                  Exercice {activeExerciseIndex + 1} / {activeBlock.exercises.length}
-                </Text>
-              </View>
-            </View>
+            <PlayerExerciseArtwork exercise={activeExercise} maxHeight={180}/>
+            <Text style={styles.exercisePosition}>Exercice {activeExerciseIndex + 1} / {activeBlock.exercises.length}</Text>
 
             <View style={styles.exerciseCard}>
               <ExerciseName style={styles.exerciseName} exercise={activeExercise} fallback={displayExerciseName(activeExercise)}/>
@@ -1136,6 +1109,7 @@ export function FocusedTabata({
           {!started ? 'Premier exercice' : resting && displayExerciseIndex === scheduledExerciseIndex && hasNextRound ? 'À venir' : 'Exercice actuel'}
         </Text>
         <ExerciseName style={styles.timerExerciseName} exercise={activeExercise} fallback={displayExerciseName(activeExercise)}/>
+        <PlayerExerciseArtwork exercise={activeExercise}/>
         {activeExercise?.prescription ? (
           <Text style={[styles.timerExercisePrescription, { color: colors.accent }]}>{String(activeExercise.prescription)}</Text>
         ) : null}

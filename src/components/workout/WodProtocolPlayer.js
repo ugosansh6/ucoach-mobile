@@ -1,3 +1,4 @@
+import PlayerExerciseArtwork from '../exercises/PlayerExerciseArtwork';
 import ExerciseName from '../exercises/ExerciseName';
 import {
   useCallback,
@@ -1015,6 +1016,7 @@ export default function WodProtocolPlayer({
 
       {started && !finished ? (
         <>
+          {['AMRAP','FOR_TIME','CIRCUIT','EVERY_X_MINUTES'].includes(mechanic)?<View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{exercises.map((exercise,i)=><PlayerExerciseArtwork key={exercise.sessionExerciseId??exercise.id??i} exercise={exercise} compact/>)}</View>:null}
           {timedMechanics.has(mechanic) ? (
             <TimedProtocol
               mechanic={mechanic}
@@ -1804,7 +1806,7 @@ function PyramidProtocol({
             key={exercise._uiKey ?? exercise.id}
             style={styles.stageRow}
           >
-            <ExerciseName style={styles.stageName} exercise={exercise}/>
+            <PlayerExerciseArtwork exercise={exercise} compact/><ExerciseName style={styles.stageName} exercise={exercise}/>
             <Text style={styles.stageReps}>
               {pyramidReps(
                 exercise,
@@ -1957,6 +1959,7 @@ function DeckProtocol({
           {symbol} {card.rank}
         </Text>
         <ExerciseName style={styles.deckExercise} exercise={exercise} fallback="Exercice"/>
+        <PlayerExerciseArtwork exercise={exercise}/>
         <Text style={styles.deckReps}>
           {numberOr(card.reps, 1)} REPS
         </Text>
@@ -2073,7 +2076,7 @@ function StageExerciseList({
           key={exercise._uiKey ?? exercise.id}
           style={styles.stageRow}
         >
-          <ExerciseName style={styles.stageName} exercise={exercise}/>
+          <PlayerExerciseArtwork exercise={exercise} compact/><ExerciseName style={styles.stageName} exercise={exercise}/>
           <Text style={styles.stageReps}>
             {repsForStage(
               exercise,
@@ -2102,6 +2105,7 @@ function CurrentExerciseCard({
         EXERCICE ACTUEL
       </Text>
       <ExerciseName style={styles.currentName} exercise={exercise}/>
+      <PlayerExerciseArtwork exercise={exercise}/>
       <Text style={styles.currentPrescription}>
         {exercise.prescription}
       </Text>

@@ -1,3 +1,4 @@
+import PlayerExerciseArtwork from '../exercises/PlayerExerciseArtwork';
 import ExerciseDetailText from '../exercises/ExerciseDetailText';
 import ExerciseName from '../exercises/ExerciseName';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -81,6 +82,7 @@ export default function ComposerSkillPlayer({ exercises, runtime, onRuntimeChang
   return <View style={box}>
     <Text style={{ ...text, color: colors.textSecondary }}>{blockLabel} · série {unit.setIndex} / {unit.sets}{unit.side ? ` · côté ${unit.side === 'left' ? 'gauche' : 'droit'}` : ''}</Text>
     <ExerciseName style={{ ...text, fontSize: 28, fontWeight: '700' }} exercise={unit.exercise}/>
+    {!resting?<PlayerExerciseArtwork exercise={unit.exercise}/>:null}
     <Text style={text}>{unit.test ? 'Tentative · renseigne ton résultat' : unit.reps ? `${unit.reps} répétitions${repScope}` : unit.seconds ? `${unit.seconds} secondes` : unit.count ? `${unit.count} ${unit.countUnit}${unit.exercise.prescriptionJson?.count_semantics==='total'?' au total':''}` : `${unit.distance} mètres`}</Text>
     {unit.alternating?<Text style={text}>Alterne les côtés pendant la série · quantité totale affichée.</Text>:null}
     {unit.directionInstruction?<Text style={text}>{unit.directionInstruction}</Text>:null}

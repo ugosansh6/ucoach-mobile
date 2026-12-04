@@ -1,3 +1,4 @@
+import PlayerExerciseArtwork from '../../src/components/exercises/PlayerExerciseArtwork';
 import ExerciseDetailText from '../../src/components/exercises/ExerciseDetailText';
 import ExerciseName from '../../src/components/exercises/ExerciseName';
 import { restoreRunningClock, supportsPlayerCheckpoint } from '../../src/utils/composerPlayerProgress';
@@ -391,6 +392,7 @@ function SimpleBlock({
 
       <View style={focusedStyles.exerciseCard}>
         <ExerciseName style={focusedStyles.exerciseName} exercise={exercise}/>
+        <PlayerExerciseArtwork exercise={exercise}/>
         {exercise.prescription ? (
           <Text style={focusedStyles.exercisePrescription}>{exercise.prescription}</Text>
         ) : null}
@@ -697,6 +699,7 @@ function StrengthBlock({
 
             {isActive ? (
               <View style={gymStyles.exerciseBody}>
+                <PlayerExerciseArtwork exercise={exercise}/>
                 {cue ? (
                   <View style={gymStyles.cueBox}>
                     <View style={gymStyles.cueIcon}>
@@ -1012,6 +1015,7 @@ function ManualGymBlock({
             <View style={gymStyles.exerciseBody}>
               <Text style={gymStyles.exerciseEyebrow}>EXERCICE {index + 1}/{exercises.length}</Text>
               <ExerciseName style={gymStyles.exerciseName} exercise={exercise}/>
+              <PlayerExerciseArtwork exercise={exercise}/>
               {exercise.prescription ? (
                 <Text style={gymStyles.exerciseSummary}>{exercise.prescription}</Text>
               ) : null}
@@ -1420,6 +1424,7 @@ function GymCardioBlock({
         </View>
       </View>
 
+      <PlayerExerciseArtwork exercise={started?phase.activeExercise??machineExercise:machineExercise}/>
       <View style={cardioStyles.metricHero}>
         {started && (isMachineIntervals || isMixedIntervals) ? (
           <>
@@ -1712,6 +1717,7 @@ function TimedBlock({
     return (
       <View style={timedStyles.card}>
         <Text style={timedStyles.cardTitle}>{title}</Text>
+        <PlayerExerciseArtwork exercise={exercise}/>
         {exercise?.prescription ? <Text style={timedStyles.prescription}>{exercise.prescription}</Text> : null}
 
         <View style={timedStyles.timerBox}>
@@ -1801,6 +1807,7 @@ function TimedBlock({
     <View style={runStyles.card}>
       <Text style={runStyles.eyebrow}>CONDITIONING COURSE</Text>
       <Text style={runStyles.title}>{title}</Text>
+      <PlayerExerciseArtwork exercise={exercise}/>
 
       {!started && exercise ? (
         <View style={runStyles.optionsRow}>
