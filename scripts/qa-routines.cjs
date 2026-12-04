@@ -613,3 +613,33 @@ assert.match(routinePickerNewUI,/row.routineOnly\?<Pressable accessibilityRole="
  assert.match(route,/!row.routineOnly\|\|!isDedicatedRoutineExerciseId\(row.id\)/);
  for(const match of routinePickerNewUI.matchAll(/require\('\.\.\/\.\.\/\.\.\/(assets\/[^']+)'\)/g))assert.ok(fs.existsSync(match[1]),match[1]);
  console.log('PASS routine picker capacity, replacement, cancellation-safe selection and favorites isolation');
+
+
+ // Finalisation: the previous sections remain navigable, but are not rendered above the final summary.
+ const finalPresentation=presentation.slice(presentation.indexOf('function RoutineFinalSummary('),presentation.indexOf('export function RoutineEditor('));
+ assert.match(presentation,/nav\.active===5&&i!==5\?null:<ProgressiveSection/);
+ assert.match(finalPresentation,/<MechanicSignature mechanic=\{draft\.mechanic\}/);
+ assert.match(finalPresentation,/tabataPreview\(draft\)\.blocks\.map/);
+ assert.match(finalPresentation,/b\.cycles/);
+ assert.match(finalPresentation,/circuitPositionLabel\(i\)/);
+ assert.match(finalPresentation,/doseText\(e,draft,i\)/);
+ assert.match(finalPresentation,/onPress=\{\(\)=>\{setEditingSummary\(false\);open\(i\);\}\}/);
+ assert.match(finalPresentation,/weekly&&!draft\.recurrence_days\.length/);
+ assert.match(finalPresentation,/borderColor:c\.accent,backgroundColor:c\.background/);
+ assert.match(finalPresentation,/size=\{19\} color=\{c\.secondaryAccent\}/);
+ assert.match(presentation,/save\(creating&&engaged\?goal:null\)/);
+ assert.match(route,/creating=\{!editId\}/);
+ assert.ok(route.indexOf('await setRoutineGoal(ownerId,row.id,goal')<route.indexOf('setDraft(null);setEditId(null);setSelected(row)'));
+ const creationGoalsSource=fs.readFileSync('src/services/routineGoals.js','utf8');
+ const goalStore=new Map();
+ const mockGoalStorage={getItem:async key=>goalStore.get(key)??null,setItem:async(key,value)=>goalStore.set(key,value)};
+ const creationGoals=new Function('AsyncStorage',creationGoalsSource.replace(/^import .*$/mg,'').replace(/export /g,'')+';return {readRoutineGoals,setRoutineGoal};')(mockGoalStorage);
+ (async()=>{
+  await creationGoals.setRoutineGoal('account-a','new-routine',3,'2026-11-30','2026-12-07');
+  assert.deepEqual((await creationGoals.readRoutineGoals('account-a'))['new-routine'],[{starts:'2026-11-30',target:3}]);
+  assert.deepEqual(await creationGoals.readRoutineGoals('account-b'),{});
+  await creationGoals.setRoutineGoal('account-a','new-routine',4,'2026-11-30','2026-12-07');
+  assert.deepEqual((await creationGoals.readRoutineGoals('account-a'))['new-routine'],[{starts:'2026-11-30',target:3},{starts:'2026-12-07',target:4}]);
+  await assert.rejects(creationGoals.setRoutineGoal('account-a','new-routine',0,'2026-11-30','2026-12-07'),/1 à 7/);
+  console.log('PASS routine finalization navigation, summary and account-scoped goal history');
+ })().catch(error=>{console.error(error);process.exitCode=1;});
