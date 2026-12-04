@@ -19,6 +19,8 @@ const constraints = {
   doubleUnder:/\b(?:double unders?|deux tours)\b/,
   longLever:/\b(?:levier long|long lever|cheville sur banc)\b/,
   shortLever:/\b(?:levier court|short lever|genou sur banc)\b/,
+  armsOnly:/\b(?:bras seuls|seulement les bras|uniquement les bras|arms only|pieds hors pedales|sans pedaler|pieds (?:sur les |aux )?repose pieds)\b/,
+  legsOnly:/\b(?:jambes seules|seulement les jambes|uniquement les jambes|legs only|sans tirer (?:sur )?la poignee)\b/,
 };
 const hasConstraint = (key,text)=>constraints[key].test(text);
 const tagsOf = text => Object.keys(constraints).filter(key=>hasConstraint(key,text));

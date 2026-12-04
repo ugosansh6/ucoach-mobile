@@ -171,12 +171,15 @@ function trunkMovement(t,e){
   }
   if(/\b(?:cage|thorax|haut du dos)\b/.test(t)&&/\b(?:ouvre|etends|extension)\b/.test(t)&&
     /\b(?:dossier|au dessus du dossier)\b/.test(t)&&seated(e)){
-    return motion('thoracic-extension','Extension thoracique assise','Back',{reference:true});
+    const book=object(e,'livre');
+    return motion('thoracic-extension','Extension thoracique assise'+(book?' avec livre':''),'Back',{reference:!book});
   }
   return null;
 }
 
 function locomotion(t,e){
+  if(/\b(?:bras seuls|seulement les bras|uniquement les bras|pieds hors pedales|sans pedaler|repose pieds|jambes seules|seulement les jambes|sans tirer (?:sur )?la poignee)\b/.test(t)&&
+    (knownGear(e,'E15')||knownGear(e,'E16')||knownGear(e,'E17')||knownGear(e,'E23')))return null;
   if(has(t,'walk')&&/\b(?:poids|halt[eè]re\w*|kettlebell\w*|charges?)\b/.test(t)&&
     /\b(?:chaque main|chaque cote|un dans chaque|les deux mains|une dans chaque)\b/.test(t)){
     const label=knownGear(e,'E03')?' avec haltères':knownGear(e,'E04')?' avec kettlebells':'';

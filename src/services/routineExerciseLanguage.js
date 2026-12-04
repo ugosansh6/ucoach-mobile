@@ -35,7 +35,8 @@ export function movementPositions(text){
 export const opposedDirections = [
   [/\babduction\b/, /\badduction\b/],
   [/\b(?:rotation externe|external rotation|eversion)\b/, /\b(?:rotation interne|internal rotation|inversion)\b/],
-  [/\b(?:dorsiflexion|flexion dorsale)\b/, /\b(?:flexion plantaire|plantarflexion)\b/],
+  [/\b(?:dorsiflexion|flexion dorsale|vers (?:le|mon) tibia)\b/,
+    /\b(?:flexion plantaire|plantarflexion|point\w* vers le bas)\b/],
   [/\b(?:pronation|paume vers le sol)\b/, /\b(?:supination|paume vers le plafond)\b/],
 ];
 const categories = {
@@ -117,7 +118,7 @@ const objects = {
   'encadrement de porte':/\b(?:chambranle|encadrement|montants de la porte|doorway|doorframe)\b/,
   bouteille:/\b(?:bouteilles?|water bottle)\b/,
   'sac à dos':/\b(?:sac a dos|backpack)\b/,
-  livre:/\b(?:avec (?:un |des )?livres?|books?)\b/,
+  livre:/\b(?:(?:un |le |du |des |avec )livres?|avec (?:un |des )?livres?|books?)\b/,
   coussinets:/\b(?:patins? glissants?|sliders?|disques? glissants?)\b/,
 };
 const negation=/\b(?:sans|without|pas(?: de| d| du)?|ni|no|jamais|aucune?)\s+(?:(?:aucune?|un|une|le|la|les|de|d|the|mes|mon|ce|cette)\s+)?$/;

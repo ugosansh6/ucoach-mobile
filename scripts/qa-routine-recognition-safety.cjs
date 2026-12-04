@@ -93,6 +93,9 @@ async function run(){
   assert.equal(analyze('Je pose un tapis de sol.').fields.equipment_id.value,'E01');
   assert.equal(analyze('Debout je soulève la jambe latéralement, sans bande.').original,'Debout je soulève la jambe latéralement, sans bande.');
   assert.equal(analyze('Je remonte mon haltère.').fields.tracking_mode.value,null);
+  assert.equal(analyze('Assault Bike, bras seuls et pieds hors pédales','CONDITIONING').suggestion,null);
+  assert.equal(analyze('Je ramène les orteils vers mon tibia ou je pointe vers le bas.').fields.name.value,null);
+  assert.equal(analyze('Sur une chaise, je serre un livre devant le sternum et j’ouvre le haut du dos autour du dossier.','MOBILITY').suggestion,null);
   console.log('PASS negations, official safety contexts, bodyweight loader, movement grammar, units, side combinations and original evidence');
 }
 run().catch(error=>{console.error(error);process.exitCode=1;});
