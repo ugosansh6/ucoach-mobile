@@ -22,9 +22,9 @@
     },
     "body_region": {
       "correct": 58,
-      "wrong": 1,
+      "wrong": 0,
       "omitted": 24,
-      "unknown": 17
+      "unknown": 18
     },
     "movement_side": {
       "correct": 30,
@@ -46,7 +46,7 @@
     "excluded": 0,
     "eligible": 13
   },
-  "requiringCorrection": 18,
+  "requiringCorrection": 17,
   "withInformationToComplete": 47,
   "cases": [
     {"id":"M01","fields":{"name":{"value":"Cercles de cheville debout avec élastique","source":"explicit","outcome":"correct"},"categories":{"value":["MOBILITY"],"source":"context","outcome":"omitted"},"equipment_id":{"value":"E05","source":"explicit","outcome":"correct"},"body_region":{"value":"Lower","source":"explicit","outcome":"correct"},"movement_side":{"value":null,"source":null,"outcome":"unknown"},"tracking_mode":{"value":null,"source":null,"outcome":"unknown"}},"similar":null,"correctManually":[],"couldComplete":["categories"]},
@@ -148,6 +148,6 @@
     {"id":"O09","fields":{"name":{"value":"Kneeling Lat Reach","source":"explicit","outcome":"wrong"},"categories":{"value":["MOBILITY"],"source":"context","outcome":"omitted"},"equipment_id":{"value":null,"source":null,"outcome":"unknown"},"body_region":{"value":null,"source":null,"outcome":"omitted"},"movement_side":{"value":null,"source":null,"outcome":"omitted"},"tracking_mode":{"value":null,"source":null,"outcome":"omitted"}},"similar":null,"correctManually":["name"],"couldComplete":["categories","body_region","movement_side","tracking_mode"]},
     {"id":"O10","fields":{"name":{"value":"Touches de talons sur le dos","source":"suggested","outcome":"correct"},"categories":{"value":["CORE"],"source":"suggested","outcome":"correct"},"equipment_id":{"value":null,"source":null,"outcome":"unknown"},"body_region":{"value":"Core","source":"suggested","outcome":"correct"},"movement_side":{"value":"alternating","source":"suggested","outcome":"correct"},"tracking_mode":{"value":"reps","source":"suggested","outcome":"correct"}},"similar":"EX319","correctManually":[],"couldComplete":[]},
     {"id":"A09","fields":{"name":{"value":"Pas les jambes, pas les bras, pas de chronomètre","source":"explicit","outcome":"unknown"},"categories":{"value":[],"source":null,"outcome":"unknown"},"equipment_id":{"value":null,"source":null,"outcome":"unknown"},"body_region":{"value":null,"source":null,"outcome":"unknown"},"movement_side":{"value":null,"source":null,"outcome":"unknown"},"tracking_mode":{"value":null,"source":null,"outcome":"unknown"}},"similar":null,"correctManually":[],"couldComplete":[]},
-    {"id":"A10","fields":{"name":{"value":"Gainage ou mobilité, en position debout puis couché, sans matériel, avec haltères","source":"explicit","outcome":"unknown"},"categories":{"value":[],"source":null,"outcome":"unknown"},"equipment_id":{"value":null,"source":null,"outcome":"unknown"},"body_region":{"value":"Core","source":"explicit","outcome":"wrong"},"movement_side":{"value":null,"source":null,"outcome":"unknown"},"tracking_mode":{"value":null,"source":null,"outcome":"unknown"}},"similar":null,"correctManually":["body_region"],"couldComplete":[]}
+    {"id":"A10","fields":{"name":{"value":"Gainage ou mobilité, en position debout puis couché, sans matériel, avec haltères","source":"explicit","outcome":"unknown"},"categories":{"value":[],"source":null,"outcome":"unknown"},"equipment_id":{"value":null,"source":null,"outcome":"unknown"},"body_region":{"value":null,"source":null,"outcome":"unknown"},"movement_side":{"value":null,"source":null,"outcome":"unknown"},"tracking_mode":{"value":null,"source":null,"outcome":"unknown"}},"similar":null,"correctManually":[],"couldComplete":[]}
   ]
 }

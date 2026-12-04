@@ -33,3 +33,39 @@ L’analyse se limite aux indices du texte, aux noms et alias bilingues et aux a
 ## Captures de recette Web
 
 [Création claire à 390 px](creation-clair.png) · [Création sombre à 320 px](creation-sombre.png) · [Résultat clair, variante debout](resultat-clair.png) · [Résultat sombre, avec suggestion](resultat-sombre.png)
+
+## Vérification après stabilisation
+
+Le premier passage réservé a signalé un cas où une opposition entre deux catégories renseignait à tort la zone. La règle préserve désormais les zones anatomiques explicitement nommées lorsque les catégories se contredisent. L’évaluation rejouée sur les mêmes données compte **18 zones correctement laissées inconnues**, contre 17 avant correction, et aucun champ structuré erroné. Les autres résultats du tableau restent identiques. Les 17 intitulés à corriger figurent dans `correctManually` du [rapport final par description](resultats.json). Le second passage réutilise le jeu consulté au premier passage.
+
+## Rejouer la recette Web
+
+La recette lance un export réel de l’application et intercepte son API Supabase avec des données synthétiques. Installer Playwright Core dans un répertoire d’outils séparé. Chromium doit être accessible à `/usr/bin/chromium`, ou indiquer son chemin dans `UGEROD_QA_CHROMIUM`. Les captures sont enregistrées dans le répertoire temporaire `ugerod-routine-web-qa`, configurable avec `UGEROD_QA_ARTIFACTS`.
+
+```bash
+npm ci
+npm install --prefix /tmp/ugerod-qa-tools --no-save playwright-core
+EXPO_PUBLIC_APP_ENV=development \
+EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:3000/mock-supabase \
+EXPO_PUBLIC_SUPABASE_ANON_KEY=local-ui-fixture \
+npx expo export --platform web --output-dir /tmp/ugerod-routine-web
+node scripts/qa-routine-web/server.cjs /tmp/ugerod-routine-web
+```
+
+Dans un autre terminal, lancer les quatre scripts. La cible locale attendue est `http://127.0.0.1:3000`.
+
+```bash
+export UGEROD_QA_PLAYWRIGHT=/tmp/ugerod-qa-tools/node_modules/playwright-core
+node scripts/qa-routine-web/manual.cjs
+node scripts/qa-routine-web/library.cjs
+node scripts/qa-routine-web/player.cjs
+node scripts/qa-routine-web/assisted.cjs
+```
+
+## Recette authentifiée sur iPhone DEV
+
+- En clair et sombre, ouvrir l’étape 04 puis « Exercice personnel ». Vérifier le retour, le clavier, le défilement, les actions accessibles avec VoiceOver et les cibles tactiles. Saisir un nom seul, annuler, puis créer. Refaire une sauvegarde après coupure et retour du réseau pour vérifier qu’une seule fiche apparaît.
+- Décrire l’abduction debout avec élastique. Contrôler le texte original, la latéralité, l’absence de suggestion allongée et l’accès au formulaire commun. Modifier le nom et le type d’effort, puis confirmer. Rechercher aussi une fiche connue, ouvrir sa fiche et tester séparément la sélection officielle et la création personnelle.
+- Retrouver la fiche dans « Mes exercices » après redémarrage, la modifier et la réutiliser dans une nouvelle routine mixte. L’archiver, vérifier sa disparition de la recherche et relancer une ancienne routine qui la contient. Vérifier le cloisonnement après passage à un deuxième compte DEV.
+- En Séries, vérifier répétitions, maintien, travail gauche/droite et repos spécifique. En Circuit, vérifier la distance et le repos entre tours. En HIIT, vérifier un intervalle partagé et ses transitions. En Tabata, vérifier les huit cycles, la répartition des côtés et le refus d’une neuvième position dans un bloc plein. Vérifier aussi la distance refusée en format chronométré et la demande de côté si le mouvement est unilatéral.
+- Interrompre entre deux côtés, reprendre après passage en arrière-plan puis après redémarrage le même jour. Abandonner sans réalisation, puis terminer et valider une autre routine. Vérifier la réalisation unique, le texte libre historique, la disponibilité des exercices officiels et l’absence de fiche personnelle dans le Coach et Ma semaine.

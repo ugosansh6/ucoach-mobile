@@ -66,8 +66,9 @@ function nearWord(input,target) {
 
 function readExplicit(text,equipment) {
   const areaText=text.replace(/\b(?:a genoux|bent knee|au pied|entre les genoux)\b/g,' ');
-  const regions=hits(regionLabels,areaText);
   const categories=hits(categoryLabels,text);
+  const categoryConflict=(categories.length>1&&/\bou\b/.test(text))||categories.includes('PHYSIO')&&categories.length>1;
+  const regions=hits(regionLabels,categoryConflict?areaText.replace(/\b(?:gainage|gainag|core|abdo)\b/g,' '):areaText);
   const gearText=text.replace(/\bstep up\b/g,' ');
   const mentionedWith=gearText.match(/\bavec (.+)$/)?.[1];
   const gear=equipment.filter(item=>{
@@ -96,7 +97,6 @@ function readExplicit(text,equipment) {
   const negatedOnly=/^(?:pas (?:le|la|de|les)|ni )/.test(text);
   const sourcePositions=hits(positions,text);
   const opposing=opposingDirections.some(([a,b])=>a.test(text)&&b.test(text)&&/\bou\b/.test(text));
-  const categoryConflict=(categories.length>1&&/\bou\b/.test(text))||categories.includes('PHYSIO')&&categories.length>1;
   return {
     body_region:negatedOnly?[]:regions,
     categories:categoryConflict?[]:categories,

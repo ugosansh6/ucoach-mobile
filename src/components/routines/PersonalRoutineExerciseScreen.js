@@ -31,6 +31,15 @@ function ExerciseChoices({label,options,selected,multiple=false,onChange,s,disab
 }
 
 const emptyForm = {name:'',categories:[],tracking_mode:null,movement_side:null,body_region:null,equipment_id:null,instructions:'',original_description:''};
+const ANALYSIS_REQUEST_TIMEOUT_MS=5000;
+
+function withinAnalysisTime(request) {
+  let timeout;
+  const deadline=new Promise((_,reject)=>{
+    timeout=setTimeout(()=>reject(new Error('Catalogue indisponible.')),ANALYSIS_REQUEST_TIMEOUT_MS);
+  });
+  return Promise.race([request,deadline]).finally(()=>clearTimeout(timeout));
+}
 
 export default function PersonalRoutineExerciseScreen({colors:c,isDark,ownerId,category,mechanic,initial,capacityIssue,onSaved,onClose,embedded=false,externalLock,officialCatalogue,onSelectOfficial,officialIssue}) {
   const [form,setForm]=useState(()=>({...emptyForm,...initial}));
@@ -58,8 +67,10 @@ export default function PersonalRoutineExerciseScreen({colors:c,isDark,ownerId,c
     authored.current.has(key)&&JSON.stringify(form[key])!==JSON.stringify(analysis.fields[key].value));
   const suggestion=analysis&&!changedEvidence?analysis.suggestion:null;
   const compatibility=editing?'':personalRoutineExerciseIssue(form,category,mechanic)||capacityIssue;
-  const equipmentName=equipment?.find(item=>item.id===form.equipment_id)?.name
-    ?? (initial?.equipment_id===form.equipment_id?initial?.equipment?.name:null);
+  const equipmentName=form.equipment_id==='E00'?'Poids du corps':
+    equipment?.find(item=>item.id===form.equipment_id)?.name
+    ?? (initial?.equipment_id===form.equipment_id?initial?.equipment?.name:null)
+    ?? (knownCatalogue??officialCatalogue)?.flatMap(row=>row.equipmentOptions??[]).find(item=>item.id===form.equipment_id)?.name;
   const filteredEquipment=(equipment??[]).filter(item=>normalizeExerciseSearch(item.name).includes(normalizeExerciseSearch(equipmentSearch)));
 
   useEffect(()=>{
@@ -86,14 +97,15 @@ export default function PersonalRoutineExerciseScreen({colors:c,isDark,ownerId,c
     setError('');
     try {
       const [catalogue,supply]=await Promise.allSettled([
-        officialCatalogue??knownCatalogue??getRoutineCatalogue(),
-        equipment??getEquipmentCatalog(),
+        withinAnalysisTime(officialCatalogue??knownCatalogue??getRoutineCatalogue()),
+        withinAnalysisTime(equipment??getEquipmentCatalog()),
       ]);
       if(catalogue.status==='fulfilled')setKnownCatalogue(catalogue.value);
       if(supply.status==='fulfilled')setEquipment(supply.value);
       const result=analyzePersonalRoutineExercise(form.original_description,{
         catalogue:catalogue.status==='fulfilled'?catalogue.value:[],
-        equipment:supply.status==='fulfilled'?supply.value:[],
+        equipment:supply.status==='fulfilled'?supply.value:
+          catalogue.status==='fulfilled'?[...new Map(catalogue.value.flatMap(row=>row.equipmentOptions??[]).map(item=>[item.id,item])).values()]:[],
         category,mechanic,
       });
       setForm(previous=>({

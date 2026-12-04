@@ -59,7 +59,11 @@ export default function RoutineExercisePicker({colors:c,isDark,categoryLabel,own
  function reset(){setEquipment('');setMovement('');setZone('');setFavoritesOnly(false);setSearch('');setLimit(40);}
  async function toggleFavorite(row,value){if(lock.current)return;lock.current=true;setFavoriteBusy(true);setFavoriteError(false);try{await onToggleFavorite(row,value);}catch{setFavoriteError(true);}finally{lock.current=false;setFavoriteBusy(false);}}
  function close(){
-  if(editingPersonal){if(!editingLock.current)setEditingPersonal(null);}
+  if(editingPersonal){
+   if(editingLock.current)return;
+   setEditingPersonal(null);
+   retryPersonal(version=>version+1);
+  }
   else onClose();
  }
  function updatedPersonal(saved){

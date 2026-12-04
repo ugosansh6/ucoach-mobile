@@ -47,3 +47,22 @@ Les tests JavaScript contrôlent les quatre formats avec exercices personnels et
 La première page ouvre l’analyse d’un texte libre et laisse le formulaire manuel directement accessible. La page « TON EXERCICE » montre le texte original, le nom modifiable, les traits interprétés, le contexte et les informations absentes. Le formulaire de création sert aussi à modifier le résultat avant confirmation. Les valeurs déjà saisies restent prioritaires. Si le catalogue ne répond pas, le parcours peut continuer avec les éléments du texte. La sélection volontaire d’une suggestion officielle passe par la fiche commune et les contrôles du sélecteur. La confirmation personnelle enregistre le texte original sur la fiche et ajoute l’occurrence au brouillon.
 
 Le parcours a été exécuté dans Chromium à 320 et 390 px, en clair et sombre, sur un export Expo avec API simulée. La variante debout avec élastique ne reprend pas une fiche allongée. La correction du nom et de l’effort, les consignes déjà saisies et le texte source sont sauvegardés. La fiche de la suggestion officielle est consultable et sélectionnable. La création personnelle fonctionne également lorsque cette suggestion est visible. [Corpus, résultats et captures](../qa/mes-routines/exercices-personnels/README.md).
+
+## Bilan de reprise DEV
+
+| Lot | Commit |
+| --- | --- |
+| 01 Stockage privé et RLS | `b0cf2f2` et migration `20261204000744` |
+| 02 Création manuelle | `08d501c` |
+| 03 Bibliothèque personnelle | `71f85df` |
+| 04 Compatibilité Player | `984da2e` |
+| 05 Corpus et attendus | `8713523` |
+| 06 Analyse déterministe | `aeed495` |
+| 07 Restitution et confirmation | `f99c43f`, réintégré après `015d20f` |
+| 08 Stabilisation | Commit de recette référencé dans [le #52](https://github.com/ugosansh6/ucoach-mobile/issues/52) |
+
+Les commits de finalisation `578c75b`, `f2c90b2`, `d2c38d9`, `8f76621`, `b83118f` et `015d20f` sont présents dans l’historique. La suite comprend leurs contrôles de navigation et d’engagement. Chromium vérifie aussi le passage par le récapitulatif, la programmation d’un jour, le retour aux exercices et la conservation de l’engagement local.
+
+La recette SQL du lot 01 a réussi sur DEV sous rollback. La version renforcée de ce script a réussi sur PostgreSQL isolé. Lors du rejeu final DEV, la persistance du catalogue dans les quatre formats a passé et le contrôle de l’empreinte sportive a relu 360 lignes. La campagne distante a été suspendue à la demande du PO. Le [script exact refusé](../../supabase/tests/qa_routine_catalogue_isolation_rollback.sql), avec ses deux suppressions de favoris de test encadrées par rollback, reste en attente de revue.
+
+Les exports Expo Web et iOS, les suites JavaScript du workflow et les tests Chromium sont distincts de la [recette sur iPhone DEV](../qa/mes-routines/exercices-personnels/README.md#recette-authentifiée-sur-iphone-dev). Celle-ci exige un appareil physique et deux comptes DEV pour vérifier le cloisonnement depuis l’interface.

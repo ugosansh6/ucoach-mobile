@@ -22,13 +22,25 @@ begin
      or has_column_privilege('authenticated','public.user_personal_exercises','user_id','UPDATE') then
     raise exception 'Personal exercise privileges exceed the intended API';
   end if;
+  begin
+    insert into public.user_personal_exercises(user_id,name,scope) values (owner_id,'Wrong scope','WORKOUT');
+    raise exception 'Unexpected WORKOUT scope';
+  exception when check_violation then null;
+  end;
+  perform set_config('role','anon',true);
+  begin
+    perform 1 from public.user_personal_exercises;
+    raise exception 'Anonymous read accepted';
+  exception when insufficient_privilege then null;
+  end;
 
   perform set_config('role','authenticated',true);
   perform set_config('request.jwt.claim.sub',owner_id::text,true);
   insert into public.user_personal_exercises(id, name) values (personal_id, 'Exercice incomplet');
+  insert into public.user_personal_exercises(id, name) values (personal_id, 'Essai après perte de réponse') on conflict (id) do nothing;
   if not exists (
     select 1 from public.user_personal_exercises
-    where id=personal_id and user_id=owner_id and scope='ROUTINE'
+    where id=personal_id and user_id=owner_id and scope='ROUTINE' and name='Exercice incomplet'
       and categories='{}' and tracking_mode is null and movement_side is null
   ) then raise exception 'Name-only creation failed'; end if;
   perform set_config('request.jwt.claim.sub',other_id::text,true);

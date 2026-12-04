@@ -16,7 +16,7 @@ export default function PersonalRoutineExerciseLibrary({colors:c,s,library,searc
   const [archiving,setArchiving]=useState(false);
   const [error,setError]=useState(false);
   const lock=useRef(false);
-  const rows=(library.rows??[]).filter(row=>matches(row,search));
+  const rows=library.loading?[]:(library.rows??[]).filter(row=>matches(row,search));
 
   async function archive(row){
     if(lock.current)return;

@@ -49,6 +49,9 @@ assert.equal(ambiguous.suggestion,null);
 assert.equal(ambiguous.fields.equipment_id.value,null);
 assert.equal(ambiguous.fields.tracking_mode.value,null);
 assert.deepEqual(ambiguous.fields.categories.value,[]);
+const categoriesInConflict=analyzePersonalRoutineExercise('Gainage ou cardio, comme d’habitude',setup);
+assert.deepEqual(categoriesInConflict.fields.categories.value,[]);
+assert.equal(categoriesInConflict.fields.body_region.value,null);
 assert.equal(analyzePersonalRoutineExercise('Petit pingouin cosmique',setup).suggestion,null);
 assert.equal(analyzePersonalRoutineExercise('Petit pingouin cosmique',setup).fields.name.value,'Petit pingouin cosmique');
 console.log('PASS routine analysis: evidence, optional suggestion, category guard, conflict and unknown');
@@ -120,5 +123,10 @@ const cases=corpus.map(example=>{
 });
 const report={stage,caseCount:cases.length,totals,suggestions,requiringCorrection:cases.filter(entry=>entry.correctManually.length).length,
   withInformationToComplete:cases.filter(entry=>entry.couldComplete.length).length,cases};
-if(process.argv[4])fs.writeFileSync(process.argv[4],JSON.stringify(report,null,2)+'\n');
-console.log(JSON.stringify({...report,cases:undefined},null,2));
+const {cases:details,...summary}=report;
+if(process.argv[4]){
+  const entries=details.map(entry=>'    '+JSON.stringify(entry)).join(',\n');
+  fs.writeFileSync(process.argv[4],JSON.stringify({...summary,cases:null},null,2)
+    .replace('"cases": null','"cases": [\n'+entries+'\n  ]')+'\n');
+}
+console.log(JSON.stringify(summary,null,2));
