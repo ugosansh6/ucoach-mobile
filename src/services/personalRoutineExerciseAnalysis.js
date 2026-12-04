@@ -30,6 +30,13 @@ const opposingDirections = [
   [/\brotation externe\b/, /\brotation interne\b/],
   [/\bflexion\b/, /\bextension\b/],
 ];
+const variantConstraints = {
+  ankleWeight:/\b(?:lest(?:e|ee)? (?:de |a la |aux )?cheville|cheville leste|ankle weight)\b/,
+  isometric:/\b(?:isometric|isometrique|statique|static|sans (?:aucun )?mouvement|immobile)\b/,
+  eccentric:/\b(?:excentrique|eccentric|descente lente)\b/,
+  assistance:/\b(?:assiste|assistee|assisted|avec aide)\b/,
+  instability:/\b(?:swiss ball|wobble board|plateau proprioceptif|sur coussin)\b/,
+};
 const equipmentAliases = {
   E00:['sans matériel','poids du corps','bodyweight','no equipment'],
   E03:['haltère','dumbbell','db'],
@@ -105,7 +112,8 @@ function readExplicit(text,equipment) {
   ].filter(Boolean);
   const negatedOnly=/^(?:(?:surtout |non |merci )?pas (?:le|la|les|un|une)|ni |(?:ne |n )?(?:fai|veux|met) (?:plus|pa) )/.test(normalizeExerciseSearch(text))
     && !/\b(?:mais|but)\b/.test(text);
-  const sourcePositions=hits(positions,text);
+  const positivePositions=text.replace(/\b(?:pas|non|not) (?:debout|assis|assi|assise|standing|seated|a genoux)\b/g,' ');
+  const sourcePositions=hits(positions,positivePositions);
   const opposing=opposingDirections.some(([a,b])=>a.test(text)&&b.test(text)&&/\bou\b/.test(text));
   return {
     body_region:negatedOnly?[]:regions,
@@ -117,6 +125,7 @@ function readExplicit(text,equipment) {
     tracking_mode:negatedOnly?[]:units,
     movement_side:explicitSides,
     positions:sourcePositions,
+    variantConstraints:hits(variantConstraints,text),
     conflicting:opposing||categoryConflict||gear.length>1||units.length>1||explicitSides.length>1||
       (sourcePositions.length>1&&/\bou\b/.test(text))||negatedOnly,
   };
@@ -144,6 +153,8 @@ function rankCandidate(row,query,input,source) {
   const strongest=aliasScores.sort((a,b)=>b.score-a.score)[0];
   if(!strongest?.score)return null;
   const referenceText=phrase([row.name,row.originalName,row.description,row.instructions??''].join(' '));
+  if(source.variantConstraints.some(key=>!variantConstraints[key].test(referenceText)&&
+    !(key==='isometric'&&row.trackingModes?.length===1&&row.trackingModes[0]==='time'&&/\b(?:hold|maintien|garde|reste)\b/.test(referenceText))))return null;
   const namedPositions=hits(positions,phrase([row.name,row.originalName].join(' ')));
   const rowPositions=namedPositions.length?namedPositions:hits(positions,phrase(row.description));
   if(source.positions.length===1&&!rowPositions.includes(source.positions[0])&&
@@ -228,7 +239,7 @@ export function analyzePersonalRoutineExercise(original,{catalogue=[],equipment=
   // Retain a unique strong candidate. A related child/parent may compete with the same base name.
   const related=winner&&runnerUp&&(winner.row.variantOf===runnerUp.row.id||runnerUp.row.variantOf===winner.row.id);
   const gap=related?15:10;
-  const suggestion=winner&&(winner.identity||winner.anchored&&winner.score>=84)&&
+  const suggestion=winner&&winner.identity&&
     (!runnerUp||winner.score>=runnerUp.score+gap)?winner.row:null;
   return {original,fields,suggestion};
 }
