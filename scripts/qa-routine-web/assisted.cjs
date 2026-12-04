@@ -65,6 +65,22 @@ async function run(width,theme,scenario){
    await waitText(page,'1 exercice sélectionné');
    assert.equal(state.definitions[0].original_description,unknown);
    assert.equal(state.definitions[0].tracking_mode,null);
+  } else if(scenario==='needs-name'){
+   const unknown='Je monte et je redescends mais je ne sais pas de quel geste il s’agit.';
+   await begin(page,'Kiné',unknown);
+   await analyze(page);
+   await waitText(page,unknown);
+   await waitText(page,'À renseigner');
+   await page.getByText('Confirmer et ajouter',{exact:true}).click();
+   await waitText(page,'Renseigne le nom du mouvement.');
+   assert.equal(state.definitions.length,0);
+   assert.equal(await page.getByText('Cet exercice pourrait te convenir',{exact:true}).count(),0);
+   await page.getByRole('button',{name:'Ajouter ou modifier des informations'}).click();
+   await page.getByRole('textbox',{name:'Nom du mouvement'}).fill('Mouvement personnel');
+   await page.getByText('Revenir au résultat',{exact:true}).click();
+   await page.getByText('Confirmer et ajouter',{exact:true}).click();
+   await waitText(page,'1 exercice sélectionné');
+   assert.equal(state.definitions[0].original_description,unknown);
   } else {
    await begin(page,'Abdos & gainage','Plank');
    await analyze(page);
@@ -93,5 +109,11 @@ async function run(width,theme,scenario){
  }catch(e){console.error((await page.locator('body').innerText()).slice(-4000));await page.screenshot({path:screenshot('assisted-error.png')});throw e;}
  finally{await browser.close();}
 }
-(async()=>{await run(390,'light','variant');await run(320,'dark','official');await run(390,'light','private-despite-suggestion');await run(320,'dark','offline-catalogue');})()
+(async()=>{
+ await run(390,'light','variant');
+ await run(320,'dark','official');
+ await run(390,'light','private-despite-suggestion');
+ await run(320,'dark','offline-catalogue');
+ await run(320,'dark','needs-name');
+})()
  .catch(e=>{console.error(e);process.exitCode=1;});

@@ -48,6 +48,8 @@ La première page ouvre l’analyse d’un texte libre et laisse le formulaire m
 
 Le parcours a été exécuté dans Chromium à 320 et 390 px, en clair et sombre, sur un export Expo avec API simulée. La variante debout avec élastique ne reprend pas une fiche allongée. La correction du nom et de l’effort, les consignes déjà saisies et le texte source sont sauvegardés. La fiche de la suggestion officielle est consultable et sélectionnable. La création personnelle fonctionne également lorsque cette suggestion est visible. [Corpus, résultats et captures](../qa/mes-routines/exercices-personnels/README.md).
 
+La reconnaissance sépare le texte linguistique, les termes utilisés pour le rapprochement et les contraintes de la variante. Elle écarte les matériels explicitement exclus et vérifie la catégorie, le format et les caractéristiques exprimées avant toute suggestion officielle. Une description incertaine garde son texte original et peut laisser le nom à renseigner. Un côté précis, une modalité mixte ou un accessoire hors référentiel peuvent être repris dans les consignes si l’utilisateur n’en a pas déjà saisi. La création personnelle relit `E00` dans le référentiel existant si la vue ne le fournit pas. [Mesures, ablation de la grammaire et résultats indépendants](../qa/mes-routines/reconnaissance-amelioration/README.md).
+
 ## Bilan de reprise DEV
 
 | Lot | Commit |
