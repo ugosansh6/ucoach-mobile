@@ -623,6 +623,34 @@ assert.match(routinePickerNewUI,/row.routineOnly\?<Pressable accessibilityRole="
  assert.match(finalPresentation,/b\.cycles/);
  assert.match(finalPresentation,/circuitPositionLabel\(i\)/);
  assert.match(finalPresentation,/doseText\(e,draft,i\)/);
+
+ assert.match(finalPresentation,/colors=\{c\} compact\/>/);
+ assert.match(finalPresentation,/borderLeftWidth:i\?StyleSheet\.hairlineWidth:0/);
+ assert.match(finalPresentation,/flex:1,minWidth:22/);
+ assert.match(finalPresentation,/flexWrap:'wrap'/);
+ assert.match(finalPresentation,/useState\(6\)/);
+ assert.match(finalPresentation,/rounds-visibleRounds/);
+ assert.match(finalPresentation,/b\.cycles\.map/);
+ assert.match(finalPresentation,/seriesCounts\.length===1/);
+ assert.match(finalPresentation,/routineSetRecoverySeconds\(draft,i\)/);
+ assert.match(finalPresentation,/accessibilityRole="switch"/);
+ assert.doesNotMatch(finalPresentation,/<Switch\b/);
+ assert.match(finalPresentation,/nameMode==='bilingual'\?'fr':nameMode/);
+ const recapContract=new Function(source.replace(/export /g,'')+';return {routineDoseUnit,routineSetRecoverySeconds};')();
+ const recapSideSource=finalPresentation.slice(finalPresentation.indexOf(' const conciseSide='),finalPresentation.indexOf(' return <View style={{borderRadius:18'));
+ function recapLabels(interval,work){
+  return new Function('interval','work','routineDoseUnit',recapSideSource+';return {conciseSide,prescription};')(interval,work,recapContract.routineDoseUnit);
+ }
+ const timedRecap=recapLabels(true,41),doseRecap=recapLabels(false,0);
+ assert.equal(timedRecap.conciseSide({execution_side_mode:'split_interval'}),'20 s gauche · 21 s droite');
+ assert.equal(timedRecap.prescription({},0),'41 s');
+ assert.equal(doseRecap.prescription({doseMode:'REPS',reps:12},0),'12 reps');
+ assert.equal(doseRecap.prescription({doseMode:'TIME',duration_seconds:20,execution_side_mode:'successive'},0),'20 s / côté');
+ assert.equal(doseRecap.prescription({doseMode:'DISTANCE',distance_meters:30},0),'30 m');
+ assert.equal(doseRecap.prescription({doseMode:'COUNT',execution_target_count:5,count_unit:'pas',execution_side_mode:'successive'},0),'5 pas / bras');
+ assert.equal(doseRecap.conciseSide({execution_side_mode:'alternating',reps_semantics:'per_side',exercise_id:'EX588'}),'Alterné · par jambe');
+ assert.equal(doseRecap.conciseSide({execution_side_mode:'single_side',execution_side:'left'}),'Gauche uniquement');
+
  assert.match(finalPresentation,/onPress=\{\(\)=>\{setEditingSummary\(false\);open\(i\);\}\}/);
  assert.match(finalPresentation,/weekly&&!draft\.recurrence_days\.length/);
  assert.match(finalPresentation,/borderColor:c\.accent,backgroundColor:c\.background/);
