@@ -938,28 +938,28 @@ function RoutineFinalSummary({draft,catalogue,busy,open}){
  const tile=(i,key,flex=false,label=circuitPositionLabel(i))=><View key={key} style={{...(flex?{flex:1,minWidth:22}:{width:32}),height:31,borderRadius:6,backgroundColor:letterColor(i),alignItems:'center',justifyContent:'center',paddingHorizontal:1}}><Text numberOfLines={1} adjustsFontSizeToFit style={{...s.label,fontSize:11,color:letterText(i)}}>{label}</Text></View>;
  const rounds=Number(p.rounds)||0,sets=exercises.reduce((total,e)=>total+(Number(e.sets)||0),0);
  const metric=[['time-outline',draft.planned_minutes||'—','min prévues'],[series?'layers-outline':'repeat-outline',fixed?Number(p.blocks)||0:series?sets:rounds,fixed?'blocs':series?'séries':'tours'],['barbell-outline',count,'exercices']];
- const work=fixed?20:Number(p.work_seconds)||0,rest=fixed?10:Number(p.rest_seconds)||0;
+ const work=draft.mechanic==='TABATA'?20:Number(p.work_seconds)||0,rest=draft.mechanic==='TABATA'?10:Number(p.rest_seconds)||0;
  const interval=isIntervalRoutine(draft.mechanic);
  const roundRows=Array.from({length:Math.min(visibleRounds,rounds)},(_,i)=>i);
  const seriesCounts=[...new Set(exercises.map(e=>Number(e.sets)))],recoveries=[...new Set(exercises.map((_,i)=>routineSetRecoverySeconds(draft,i)))];
  const seriesCommon=seriesCounts.length===1,restCommon=recoveries.length===1;
+ const blocks=fixed?tabataPreview(draft).blocks:[];
  const chip=(icon,value,label,effort)=><View style={{flex:1,minWidth:0,backgroundColor:effort?c.secondaryAccentSoft:c.accentSoft,borderRadius:10,paddingVertical:9,paddingHorizontal:5,alignItems:'center',justifyContent:'center',gap:2}}><View style={{...s.row,gap:4}}><Ionicons name={icon} size={16} color={effort?c.secondaryAccent:c.accent}/><Text style={{...s.label,fontSize:14,flexShrink:1}}>{value}</Text></View>{label?<Text style={{...s.muted,textAlign:'center',fontSize:11}}>{label}</Text>:null}</View>;
  const restLine=(seconds,key)=><View key={key} style={{...s.row,gap:6,marginLeft:43}}><View style={{flex:1,height:StyleSheet.hairlineWidth,backgroundColor:c.border}}/><Text style={{...s.muted,fontSize:11}}>{seconds} s</Text><View style={{flex:1,height:StyleSheet.hairlineWidth,backgroundColor:c.border}}/></View>;
- // At narrow widths, wrap long sequences instead of cutting the exercise letters.
  // Each full row shares available space. More than eight entries use a wrapping sequence.
  const previewRow=(label,indices,key)=><View key={key} style={{...s.row,gap:5}}><Text style={{...s.muted,width:38,fontSize:11}}>{label}</Text><View style={{flex:1,minWidth:0,flexDirection:'row',flexWrap:'wrap',gap:4}}>{indices.map((i,j)=>tile(i,j,true))}</View></View>;
  const conciseSide=e=>{
   if(e.execution_side_mode==='split_interval')return Math.floor(work/2)+' s gauche · '+Math.ceil(work/2)+' s droite';
   if(e.execution_side_mode==='alternate_sets')return 'Un côté par passage';
   if(e.execution_side_mode==='single_side')return e.execution_side==='left'?'Gauche uniquement':'Droite uniquement';
-  if(e.execution_side_mode==='alternating')return 'Alterné'+(interval?'':e.reps_semantics==='per_side'?' · par côté':' · total');
+  if(e.execution_side_mode==='alternating')return 'Alterné'+(interval?'':e.reps_semantics==='per_side'?(e.exercise_id==='EX588'?' · par jambe':' · par côté'):' · total');
   return '';
  };
  const prescription=(e,i)=>{
   if(interval)return work+' s';
   const unit=routineDoseUnit(e),field={duration:['duration_seconds','s'],distance:['distance_meters','m'],count:['execution_target_count',e.count_unit??''],reps:['reps','reps']}[unit];
   if(!e[field[0]])return '—';
-  return e[field[0]]+' '+field[1]+(e.execution_side_mode==='successive'?' / côté':'');
+  return e[field[0]]+' '+field[1]+(e.execution_side_mode==='successive'?(unit==='count'?' / bras':' / côté'):'');
  };
  return <View style={{borderRadius:18,borderWidth:1,borderColor:c.border,backgroundColor:c.background,overflow:'hidden'}}>
   <View style={{backgroundColor:c.surface,paddingHorizontal:12,paddingTop:6,paddingBottom:16,gap:8}}>
@@ -975,9 +975,9 @@ function RoutineFinalSummary({draft,catalogue,busy,open}){
    <Text style={{...s.label,fontSize:15}}>Mes exercices</Text>
    <View style={{gap:0}}>{exercises.map((e,i)=>{
     const primary=e.personal_exercise?e.name:resolveExerciseNames(displayedExercise(e,catalogue),nameMode==='bilingual'?'fr':nameMode,{fallback:e.name||'Exercice à nommer'}).primary;
-    const block=fixed?tabataPreview(draft).blocks.find(b=>b.block===Number(e.tabata_block??1)):null;
+    const block=fixed?blocks.find(b=>b.block===Number(e.tabata_block??1)):null;
     const passages=block?.cycles.filter(index=>index===i).length??0;
-    const meta=[series?Number(e.sets)+' séries · '+routineSetRecoverySeconds(draft,i)+' s repos':fixed?'Tabata '+(e.tabata_block??1)+' · '+passages+' passages':null,conciseSide(e),!interval&&e.execution_side_mode==='successive'&&Number(e.rest_between_sides_seconds)>0?e.rest_between_sides_seconds+' s entre côtés':null].filter(Boolean).join(' · ');
+    const meta=[series?Number(e.sets)+(Number(e.sets)===1?' série':' séries')+(Number(e.sets)>1?' · '+routineSetRecoverySeconds(draft,i)+' s repos':''):fixed?'Tabata '+(e.tabata_block??1)+' · '+passages+' passages':null,conciseSide(e),!interval&&e.execution_side_mode==='successive'&&Number(e.rest_between_sides_seconds)>0?e.rest_between_sides_seconds+' s entre côtés':null].filter(Boolean).join(' · ');
     return <View key={i} accessible accessibilityLabel={primary+' · '+doseText(e,draft,i)} style={{...s.row,gap:8,paddingVertical:10,borderTopWidth:i?StyleSheet.hairlineWidth:0,borderTopColor:c.border}}>{tile(i,'label')}<View style={{flex:1,minWidth:0,gap:3}}><Text style={s.label}>{primary}</Text>{meta?<Text style={s.muted}>{meta}</Text>:null}</View><Text style={{...s.label,textAlign:'right',maxWidth:'30%',flexShrink:1}}>{prescription(e,i)}</Text></View>;
    })}</View>
   </View>
@@ -998,7 +998,7 @@ function RoutineFinalization({draft,catalogue,busy,patch,open,complete,creating,
   </View>
   <View style={{height:StyleSheet.hairlineWidth,backgroundColor:c.border}}/>
   {creating?<View style={{gap:10}}><View style={s.row}><Ionicons name="flag-outline" color={c.secondaryAccent} size={23}/><View style={{flex:1}}><Text style={{...s.label,fontSize:17}}>Mon engagement</Text><Text style={s.muted}>Facultatif</Text></View><Pressable accessibilityRole="switch" accessibilityLabel="Définir un engagement hebdomadaire" accessibilityState={{checked:engaged,disabled:busy}} disabled={busy} onPress={()=>setEngaged(v=>!v)} style={{width:48,height:44,justifyContent:'center'}}><View style={{height:26,borderRadius:13,padding:4,flexDirection:'row',alignItems:'center',justifyContent:engaged?'flex-end':'flex-start',backgroundColor:engaged?c.accent:c.border}}><View style={{width:18,height:18,borderRadius:9,backgroundColor:'#FFFFFF'}}/></View></Pressable></View>
-   {engaged?<View style={{gap:6}}><View style={{...s.row,borderWidth:1,borderColor:c.border,borderRadius:12,padding:8,backgroundColor:c.background}}><IconButton icon="remove" label="Diminuer l’objectif" disabled={busy||goal<=1} onPress={()=>setGoal(g=>Math.max(1,g-1))}/><View style={{flex:1,alignItems:'center'}}><Text style={{...s.heading,color:c.secondaryAccent}}>{goal}</Text><Text style={s.muted}>jours par semaine</Text></View><IconButton icon="add" label="Augmenter l’objectif" disabled={busy||goal>=7} onPress={()=>setGoal(g=>Math.min(7,g+1))}/></View><Text style={s.muted}>Objectif enregistré sur cet appareil.</Text></View>:null}</View>:<View style={s.row}><Ionicons name="flag-outline" color={c.secondaryAccent} size={23}/><View style={{flex:1}}><Text style={{...s.label,fontSize:17}}>Mon engagement</Text><Text style={s.muted}>Modifiable depuis la fiche de ta routine.</Text></View></View>}
+   {engaged?<View style={{gap:6}}><View style={{...s.row,borderWidth:1,borderColor:c.border,borderRadius:12,padding:8,backgroundColor:c.background}}><IconButton icon="remove" label="Diminuer l’objectif" disabled={busy||goal<=1} onPress={()=>setGoal(g=>Math.max(1,g-1))}/><View style={{flex:1,alignItems:'center'}}><Text style={{...s.heading,color:c.secondaryAccent}}>{goal}</Text><Text style={s.muted}>jours par semaine</Text></View><IconButton icon="add" label="Augmenter l’objectif" disabled={busy||goal>=7} onPress={()=>setGoal(g=>Math.min(7,g+1))}/></View><Text style={s.muted}>Sur cet appareil uniquement.</Text></View>:null}</View>:<View style={s.row}><Ionicons name="flag-outline" color={c.secondaryAccent} size={23}/><View style={{flex:1}}><Text style={{...s.label,fontSize:17}}>Mon engagement</Text><Text style={s.muted}>Modifiable depuis la fiche de ta routine.</Text></View></View>}
   {finalIssue&&draft.name.trim()&&finalIssue!==issue?<Text accessibilityRole="alert" style={{...s.muted,color:c.error}}>{finalIssue}</Text>:null}
   <Pressable accessibilityRole="button" disabled={busy||!draft.name.trim()||(weekly&&!draft.recurrence_days.length)} onPress={complete} style={({pressed})=>({minHeight:44,paddingHorizontal:13,paddingVertical:10,alignItems:'center',justifyContent:'center',flexDirection:'row',gap:7,borderRadius:9,borderWidth:1,borderColor:c.accent,backgroundColor:c.background,opacity:busy||!draft.name.trim()||(weekly&&!draft.recurrence_days.length)?0.5:pressed?0.75:1})}><Ionicons name={editing&&!creating?'checkmark-outline':'add-outline'} size={19} color={c.secondaryAccent}/><Text style={s.label}>{editing&&!creating?'Enregistrer la routine':'Créer ma routine'}</Text></Pressable>
  </View>;
