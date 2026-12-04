@@ -42,7 +42,7 @@ export async function getDedicatedRoutineCatalogue() {
 
 export async function getRoutineCatalogue() {
   const [shared, dedicated] = await Promise.all([
-    getExercises({ pickerMetadata: true }),
+    getExercises({ pickerMetadata: true, routineMetadata: true }),
     getDedicatedRoutineCatalogue(),
   ]);
   return [...shared, ...dedicated].sort((a, b) => a.name.localeCompare(b.name, 'fr'));

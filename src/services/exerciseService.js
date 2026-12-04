@@ -3,7 +3,7 @@ import { getAuthenticatedUserWithRetry, runSupabaseRequestWithAuthRetry } from '
 
 export const TRACKING_TYPES = { BODYWEIGHT:'bodyweight', LOAD:'load', REPS:'reps', TIME:'time', DISTANCE:'distance' };
 const FIELDS = 'id,name,display_name,body_region,exercise_type,movement_pattern,training_focus,description,instructions,tips,image_path,difficulty,exercise_family,tracking_modes';
-async function enrich(rows, pickerMetadata=false) {
+async function enrich(rows, pickerMetadata=false, routineMetadata=false) {
   if (!rows?.length) return [];
   const ids=rows.map((e)=>e.id);
   const [links, equipment, backLinks] = await Promise.all([
@@ -14,22 +14,23 @@ async function enrich(rows, pickerMetadata=false) {
   const names=new Map((equipment??[]).map((e)=>[String(e.id),e.name]));
   return rows.map((e)=>({ id:e.id, name:e.display_name||e.name, bodyRegion:e.body_region, originalName:e.name, exerciseType:e.exercise_type,
     ...(pickerMetadata?{isBack:(backLinks??[]).some(link=>link.exercise_id===e.id),equipmentIds:[...new Set((links??[]).filter(link=>link.exercise_id===e.id).map(link=>String(link.equipment_id)))],equipmentOptions:[...new Set((links??[]).filter(link=>link.exercise_id===e.id).map(link=>String(link.equipment_id)))].map(id=>({id,name:names.get(id)??id}))}:{}),
+    ...(routineMetadata?{movementSide:e.movement_side}:{}),
     movementPattern:e.movement_pattern, trainingFocus:e.training_focus, exerciseFamily:e.exercise_family,
     description:e.description, instructions:e.instructions, tips:e.tips, imagePath:e.image_path,
     difficulty:e.difficulty, trackingModes:e.tracking_modes??[],
     equipmentNames:[...new Set((links??[]).filter((link)=>link.exercise_id===e.id && String(link.equipment_id)!=='E00').map((link)=>names.get(String(link.equipment_id))).filter(Boolean))],
   }));
 }
-export async function getExercises({pickerMetadata=false}={}) {
+export async function getExercises({pickerMetadata=false,routineMetadata=false}={}) {
   await getAuthenticatedUserWithRetry();
   const rows=[];
   for(let start=0;;start+=500){
-    const batch=await runSupabaseRequestWithAuthRetry(()=>supabase.from('exercises').select(FIELDS).order('id').range(start,start+499));
+    const batch=await runSupabaseRequestWithAuthRetry(()=>supabase.from('exercises').select(routineMetadata?FIELDS+',movement_side':FIELDS).order('id').range(start,start+499));
     rows.push(...(batch??[]));if(!batch || batch.length<500)break;
   }
   // Equipment IN queries stay below API URL limits for the complete catalogue.
   const result=[];
-  for(let start=0;start<rows.length;start+=100)result.push(...await enrich(rows.slice(start,start+100),pickerMetadata));
+  for(let start=0;start<rows.length;start+=100)result.push(...await enrich(rows.slice(start,start+100),pickerMetadata,routineMetadata));
   return result.sort((a,b)=>a.name.localeCompare(b.name,'fr'));
 }
 export async function getExerciseById(exerciseId) {
