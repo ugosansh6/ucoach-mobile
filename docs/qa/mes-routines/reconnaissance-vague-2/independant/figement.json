@@ -1,0 +1,66 @@
+{
+  "seed": 522026500,
+  "cases": 500,
+  "movementVariants": 125,
+  "historicalInputs": 1600,
+  "volumes": {
+    "PHYSIO": 200,
+    "MOBILITY": 100,
+    "CORE": 75,
+    "CONDITIONING": 75,
+    "AMBIGU": 50
+  },
+  "freeDescriptions": 428,
+  "byPresence": {
+    "variante non référencée": 374,
+    "référencé": 76,
+    "indéterminée": 50
+  },
+  "byNovelty": {
+    "combinaison inédite": 326,
+    "variante connue": 124,
+    "indéterminée": 50
+  },
+  "byKind": {
+    "description libre": 428,
+    "imprécision": 15,
+    "abréviation": 3,
+    "registre familier": 3,
+    "variante indécidable": 15,
+    "gestes en concurrence": 8,
+    "titre exact": 10,
+    "faute de frappe": 4,
+    "hors sujet": 7,
+    "information sans geste": 5,
+    "titre anglais": 2
+  },
+  "catalogue": {
+    "project": "fjjhzzwupjhcasoyerym",
+    "sport": 360,
+    "routine": 42,
+    "equipment": 53,
+    "equipmentUI": 52,
+    "source": "lecture PostgreSQL DEV du 4 décembre 2026, transaction read only",
+    "missingFromUI": [
+      "E00"
+    ],
+    "path": "reconnaissance-1000/catalogue-dev.json.gz",
+    "sha256": "b2e6f2ccf24980974a004bf87cce913017d68893324e3532d8631379cbf6675b"
+  },
+  "historicalCorpora": {
+    "exercices-personnels/corpus-calibration.json": "b314734c2c1ec49c8b32b981b463d91b603100672f48cf4a6284ea1eeae3a161",
+    "exercices-personnels/corpus-evaluation.json": "aca2a967cb5f0f7e87be437dccc26df825b82537010c36dbf3a5e2c7dfd8be5d",
+    "reconnaissance-1000/corpus.jsonl": "e05df3009c84b23ddc9895e8aacfe98dc434e4bc9c36f7dafac3294bf333a728",
+    "reconnaissance-amelioration/independant/corpus.jsonl": "95311f664f3400be07012a6715eea2ee2d514913b7d0a451f0f4ec358c742199"
+  },
+  "frozenAt": "2026-12-04T14:06:37.535Z",
+  "hashes": {
+    "corpus.jsonl": "145d332295ad1050a30a816cb4b0fa88893df91bec783c619c4d0f9ab12debf2",
+    "attendus.jsonl": "e28211ce5985792b0cc73cfb2fa7d43527c540e6c63a84cba98f9bd71833dc2c",
+    "eligibilite.json": "5cca1f1f466b7fc378062183619a93fb1838dee1ab0dea66e2de4f2141ba6bc3",
+    "mouvements.txt": "d15760afc4b9a406ebb4bad1a5a31115afb2da8c530ffda62de647fa986ae7f6",
+    "ambigus.txt": "659d20c7249cb3189147a144bf41bf2c9da13aba10555f0d2961911401068084",
+    "figer.cjs": "1fba10b8bbb77776f868f9a230b2a43c5dd5a433075df91932bc45dda0d2be77",
+    "README.md": "0a0422120ffef2b2e199880fca76699e9c3dea40e83f874f01a9c96f6176b1f2"
+  }
+}

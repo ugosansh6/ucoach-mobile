@@ -1,0 +1,51 @@
+# Nature | saisie | zone explicite | accessoire explicite | côté explicite | mesure explicite | catégorie explicite.
+imprécision|Mollet droit, je dois refaire le machin du jeudi.|Lower||U
+imprécision|Faire l’exercice assis en gardant la poignée, je ne me rappelle plus le reste.
+imprécision|Cinq fois par côté mais j’ai perdu le nom et le geste.||||r
+imprécision|Je refais pareil que juste au-dessus.
+imprécision|Deux phrases sur le papier : attendre cinq secondes, recommencer. Je ne sais plus ce que je dois tenir.||||t
+imprécision|Le coude est plié, c’est vraiment la seule chose que j’ai notée.|Upper
+imprécision|Je dois tenir le ballon en l’air, pas d’autre détail.||ballon
+imprécision|Un pied touche le sol. Et après ?|Lower
+imprécision|Même truc au mur, impossible de décrire le mouvement.||mur
+imprécision|Left wrist thing. Name and motion forgotten.|Upper||U
+imprécision|Le geste côté gauche avec élastique, c’est tout.||band|U
+imprécision|Une vidéo de hanche, mais j’ai juste la miniature et je ne vois aucun geste.|Lower
+imprécision|Tabata du salon. Il manque le nom des stations.
+imprécision|C’est le truc abdos, j’ai noté seulement « bloc 1 ».|Core
+imprécision|I have “on the bench” on my note, nothing about how I move.||banc
+variante indécidable|De côté, genou ou pied en haut sur le banc, je ne me rappelle plus quel appui.||banc
+variante indécidable|En position basse sur les bras, j’avance ou je ne bouge pas, j’ai les deux en tête.
+variante indécidable|Avec la grosse corde, les bras ensemble ou chacun leur tour ? Je n’ai pas noté.||battlerope
+variante indécidable|Je relève soit le bord de mon pied soit sa pointe, impossible de dire lequel.|Lower
+variante indécidable|Main vers le plafond ou vers le sol au moment où je tire les doigts, j’ai oublié.|Upper
+variante indécidable|Je passe au-dessus de la caisse ; est-ce que c’était en sautant ou à petits pas ?||box
+variante indécidable|Contre élastique, l’épaule tourne mais je ne sais plus si ma main va vers le ventre ou s’en éloigne.|Upper|band
+variante indécidable|Un haltère, je marche mais je ne sais plus si mon bras reste au-dessus de moi ou le long de la cuisse.||haltere
+variante indécidable|Montée sur quelque chose, le pied devant ou à côté, et je ne sais plus d’où je repars.
+variante indécidable|J’ai marqué déplacement latéral facile : chaise ou pas chaise, debout ou au sol, aucune idée.
+variante indécidable|Sur le dos avec une jambe devant moi : elle reste en haut ou va-et-vient ? Je ne sais plus.|Lower||U
+variante indécidable|Le genou du dessous ou la semelle du pied ? Un des deux portait, j’ai effacé ce qui suivait.|Lower
+variante indécidable|Paume ou avant-bras sur le banc, je ne peux pas me rappeler de la suite.||banc
+variante indécidable|La bande bloque ou aide, mon écriture ne permet pas de trancher.||band
+variante indécidable|Est-ce un temps où je serre les doigts ou une série où j’ouvre la main ?|Upper
+gestes en concurrence|Choisir entre une fente en avant et un recul à pas alternés, je ne suis pas décidé.
+gestes en concurrence|Peux-tu garder les deux idées dans ce champ : rameur assis ou pédalage sur vélo ?
+gestes en concurrence|Je voudrais saisir côte à côte mon saut en longueur et mon maintien face au sol, lequel est le nom ?
+gestes en concurrence|J’hésite entre tendre le genou assis ou plier le genou sur le ventre.|Lower
+gestes en concurrence|Serrer un ballon entre les deux genoux ou faire des petits pas de côté avec lui dans les mains.||ballon
+gestes en concurrence|Note barrée puis réécrite : genoux au sol, sur les pieds, ou sur le côté ? Aucun ordre clair.
+gestes en concurrence|Reach overhead, ou ramener genou poitrine, j’ai concaténé deux notes.
+gestes en concurrence|Je ne sais pas si j’ai mélangé une danse pas croisés et une marche talon pointe.
+information sans geste|Zone notée : sous l’omoplate, à gauche. Rien sur le mouvement.|Back||U
+information sans geste|Mobilité : poignets, exercice oublié.|Upper||||MOBILITY
+information sans geste|Conditioning, 30 secondes mais il manque toute la partie « quoi faire ».||||t|CONDITIONING
+information sans geste|10 mètres à la craie, mouvement effacé.||||d
+information sans geste|Kiné : épaule droite. C’est le titre du dossier, pas de note sur l’exercice.|Upper||U||PHYSIO
+hors sujet|Penser à rincer le linge posé sur le radiateur avant de partir.
+hors sujet|Mon train arrive à 18 h 04 voie B, préviens le groupe.
+hors sujet|Codes promo expirés, passer en caisse avant fermeture.
+hors sujet|Tourner le fond de tarte à mi-cuisson, puis baisser le four.
+hors sujet|La planche du meuble s’est fendue, elle va partir au recyclage.
+hors sujet|Écrire au club pour leur signaler que je n’ai pas reçu le reçu.
+hors sujet|Mode d’emploi perdu, retrouver la facture du meuble d’abord.
