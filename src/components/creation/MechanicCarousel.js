@@ -13,7 +13,7 @@ export const routineMechanicCards=[
 ];
 const compactDescriptions={SETS_REPS:'Travaille chaque exercice série après série.',CIRCUIT:'Enchaîne les exercices sur plusieurs tours.',HIIT:'Alterne effort et récupération à ton rythme.',TABATA:'8 cycles · 4 min par bloc.'};
 // Decorative signatures: the detailed teaching diagram below remains authoritative.
-function MechanicSignature({mechanic,colors:c}){
+export function MechanicSignature({mechanic,colors:c}){
  const effort=c.secondaryAccent,rest=c.accent;
  return <View accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden={true} style={{alignSelf:'center',height:58,width:140}}>
   <Svg viewBox="0 0 140 76" width="100%" height="100%">
