@@ -28,7 +28,7 @@ function ExerciseChoices({label,options,selected,multiple=false,onChange,s,disab
 
 const emptyForm = {name:'',categories:[],tracking_mode:null,movement_side:null,body_region:null,equipment_id:null,instructions:'',original_description:''};
 
-export default function PersonalRoutineExerciseScreen({colors:c,isDark,ownerId,category,mechanic,initial,capacityIssue,onSaved,onClose,embedded=false}) {
+export default function PersonalRoutineExerciseScreen({colors:c,isDark,ownerId,category,mechanic,initial,capacityIssue,onSaved,onClose,embedded=false,externalLock}) {
   const [form,setForm]=useState(()=>({...emptyForm,...initial}));
   const [error,setError]=useState('');
   const [busy,setBusy]=useState(false);
@@ -38,7 +38,8 @@ export default function PersonalRoutineExerciseScreen({colors:c,isDark,ownerId,c
   const [equipmentSearch,setEquipmentSearch]=useState('');
   const [equipmentRetry,retryEquipment]=useState(0);
   const pendingId=useRef(initial?.id);
-  const lock=useRef(false);
+  const localLock=useRef(false);
+  const lock=externalLock??localLock;
   const s=styles(c);
   const editing=Boolean(initial?.id);
   const compatibility=editing?'':personalRoutineExerciseIssue(form,category,mechanic)||capacityIssue;

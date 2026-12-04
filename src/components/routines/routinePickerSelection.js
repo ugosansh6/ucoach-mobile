@@ -1,6 +1,6 @@
 // Selection is transactional: original occurrences retain identity, dose and order.
 export function initialRoutineSelection(exercises){
- return exercises.map((exercise,index)=>({key:'existing:'+index,index,id:exercise.exercise_id??null,name:exercise.name}));
+ return exercises.map((exercise,index)=>({key:'existing:'+index,index,id:exercise.personal_exercise?.id??exercise.exercise_id??null,name:exercise.name}));
 }
 export function toggleRoutineSelection(selection,original,row){
  if(selection.some(e=>e.id===row.id))return selection.filter(e=>e.id!==row.id);

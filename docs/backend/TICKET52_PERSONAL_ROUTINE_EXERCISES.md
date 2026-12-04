@@ -29,3 +29,9 @@ Migration `20261204000744_ticket52_personal_routine_exercises` appliquée à DEV
 Depuis l’étape 04, « Exercice personnel » ouvre le formulaire. Le compte courant est vérifié à l’écriture, avec le même UUID si l’enregistrement est retenté. La création ajoute l’occurrence au brouillon selon les règles de catégorie, de format et la capacité Tabata. Si la fiche ne peut pas être ajoutée dans ce contexte, elle peut être enregistrée dans Mes exercices. Le formulaire retrouve les zones et le matériel du référentiel existant. L’étape 05 demande une unité quand le type d’effort est absent et le format ne fournit pas déjà le temps d’effort.
 
 Recette sur export Expo dans Chromium, clair 390 px et sombre 320 px, avec réponses Supabase simulées. Le parcours vérifie l’annulation sans écriture, le refus du nom vide, la conservation de la saisie après erreur, l’identifiant stable au nouvel essai, la création avec un nom seul, la configuration de l’unité et l’enregistrement du brouillon devenu routine.
+
+## Mes exercices
+
+La bibliothèque de l’étape 04 offre un accès « Mes exercices » avec recherche, sélection, modification et archivage. Les deux vues partagent la sélection provisoire et son contrôle de capacité. Une fiche archivée sort de la recherche. Une sélection déjà enregistrée garde ses informations et sa prescription. La mise à jour compare `updated_at` pour protéger une édition réalisée entre-temps depuis un autre appareil.
+
+Recette sur Chromium à 390 px avec API simulée. La recherche sans accents retrouve une fiche, la modification et l’archivage se répercutent dans la bibliothèque, une nouvelle routine mélange fiche officielle et exercice personnel, et l’ancienne conserve son nom et ses répétitions.

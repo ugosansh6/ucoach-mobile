@@ -580,7 +580,7 @@ require('@babel/parser').parse(routinePickerNewUI,{sourceType:'module',plugins:[
 assert.match(routinePickerNewUI,/Ma sélection/);assert.match(routinePickerNewUI,/Valider ma sélection/);
 assert.match(routinePickerNewUI,/accessibilityState=\{\{checked:selected,disabled:blocked\}\}/);assert.match(routinePickerNewUI,/selected\?'checkmark':'add'/);
 assert.doesNotMatch(routinePickerNewUI,/Ajouté/);
-assert.match(route,/applyRoutineSelection\(draft,selection,catalogueExercise,nextSuggestedTabataBlock\)/);
+assert.match(route,/applyRoutineSelection\(draft,selection,buildPickedOccurrence,nextSuggestedTabataBlock\)/);
 assert.match(presentation,/label="Dupliquer l’exercice"/);
 
 assert.match(routinePickerNewUI,/detail.routineOnly\?value=>onToggleFavorite/);
