@@ -120,7 +120,12 @@ const objects = {
   livre:/\b(?:avec (?:un |des )?livres?|books?)\b/,
   coussinets:/\b(?:patins? glissants?|sliders?|disques? glissants?)\b/,
 };
-const negation=/\b(?:sans|without|pas(?: de| d| du)?|ni|no|jamais)\s+(?:(?:aucune?|un|une|le|la|les|de|d|the|mes|mon|ce|cette)\s+)?$/;
+const negation=/\b(?:sans|without|pas(?: de| d| du)?|ni|no|jamais|aucune?)\s+(?:(?:aucune?|un|une|le|la|les|de|d|the|mes|mon|ce|cette)\s+)?$/;
+function excludesMention(prefix){
+  if(negation.test(prefix))return true;
+  const list=prefix.match(/\b(?:sans|without|ni|pas de|pas d) (.{1,55} (?:et|ou|and|or) )$/)?.[1];
+  return Boolean(list&&!/\b(?:avec|with|mais|mais avec|j|je|on|puis)\b/.test(list));
+}
 const gearCache=new WeakMap();
 function equipmentIndex(rows){
   if(gearCache.has(rows))return gearCache.get(rows);
@@ -167,13 +172,13 @@ function readGear(clauses,rows){
         if(id==='E21'&&phrase==='marche'&&/\b(?:je|on) marche\b/.test(words)&&!/(?:sur|une|la|de) marche\b/.test(words))continue;
         spans.push([index,end]);
         const before=words.slice(0,index);
-        if(negation.test(before))negatives.add(id);
+        if(excludesMention(before))negatives.add(id);
         else if(!positives.has(id))positives.set(id,gearRole(words,index));
       }
     }
     for(const [label,pattern] of Object.entries(objects)){
       const match=pattern.exec(clause);
-      if(!match||negation.test(clause.slice(0,match.index)))continue;
+      if(!match||excludesMention(clause.slice(0,match.index)))continue;
       if(label==='ballon'&&/\b(?:ballon suisse|gros ballon|medball)\b/.test(clause))continue;
       free.set(label,gearRole(clause,match.index));
     }

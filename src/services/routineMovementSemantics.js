@@ -50,7 +50,7 @@ function footAndHand(t,e){
     if(object(e,'serviette'))return motion('toe-flexion','Froissement de serviette avec les orteils','Lower');
   }
   if(has(t,'toe','raise')&&/\bgros orteil\b/.test(t)&&/\b(?:reste\w* plaque|reste\w* colle|uniquement|seulement)\b/.test(t)){
-    return motion('toe-extension',/\b(?:quatre petits|quatre autres)\b.*\b(?:soulev\w*|lev\w*)\b/.test(t)?
+    return motion('toe-extension',/\b(?:soulev\w*|lev\w*)\b.*\b(?:quatre petits|quatre autres)\b/.test(t)?
       'Extension des quatre petits orteils':'Extension isolée du gros orteil','Lower',{side:'unilateral'});
   }
   if(has(t,'toe')&&/\becart\w*\b/.test(t)&&/\b(?:eventail|tous les|ouvrir)\b/.test(t)){
@@ -79,7 +79,8 @@ function footAndHand(t,e){
 }
 
 function articulation(t,e){
-  if(has(t,'knee','slide','heel')&&/\b(?:fesse|fesses|glisse|coulisser)\b/.test(t)&&!has(t,'hip')){
+  if(has(t,'knee','slide','heel')&&
+    /\b(?:(?:gliss\w*|couliss\w*) (?:un|le|mon) talon|talon (?:qui )?(?:gliss\w*|couliss\w*))\b/.test(t)&&!has(t,'hip')){
     return motion('knee-flexion',object(e,'sangle')?'Glissé du talon assisté par sangle':'Glissé de talon'+(onBack(e)?' sur le dos':''),'Lower');
   }
   if(has(t,'knee','straight')&&seated(e)&&has(t,'raise')&&/\b(?:pied|talon|lest)\b/.test(t)){
@@ -97,7 +98,8 @@ function articulation(t,e){
   if(has(t,'thigh','straight','raise','outward')&&e.positions.includes('standing')&&!has(t,'turn')){
     return motion('hip-abduction','Abduction de hanche debout'+(band(e)?' avec élastique':''),'Lower',{side:'unilateral'});
   }
-  if(has(t,'elbow','forearm')&&band(e)&&/\b(?:fix\w*|colle\w*|plaque\w*|au corps|au flanc)\b/.test(t)){
+  if(has(t,'elbow')&&band(e)&&(has(t,'forearm')||/\b(?:tire|ramene|pousse)\b/.test(t))&&
+    /\b(?:fix\w*|colle\w*|plaque\w*|au corps|au flanc)\b/.test(t)){
     if(has(t,'outward'))return motion('shoulder-external-rotation','Rotation externe de l’épaule avec élastique','Upper',{side:'unilateral'});
     if(has(t,'inward'))return motion('shoulder-internal-rotation','Rotation interne élastique coude au corps','Upper',{side:'unilateral'});
   }
@@ -115,7 +117,8 @@ function articulation(t,e){
     return motion('plantar-flexion',has(t,'bend')?'Descente excentrique du soléaire genou plié':
       'Descente excentrique du mollet genou tendu','Lower',{side:'unilateral',effort:'eccentric'});
   }
-  if(has(t,'heel','knee','forward','wall')&&/\b(?:talon (?:reste )?au sol|sans (?:lever|decoller) le talon|talon pose)\b/.test(t)){
+  if(has(t,'heel','knee','forward','wall')&&/\b(?:recule|reviens|jusqu au contact|touche le mur)\b/.test(t)&&
+    /\b(?:talon (?:reste )?au sol|sans (?:lever|decoller) le talon|talon pose)\b/.test(t)){
     return motion('ankle-dorsiflexion','Dorsiflexion du genou au mur','Lower',{side:'unilateral'});
   }
   return null;
@@ -134,7 +137,8 @@ function trunkMovement(t,e){
   if(onBack(e)&&has(t,'arm','thigh','opposite','straight')&&/\b(?:lombaire|bas du dos|bassin)\b/.test(t)){
     return motion('supine-contralateral','Dead bug bras et jambe opposés','Core',{side:has(t,'sides')?'alternating':null,effort:'dynamic',reference:true});
   }
-  if(onBack(e)&&has(t,'knee','raise','hip')&&/\b(?:enroul\w*|decolle\w* les fesses)\b/.test(t)){
+  if(onBack(e)&&has(t,'knee','raise','hip')&&/\b(?:enroul\w*|decolle\w* les fesses)\b/.test(t)&&
+    !/\bsans (?:decoller|lever) (?:les|mes) fesses\b/.test(t)){
     return motion('trunk-flexion','Crunch inversé','Core',{effort:'dynamic',reference:true});
   }
   if(onBack(e)&&has(t,'elbow','knee','opposite','sides')&&/\b(?:rapproch\w*|ramen\w*|touche)\b/.test(t)){

@@ -116,13 +116,15 @@ function matchedValue(key,row){
 
 function looksNamed(value){
   const title=languageText(value);
-  return title&&title.split(' ').length<=15&&!/\b(?:je|j ai|tu|on|quand|pendant que|ce que|comment|je sais|puis je|c est|remplacer)\b/.test(title)
-    && !/^(?:et|ou|avec |sans |des mouvements?|le truc|la version|mon exo|ce mouvement|un mouvement|le geste)\b/.test(title);
+  return title&&title.split(' ').length<=15&&!/\b(?:je|j|tu|on|quand|pendant que|ce que|comment|je sais|puis je|c est|remplacer)\b/.test(title)
+    && !/^(?:et|ou|avec |sans |dans mon carnet|des mouvements?|le truc|la version|mon exo|ce mouvement|un mouvement|le geste)\b/.test(title);
 }
 function proposedName(original,known,evidence,movement){
   if(evidence.uncertain)return field();
   if(known)return field(resolveExerciseNames(known,'fr').primary,'suggested');
   const title=titleCandidates(original)[0]?.value;
+  const firstClause=cleanTitle(original.split(/[.!?;…\n]+/u)[0]);
+  if(movement&&!looksNamed(firstClause))return field(movement.name,'suggested');
   if(title&&looksNamed(title))return field(title,'explicit');
   if(movement)return field(movement.name,'suggested');
   if(evidence.positions.includes('standing')&&
@@ -175,6 +177,11 @@ export function analyzePersonalRoutineExercise(original,{catalogue=[],equipment=
   const allowed=new Set(selectRoutineCatalogue(catalogue,category,mechanic).map(row=>row.id));
   const eligible=ranked.filter(({candidate:{row}})=>allowed.has(row.id)&&
     (!isIntervalRoutine(mechanic)||routineIntervalCompatible(row.id)));
+  const interpretation=movement?{family:movement.family,effort:movement.effort??null,reliability:movement.reliability}:null;
   return {original,fields,suggestion:uniqueTop(eligible),preserveInstructions:evidence.needsOriginal,
-    interpretation:movement?{family:movement.family,effort:movement.effort??null,reliability:movement.reliability}:null};
+    interpretation,
+    writtenEvidence:{positions:evidence.positions,mixedSide:evidence.side.mixed,
+      equipment:evidence.gear.mentioned,accessories:evidence.gear.free,excludedEquipment:[...evidence.gear.negatives],
+      uncertain:evidence.uncertain},
+  };
 }
