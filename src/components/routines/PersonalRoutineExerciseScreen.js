@@ -2,9 +2,13 @@ import {Ionicons} from '@expo/vector-icons';
 import {StatusBar} from 'expo-status-bar';
 import {uuid} from 'expo-modules-core';
 import {useEffect,useRef,useState} from 'react';
-import {ActivityIndicator,KeyboardAvoidingView,Modal,Platform,Pressable,ScrollView,StyleSheet,Text,TextInput,View} from 'react-native';
+import {ActivityIndicator,Keyboard,KeyboardAvoidingView,Modal,Platform,Pressable,ScrollView,StyleSheet,Text,TextInput,View} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {fontFamilies} from '../../constants/typography';
+import ExerciseDetail from '../exercises/ExerciseDetail';
+import PersonalRoutineExerciseResult from './PersonalRoutineExerciseResult';
+import {getRoutineCatalogue} from '../../services/routineCatalogueService';
+import {analyzePersonalRoutineExercise} from '../../services/personalRoutineExerciseAnalysis';
 import {getEquipmentCatalog} from '../../services/equipmentService';
 import {savePersonalRoutineExercise} from '../../services/personalRoutineExerciseService';
 import {PERSONAL_EXERCISE_SIDES,PERSONAL_EXERCISE_TEXT_LIMIT,PERSONAL_EXERCISE_TRACKING,ROUTINE_CATEGORIES,personalRoutineExerciseIssue} from '../../services/routineContract';
@@ -28,10 +32,16 @@ function ExerciseChoices({label,options,selected,multiple=false,onChange,s,disab
 
 const emptyForm = {name:'',categories:[],tracking_mode:null,movement_side:null,body_region:null,equipment_id:null,instructions:'',original_description:''};
 
-export default function PersonalRoutineExerciseScreen({colors:c,isDark,ownerId,category,mechanic,initial,capacityIssue,onSaved,onClose,embedded=false,externalLock}) {
+export default function PersonalRoutineExerciseScreen({colors:c,isDark,ownerId,category,mechanic,initial,capacityIssue,onSaved,onClose,embedded=false,externalLock,officialCatalogue,onSelectOfficial,officialIssue}) {
   const [form,setForm]=useState(()=>({...emptyForm,...initial}));
   const [error,setError]=useState('');
-  const [busy,setBusy]=useState(false);
+  const [activity,setActivity]=useState(null);
+  const busy=activity!==null;
+  const [page,setPage]=useState('form');
+  const [analysis,setAnalysis]=useState(null);
+  const [returnToResult,setReturnToResult]=useState(false);
+  const [knownCatalogue,setKnownCatalogue]=useState(null);
+  const authored=useRef(new Set());
   const [equipment,setEquipment]=useState(null);
   const [equipmentError,setEquipmentError]=useState(false);
   const [equipmentOpen,showEquipment]=useState(false);
@@ -42,6 +52,11 @@ export default function PersonalRoutineExerciseScreen({colors:c,isDark,ownerId,c
   const lock=externalLock??localLock;
   const s=styles(c);
   const editing=Boolean(initial?.id);
+  const resultPage=page==='result'&&analysis!==null;
+  const editingResult=returnToResult&&analysis!==null;
+  const changedEvidence=analysis&&['categories','body_region','equipment_id','movement_side','tracking_mode'].some(key=>
+    authored.current.has(key)&&JSON.stringify(form[key])!==JSON.stringify(analysis.fields[key].value));
+  const suggestion=analysis&&!changedEvidence?analysis.suggestion:null;
   const compatibility=editing?'':personalRoutineExerciseIssue(form,category,mechanic)||capacityIssue;
   const equipmentName=equipment?.find(item=>item.id===form.equipment_id)?.name
     ?? (initial?.equipment_id===form.equipment_id?initial?.equipment?.name:null);
@@ -58,7 +73,48 @@ export default function PersonalRoutineExerciseScreen({colors:c,isDark,ownerId,c
 
   function change(key,value) {
     setError('');
+    if(key==='original_description')setAnalysis(null);
+    else authored.current.add(key);
     setForm(previous=>({...previous,[key]:value}));
+  }
+
+  async function analyze() {
+    if(lock.current||!form.original_description.trim())return;
+    Keyboard.dismiss();
+    lock.current=true;
+    setActivity('analysis');
+    setError('');
+    try {
+      const [catalogue,supply]=await Promise.allSettled([
+        officialCatalogue??knownCatalogue??getRoutineCatalogue(),
+        equipment??getEquipmentCatalog(),
+      ]);
+      if(catalogue.status==='fulfilled')setKnownCatalogue(catalogue.value);
+      if(supply.status==='fulfilled')setEquipment(supply.value);
+      const result=analyzePersonalRoutineExercise(form.original_description,{
+        catalogue:catalogue.status==='fulfilled'?catalogue.value:[],
+        equipment:supply.status==='fulfilled'?supply.value:[],
+        category,mechanic,
+      });
+      setForm(previous=>({
+        ...previous,...Object.fromEntries(Object.entries(result.fields)
+          .filter(([key])=>!authored.current.has(key)).map(([key,{value}])=>[key,value])),
+      }));
+      setAnalysis({...result,catalogueUnavailable:catalogue.status==='rejected'});
+      setReturnToResult(false);
+      setPage('result');
+    } catch {
+      setError('Analyse indisponible. Tu peux renseigner le formulaire.');
+    } finally {
+      lock.current=false;
+      setActivity(null);
+    }
+  }
+
+  function showResult() {
+    Keyboard.dismiss();
+    setError('');
+    setPage('result');
   }
 
   function changeCategory(value,checked) {
@@ -69,9 +125,10 @@ export default function PersonalRoutineExerciseScreen({colors:c,isDark,ownerId,c
 
   async function save() {
     if(lock.current)return;
-    if(!form.name.trim()){setError('Renseigne le nom du mouvement.');return;}
+    if(!form.name?.trim()){setError('Renseigne le nom du mouvement.');return;}
     lock.current=true;
-    setBusy(true);
+    setActivity('save');
+    Keyboard.dismiss();
     setError('');
     try {
       pendingId.current??=uuid.v4();
@@ -81,7 +138,7 @@ export default function PersonalRoutineExerciseScreen({colors:c,isDark,ownerId,c
       setError(problem instanceof Error?problem.message:'Impossible d’enregistrer l’exercice. Réessaie.');
     } finally {
       lock.current=false;
-      setBusy(false);
+      setActivity(null);
     }
   }
 
@@ -92,8 +149,24 @@ export default function PersonalRoutineExerciseScreen({colors:c,isDark,ownerId,c
       maxLength={maxLength} multiline={multiline} style={[s.input,multiline&&s.multiline]}/>
   </View>;
 
-  const close=()=>{if(!lock.current)onClose();};
-  const screen=<SafeAreaView style={s.screen}>
+  const close=()=>{
+    if(lock.current)return;
+    if(page==='official'||page==='form'&&editingResult){showResult();return;}
+    if(resultPage){setPage('form');setReturnToResult(false);setError('');return;}
+    onClose();
+  };
+  function chooseOfficial() {
+    if(!suggestion)return;
+    try{onSelectOfficial(suggestion);}
+    catch(problem){setPage('result');setError(problem.message);}
+  }
+  const suggestionIssue=suggestion?officialIssue?.(suggestion):null;
+  const source=key=>authored.current.has(key)?'manual':analysis?.fields[key]?.source;
+  const screen=page==='official'&&suggestion?
+    <ExerciseDetail key={suggestion.id} embedded exercise={suggestion} colors={c} isDark={isDark} onClose={close}
+      closeLabel="Retour à ton exercice" onSelect={chooseOfficial} selectLabel="Ajouter l’exercice officiel"
+      selectDisabled={Boolean(suggestionIssue)} selectHint={suggestionIssue}/>:
+  <SafeAreaView style={s.screen}>
     <StatusBar style={isDark?'light':'dark'}/>
     <View style={s.header}>
       <Pressable accessibilityRole="button" accessibilityLabel="Retour" onPress={close} disabled={busy} style={s.icon}>
@@ -101,11 +174,23 @@ export default function PersonalRoutineExerciseScreen({colors:c,isDark,ownerId,c
       </Pressable>
       <View style={{flex:1,minWidth:0}}>
         <Text style={s.kicker}>MES ROUTINES</Text>
-        <Text accessibilityRole="header" style={s.heading}>{editing?'MODIFIER L’EXERCICE':'EXERCICE PERSONNEL'}</Text>
+        <Text accessibilityRole="header" style={s.heading}>{resultPage?'TON EXERCICE':editing?'MODIFIER L’EXERCICE':'EXERCICE PERSONNEL'}</Text>
       </View>
     </View>
     <KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS==='ios'?'padding':undefined}>
-      <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
+      <ScrollView key={resultPage?'result':'form'} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
+        {resultPage?<PersonalRoutineExerciseResult colors={c} s={s} analysis={analysis} form={form} equipmentName={equipmentName}
+          source={source} suggestion={suggestion} onDetail={()=>setPage('official')}
+          onEdit={()=>{setError('');setReturnToResult(true);setPage('form');}} busy={busy}/>:<>
+        {!editing&&!editingResult?<><View style={s.panel}>
+          {field('original_description','Décris ton exercice','Ex. Abduction de hanche debout avec élastique',{multiline:true,maxLength:PERSONAL_EXERCISE_TEXT_LIMIT})}
+          <Pressable accessibilityRole="button" accessibilityState={{disabled:busy||!form.original_description.trim()}}
+            onPress={analyze} disabled={busy||!form.original_description.trim()}
+            style={[s.choice,{alignItems:'center',flexDirection:'row',gap:7,opacity:busy||!form.original_description.trim()?0.6:1}]}>
+            {activity==='analysis'?<ActivityIndicator color={c.accent}/>:<Ionicons name="search-outline" size={17} color={c.accent} accessible={false}/>}
+            <Text style={s.label}>Analyser mon exercice</Text>
+          </Pressable>
+        </View><View style={s.separator}><View style={s.rule}/><Text style={s.muted}>Ou crée-le manuellement</Text><View style={s.rule}/></View></>:null}
         <View style={s.panel}>
           {field('name','Nom du mouvement','Nom de ton exercice')}
           <ExerciseChoices label="Catégories" options={Object.entries(ROUTINE_CATEGORIES)} selected={form.categories} onChange={changeCategory} multiple s={s} disabled={busy}/>
@@ -137,14 +222,19 @@ export default function PersonalRoutineExerciseScreen({colors:c,isDark,ownerId,c
             </>}
           </View>:null}
           {field('instructions','Consignes personnelles','Tes repères pour exécuter le mouvement',{multiline:true,maxLength:PERSONAL_EXERCISE_TEXT_LIMIT})}
+          {(editing||editingResult)&&form.original_description?<View style={s.group}><Text style={s.label}>Description originale</Text><Text style={s.muted}>{form.original_description}</Text></View>:null}
         </View>
+        </>}
       </ScrollView>
       <View style={s.footer}>
         {compatibility?<Text style={s.muted}>{compatibility}</Text>:null}
         {error?<Text accessibilityRole="alert" style={s.error}>{error}</Text>:null}
-        <Pressable accessibilityRole="button" accessibilityState={{disabled:busy}} onPress={save} disabled={busy} style={s.primary}>
-          {busy?<ActivityIndicator accessibilityLabel="Enregistrement" color={c.textOnAccent}/>:<Text style={s.onAccent}>
-            {editing?'Enregistrer':compatibility?'Créer dans Mes exercices':'Créer et ajouter'}
+        {resultPage?<Text style={s.muted}>Cet exercice est privé.</Text>:null}
+        <Pressable accessibilityRole="button" accessibilityState={{disabled:busy}} onPress={editingResult&&!resultPage?showResult:save} disabled={busy}
+          style={[s.primary,activity==='analysis'&&{opacity:.55}]}>
+          {activity==='save'?<ActivityIndicator accessibilityLabel="Enregistrement" color={c.textOnAccent}/>:<Text style={s.onAccent}>
+            {editing?'Enregistrer':resultPage?(compatibility?'Confirmer et enregistrer':'Confirmer et ajouter'):
+              editingResult?'Revenir au résultat':compatibility?'Créer dans Mes exercices':'Créer et ajouter'}
           </Text>}
         </Pressable>
       </View>
@@ -164,6 +254,8 @@ function styles(c) {
     content:{width:'100%',maxWidth:820,alignSelf:'center',paddingHorizontal:14,paddingBottom:16,gap:12},
     panel:{gap:14,borderWidth:1,borderColor:c.border,borderRadius:12,padding:12,backgroundColor:c.surface},
     group:{gap:7},
+    separator:{flexDirection:'row',alignItems:'center',gap:9},
+    rule:{flex:1,height:StyleSheet.hairlineWidth,backgroundColor:c.borderStrong},
     label,
     section:{...label,fontSize:16},
     muted:{fontFamily:fontFamilies.regular,fontSize:12,lineHeight:17,color:c.textSecondary},

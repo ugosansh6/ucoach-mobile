@@ -116,6 +116,20 @@ export default function RoutinesScreen(){
    }catch(problem){setPersonalNotice('Exercice enregistré dans Mes exercices. '+problem.message);}
  }
  const personalCapacityIssue=draft?routineSelectionIssue(draft,[...initialRoutineSelection(draft.exercises),{row:{}}],nextSuggestedTabataBlock):'';
+ function officialAnalysisIssue(row){
+   if(!draft||!selectRoutineCatalogue([row],draft.category,draft.mechanic).length
+     ||isIntervalRoutine(draft.mechanic)&&!routineIntervalCompatible(row.id))return 'Exercice indisponible dans ce format.';
+   if(draft.exercises.some(entry=>entry.exercise_id===row.id))return 'Exercice déjà sélectionné.';
+   return personalCapacityIssue;
+ }
+ function addOfficialFromAnalysis(row){
+   const issue=officialAnalysisIssue(row);
+   if(issue)throw new Error(issue);
+   const selection=[...initialRoutineSelection(draft.exercises),{row}];
+   const exercises=applyRoutineSelection(draft,selection,catalogueExercise,nextSuggestedTabataBlock);
+   setDraft(current=>current?{...current,exercises}:current);
+   setPersonalForm(false);
+ }
  function addRoutineSuggestion(e){
    setDraft(d=>{
      if(!d||d.category==='PHYSIO'||d.exercises.some(x=>x.exercise_id===e.id)||!routineSuggestionBudget(d).slots
@@ -183,5 +197,5 @@ export default function RoutinesScreen(){
   :selected?<RoutineDetail key={ownerId+':'+selected.id} routine={selected} catalogue={presentationCatalogue} ownerId={ownerId} busy={busy} coverLibrary={coverLibrary} onEdit={()=>{edit(selected);scrollRef.current?.scrollTo({y:0,animated:false});}}/>
   :<RoutineList rows={rows} coverLibrary={coverLibrary} loading={loading} checkpoint={checkpoint} busy={busy} onOpen={row=>{setSelected(row);scrollRef.current?.scrollTo({y:0,animated:false});}} onStart={start} onEdit={row=>{edit(row);scrollRef.current?.scrollTo({y:0,animated:false});}} onCopy={row=>{edit(row,true);scrollRef.current?.scrollTo({y:0,animated:false});}} onArchive={row=>{archive(row);scrollRef.current?.scrollTo({y:0,animated:true});}}/>}
 
- </ScrollView>{library?<View style={{backgroundColor:colors.background,borderTopWidth:1,borderTopColor:colors.border,paddingHorizontal:18,paddingTop:12,paddingBottom:10}}>{btn('Créer une routine',createFromLibrary,{outline:true,disabled:loading,icon:'add-outline'})}</View>:selected&&!draft&&!playing?<View style={{backgroundColor:colors.background,borderTopWidth:1,borderTopColor:colors.border,paddingHorizontal:18,paddingTop:12,paddingBottom:10}}>{btn(checkpoint?.routine?.id===selected.id?'Reprendre':'Lancer la routine',()=>start(selected),{primary:true,disabled:loading,icon:'play'})}</View>:null}{draft&&showCatalogue?<RoutineExercisePicker colors={colors} isDark={isDark} categoryLabel={ROUTINE_CATEGORIES[draft.category]??'Ma routine'} ownerId={ownerId} rows={pickerRows} draft={draft} referenceEquipment={pickerEquipment} routineFilters={movementFilters} favoriteIds={favoriteIds} onToggleFavorite={toggleCatalogueFavorite} loading={catalogueLoading} error={catalogueError} onRetry={openCatalogue} onConfirm={confirmCatalogueSelection} onClose={()=>setShowCatalogue(false)}/>:null}{draft&&ownerId&&personalForm?<PersonalRoutineExerciseScreen key={ownerId} colors={colors} isDark={isDark} ownerId={ownerId} category={draft.category} mechanic={draft.mechanic} capacityIssue={personalCapacityIssue} onSaved={addSavedPersonalExercise} onClose={()=>setPersonalForm(false)}/>:null}</SafeAreaView>;
+ </ScrollView>{library?<View style={{backgroundColor:colors.background,borderTopWidth:1,borderTopColor:colors.border,paddingHorizontal:18,paddingTop:12,paddingBottom:10}}>{btn('Créer une routine',createFromLibrary,{outline:true,disabled:loading,icon:'add-outline'})}</View>:selected&&!draft&&!playing?<View style={{backgroundColor:colors.background,borderTopWidth:1,borderTopColor:colors.border,paddingHorizontal:18,paddingTop:12,paddingBottom:10}}>{btn(checkpoint?.routine?.id===selected.id?'Reprendre':'Lancer la routine',()=>start(selected),{primary:true,disabled:loading,icon:'play'})}</View>:null}{draft&&showCatalogue?<RoutineExercisePicker colors={colors} isDark={isDark} categoryLabel={ROUTINE_CATEGORIES[draft.category]??'Ma routine'} ownerId={ownerId} rows={pickerRows} draft={draft} referenceEquipment={pickerEquipment} routineFilters={movementFilters} favoriteIds={favoriteIds} onToggleFavorite={toggleCatalogueFavorite} loading={catalogueLoading} error={catalogueError} onRetry={openCatalogue} onConfirm={confirmCatalogueSelection} onClose={()=>setShowCatalogue(false)}/>:null}{draft&&ownerId&&personalForm?<PersonalRoutineExerciseScreen key={ownerId} colors={colors} isDark={isDark} ownerId={ownerId} category={draft.category} mechanic={draft.mechanic} capacityIssue={personalCapacityIssue} officialCatalogue={catalogue} onSelectOfficial={addOfficialFromAnalysis} officialIssue={officialAnalysisIssue} onSaved={addSavedPersonalExercise} onClose={()=>setPersonalForm(false)}/>:null}</SafeAreaView>;
 }

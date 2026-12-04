@@ -29,3 +29,7 @@ Neuf suggestions affichées, zéro rapprochement erroné sur les neuf. Quatre de
 [Rapport par description](resultats.json). Dix-huit cas demandent une correction, dont huit sur le jeu réservé. Dix-sept concernent l’intitulé, souvent lorsqu’une phrase libre reste plus descriptive que le nom attendu ou qu’un alias approximatif n’atteint pas le seuil. Une zone est erronée. Quarante-sept cas présentent un champ attendu laissé vide, qui peut être complété. La mesure du nom compare les mots significatifs de l'intitulé au mouvement attendu. Le titre repris du texte d’un mouvement indéterminé compte comme non interprété.
 
 L’analyse se limite aux indices du texte, aux noms et alias bilingues et aux attributs du catalogue. Les familles et relations entre variantes servent à départager des recherches proches. Les positions incompatibles, les directions opposées et les caractéristiques contradictoires peuvent faire disparaître une suggestion. La description d’origine reste disponible pour la correction et les consignes. Le moteur peut laisser une variante plausible sans suggestion ou une zone sans valeur. L’interprétation du matériel est limitée à une référence, et les consignes thérapeutiques, les quantités et les temps de récupération relèvent de la saisie.
+
+## Captures de recette Web
+
+[Création claire à 390 px](creation-clair.png) · [Création sombre à 320 px](creation-sombre.png) · [Résultat clair, variante debout](resultat-clair.png) · [Résultat sombre, avec suggestion](resultat-sombre.png)
