@@ -13,9 +13,9 @@ export const routineMechanicCards=[
 ];
 const compactDescriptions={SETS_REPS:'Travaille chaque exercice série après série.',CIRCUIT:'Enchaîne les exercices sur plusieurs tours.',HIIT:'Alterne effort et récupération à ton rythme.',TABATA:'8 cycles · 4 min par bloc.'};
 // Decorative signatures: the detailed teaching diagram below remains authoritative.
-export function MechanicSignature({mechanic,colors:c}){
+export function MechanicSignature({mechanic,colors:c,compact=false}){
  const effort=c.secondaryAccent,rest=c.accent;
- return <View accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden={true} style={{alignSelf:'center',height:58,width:140}}>
+ return <View accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden={true} style={{alignSelf:'center',height:compact?45:58,width:compact?78:140}}>
   <Svg viewBox="0 0 140 76" width="100%" height="100%">
    {mechanic==='SETS_REPS'?[0,1].flatMap(row=>[0,1,2].map(col=><Rect key={row+'-'+col} x={14+col*39} y={13+row*28} width={33} height={20} rx={5} fill={row===0&&col===0?effort:rest} opacity={row===0?1:0.45}/>)):
     mechanic==='CIRCUIT'?<>
