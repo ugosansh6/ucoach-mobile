@@ -1,11 +1,13 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const load = path => fs.readFileSync(path,'utf8').replace(/^import[^\n]*\n/gm,'').replace(/export /g,'');
-const contract = new Function(
+const contract = new Function('profiles',
   load('src/utils/composerSkillExecution.js') + '\n' +
-  load('src/services/routineContract.js') +
-  ';return {normalizeRoutineDraft,normalizePersonalExerciseTraits,validRoutineCheckpoint,localRoutineDate,initialRoutineStep,routineSideChoice,personalRoutineOccurrence,editSetDefaults};'
-)();
+  load('src/services/routineContract.js') + '\n' +
+  load('src/services/routineCatalogue.js') + '\n' +
+  load('src/components/routines/routinePickerSelection.js') +
+  ';return {normalizeRoutineDraft,normalizePersonalExerciseTraits,validRoutineCheckpoint,localRoutineDate,initialRoutineStep,routineSideChoice,personalRoutineOccurrence,editSetDefaults,advanceRoutinePhase,routineKnownSeconds,consumeRoutineSeconds,routineStepReps,adaptRoutineExerciseFormat,initialRoutineSelection,toggleRoutineSelection,applyRoutineSelection};'
+)(require('../src/services/routinePrescriptionProfiles.json'));
 
 const snapshot = {
   id:'00000000-0000-0000-0000-000000000801',categories:['CORE'],
@@ -47,3 +49,72 @@ assert.equal(configured.reps,'12');
 assert.equal(contract.normalizeRoutineDraft({...draft,parameters:routineParameters,exercises:[configured]}).exercises[0].reps,12);
 assert.equal(contract.personalRoutineOccurrence({id:snapshot.id,name:'Saisie',original_description:'  Repère exact.  '},{mechanic:'HIIT'}).personal_exercise.instructions,'  Repère exact.  ');
 console.log('PASS personal exercise traits, legacy compatibility, snapshot, and checkpoint');
+
+const specifications = [
+  {
+    mechanic:'SETS_REPS',parameters:{},
+    personal:occurrence,other:official,
+    sides:['left','right','left','right'],total:115,
+  },
+  {
+    mechanic:'CIRCUIT',parameters:{rounds:2,rest_seconds:15},
+    personal:{...distance,sets:1,distance_meters:32,distance_semantics:'per_side',rest_between_sides_seconds:5},
+    other:{...official,sets:1},sides:['left','right','left','right'],total:55,
+  },
+  {
+    mechanic:'HIIT',parameters:{rounds:2,work_seconds:21,rest_seconds:10},
+    personal:{...occurrence,execution_side_mode:'split_interval',duration_semantics:'total',rest_between_sides_seconds:undefined},
+    other:official,sides:['left','right','left','right'],total:124,
+  },
+  {
+    mechanic:'TABATA',parameters:{blocks:1},
+    personal:{...occurrence,execution_side_mode:'alternate_sets',duration_semantics:'total',tabata_block:1},
+    other:{...official,tabata_block:1},sides:['left','right','left','right'],total:240,
+  },
+];
+for (const {mechanic,parameters,personal,other,sides,total} of specifications) {
+  const saved=contract.normalizeRoutineDraft({...draft,mechanic,parameters,exercises:[personal,other]});
+  assert.equal(contract.routineKnownSeconds(saved),total,mechanic);
+  assert.equal(saved.exercises[0].exercise_id,null);
+  assert.equal(saved.exercises[1].exercise_id,'EX095');
+  const actual=[];
+  let counted=0;
+  let step=contract.initialRoutineStep(saved);
+  for(let phase=0;step.phase!=='done';phase++){
+    assert.ok(phase<40);
+    counted+=step.remaining??0;
+    if(step.phase==='work'&&step.index===0)actual.push(step.side);
+    const cp={...checkpoint,routine:{...saved,id:'fixture'},step};
+    assert.equal(contract.validRoutineCheckpoint(JSON.parse(JSON.stringify(cp)),now).step.side,step.side);
+    step=contract.advanceRoutinePhase(saved,step);
+  }
+  assert.deepEqual(actual,sides,mechanic);
+  assert.equal(counted,total,mechanic);
+  assert.equal(contract.validRoutineCheckpoint({...checkpoint,routine:{...saved,id:'fixture'},step},now).step.phase,'done');
+}
+const oddSplit=contract.normalizeRoutineDraft({...draft,mechanic:'HIIT',parameters:{rounds:1,work_seconds:21,rest_seconds:0},exercises:[specifications[2].personal]});
+let split=contract.initialRoutineStep(oddSplit);
+assert.deepEqual([split.side,split.remaining],['left',10]);
+split=contract.consumeRoutineSeconds(oddSplit,split,10);
+assert.deepEqual([split.side,split.remaining],['right',11]);
+assert.equal(contract.consumeRoutineSeconds(oddSplit,split,11).phase,'done');
+const repsAlternating={...occurrence,personal_exercise:{...snapshot,tracking_mode:'reps',movement_side:'alternating'},
+  doseMode:'REPS',reps:7,execution_side_mode:'alternating',reps_semantics:'per_side'};
+assert.equal(contract.routineStepReps(contract.normalizeRoutineDraft({...draft,exercises:[repsAlternating]}).exercises[0]),14);
+const switched=contract.adaptRoutineExerciseFormat(configured,'SETS_REPS','HIIT');
+assert.equal(switched.doseMode,'TIME');
+const restored=contract.adaptRoutineExerciseFormat(switched,'HIIT','SETS_REPS');
+assert.equal(restored.doseMode,'REPS');
+assert.equal(restored.reps,'12');
+assert.equal(contract.adaptRoutineExerciseFormat(distance,'SETS_REPS','TABATA').interval_allowed,false);
+assert.equal(contract.adaptRoutineExerciseFormat({...incomplete,doseMode:'TIME'},'HIIT','CIRCUIT').doseMode,'');
+const full={...draft,mechanic:'TABATA',parameters:{blocks:1},exercises:Array(8).fill({...occurrence,tabata_block:1})};
+const selection=contract.initialRoutineSelection(full.exercises);
+assert.equal(selection[0].id,snapshot.id);
+const another={id:'00000000-0000-0000-0000-000000000802',name:'Autre'};
+assert.throws(()=>contract.applyRoutineSelection(full,contract.toggleRoutineSelection(selection,selection,another),
+  contract.personalRoutineOccurrence,()=>1),/créneaux Tabata/);
+const remaining=selection.slice(0,7);
+assert.equal(contract.applyRoutineSelection(full,contract.toggleRoutineSelection(remaining,selection,another),
+  contract.personalRoutineOccurrence,()=>1).length,8);
+console.log('PASS personal Player: 4 mixed formats, transitions, sides, duration, capacity and resume');

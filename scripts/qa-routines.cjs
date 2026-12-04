@@ -86,7 +86,7 @@ const dash=fs.readFileSync('src/components/dashboard/DashboardCoachV6Screen.js',
 const pickerSource=fs.readFileSync('src/utils/composerPickerPresentation.js','utf8');
 const {filterPickerRows}=new Function(pickerSource.replace(/export /g,'')+';return {filterPickerRows};')();
 const profiles=require('../src/services/routinePrescriptionProfiles.json');
-const catalogueSource=fs.readFileSync('src/services/routineCatalogue.js','utf8').replace(/^import .*$/m,'');
+const catalogueSource=fs.readFileSync('src/services/routineCatalogue.js','utf8').replace(/^import .*$/gm,'');
 const catalogueApi='{ROUTINE_CATALOGUE_IDS,selectRoutineCatalogue,routineCatalogueDoseMode,routineCatalogueDoseModes,routineCatalogueSideChoices,routineCatalogueFilters,routinePrescriptionFor,routineIntervalCompatible,adaptRoutineExerciseFormat}';
 const {ROUTINE_CATALOGUE_IDS,selectRoutineCatalogue,routineCatalogueDoseMode,routineCatalogueDoseModes,routineCatalogueSideChoices,routineCatalogueFilters,routinePrescriptionFor,routineIntervalCompatible,adaptRoutineExerciseFormat}
   =new Function('profiles',catalogueSource.replace(/export /g,'')+';return '+catalogueApi)(profiles);

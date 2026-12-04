@@ -35,3 +35,9 @@ Recette sur export Expo dans Chromium, clair 390 px et sombre 320 px, avec répo
 La bibliothèque de l’étape 04 offre un accès « Mes exercices » avec recherche, sélection, modification et archivage. Les deux vues partagent la sélection provisoire et son contrôle de capacité. Une fiche archivée sort de la recherche. Une sélection déjà enregistrée garde ses informations et sa prescription. La mise à jour compare `updated_at` pour protéger une édition réalisée entre-temps depuis un autre appareil.
 
 Recette sur Chromium à 390 px avec API simulée. La recherche sans accents retrouve une fiche, la modification et l’archivage se répercutent dans la bibliothèque, une nouvelle routine mélange fiche officielle et exercice personnel, et l’ancienne conserve son nom et ses répétitions.
+
+## Player Routines
+
+Le Player rend les consignes contenues dans l’occurrence. Le passage entre un format libre et un format à intervalles conserve le choix précédemment configuré. Les distances restent proposées en Séries et Circuit. Un mouvement unilatéral demande une prescription de côté à l’étape 05. HIIT peut partager un intervalle selon le contrat existant, Tabata conserve ses huit cycles par bloc et ses huit positions au maximum. Le comptage alterné par côté conserve sa quantité physique.
+
+Les tests JavaScript contrôlent les quatre formats avec exercices personnels et officiels, les budgets de temps, le repos, les transitions, les unités, les côtés, l’interruption et la reprise. La suite du workflow Web et l’export Expo passent localement. Chromium avec API simulée a exécuté les quatre Players, dont reprise après rechargement et validation de la réalisation pour Séries, distance et retour au tour suivant pour Circuit, partage gauche/droite pour HIIT et changement de cycle pour Tabata. Les abandons ne créent aucune réalisation.

@@ -1,4 +1,5 @@
 import profiles from './routinePrescriptionProfiles.json';
+import {personalRoutineDoseMode} from './routineContract';
 
 // Ticket #52 — routine-only editorial selection from the 01/12/2026 audit.
 // IDs refer to the existing shared catalogue. This module is NOT a sports eligibility rule.
@@ -91,16 +92,21 @@ function compatibleSide(exercise,unit){
   return {execution_side_mode:mode,[unit+'_semantics']:'total',...(mode==='single_side'?{execution_side:exercise.execution_side}:{})};
 }
 export function adaptRoutineExerciseFormat(exercise,previousMechanic,nextMechanic){
-  const next={...exercise,...(exercise.exercise_id?{interval_allowed:routineIntervalCompatible(exercise.exercise_id)}:{})};
+  const personal=exercise.personal_exercise;
+  const next={...exercise,...(personal?{interval_allowed:personal.tracking_mode!=='distance'}
+    :exercise.exercise_id?{interval_allowed:routineIntervalCompatible(exercise.exercise_id)}:{})};
   if(timedFormat(previousMechanic)===timedFormat(nextMechanic)){
     if(exercise.execution_side_mode==='split_interval'&&nextMechanic!=='HIIT')return {...next,...clearedSide(),requires_side:true};
     return next;
   }
   if(timedFormat(nextMechanic)){
     const previous={doseMode:exercise.doseMode,requires_side:exercise.requires_side,...Object.fromEntries(sideFields.map(key=>[key,exercise[key]]))};
-    return {...next,...clearedSide(),...compatibleSide(exercise,'duration'),doseMode:'TIME',requires_side:Boolean(exercise.requires_side||exercise.execution_side_mode==='successive'),free_format_prescription:previous};
+    const side=personal?.movement_side==='alternating'?{execution_side_mode:'alternating',duration_semantics:'total'}:compatibleSide(exercise,'duration');
+    return {...next,...clearedSide(),...side,doseMode:'TIME',requires_side:Boolean(exercise.requires_side||exercise.execution_side_mode==='successive'),free_format_prescription:previous};
   }
-  const mode=routineCatalogueDoseMode({id:exercise.exercise_id,trackingModes:[]},nextMechanic);
+  const mode=personal?personalRoutineDoseMode(personal,nextMechanic):routineCatalogueDoseMode({id:exercise.exercise_id,trackingModes:[]},nextMechanic);
   const unit={REPS:'reps',TIME:'duration',DISTANCE:'distance',COUNT:'count'}[mode];
-  return {...next,...clearedSide(),...compatibleSide(exercise,unit),doseMode:mode,requires_side:mode!=='COUNT'&&Boolean(routinePrescriptionFor(exercise.exercise_id)?.side==='one'||exercise.execution_side_mode==='split_interval'),...(exercise.free_format_prescription??{}),free_format_prescription:undefined};
+  return {...next,...clearedSide(),...(unit?compatibleSide(exercise,unit):{}),doseMode:mode,
+    requires_side:mode!=='COUNT'&&Boolean(personal?.movement_side==='unilateral'||routinePrescriptionFor(exercise.exercise_id)?.side==='one'||exercise.execution_side_mode==='split_interval'),
+    ...(exercise.free_format_prescription??{}),free_format_prescription:undefined};
 }
