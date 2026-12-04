@@ -1,0 +1,123 @@
+PASS: add/remove/reorder, older drafts, time budget and protected Tabata
+PASS: one training block, environment labels/routing, explicit target, duration preservation and legacy mixed contracts
+PASS reversible solo/mixed format selection, original split, saved-draft fallback and duration guards
+PASS: W11 Composer editor wired to existing preview/save and selections
+PASS mechanic wording and dedicated compact styling; existing selection and preview retained
+PASS actionable mechanic adjustment and exact material preflight
+PASS: objective grouping across 72 contexts, 31/17 duration, stale dosage guards and real prescriptions
+PASS #48 explicit prescription display, scalar/range, alternate sets, stale total, historical fallback and fixed protocol guards
+PASS #48 explicit load scope, 11 detailed and 11 compact displays, 4 input units; no numeric load inferred
+PASS #48 WOD physical totals vs capability, partial global target and legacy, fixed protocols, explicit alternating and fixed side
+PASS #48 automatic one-leg L-sit, alternating series, 56 full/partial outcome checks, no doubled holds
+PASS #48 192 alternating series full/partial comparisons, explicit per-set load scope, no retroactive scope on resumed rows
+PASS #48 36 future strength swaps preserve unit keys, current index and previous results
+PASS #48 50 paused single-pass WOD swap protections and realized-prefix outcome checks
+PASS paused EMOM future station, protected occurrences and unchanged realized prefix
+PASS ordinal occurrences for EMOM, ODD_EVEN and HIIT, active and exhausted slots protected
+PASS #48 54 rotation direction outcomes with total physical reps and unchanged legacy keys
+PASS #48 144 combined direction/count outcomes and 3 invalid dose refusals
+PASS timed holds use the prescribed duration; reps/budget never become a hold timer
+PASS #48 WOD side countdowns, pause/resume, checkpoint hydration, reset per round/cycle and non-overlap
+PASS #48 WOD partial side confirmation, undo, resume, no double count, progressive units, fixed protocols excluded
+PASS partial side status agrees with completion summary and history
+PASS AMRAP expiry with one side and next-round confirmation
+PASS 20 actual-card SSR cases in both themes; duration layouts plus Skill seul and WOD seul, explicit Skill removal
+PASS: 72-intent matrix plus 336 C4-target protected Tabata checks
+PASS Full Body defaults cover upper/lower despite three higher-scored leg patterns
+PASS Push-ups + diamond are never automatically selected together
+PASS Only one movement is automatically chosen when all candidates share a pattern
+PASS Explicitly avoided exercises are never auto-selected
+PASS Main blocks retain priority over complements and exercise IDs do not repeat
+PASS User-chosen duplicate patterns remain possible and warnings identify them
+PASS Empty or incomplete catalogue does not invent a selection
+PASS Strength capacity is a backend contract safety ceiling, never a duration quota
+PASS Four complementary movements can be picked for a 45-minute Strength block
+PASS Even a 45-minute block never fabricates duplicate exercises to fill capacity
+PASS Structure cards directly explain Skill versus Strength
+PASS Structure budget always equals requested duration for all supported durations
+PASS Display labels vary with environment while canonical block types remain unchanged
+
+13 Composer regression tests passed.
+PASS: C4 manual capacities 4/5/6, invalid-contract fallback, immutable legacy replacements and six-exercise partial Circuit outcome
+PASS: full context reaches V2; variants and locked alternatives survive service hydration
+PASS: actual service reads only the server-exposed Composer formats then their C4 contracts, including currently unavailable count alternatives
+PASS: legacy/multi-zone preferences, conditional target, immutable blocks, fresh signatures and actual service transport
+PASS: 12 actual-control SSR cases, both themes; icons/SVG stubbed, not interactive device validation
+PASS compact movement header, solo/mixed tabs, reusable exercise detail in both themes (SSR, not device)
+PASS shared detail catalogue actions in both themes, capacity guard, no invented prescription
+PASS 60 real ExerciseName SSR cases: 3 modes, detail/compact, 2 themes, both editorial orders, identical, personal and legacy fallback
+PASS actual exercise detail list render, two themes
+PASS: shared Skill/Strength catalogue, full pagination beyond 500 rows and no type-based restriction
+PASS: manual exploration is complete; existing automatic rules remain active
+PASS: automatic Skill rejection recovery, unchanged 33-minute budget and engine dose, manual/target preservation, finite exhaustion and transport failure
+PASS: multi-zone eligibility/scores, order independence, automatic reset, target RPC transport, Skill ceiling and label
+PASS Outdoor context/reopen/actual terrain, legacy routing, block composition and exact existing Player course/interval timing, pause and outcomes
+PASS actual Outdoor preview SSR in both themes, reserved budget vs prescribed cycles and recovery
+PASS actual architecture service forwards target/terrain/course to existing module adapter, Salle route unchanged
+PASS actual Day-J service RPC, current terrain/running preference, saved draft isolation and old draft route
+PASS actual saved-screen loader: course protocol only, all WOD alternatives reloaded, exact selected exercise order and no old-draft migration
+salle2.png : 2344443 bytes; consider optimizing for mobile
+PASS Composer frame: current catalogue, terrain constraints, mandatory context, explicit course preference, duration, local photo wiring
+PASS week presentation: shared theme, chronology, states and existing actions
+PASS independent same-day creation, exact identity, hidden empty Today section, multiple actuals and exact routing
+PASS history: exact local day, all completed identities, single-session direct access and multi-session selection
+PASS player identity: inactive stack entries unmounted, exact focus-owned hydration, no loading flash on ready data, Plan B route identity
+PASS routine contract, day rows, mechanics, timer transitions, resume, routes and JSX
+PASS routine picker capacity, replacement, cancellation-safe selection and favorites isolation
+PASS routine finalization navigation, summary and account-scoped goal history
+PASS personal exercise traits, legacy compatibility, snapshot, and checkpoint
+PASS personal Player: 4 mixed formats, transitions, sides, duration, capacity and resume
+PASS routine analysis: evidence, optional suggestion, category guard, conflict and unknown
+PASS negations, official safety contexts, bodyweight loader, movement grammar, units, side combinations and original evidence
+PASS structured actions, active segments, conflicting evidence, accessory and abstention
+PASS routine side scope, duration/rest, side-specific resume, legacy, fixed Tabata
+PASS shared main Player units: distance, alternate series, per-movement Tabata passages, HIIT, checkpoint guards
+PASS 30 catalog dispositions without inferred dose + 114 routine execution/checkpoint scenarios
+PASS 10 count routine paths, legacy main Player, invalid units/modes and fixed interval refusal
+PASS #48 explicit steps per arm, 28 routine phase and refusal checks
+PASS Skill units, explicit sides, rests, holds, partial/full, exact identity, protected prescriptions/history
+PASS historical Unlock checkpoint, paired hold, partial actual and shared Player entry points
+PASS V3 station events and occurrence version reach the persisted checkpoint once
+PASS manual occurrence identity, checkpoint and resumed station protections
+PASS #48 15 WOD mechanics: shared Today/Composer checkpoint eligibility and preserved refusals
+PASS #48 P3 distance per side, partial/resume, total/legacy, odd/even alternate sets, physical actual totals
+PASS #48 stable sequential strength route and overview swap checkpoint/reload integration
+PASS #48 transient WOD controls retire only after explicit unit confirmation (9 mechanics)
+PASS duplicate set confirmation, bounded automatic hold, explicit partial result, integer reps/count and recovery lock
+PASS #48 overview selected Swap and Undo: exact identity, double tap, refresh, rebase and protection
+PASS selected Swap IDs, ordering, one/no choice, duplicates, Undo, delay, conflict, and shared UI
+PASS progressive alternatives, deduplication, directional search, stale responses, exact exclusions, and shared details
+PASS durable cache, offline/reload recovery, revision conflict, duplicate saves and changed-contract guard
+PASS equipment-scoped picker: bodyweight, single and combined gear, exclusion of missing requirements, no fallback to unfiltered candidates
+PASS optional equipment facet, bodyweight, multi-equipment moves, combined filters and session-only equipment options
+PASS session-only additions from preset, no duplicate or unknown equipment, newly compatible exercises available
+PASS separate browse and selection actions, shared detail, capacity protection
+PASS authoritative compatibility and stale equipment response guard
+PASS real catalogue adapter, exact detail ID, no fake dosage, authenticated shared favorites and guided filters
+PASS 360 bilingual catalogue entries, mode switching, detail, no duplicate identical labels, personal/legacy fallback, accents and aliases, JSX syntax
+PASS secondary screen bilingual wiring: deck, next exercise, mixed cardio, progression evidence, cap and opportunity
+PASS exercise detail formatting: escaped/real breaks, numbered rows, bullets, standalone marker, prose, shared detail and inline player surfaces
+PASS unified full exercise sheets, missing-media placeholder, explicit unmapped muscle zone and preserved swap action
+PASS complete bilingual candidate IDs, server eligibility preserved, no-query legacy path, old-environment fallback and forbidden error
+PASS manual dose field contracts, draft persistence, mechanic scoping, advisory-only duration, and error recovery
+PASS recap UI wiring, concise copy, exact preview/save guards and preserved editing controls
+PASS personal models routing, date validation, source completeness and ownership-scoped service wiring
+PASS personal model concurrent requests, stale preview, failure unlock and duplicate state
+PASS personal program refusal preserves dedicated contract; ordinary Composer repair unchanged
+PASS coaching directive status from authorized weekly finalizer, no redundant restricted RPC
+PASS grouping, private phase draft, duplicate isolation, account-scoped persistence cover replacement/removal, existing group covers and corrupt storage protection
+PASS synced drafts: fail closed on network errors, protect revisions, verify lost responses and avoid duplicate saves
+PASS photo geometry, preview size, bounded encoding, temporary URLs, native gallery/camera contracts and private server pipeline
+PASS: existing Tabata Player 240s, phase boundaries, pause/gates and partial/full actuals
+PASS: 15 existing families, timer semantics + partial/full outcomes and exercise statuses (30 synthetic cases; no device/history E2E)
+PASS distinct protocol results, explicit adaptations and JSX syntax
+PASS #48 all 15 WOD families: explicit alternating display, 60 odd/even partial/full outcome comparisons, no side double count
+PASS #48 mixed series time/distance/reps, 42 per-exercise full/partial outcome comparisons, exact per-set observations
+PASS #57 exact 14-second prescription across preview, confirmed series and unconfirmed elapsed time
+PASS structured format refusal, double-click guard, catalogue cache only
+PASS: variant identities, progression dose, WOD errors and honest duration semantics
+PASS: DECK/SETS_REPS preserve three assignments, units and state across a late Undo
+PASS: circuit recovery keeps the completed round with its original movement
+PASS: deferred round and stage keep their effective exercise and scoped partial side
+PASS: 36 group partial-side cases preserve the active assignment and no partial-only capacity proof
+PASS: timed group preserves explicit failed-stage reps and never derives reps from elapsed time

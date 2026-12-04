@@ -1,0 +1,4 @@
+PASS Player SETS_REPS · private snapshot, phases, resume and completion
+PASS Player CIRCUIT · private snapshot, phases, abandon without completion
+PASS Player HIIT · private snapshot, phases, abandon without completion
+PASS Player TABATA · private snapshot, phases, abandon without completion
