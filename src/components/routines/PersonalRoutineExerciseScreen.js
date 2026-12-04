@@ -9,7 +9,7 @@ import ExerciseDetail from '../exercises/ExerciseDetail';
 import PersonalRoutineExerciseResult from './PersonalRoutineExerciseResult';
 import {getRoutineCatalogue} from '../../services/routineCatalogueService';
 import {analyzePersonalRoutineExercise} from '../../services/personalRoutineExerciseAnalysis';
-import {getEquipmentCatalog} from '../../services/equipmentService';
+import {getPersonalRoutineEquipmentCatalog} from '../../services/equipmentService';
 import {savePersonalRoutineExercise} from '../../services/personalRoutineExerciseService';
 import {PERSONAL_EXERCISE_SIDES,PERSONAL_EXERCISE_TEXT_LIMIT,PERSONAL_EXERCISE_TRACKING,ROUTINE_CATEGORIES,personalRoutineExerciseIssue} from '../../services/routineContract';
 import {pickerZones} from '../../utils/composerPickerPresentation';
@@ -77,7 +77,7 @@ export default function PersonalRoutineExerciseScreen({colors:c,isDark,ownerId,c
     if(!equipmentOpen||equipment)return;
     let active=true;
     setEquipmentError(false);
-    getEquipmentCatalog().then(rows=>{if(active)setEquipment(rows);})
+    getPersonalRoutineEquipmentCatalog().then(rows=>{if(active)setEquipment(rows);})
       .catch(()=>{if(active)setEquipmentError(true);});
     return ()=>{active=false;};
   },[equipment,equipmentOpen,equipmentRetry]);
@@ -98,7 +98,7 @@ export default function PersonalRoutineExerciseScreen({colors:c,isDark,ownerId,c
     try {
       const [catalogue,supply]=await Promise.allSettled([
         withinAnalysisTime(officialCatalogue??knownCatalogue??getRoutineCatalogue()),
-        withinAnalysisTime(equipment??getEquipmentCatalog()),
+        withinAnalysisTime(equipment??getPersonalRoutineEquipmentCatalog()),
       ]);
       if(catalogue.status==='fulfilled')setKnownCatalogue(catalogue.value);
       if(supply.status==='fulfilled')setEquipment(supply.value);
@@ -110,7 +110,9 @@ export default function PersonalRoutineExerciseScreen({colors:c,isDark,ownerId,c
       });
       setForm(previous=>({
         ...previous,...Object.fromEntries(Object.entries(result.fields)
-          .filter(([key])=>!authored.current.has(key)).map(([key,{value}])=>[key,value])),
+          .filter(([key])=>!authored.current.has(key)).map(([key,{value}])=>[key,key==='name'?(value??''):value])),
+        ...(result.preserveInstructions&&!previous.instructions&&!authored.current.has('instructions')?
+          {instructions:result.original}:{}),
       }));
       setAnalysis({...result,catalogueUnavailable:catalogue.status==='rejected'});
       setReturnToResult(false);

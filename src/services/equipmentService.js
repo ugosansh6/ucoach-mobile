@@ -55,6 +55,16 @@ export async function getEquipmentCatalog() {
   }));
 }
 
+// Personal exercise creation needs the explicit bodyweight choice even when the
+// categorized view only contains equipment linked to training catalogue rows.
+export async function getPersonalRoutineEquipmentCatalog() {
+  const equipment=await getEquipmentCatalog();
+  if(equipment.some(item=>item.id==='E00'))return equipment;
+  const noEquipment=await runSupabaseRequestWithAuthRetry(()=>supabase.from('equipment')
+    .select('id,name,category,description').eq('id','E00')).catch(()=>[]);
+  return noEquipment?.length?[{...noEquipment[0],locations:[]},...equipment]:equipment;
+}
+
 export async function getUserEquipmentInventory() {
   const user = await getAuthenticatedUser();
 

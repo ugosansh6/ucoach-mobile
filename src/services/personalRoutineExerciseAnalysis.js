@@ -86,7 +86,7 @@ const compatiblePositions=(source,candidate)=>source.some(value=>candidate.inclu
 function compatible(candidate,evidence,query,strict){
   const {gear,side,positions,units}=evidence;
   const {row,knownGear,text,modes}=candidate;
-  if(gear.optional||gear.conflicting||side.mixed||evidence.uncertain)return false;
+  if(gear.optional||gear.conflicting||gear.unmatchedAccessory||side.mixed||evidence.uncertain)return false;
   if((gear.noGear&&knownGear.length||knownGear.some(id=>gear.negatives.has(id)))&&!row.equipmentOptional)return false;
   if(gear.mentioned.some(item=>!knownGear.includes(item.id)&&!(item.id==='E01'&&row.equipmentOptional)))return false;
   if(gear.free.some(item=>!hasWords(text,languageText(item.label))))return false;
@@ -146,9 +146,10 @@ export function analyzePersonalRoutineExercise(original,{catalogue=[],equipment=
   const known=uniqueTop(ranked);
   const coherent=!evidence.uncertain&&!evidence.contradicted;
   const context=Object.hasOwn(ROUTINE_CATEGORIES,category)&&coherent?[category]:[];
-  const equipmentId=evidence.gear.selectable.length===1&&!evidence.gear.free.length?evidence.gear.selectable[0]:null;
+  const equipmentId=evidence.gear.selectable.length===1&&!evidence.gear.free.length&&!evidence.gear.unmatchedAccessory?
+    evidence.gear.selectable[0]:null;
   const derivedGear=coherent&&!evidence.gear.free.length&&!evidence.gear.mentioned.length&&!evidence.gear.noGear&&
-    !evidence.gear.optional&&!evidence.gear.unsupported?matchedValue('equipment_id',known):null;
+    !evidence.gear.optional&&!evidence.gear.unsupported&&!evidence.gear.unmatchedAccessory?matchedValue('equipment_id',known):null;
   const fields={
     name:proposedName(original,known,evidence),
     categories:evidence.categories.length?field(evidence.categories,'explicit'):field(context,context.length?'context':null),

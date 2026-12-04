@@ -2,7 +2,7 @@ import {normalizeExerciseSearch} from '../utils/exerciseNames';
 
 const spelling = {
   abdo:'abdos', crunsh:'crunch', planch:'planche', plance:'planche', montain:'mountain',
-  elastik:'elastique', elast:'elastique', cheville:'cheville', chevile:'cheville',
+  elastik:'elastique', elast:'elastique', chevile:'cheville',
   thoracik:'thoracique', thorac:'thoracique', gn:'genou', pgn:'poignet',
   rott:'rotation', rot:'rotation', flx:'flexion', ext:'extension',
 };
@@ -115,6 +115,10 @@ const objects = {
   sangle:/\b(?:sangle(?! trx)|strap)\b/,
   'sac de frappe':/\b(?:sac (?:de frappe|lourd)|heavy bag)\b/,
   'encadrement de porte':/\b(?:chambranle|encadrement|montants de la porte|doorway|doorframe)\b/,
+  bouteille:/\b(?:bouteilles?|water bottle)\b/,
+  'sac à dos':/\b(?:sac a dos|backpack)\b/,
+  livre:/\b(?:avec (?:un |des )?livres?|books?)\b/,
+  coussinets:/\b(?:patins? glissants?|sliders?|disques? glissants?)\b/,
 };
 const negation=/\b(?:sans|without|pas(?: de| d| du)?|ni|no|jamais)\s+(?:(?:aucune?|un|une|le|la|les|de|d|the|mes|mon|ce|cette)\s+)?$/;
 const gearCache=new WeakMap();
@@ -179,8 +183,13 @@ function readGear(clauses,rows){
   const mentioned=[...positives].filter(([id])=>!negatives.has(id)).map(([id,role])=>({id,role}));
   const known=mentioned.filter(item=>available.has(item.id));
   const selectable=optional||conflicting?[]:noGear&&available.has('E00')?['E00']:known.map(item=>item.id);
+  const unmatchedAccessory=clauses.some(clause=>{
+    const tail=clause.match(/\bavec (?:un |une |des |mon |ma |mes )(.{2,55})$/)?.[1];
+    if(!tail||/^(?:genou|jambe|pied|bras|coude|prise|main|mouvement|rotation|flexion|extension|maintien)\b/.test(tail))return false;
+    return !phrases.some(({phrase})=>hasWords(lexicalPhrase(tail),phrase))&&!Object.values(objects).some(pattern=>pattern.test(tail));
+  });
   return {selectable,mentioned,negatives,free:[...free].map(([label,role])=>({label,role})),
-    noGear,optional,conflicting,unsupported:mentioned.some(item=>!available.has(item.id))};
+    noGear,optional,conflicting,unsupported:mentioned.some(item=>!available.has(item.id)),unmatchedAccessory};
 }
 
 const rejectedAssertion=/^(?:(?:surtout |mais |non )?pas (?:le|la|les|un|une)|ni |no (?!equipment)|(?:je )?ne (?:fais|veux|mets) (?:plus|pas)|plus de )\b/;
@@ -205,5 +214,6 @@ export function readRoutineLanguage(original,equipment) {
   return {language,positive,positions,gear,side,units,
     region:positive?writtenRegion(classConflict?positive.replace(/\b(?:gainage|abdos?|core)\b/g,' '):positive):null,
     categories:classConflict?[]:classEvidence,
-    uncertain,contradicted,needsOriginal:side.mixed||side.specific||gear.free.length>0||gear.mentioned.length>1};
+    uncertain,contradicted,needsOriginal:side.mixed||side.specific||gear.free.length>0||
+      gear.mentioned.length>1||gear.unmatchedAccessory};
 }
