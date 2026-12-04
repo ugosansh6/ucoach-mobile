@@ -1,9 +1,10 @@
 import ExerciseName from './ExerciseName';
+import ExerciseArtworkGallery from './ExerciseArtworkGallery';
 import { exerciseArtworkFrames } from '../../utils/exerciseArtwork';
 import ExerciseDetailText from './ExerciseDetailText';
 import { normalizeExerciseDetailText } from '../../utils/exerciseDetailText';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, Modal, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, BackHandler, Image, Modal, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import { fontFamilies } from '../../constants/typography';
@@ -21,14 +22,17 @@ export default function ExerciseDetail({ visible=true, embedded=false, exercise,
   const styles=makeStyles(colors);
   const [muscles,setMuscles]=useState([]),[muscleState,setMuscleState]=useState('loading'),[retry,setRetry]=useState(0);
   const [favoriteBusy,setFavoriteBusy]=useState(false),[favoriteError,setFavoriteError]=useState(false);
-  const [frameChoice,setFrameChoice]=useState(null);
-  const [failedUri,setFailedUri]=useState(null);
+  const [viewer,setViewer]=useState(null);
   const id=exercise?.id;
   const frames=exerciseArtworkFrames(id,exerciseImageUri(exercise));
   const frameKey=JSON.stringify([id,frames.map(frame=>frame.uri)]);
-  const frameIndex=frameChoice?.key===frameKey && frameChoice.index<frames.length ? frameChoice.index : 0;
-  const imageUri=frames[frameIndex]?.uri;
-  useEffect(()=>{setFrameChoice(null);setFailedUri(null);},[frameKey]);
+  const enlarged=visible&&viewer?.key===frameKey&&frames.length>0;
+  useEffect(()=>{setViewer(null);},[frameKey,visible]);
+  useEffect(()=>{
+    if(!enlarged||!embedded)return;
+    const listener=BackHandler?.addEventListener?.('hardwareBackPress',()=>{setViewer(null);return true;});
+    return ()=>listener?.remove?.();
+  },[enlarged,embedded]);
   useEffect(()=>{
     let active=true;
     setMuscles([]);setMuscleState('loading');
@@ -59,7 +63,8 @@ export default function ExerciseDetail({ visible=true, embedded=false, exercise,
     catch{setFavoriteError(true);}
     finally{setFavoriteBusy(false);}
   }
-  const content = <SafeAreaView style={styles.screen}>
+  const content = <View style={styles.screen}>
+    <SafeAreaView style={styles.screen} accessibilityElementsHidden={enlarged} importantForAccessibility={enlarged?'no-hide-descendants':'auto'} pointerEvents={enlarged?'none':'auto'}>
       <StatusBar style={isDark?'light':'dark'}/>
       <View style={styles.header}>
         <Pressable accessibilityRole="button" accessibilityLabel="Retour aux mouvements" onPress={onClose} style={styles.iconButton}><Ionicons name="arrow-back" size={22} color={colors.text}/></Pressable>
@@ -67,12 +72,7 @@ export default function ExerciseDetail({ visible=true, embedded=false, exercise,
         <Pressable accessibilityRole="button" accessibilityLabel="Fermer la fiche" onPress={onClose} style={styles.iconButton}><Ionicons name="close" size={22} color={colors.text}/></Pressable>
       </View>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
-        <View style={{gap:8}}>
-          <View style={styles.hero}>
-            {imageUri&&failedUri!==imageUri?<Image key={imageUri} source={{uri:imageUri}} resizeMode="contain" style={styles.heroImage} onError={()=>setFailedUri(imageUri)} accessibilityLabel={'Démonstration de '+exercise.name+(frames.length>1?' · '+frames[frameIndex].label:'')}/>:<View style={styles.placeholder}><Ionicons name="image-outline" size={34} color={colors.textMuted}/><Text style={styles.muted}>Visuel non disponible</Text>{imageUri?<Pressable accessibilityRole="button" onPress={()=>setFailedUri(null)}><Text style={styles.link}>Réessayer</Text></Pressable>:null}</View>}
-          </View>
-          {frames.length>1?<View style={styles.frameTabs}>{frames.map((frame,i)=><Pressable key={frame.key} accessibilityRole="radio" accessibilityState={{checked:i===frameIndex}} accessibilityLabel={'Position : '+frame.label} onPress={()=>{setFrameChoice({key:frameKey,index:i});setFailedUri(null);}} style={[styles.frameTab,i===frameIndex&&{backgroundColor:colors.surfacePressed,borderColor:colors.accent}]}><Text style={[styles.frameLabel,{color:i===frameIndex?colors.text:colors.textSecondary}]}>{frame.label}</Text></Pressable>)}</View>:null}
-        </View>
+        <ExerciseArtworkGallery key={frameKey} frames={frames} name={exercise.name} colors={colors} onOpen={i=>setViewer({key:frameKey,index:i})}/>
         <View style={{gap:5}}>
           {Number.isInteger(index)&&count>0?<Text style={styles.kicker}>EXERCICE {index+1}/{count}</Text>:null}
           <ExerciseName exercise={exercise} detail accessibilityRole="header" style={styles.title}/>
@@ -122,8 +122,17 @@ export default function ExerciseDetail({ visible=true, embedded=false, exercise,
           <Pressable accessibilityRole="button" onPress={onClose} style={styles.secondaryClose}><Text style={styles.link}>{closeLabel}</Text></Pressable>
         </>:<Pressable accessibilityRole="button" onPress={onClose} style={styles.done}><Text style={styles.doneText}>{closeLabel}</Text></Pressable>}
       </View>
-    </SafeAreaView>;
-  return embedded ? (visible ? content : null) : <Modal visible={visible} animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>{content}</Modal>;
+    </SafeAreaView>
+    {enlarged?<SafeAreaView style={styles.viewer} accessibilityViewIsModal>
+      <StatusBar style="light"/>
+      <View style={styles.viewerHeader}>
+        <Text numberOfLines={1} style={styles.viewerTitle}>{exercise.name}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Fermer le visuel agrandi" onPress={()=>setViewer(null)} style={styles.viewerClose}><Ionicons name="close" size={26} color="#fff"/></Pressable>
+      </View>
+      <ExerciseArtworkGallery key={'expanded:'+frameKey} frames={frames} name={exercise.name} colors={colors} expanded initialIndex={viewer.index}/>
+    </SafeAreaView>:null}
+    </View>;
+  return embedded ? (visible ? content : null) : <Modal visible={visible} animationType="slide" presentationStyle="fullScreen" onRequestClose={enlarged?()=>setViewer(null):onClose}>{content}</Modal>;
 }
 function makeStyles(c){return StyleSheet.create({
   screen:{flex:1,backgroundColor:c.background},
@@ -132,11 +141,10 @@ function makeStyles(c){return StyleSheet.create({
   headerCenter:{flexDirection:'row',alignItems:'center',gap:8},logo:{width:26,height:26},
   headerTitle:{fontFamily:fontFamilies.semiBold,fontSize:14,color:c.text},
   scroll:{width:'100%',maxWidth:820,alignSelf:'center',padding:16,gap:16,paddingBottom:24},
-  hero:{width:'100%',aspectRatio:16/9,maxHeight:340,borderRadius:12,overflow:'hidden',backgroundColor:c.surfaceElevated??c.surface},
-  heroImage:{width:'100%',height:'100%'},placeholder:{flex:1,alignItems:'center',justifyContent:'center',gap:9},
-  frameTabs:{flexDirection:'row',gap:6},
-  frameTab:{flex:1,minHeight:44,borderWidth:1,borderColor:c.border,borderRadius:9,alignItems:'center',justifyContent:'center',paddingHorizontal:4},
-  frameLabel:{fontFamily:fontFamilies.semiBold,fontSize:12,lineHeight:17,textAlign:'center'},
+  viewer:{...StyleSheet.absoluteFillObject,backgroundColor:'#101114',zIndex:100,elevation:20},
+  viewerHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:16,paddingVertical:8,gap:12},
+  viewerTitle:{flex:1,color:'#fff',fontFamily:fontFamilies.semiBold,fontSize:16},
+  viewerClose:{width:44,height:44,alignItems:'center',justifyContent:'center'},
   kicker:{fontFamily:fontFamilies.bold,fontSize:10,letterSpacing:1,color:c.accent},
   title:{fontFamily:fontFamilies.bold,fontSize:24,lineHeight:30,color:c.text},
   dose:{fontFamily:fontFamilies.semiBold,fontSize:14,lineHeight:20,color:c.text},

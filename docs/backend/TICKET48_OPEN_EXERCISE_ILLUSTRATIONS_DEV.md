@@ -9,3 +9,7 @@ Contrôle structurel : 210 IDs uniques, tous les chemins sélectionnés présent
 ## Extension : positions de démonstration
 
 GO PO : conserver la vignette existante et exposer dans la fiche partagée les positions disponibles, dans l'ordre du manifeste, avec boutons Départ / Intermédiaire / Arrivée (pas d'animation automatique). 39 fiches à une position, 162 à deux et 9 à trois, soit 390 associations et 351 fichiers distincts. Les 10 exceptions position seule sont EX_C03, EX412, EX430, EX450, EX470, EX562, RTN_HIGH_PLANK, EX458, EX471, EX479 : maintiens, variantes excentriques et geste partiel. Les médias explicites restent prioritaires et les 192 B/C restent non raccordés. Tous les chemins sélectionnés existent dans le même arbre Git source ; validation posturale exhaustive et recette iPhone restent à effectuer. Aucun changement de données, moteur, Player ou silhouette musculaire. Tests du résolveur et SSR clair/sombre intégrés à la CI.
+
+## UX : galerie horizontale et agrandissement
+
+GO PO : les boutons textuels Départ/Intermédiaire/Arrivée sont remplacés par un ScrollView horizontal paginé, des points discrets et un repère de position. Appui sur une illustration : visionneuse grand format sur fond sombre avec la position touchée, défilement horizontal, fermeture dédiée et retour à la fiche conservée. Fonctionne aussi pour les fiches à image unique ; aucun agrandissement d'un placeholder. Pas de modification des 390 associations ni de la vignette. Tests SSR des 0/1/2/3 positions dans les deux thèmes ; gestes et rendu réel iPhone à recetter.
