@@ -64,6 +64,7 @@ jobs:
           node scripts/qa-personal-routine-exercises.cjs
           node scripts/qa-personal-routine-analysis.cjs
           node scripts/qa-routine-recognition-safety.cjs
+          node scripts/qa-movement-retrieval/concepts.cjs
           node scripts/qa-routine-sides.cjs
           node scripts/qa-routine-catalog.cjs
           node scripts/qa-routine-count.cjs
