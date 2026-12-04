@@ -27,7 +27,7 @@ Les chiffres de reconnaissance et les limites de représentation ont des dénomi
 
 ## Reprise du backlog
 
-- **#52.** Priorité aux alternatives disjointes, aux négations portant sur le geste ou l’usage d’un accessoire, et à la restitution d’un indice partiel quand une caractéristique distinctive est manquante. Les cas révélés ici sont admissibles comme tests de régression après ce premier passage. Une modification inspirée de leurs résultats demande un autre corpus vierge pour mesurer la généralisation.
+- **#52.** Le Product Owner a accepté les limites observées pour la publication DEV. Le ticket reste ouvert pour la recette fonctionnelle sur iPhone. Les cas révélés ici restent disponibles comme tests de régression.
 - **#48.** Consigner les limites de représentation des équipements et des rôles dans les variantes existantes du catalogue. Identifier une famille de gestes n’implique aucune création de fiche catalogue.
 - **#58.** Évaluer une représentation partagée des oppositions, séquences, segments actifs et appuis. Son usage en reconnaissance décrit l’exercice exprimé par l’utilisateur, sans diagnostic ni prescription.
-- **#55.** Conserver les mesures de coût et de précision comme critères pour une éventuelle recherche assistée. Les scores du prototype de cette vague ne justifient pas de transmettre des saisies ni d’introduire un modèle dans l’application.
+- **#55.** La compréhension avancée des descriptions libres est reportée au chantier IA Premium. Les alternatives explicites, la négation portant sur un geste ou l’usage d’un accessoire et la restitution d’indices partiels restent des limites mesurées à prendre en compte. Les cas révélés ici sont connus. Un nouveau corpus vierge sera nécessaire pour mesurer la généralisation d’une évolution inspirée de ces cas. Les scores de cette vague justifient de garder le prototype local hors application.

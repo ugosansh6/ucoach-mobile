@@ -50,6 +50,8 @@ Le parcours a été exécuté dans Chromium à 320 et 390 px, en clair et sombre
 
 La reconnaissance sépare le texte linguistique, les termes utilisés pour le rapprochement et les contraintes de la variante. Elle écarte les matériels explicitement exclus et vérifie la catégorie, le format et les caractéristiques exprimées avant toute suggestion officielle. Une description incertaine garde son texte original et peut laisser le nom à renseigner. Un côté précis, une modalité mixte ou un accessoire hors référentiel peuvent être repris dans les consignes si l’utilisateur n’en a pas déjà saisi. La création personnelle relit `E00` dans le référentiel existant si la vue ne le fournit pas. [Mesures, ablation de la grammaire et résultats indépendants](../qa/mes-routines/reconnaissance-amelioration/README.md).
 
+Le 4 décembre 2026, le Product Owner a autorisé la Vague 2 sur DEV avec ses limites de reconnaissance. La recette indépendante mesure 18 mouvements identifiés sur 450 et 0 intitulé accepté sur 428 descriptions libres. La compréhension avancée des descriptions libres est reportée au chantier IA Premium #55. Le ticket #52 reste ouvert pour la recette fonctionnelle sur iPhone. [Rapport Vague 2 et anomalies résiduelles](../qa/mes-routines/reconnaissance-vague-2/README.md).
+
 ## Bilan de reprise DEV
 
 | Lot | Commit |

@@ -1,6 +1,8 @@
 # Reconnaissance des exercices personnels — Vague 2
 
-La recette indépendante n’a pas montré de gain de généralisation. La candidate a correctement identifié 18 mouvements sur 450, comme la Vague 1. Les deux versions laissent les 428 descriptions libres sans intitulé accepté par les attendus figés. Une suggestion incompatible a été confirmée dans les deux versions. La candidate est conservée dans des commits locaux pour reprise. La publication DEV n’a pas été déclenchée et la [livraison précédente](https://github.com/ugosansh6/ucoach-mobile/actions/runs/47309943318) reste la référence.
+La recette indépendante n’a pas montré de gain de généralisation. La candidate a correctement identifié 18 mouvements sur 450, comme la Vague 1. Les deux versions laissent les 428 descriptions libres sans intitulé accepté par les attendus figés. Une suggestion incompatible a été confirmée dans les deux versions. Le premier bilan à `82179e3` avait donc suspendu la publication DEV.
+
+Le 4 décembre 2026, le Product Owner a autorisé la publication sur DEV de cette version avec les [limites documentées](LIMITES.md). Le [ticket #52](https://github.com/ugosansh6/ucoach-mobile/issues/52) suit les preuves de publication et la recette fonctionnelle sur iPhone. La compréhension avancée des descriptions libres est reportée au [chantier IA Premium #55](https://github.com/ugosansh6/ucoach-mobile/issues/55).
 
 ## Point de reprise et lots
 
@@ -12,7 +14,7 @@ La recette indépendante n’a pas montré de gain de généralisation. La candi
 | 8 · Incertitudes et contrat | Les indices partiels, alternatives et provenances structurées sont disponibles dans l’analyse. Deux erreurs d’abstention nouvelles sur les cas consultés et indépendants justifient de travailler les alternatives explicites. Le contrat de données est inchangé. [Contrat et limites](LIMITES.md) |
 | 9 · Non-régression sur 1 500 saisies | 24 000 contextes et 1 500 appels supplémentaires avec les 53 matériels. Résultats et changements individuels conservés en JSON et CSV. |
 | 10 · Corpus indépendant | `146e7b8`. Agent distinct, corpus et deux versions figés avant le premier passage. 8 000 contextes et 500 appels supplémentaires par version. [Protocole](PROTOCOLE.md) |
-| 11–12 · Recette et publication | 38 scripts Web, export Expo et parcours Chromium réussis localement. `ebb2f67` inscrit les tests de décomposition dans le workflow. La recette de reconnaissance bloque le passage à la CI de publication. |
+| 11–12 · Recette et publication | 38 scripts Web, export Expo et parcours Chromium réussis localement. `ebb2f67` inscrit les tests de décomposition dans le workflow. La publication DEV suit la CI complète après l’arbitrage du Product Owner. |
 
 Au moment de la reprise, la branche suivie était encore à `1783cf1` et le checkout avait quatre commits d’avance, de `bd0f266` à `127d019`. Aucun fichier suivi n’était modifié. Les travaux non versionnés retrouvés concernaient le prototype ONNX et la rédaction du nouveau corpus. L’essai partiel à `d2f76e8` avait identifié 553/900 mouvements. Le correctif déjà présent à la reprise a rétabli les cinq identifications perdues, et les vérifications ont continué à partir de ce correctif. Aucun résultat antérieur n’a été écrasé.
 
