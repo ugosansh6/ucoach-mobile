@@ -105,6 +105,16 @@ function compatible(candidate,evidence,query,strict){
   return true;
 }
 
+// Retrieval experiments use the same reject rules as the production suggestion.
+// Similarity is never a substitute for these functional checks.
+export function eligibleRecognitionCandidates(original,{catalogue,equipment,category,mechanic}){
+  const evidence=readRoutineLanguage(original,equipment);
+  const allowed=new Set(selectRoutineCatalogue(catalogue,category,mechanic).map(row=>row.id));
+  return indexCatalogue(catalogue).filter(candidate=>allowed.has(candidate.row.id)&&
+    (!isIntervalRoutine(mechanic)||routineIntervalCompatible(candidate.row.id))&&
+    compatible(candidate,evidence,evidence.positive,true)).map(candidate=>candidate.row.id);
+}
+
 function matchedValue(key,row){
   if(!row)return null;
   if(key==='body_region')return pickerZones.find(zone=>normalizeExerciseSearch(zone.key)===normalizeExerciseSearch(row.bodyRegion))?.key??null;
