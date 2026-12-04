@@ -125,10 +125,14 @@ function looksNamed(value){
 function proposedName(original,known,evidence,movement){
   if(evidence.uncertain)return field();
   if(known)return field(resolveExerciseNames(known,'fr').primary,'suggested');
-  const title=titleCandidates(original)[0]?.value;
+  const [first,...rest]=titleCandidates(original);
   const firstClause=cleanTitle(original.split(/[.!?;…\n]+/u)[0]);
-  if(movement&&!looksNamed(firstClause))return field(movement.name,'suggested');
-  if(title&&looksNamed(title))return field(title,'explicit');
+  if(movement&&!movement.structured&&!looksNamed(firstClause)&&
+    !/^c est mon truc\b/.test(languageText(firstClause)))return field(movement.name,'suggested');
+  if(first?.value&&looksNamed(first.value))return field(first.value,'explicit');
+  const namedAfterPreface=rest.find(({value})=>looksNamed(value)&&
+    /^(?:flexion|extension|rotation|retraction|protraction|mobilisation|maintien|glisse|abduction|adduction|etirement|planche|gainage|marche|equilibre|pression|fente)\b/.test(languageText(value)));
+  if(namedAfterPreface)return field(namedAfterPreface.value,'explicit');
   if(movement)return field(movement.name,'suggested');
   if(evidence.positions.includes('standing')&&
      /\b(?:leve|souleve) (?:la |une |ma )?jambe\b/.test(evidence.positive)&&

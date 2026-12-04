@@ -53,7 +53,7 @@ const qualifiers={
   static:/\b(?:statique|static|immobile|isometrique|isometric|sans bouger|sans mouvement)\b/,
   eccentric:/\b(?:excentrique|eccentric|je freine|ralent\w* la descente|descen\w* lent\w*)\b/,
   concentric:/\b(?:concentrique|concentric)\b/,
-  assistance:/\b(?:aide|aider|assiste\w*|assist\w*|me soutiens|me retiens|guide\w*|pour m equilibrer)\b/,
+  assistance:/\b(?:aide|aider|assiste\w*|assist\w*|me soutiens|me retiens|guide\w*|accompagn\w*|pour m equilibrer)\b/,
   resistance:/\b(?:resistance|resist\w*|contre (?:la|l|le) (?:bande|elastique|traction|poids)|lest\w*)\b/,
 };
 const supports=/\b(?:mains?|paumes?|avant bras|coudes?|genoux?|pieds?|orteils?|talons?) (?:rest\w* |sont |est |bien )?(?:pose\w*|plaque\w*|colle\w*|fix\w*|cale\w*|au sol|en appui|contre le mur)\b/g;
@@ -92,6 +92,8 @@ function conceptScore(action,part){
   const target=closest(action,part.segment);
   const direction=closest(action,part.directions)?.concept;
   if(!target)return null;
+  if(target.end<=action.index&&action.index-target.end<3&&
+    /(?:ecarte[es]*|allonge[es]*|tendu[es]*|plie[es]*)$/.test(action.text))return null;
   let joint=target.concept, move=action.concept, specificity=2;
   const contains=(pattern)=>pattern.test(text);
 
@@ -174,13 +176,21 @@ const actionNames={
 const positionLabels={standing:'debout',seated:'assis',supine:'sur le dos',prone:'sur le ventre',
   sideLying:'allongé sur le côté',kneeling:'à genoux',quadruped:'à quatre pattes',lying:'allongé'};
 const equipmentNames={E03:'haltère',E04:'kettlebell',E05:'élastique',E08:'banc',E12:'rouleau',E21:'marche',E28:'poulie',E45:'roue abdominale'};
-function functionalName(candidate,evidence,modal,material){
+function functionalName(candidate,evidence,modal,material,modifiers){
   const {joint,move}=candidate;
   const base=move==='calf-raise'?'Élévation du talon':move==='heel-slide'?'Glissé du talon':
     actionNames[move]+' '+anatomical[joint][0];
   const position=evidence.positions.length===1?positionLabels[evidence.positions[0]]:null;
-  const withPosition=position&&(joint!=='toes'||position==='seated')?base+' '+position:base;
+  const withPosition=joint==='neck'&&move==='retract'&&position==='sur le dos'?base+' couchée':
+    position&&(joint!=='toes'||position==='seated')?base+' '+position:base;
   const mode=modal==='eccentric'?' en descente excentrique':modal==='concentric'?' en phase concentrique':'';
+  if(material==='sangle'&&move==='heel-slide'&&/\b(?:tire|tient|tiens) (?:la|une) sangle\b/.test(evidence.positive)){
+    return withPosition+' assisté par sangle';
+  }
+  if(material==='serviette'&&joint==='neck'&&move==='rotate'&&modifiers.assistance)
+    return withPosition+' assistée à la serviette';
+  if(material==='élastique'&&['rotate-internal','rotate-external','dorsal','plantar'].includes(move)&&modifiers.resistance)
+    return withPosition+mode+' contre élastique';
   return withPosition+mode+(material?' avec '+material:'');
 }
 function materialQualifier(evidence,modifiers){
@@ -235,7 +245,7 @@ export function structuredMovement(evidence) {
   };
   return {
     result:selected?{...sourceFeature(selected,evidence),...common,
-      name:functionalName(selected,evidence,modal,material),region:anatomical[selected.joint][1],score:selected.score}:null,
+      name:functionalName(selected,evidence,modal,material,modifiers),region:anatomical[selected.joint][1],score:selected.score}:null,
     partial:common,
     alternatives:alternatives.map(x=>({...sourceFeature(x,evidence),weight:x.score})),
   };
