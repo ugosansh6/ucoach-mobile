@@ -32,7 +32,6 @@ const terms = {
   wall:/\b(?:mur|wall)\b/,
 };
 const has = (text,...keys)=>keys.every(key=>terms[key].test(text));
-const pattern = (text,regex)=>regex.test(text);
 const motion = (family,name,region,details={})=>({family,name,region,...details});
 const seated = e=>e.positions.includes('seated');
 const lying = e=>e.positions.some(p=>['lying','supine','prone','sideLying'].includes(p));
@@ -220,9 +219,18 @@ function locomotion(t,e){
   return null;
 }
 
-export function interpretRoutineMovement(evidence) {
+export function interpretRoutineMovement(evidence,structured) {
   if(evidence.uncertain||evidence.side.mixed||evidence.gear.conflicting)return null;
   const text=evidence.positive;
-  const named=footAndHand(text,evidence)??articulation(text,evidence)??trunkMovement(text,evidence)??locomotion(text,evidence);
-  return named?{...named,reliability:'deduced'}:null;
+  const named=[footAndHand(text,evidence),articulation(text,evidence),trunkMovement(text,evidence),locomotion(text,evidence)]
+    .filter(Boolean);
+  if(named.length===1)return {...named[0],reliability:'deduced'};
+  if(named.length>1){
+    const certified=named.filter(candidate=>candidate.reference===true);
+    if(certified.length===1&&structured?.result?.region===certified[0].region)return {...certified[0],reliability:'deduced'};
+    return null;
+  }
+  const indexed=structured?.result;
+  if(!indexed||indexed.score<8)return null;
+  return {name:indexed.name,region:indexed.region,family:indexed.family.value,reliability:'deduced',structured:true};
 }

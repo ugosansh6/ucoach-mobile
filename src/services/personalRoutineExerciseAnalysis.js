@@ -5,6 +5,7 @@ import {routineIntervalCompatible,routinePrescriptionFor,selectRoutineCatalogue}
 import {isIntervalRoutine,ROUTINE_CATEGORIES} from './routineContract';
 import {hasWords,languageText,lexicalPhrase,lexicalTerms,movementPositions,opposedDirections,readRoutineLanguage} from './routineExerciseLanguage';
 import {interpretRoutineMovement} from './routineMovementSemantics';
+import {structuredMovement} from './routineMovementConcepts';
 
 const constraints = {
   static:/\b(?:isometric|isometrique|statique|static|sans (?:aucun )?mouvement|immobile|maintien|hold)\b/,
@@ -142,7 +143,8 @@ const uniqueTop=list=>list[0]&&(!list[1]||list[0].score>=list[1].score+10)?list[
 export function analyzePersonalRoutineExercise(original,{catalogue=[],equipment=[],category,mechanic,useMovementGrammar=true}={}){
   const evidence=readRoutineLanguage(original,equipment);
   const queries=titleCandidates(original);
-  const movement=useMovementGrammar?interpretRoutineMovement(evidence):null;
+  const structured=useMovementGrammar?structuredMovement(evidence):null;
+  const movement=useMovementGrammar?interpretRoutineMovement(evidence,structured):null;
   const structuredQuery=movement?.reference?titleCandidates(movement.name):[];
   const ranked=[];
   if(!evidence.uncertain&&(queries.length||structuredQuery.length)){
@@ -166,7 +168,8 @@ export function analyzePersonalRoutineExercise(original,{catalogue=[],equipment=
   const fields={
     name:proposedName(original,known,evidence,movement),
     categories:evidence.categories.length?field(evidence.categories,'explicit'):field(context,context.length?'context':null),
-    body_region:movement?.region?field(movement.region,'suggested'):evidence.region?field(evidence.region,'explicit'):
+    body_region:movement?.region&&(!movement.structured||!evidence.region)?field(movement.region,'suggested'):
+      evidence.region?field(evidence.region,'explicit'):
       coherent&&known?field(matchedValue('body_region',known),'suggested'):field(),
     equipment_id:equipmentId?field(equipmentId,'explicit'):
       derivedGear&&!evidence.gear.negatives.has(derivedGear)?field(derivedGear,'suggested'):field(),
@@ -182,6 +185,13 @@ export function analyzePersonalRoutineExercise(original,{catalogue=[],equipment=
   const interpretation=movement?{family:movement.family,effort:movement.effort??null,reliability:movement.reliability}:null;
   return {original,fields,suggestion:uniqueTop(eligible),preserveInstructions:evidence.needsOriginal,
     interpretation,
+    structure:structured?{...structured,
+      resolution:evidence.uncertain?(evidence.contradicted?'contradictory':'uncertain'):
+        known?'catalogued':movement?'movement':structured.alternatives.length>1?'several':
+          structured.alternatives.length?'family':Object.values(fields).some(value=>value.value&&value.source==='explicit')?'partial':'unknown',
+      catalogue:known?{id:known.id,source:'catalogue'}:null,
+      context:context.length?{category:context[0],source:'context'}:null,
+    }:null,
     writtenEvidence:{positions:evidence.positions,mixedSide:evidence.side.mixed,
       equipment:evidence.gear.mentioned,accessories:evidence.gear.free,excludedEquipment:[...evidence.gear.negatives],
       uncertain:evidence.uncertain},
