@@ -104,7 +104,7 @@ const gearAliases = {
 };
 // Objects can qualify a variant without becoming a selectable equipment ID.
 const objects = {
-  'lest de cheville':/\b(?:lest(?:e|ee)? (?:de |a la |aux )?cheville|cheville leste|ankle weights?|lest fixe|talon leste|pied leste)\b/,
+  'lest de cheville':/\b(?:lest(?:e|ee)? (?:de |a la |aux )?cheville|cheville leste|ankle weights?|lest fixe|talon leste|pied leste|poids (?:attache|fixe|accroche) (?:a la |a ma |autour de la )?cheville)\b/,
   'ballon suisse':/\b(?:swiss ball|gros ballon|ballon suisse|ballon de gym|physio ball)\b/,
   ballon:/\b(?:ballon(?! lest| lourd| suisse| de gym)|balloon)\b/,
   serviette:/\b(?:serviette(?! de suspension)|towel|tissu)\b/,
@@ -221,7 +221,7 @@ export function readRoutineLanguage(original,equipment) {
   const uncertain=hasRejectedMovement||doubt.test(positive)||contradicted;
   const classConflict=classEvidence.includes('PHYSIO')&&classEvidence.length>1||classEvidence.length>1&&/\bou\b/.test(positive);
   const ambiguousSide=contradicted||/\b(?:impossible de redire|peut etre les deux|je change d avis|les deux noms|je voulais noter les deux)\b/.test(positive);
-  return {language,positive,positions,gear,side:ambiguousSide?{...side,value:null}:side,units,
+  return {language,positive,clauses:positiveClauses,positions,gear,side:ambiguousSide?{...side,value:null}:side,units,
     region:positive?writtenRegion(classConflict?positive.replace(/\b(?:gainage|abdos?|core)\b/g,' '):positive):null,
     categories:classConflict?[]:classEvidence,
     uncertain,contradicted,needsOriginal:side.mixed||side.specific||gear.free.length>0||
