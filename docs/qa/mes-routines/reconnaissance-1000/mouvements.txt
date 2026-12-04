@@ -1,0 +1,342 @@
+# Groupe | sous-zone | zone applicative
+# Nom FR | synonyme | description du geste | matériel | latéralité U/B/A | effort | identifiant officiel (facultatif)
+@PHYSIO|Pied, orteils et cheville|Lower
+Doming du pied assis|Short foot assis|Assis pied à plat, je rapproche la base des orteils du talon pour creuser la voûte, sans griffes|-|U|isométrique
+Extension isolée du gros orteil|Big toe lift|Je décolle uniquement le gros orteil, les quatre petits restent plaqués|-|U|dynamique
+Extension des quatre petits orteils|Lesser toe lifts|Je laisse le gros orteil collé au sol et je soulève seulement les quatre autres|-|U|dynamique
+Ouverture active des orteils|Toe spread|J'écarte tous les orteils en éventail sans relever le talon|-|U|isométrique
+Ramassage de billes avec les orteils|Marble pickups|Avec les orteils j'attrape une bille et je la dépose dans une tasse à côté|billes|U|dynamique
+Froissement de serviette avec les orteils|Towel scrunches|Assis, je ramène le tissu vers moi en repliant les orteils, talon posé|serviette|U|dynamique
+Pression isométrique du gros orteil|Big toe press hold|J'appuie fort dans le sol avec le gros orteil sans décoller les autres ni lever le talon|-|U|isométrique
+Flexion des orteils contre élastique|Resisted toe curls|Je coince la bande autour des quatre petits orteils et j'enroule leurs extrémités contre la résistance|band|U|dynamique
+Éversion de cheville contre élastique|Band ankle eversion|Le talon reste immobile et je tourne la plante du pied vers l'extérieur contre la bande|band|U|dynamique
+Inversion isométrique du pied contre un mur|Wall resisted ankle inversion hold|Le bord interne du pied pousse contre le mur, sans le faire basculer|mur|U|isométrique
+Dorsiflexion de cheville contre élastique|Band ankle dorsiflexion|J'attache la bande devant le pied, je tire les orteils vers le tibia sans ramener le genou|band|U|dynamique
+Flexion plantaire de cheville contre élastique|Band ankle plantarflexion|J'appuie l'avant-pied vers le bas dans la bande, comme sur une pédale, sans plier le genou|band|U|dynamique
+Alphabet de cheville en décharge|Ankle alphabet|Assis jambe dans le vide, je dessine les lettres avec le bout de mon pied|-|U|dynamique
+Dorsiflexion assistée à la serviette|Towel assisted ankle dorsiflexion|Je tire sur le tissu autour de l'avant-pied pour ramener les orteils vers moi|serviette|U|assisté
+Massage plantaire à la balle|Plantar ball roll|Je fais rouler une petite balle sous la voûte du pied sans charger le talon|balle|U|dynamique
+Bascule talon orteils assise|Seated heel toe rocks|Pieds assis au sol je décolle les pointes puis les talons, les deux pieds bougent ensemble|-|B|dynamique
+@PHYSIO|Mollet et tendon d’Achille|Lower
+Montée de mollet assis avec haltère|Seated dumbbell calf raise|Assis avec un haltère sur la cuisse, je soulève le talon en gardant le genou plié|haltère+chaise|U|dynamique
+Maintien du soléaire assis sur la pointe|Seated soleus isometric|Assis, le genou reste plié et je bloque un talon décollé sans le laisser redescendre|chaise|U|isométrique
+Descente excentrique du mollet genou tendu|Straight knee eccentric heel drop|Sur la marche, je monte avec deux pieds et je redescends lentement d'un seul talon, genou tendu|marche|U|excentrique
+Descente excentrique du soléaire genou plié|Bent knee eccentric heel drop|Je garde le genou fléchi et je laisse descendre un seul talon au-dessous du bord de la marche|marche|U|excentrique
+Montée sur pointes unipodale assistée au mur|Wall assisted single-leg calf raise|Un pied au sol, je me hisse sur sa pointe en effleurant le mur d'une main|mur|U|assisté
+Relevé de pointes debout dos au mur|Wall tibialis raise|Dos calé au mur, je garde les deux talons au sol et je lève ensemble les avant-pieds|mur|B|dynamique
+Relevé du tibial antérieur assis avec lest|Seated weighted toe raise|Assis je remonte l'avant d'un pied lesté vers le tibia, talon posé|lest+chaise|U|dynamique
+Étirement du soléaire au mur genou fléchi|Bent knee wall soleus stretch|Face au mur j'avance le genou arrière plié tout en gardant son talon au sol|mur|U|isométrique|RTN_SOLEUS_STRETCH
+Étirement du gastrocnémien au mur jambe tendue|Straight knee wall calf stretch|En fente face au mur, je tiens le talon de derrière au sol avec la jambe arrière tendue|mur|U|isométrique|RTN_STANDING_CALF_STRETCH
+Marche sur les talons|Heel walking|Je progresse en posant seulement les talons, les pointes ne touchent pas le sol|-|A|dynamique
+Marche sur pointes avec haltères|Dumbbell tiptoe walk|Deux haltères dans les mains, je marche sans reposer les talons|haltère|A|dynamique
+Poussée de mollet isométrique en fente|Split stance calf isometric|Je garde le talon arrière suspendu en fente statique et je pousse l'avant-pied dans le sol|-|U|isométrique
+Rebond bilatéral de cheville sur place|Double-leg ankle pogo|Petits sauts les deux pieds ensemble avec genoux presque verrouillés, surtout des chevilles|-|B|dynamique|EXW004
+Dorsiflexion du genou au mur|Knee to wall ankle mobilization|Pied à plat face au mur, j'avance le genou jusqu'au contact puis je recule sans lever le talon|mur|U|dynamique
+Montées de mollets pointes rentrées|Toes-in calf raise|Les orteils des deux pieds pointent légèrement l'un vers l'autre, je monte les deux talons à la fois|-|B|dynamique
+Maintien du mollet à mi-course sur marche|Mid-range heel raise hold|Sur le bord de la marche, les deux talons restent décollés à mi-hauteur sans monter ni descendre|marche|B|isométrique
+@PHYSIO|Genou, quadriceps et ischios|Lower
+Contraction du quadriceps sur serviette|Quad set towel roll|Assis jambe tendue, j'écrase le rouleau de tissu sous l'arrière du genou en contractant la cuisse|serviette|U|isométrique|RTN_QUAD_SET
+Extension courte du genou sur rouleau|Short arc quad extension|Sur le dos, je tends le genou pour décoller le talon, ma cuisse reste appuyée sur un rouleau|rouleau|U|dynamique
+Extension terminale du genou avec élastique|Banded terminal knee extension|Debout, bande derrière le genou, je finis de tendre la jambe contre la traction sans bouger le pied|band|U|dynamique
+Levé de jambe tendue sur le dos|Supine straight leg raise|Sur le dos un genou plié, je décolle l'autre jambe raide jusqu'à hauteur du genou plié|-|U|dynamique|RTN_ACTIVE_STRAIGHT_LEG_RAISE
+Extension du genou assis avec lest de cheville|Seated weighted knee extension|Assis sur une chaise, je tends un genou pour soulever le lest fixé au-dessus du pied|lest+chaise|U|dynamique
+Glissé de talon sur le dos|Supine heel slide|Allongé, je fais coulisser un talon vers la fesse puis je le repousse sans le décoller|-|U|dynamique|RTN_HEEL_SLIDE
+Glissé du talon assisté par sangle|Strap assisted heel slide|Le talon glisse vers les fesses pendant que je tire la sangle autour du pied|sangle|U|assisté
+Flexion debout du genou avec lest|Standing weighted hamstring curl|Debout cuisses côte à côte, je ramène un talon lesté vers la fesse|lest|U|dynamique
+Descente de marche de face|Forward step-down|Sur une marche, je plie la jambe d'appui jusqu'à toucher le sol devant avec l'autre talon|marche|U|excentrique
+Descente de marche latérale|Lateral step-down|Debout de côté sur le bord, je descends le talon libre vers le sol à côté de la marche|marche|U|excentrique
+Chaise au mur isométrique|Wall sit|Dos au mur, je tiens la position assise sans faire d'aller-retour|mur|B|isométrique
+Squat espagnol au sanglage|Spanish squat|Je m'assieds vers l'arrière, une grosse sangle bloque les deux genoux par derrière|sangle|B|dynamique
+Assis-debout excentrique sur une jambe|Single-leg eccentric sit to stand|Je me relève avec deux pieds et je me rassieds lentement sur la chaise avec un seul pied|chaise|U|excentrique
+Appui isométrique du talon pour ischios|Isometric heel dig|Sur le dos genou un peu plié, j'enfonce un talon au sol sans lever le bassin|-|U|isométrique
+Curl des ischios glissé talons sur serviette|Towel hamstring slide curl|Bassin décollé sur le dos, je ramène les deux talons en faisant glisser la serviette|serviette|B|dynamique
+Nordic ischios assisté par élastique|Band-assisted Nordic curl|À genoux chevilles calées, je laisse le buste partir devant et la bande me retient|band|B|excentrique
+@PHYSIO|Hanche, adducteurs et fessiers|Lower
+Adduction de hanche couché côté jambe basse|Side-lying bottom leg adduction|Sur le côté, je croise le pied du dessus devant moi et je soulève la jambe du dessous|-|U|dynamique
+Abduction de hanche allongé sur le côté|Side-lying hip abduction|Couché sur le côté, je monte la jambe du dessus tendue sans tourner le bassin|-|U|dynamique|RTN_SIDE_LYING_HIP_ABDUCTION
+Clamshell avec mini-band|Banded clam shell|Sur le côté genoux pliés et pieds joints, j'ouvre le genou du dessus contre la mini-bande|mini-band|U|dynamique
+Clamshell inversé|Reverse clamshell|Genoux pliés et joints sur le côté, je lève le pied du dessus sans ouvrir les genoux|-|U|dynamique
+Pression des adducteurs sur coussin|Pillow adductor squeeze|Sur le dos jambes pliées, je comprime un coussin entre mes deux genoux sans les faire bouger|coussin|B|isométrique
+Extension de hanche sur le ventre genou plié|Prone bent-knee hip extension|À plat ventre, je garde un genou plié à angle droit et je décolle sa cuisse du sol|-|U|dynamique
+Extension de hanche debout avec élastique|Standing band hip extension|Debout et bande à la cheville, je pousse la jambe tendue droit derrière sans pencher le buste|band|U|dynamique
+Rotation interne de hanche assis contre élastique|Seated band hip internal rotation|Assis cuisse fixe, j'écarte le pied vers l'extérieur contre la bande pour tourner la hanche vers l'intérieur|band+chaise|U|dynamique
+Rotation externe de hanche assis contre élastique|Seated band hip external rotation|Assis sans ouvrir le genou, je rentre le pied vers le milieu contre la traction de la bande|band+chaise|U|dynamique
+Maintien en abduction de hanche contre mur|Wall hip abduction isometric|De côté par rapport au mur, je presse le genou relevé dedans sans décaler le bassin|mur|U|isométrique
+Pont fessier à marche alternée|Glute bridge march|Sur le dos bassin levé, je décolle un pied puis l'autre sans laisser tourner les hanches|-|A|dynamique|EX404
+Pont fessier pied unique sur chaise|Single-leg chair glute bridge|Sur le dos je pousse dans un talon posé sur la chaise et je monte le bassin, l'autre pied reste en l'air|chaise|U|dynamique
+Fente isométrique avec appui manuel|Supported split squat hold|En fente sur place et la main sur un support, je reste à mi-descente sans remonter|appui|U|isométrique
+Abduction de hanche à quatre pattes en rotation|Quadruped fire hydrant|À quatre pattes, j'ouvre un genou plié sur le côté en gardant les épaules horizontales|-|U|dynamique
+Abaissement contrôlé du bassin sur marche|Lateral hip drop|Un pied sur le bord de la marche, je laisse descendre le côté libre du bassin sans plier le genou d'appui|marche|U|excentrique
+Marche latérale mini-band aux chevilles|Ankle band lateral walk|Mini-bande autour des chevilles, petits pas de côté sans les croiser ni perdre la tension|mini-band|A|dynamique|EX432
+@PHYSIO|Bassin, lombaires et thorax|Back
+Rétroversion du bassin sur le dos|Supine posterior pelvic tilt|Sur le dos genoux pliés, je bascule le bassin pour aplatir le bas du dos, sans décoller les fesses|-|B|dynamique
+Antéversion du bassin assis sur Swiss ball|Swiss ball anterior pelvic tilt|Assis sur le gros ballon, je roule le bassin vers l'avant pour creuser doucement les lombaires|swiss|B|dynamique
+Horloge pelvienne couchée|Supine pelvic clock|Sur le dos, je déplace le poids du bassin dans quatre directions comme les heures d'un cadran|-|A|dynamique
+Bascule latérale du bassin assis sur Swiss ball|Swiss ball lateral pelvic shifts|Assis sur le ballon, je monte une hanche puis l'autre sans incliner les épaules|swiss|A|dynamique
+Rotation lombaire genoux joints sur le dos|Supine lower trunk rotation|Sur le dos genoux pliés et serrés, je laisse les deux genoux tomber de côté puis je change|-|A|dynamique
+Extension lombaire en position de sphinx|Prone sphinx hold|Sur le ventre, je pose les coudes sous les épaules et je garde le haut du torse relevé|-|B|isométrique|RTN_SPHINX_STRETCH
+Extension lombaire sur les mains bassin au sol|Prone press-up|À plat ventre je pousse sur les paumes pour monter le buste, en laissant le bassin collé au sol|-|B|assisté
+Décharge lombaire jambes sur chaise|Ninety ninety supported rest|Sur le dos, mollets posés sur la chaise, je reste en position avec genoux et hanches pliés|chaise|B|isométrique
+Inclinaison thoracique assise avec bâton|Seated dowel thoracic side bend|Assis bâton au-dessus de la tête, je penche la cage sur un côté sans décoller la fesse opposée|bâton+chaise|U|dynamique
+Rotation thoracique assise bâton sur les épaules|Seated dowel thoracic rotation|Assis, bâton derrière les épaules, je tourne les côtes sans emmener les genoux|bâton+chaise|U|dynamique
+Rotation thoracique en demi-agenouillé contre mur|Half kneeling wall thoracic rotation|Un genou au sol près du mur, j'ouvre le bras et la cage sans faire tourner le bassin|mur|U|dynamique
+Extension thoracique assis contre dossier|Chair back thoracic extension|J'appuie le milieu du dos contre le dossier puis j'ouvre les côtes vers le plafond sans creuser le bas du dos|chaise|B|dynamique|RTN_SEATED_THORACIC_EXTENSION
+Glissement thoracique en filant l’aiguille|Thread the needle thoracic reach|À quatre pattes, je passe un bras sous l'autre et je tourne le haut du dos vers le sol|-|U|dynamique|EX162
+Étirement latéral lombaire en position de l’enfant|Side-reaching child's pose|Assis sur les talons, je marche des deux mains vers un seul côté pour sentir le flanc opposé|-|U|isométrique
+Rétraction des côtes sur expiration au mur|Wall rib depression with exhalation|Dos au mur, j'expire pour abaisser les côtes sans rentrer le menton ni lever le bassin|mur|B|dynamique
+Enroulement vertébral assis sur une chaise|Seated segmental spinal roll-down|Assis, je déroule vers l'avant en commençant par la tête puis chaque étage du dos, sans plier les jambes|chaise|B|dynamique
+@PHYSIO|Cervicales et mâchoire|Upper
+Rétraction cervicale couchée|Supine chin tuck|Tête posée sur le dos, je recule le menton comme pour faire un double menton sans soulever la tête|-|B|dynamique
+Maintien des fléchisseurs profonds du cou|Deep neck flexor hold|Sur le dos je rentre le menton, je soulève légèrement la tête et je la tiens sans la repousser|-|B|isométrique
+Rétraction cervicale debout au mur|Wall chin retraction|Dos au mur, je recule le menton pour rapprocher l'arrière de la tête du mur sans lever le nez|mur|B|dynamique
+Pression isométrique front contre main|Cervical flexion isometric|Je pousse le front dans la paume sans que la tête parte vers l'avant|-|B|isométrique
+Pression isométrique occiput contre main|Cervical extension isometric|Je pousse l'arrière de la tête contre les mains en gardant le visage immobile|-|B|isométrique
+Inclinaison cervicale isométrique contre main|Cervical lateral flexion isometric|Paume sur la tempe, je cherche à rapprocher l'oreille de l'épaule sans créer de mouvement|-|U|isométrique
+Rotation cervicale isométrique contre main|Cervical rotation isometric|Ma main bloque la joue pendant que j'essaie de tourner le nez sur le côté|-|U|isométrique
+Rotation cervicale assistée à la serviette|Towel assisted cervical rotation|Le bord du tissu accompagne la rotation du cou pendant que je tourne le nez sur le côté|serviette|U|assisté
+Hochement craniocervical sans lever la tête|Craniocervical nod|Tête posée, j'amène le menton un peu vers la gorge comme un tout petit oui|-|B|dynamique
+Inclinaisons cervicales alternées assis|Alternating cervical side bends|Assis, je rapproche une oreille de son épaule puis l'autre sans faire tourner le visage|chaise|A|dynamique
+Rotation cervicale active en décubitus|Supine active neck rotation|Allongé sur le dos je fais rouler l'arrière de la tête jusqu'à pointer le nez sur un côté|-|U|dynamique
+Étirement du trapèze supérieur prise sous siège|Seated upper trapezius stretch|Une main tient le dessous de la chaise et j'incline la tête vers l'épaule opposée|chaise|U|isométrique
+Étirement de l’élévateur de la scapula|Levator scapulae stretch|Je tourne un peu la tête et je regarde vers l'aisselle en descendant le menton|-|U|isométrique
+Pointage laser cervical sur cible|Cervical laser target tracing|Avec le pointeur fixé sur le front, je suis un carré au mur uniquement en bougeant le cou|laser|A|dynamique
+Ouverture contrôlée de la mâchoire langue au palais|Tongue-up jaw opening|Langue posée au palais, j'ouvre et referme dans l'axe sans avancer le menton|-|B|dynamique
+Translation latérale contrôlée de la mâchoire|Controlled mandibular lateral glide|Je décale le menton de côté sans tourner la tête ni ouvrir grand la bouche|-|U|dynamique
+@PHYSIO|Épaule, scapula et coiffe|Upper
+Rotation externe de l’épaule en décubitus latéral haltère|Side-lying dumbbell external rotation|Couché sur le côté coude plaqué, je monte l'avant-bras du dessus avec un haltère|haltère|U|dynamique
+Rotation interne élastique coude au corps|Band shoulder internal rotation|Coude au corps, je ramène l'avant-bras vers le nombril contre la bande latérale|band|U|dynamique
+Rotation externe élastique coude à hauteur d’épaule|Ninety ninety band external rotation|Bras levé de côté et coude plié à angle droit, je lève l'avant-bras contre l'élastique|band|U|dynamique
+Pendulaire de Codman avec appui|Supported Codman pendulum|Penché avec une main sur un support stable, je laisse pendre un bras relâché et le fais osciller en bougeant doucement le buste|appui|U|assisté|RTN_SHOULDER_PENDULUM
+Flexion de l’épaule assistée par bâton sur le dos|Supine dowel assisted shoulder flexion|Couché sur le dos, mon bras valide pousse le bâton pour conduire l'autre bras au-dessus de la tête|bâton|U|assisté
+Glissé du bras en flexion sur table|Shoulder flexion table slide|Assis, je fais glisser la main vers l'avant sur la table en accompagnant avec le buste|table|U|assisté
+Glissé mural des avant-bras avec mini-band|Banded forearm wall slide|Avant-bras contre le mur et bande aux poignets, je monte les deux coudes en les gardant écartés|mur+mini-band|B|dynamique
+Plus scapulaire contre mur|Wall scapular push-up plus|Paumes au mur et coudes tendus, je repousse la cage en écartant mes omoplates|mur|B|dynamique|EX439
+Protraction du dentelé sur le dos avec haltère|Supine dumbbell serratus punch|Couché, bras vertical et coude verrouillé, je pousse l'haltère vers le plafond en décollant seulement l'omoplate|haltère|U|dynamique
+Élévation en Y sur le ventre|Prone Y raise|Sur le ventre, je lève les deux bras tendus en forme de Y, pouces vers le plafond|-|B|dynamique|EX440
+Élévation en T sur le ventre|Prone T raise|Sur le ventre, je décolle simultanément les bras tendus sur les côtés pour former un T|-|B|dynamique|EXW010
+Rétraction scapulaire en W sur le ventre|Prone W scapular raise|Allongé ventre au sol, coudes pliés je dessine un W puis je rapproche les omoplates|-|B|dynamique|EX407
+Scaption unilatérale avec haltère|Single-arm dumbbell scaption|Je lève un bras avec l'haltère un peu devant le plan de l'épaule, pouce vers le haut|haltère|U|dynamique
+Ronds au mur avec ballon|Wall ball shoulder circles|Bras tendu, je plaque le ballon au mur et je trace de petits ronds sans relâcher la pression|ballon+mur|U|dynamique
+Abduction d’épaule isométrique contre mur|Wall shoulder abduction isometric|De côté face au mur, je pousse le bras vers l'extérieur sans le lever|mur|U|isométrique
+Abaissement des omoplates assis sur chaise|Chair seated scapular depression|Mains sur les bords de la chaise, je repousse le siège et descends les épaules sans plier les coudes|chaise|B|isométrique
+@PHYSIO|Coude, avant-bras, poignet et main|Upper
+Pronation d’avant-bras avec marteau|Hammer forearm pronation|Coude posé et plié, je bascule le marteau pour tourner la paume vers le sol|marteau|U|dynamique
+Supination d’avant-bras avec marteau|Hammer forearm supination|Coude calé, je tourne la paume vers le plafond en contrôlant le poids du marteau|marteau|U|dynamique
+Descente excentrique des extenseurs du poignet|Eccentric wrist extension|Paume vers le sol, l'autre main m'aide à lever l'haltère puis je laisse descendre le poignet lentement|haltère|U|excentrique
+Descente excentrique des fléchisseurs du poignet|Eccentric wrist flexion|Paume vers le plafond, je remonte le poids avec l'autre main puis je laisse le poignet redescendre|haltère|U|excentrique
+Déviation radiale résistée du poignet|Resisted radial deviation|Avant-bras immobile, je monte le pouce vers son côté contre le poids de l'haltère|haltère|U|dynamique
+Déviation ulnaire active du poignet|Active ulnar deviation|Main à plat, je coulisse vers le côté du petit doigt sans tourner l'avant-bras|-|U|dynamique
+Extension isométrique du coude contre mur|Wall elbow extension isometric|Coude plié fixé près du corps, je pousse l'avant-bras vers le mur comme pour redresser le coude|mur|U|isométrique
+Flexion isométrique du coude en prise neutre|Neutral-grip elbow flexion isometric|Pouce en haut, je tire l'avant-bras contre l'autre main pour plier le coude sans mouvement|-|U|isométrique
+Glissements tendineux de la main en crochet|Hook fist tendon glide|Je garde les grosses articulations des doigts droites et je replie les deux phalanges du bout|-|B|dynamique
+Poing plat en glissement tendineux|Straight fist tendon glide|Je plie les jointures du milieu et de la base des doigts en gardant leurs bouts droits|-|B|dynamique
+Opposition séquentielle du pouce|Thumb opposition sequence|Je touche le pouce avec chacun des autres doigts l'un après l'autre|-|A|dynamique
+Écartement des doigts avec élastique|Finger extension with rubber band|L'anneau élastique entoure le bout des doigts, j'ouvre la main contre sa résistance|mini-band|B|dynamique
+Pince pouce index sur pince à linge|Clothespin thumb index pinch|J'ouvre une pince à linge avec seulement la pulpe du pouce et de l'index|pince|U|dynamique
+Serrage de balle souple dans la paume|Soft ball grip squeeze|Je comprime une petite balle souple avec toute la main, sans casser le poignet|balle|U|isométrique
+Abduction palmaire du pouce avec élastique|Banded palmar thumb abduction|Paume vers moi, je décolle le pouce en avant de la paume en tirant l'élastique|band|U|dynamique
+Flexion isolée de l’interphalangienne distale|DIP blocking flexion|Je stabilise la phalange du milieu et je plie uniquement le bout du doigt|-|U|dynamique
+@PHYSIO|Équilibre et proprioception|Lower
+Appui unipodal yeux fermés|Eyes-closed single-leg stance|Je garde un seul pied au sol, je ferme les yeux et j'essaie de rester immobile|-|U|isométrique
+Appui unipodal sur coussin|Single-leg foam balance|Je tiens sur un seul pied au milieu d'un coussin sans poser l'autre|coussin|U|isométrique
+Équilibre tandem statique|Tandem stance|Un talon touche les orteils de l'autre pied sur une ligne, je reste immobile|-|B|isométrique
+Marche tandem arrière|Backward tandem walk|Je recule sur une ligne en posant chaque fois les orteils du pied juste derrière l'autre talon|-|A|dynamique
+Étoile proprioceptive en appui unipodal|Single-leg star reach|Un pied reste fixe et l'autre pointe au sol en avant, en diagonale puis de côté avant de revenir|-|U|dynamique
+Demi-squat sur plateau proprioceptif|Wobble board mini squat|Deux pieds sur le plateau instable, je plie peu les genoux en gardant le plateau horizontal|plateau|B|dynamique
+Bascule antéropostérieure sur plateau|Wobble board forward backward tilts|Sur le plateau, je touche le bord avant au sol puis l'arrière sans m'asseoir|plateau|B|dynamique
+Bascule latérale sur plateau|Wobble board side-to-side tilts|Deux pieds sur le plateau, je touche les bords gauche et droit tour à tour en gardant les hanches en face|plateau|A|dynamique
+Lancer de balle au mur en équilibre unipodal|Single-leg wall ball toss|Debout sur un pied, je lance une balle au mur puis la rattrape sans poser le pied libre|balle+mur|U|dynamique
+Appui unipodal avec rotation de tête|Single-leg balance with head turns|Un seul pied au sol, je reste stable en tournant la tête de gauche à droite|-|U|dynamique
+Transfert de poids latéral debout|Standing lateral weight shift|Pieds écartés, je transfère le poids vers un pied puis l'autre, sans décoller les pieds|-|A|dynamique
+Franchissement latéral de petits obstacles|Lateral obstacle step-over|Je fais des pas de côté par-dessus des objets bas, un pied puis l'autre|obstacles|A|dynamique
+Réception statique sur un pied après petit bond|Single-leg hop and stick|Après un petit bond, j'atterris sur le même pied et je bloque l'appui|-|U|dynamique
+Touchers alternés de marche sans transfert|Alternating step toe taps|Je touche le dessus de la marche avec une pointe puis l'autre, sans y monter mon poids|marche|A|dynamique
+Équilibre fente yeux fermés|Eyes-closed split stance balance|En petite fente statique, deux pieds au sol, je ferme les yeux sans rapprocher les pieds|-|B|isométrique
+Appui unipodal ramassage d’objet au sol|Single-leg balance object pickup|Sans poser le pied libre, je me penche pour ramasser un objet devant moi puis je me redresse|objet|U|dynamique
+@MOBILITY|Cheville, mollet et pied|Lower
+Cercles de cheville contrôlés|Ankle CARs|Je tiens le bas de la jambe immobile et je dessine un grand cercle lent avec le pied|-|U|dynamique|RTN_ANKLE_CARS
+Étirement debout du tibial antérieur|Standing tibialis anterior stretch|Je pose le dessus des orteils d'un pied derrière moi et je laisse l'avant de la cheville s'étirer|-|U|isométrique
+Mobilisation de cheville avec bande basse en fente|Banded ankle dorsiflexion mobilization|Bande fixée bas autour de la cheville, en fente j'avance le genou sans lever le talon|band|U|dynamique
+Mollet pied sur cale en maintien|Slant board calf stretch|Avant-pieds sur un plan incliné, talons bas, je garde les jambes tendues et j'attends|cale|B|isométrique
+Automassage du mollet au foam roller|Foam roll calves|Je fais passer l'arrière de chaque mollet sur le rouleau, une jambe puis l'autre|foam|A|dynamique|EX519
+Étirement du fascia plantaire orteils au mur|Wall toe extension plantar stretch|Je relève les orteils contre le mur et j'avance un peu le poids au-dessus du pied|mur|U|isométrique
+Étirement du soléaire genou fléchi|Bent knee soleus stretch|Face au mur, je garde le talon arrière au sol et je fléchis le genou pour étirer le bas du mollet|mur|U|isométrique|RTN_SOLEUS_STRETCH
+Étirement du mollet jambe tendue|Straight-leg calf stretch|En fente face au mur, je maintiens le talon arrière au sol avec la jambe arrière droite|mur|U|isométrique|RTN_STANDING_CALF_STRETCH
+@MOBILITY|Hanche et adducteurs|Lower
+Étirement papillon|Butterfly stretch|Assis plantes de pieds jointes, je laisse descendre les deux genoux sur les côtés et je tiens|-|B|isométrique|RTN_BUTTERFLY_STRETCH
+Étirement figure 4 allongé|Supine figure four stretch|Sur le dos, je croise une cheville sur l'autre cuisse et je rapproche cette cuisse du buste|-|U|isométrique|RTN_SUPINE_FIGURE_FOUR
+Étirement des fléchisseurs de hanche un genou au sol|Half-kneeling hip flexor stretch|Un genou au sol, je rentre le bassin et je tiens l'étirement à l'avant de cette hanche|-|U|isométrique|RTN_HALF_KNEELING_HIP_FLEXOR
+Étirement du quadriceps debout|Standing quad stretch|Debout, je prends une cheville et je rapproche le talon de la fesse sans écarter le genou|-|U|isométrique|RTN_STANDING_QUAD_STRETCH
+Étirement des ischio-jambiers allongé|Supine hamstring stretch|Sur le dos je garde une jambe vers le plafond et j'étire l'arrière de la cuisse sans à-coups|-|U|isométrique|RTN_SUPINE_HAMSTRING_STRETCH
+Relevé actif de jambe tendue|Active straight leg raise|Une jambe reste au sol et j'élève activement l'autre jambe tendue avant de la reposer|-|U|dynamique|RTN_ACTIVE_STRAIGHT_LEG_RAISE
+Squat cosaque|Cossack squat|Pieds très larges, je descends à gauche puis à droite, l'autre jambe reste tendue|-|A|dynamique|EX045
+Cercles de hanche debout contrôlés|Standing hip CARs|Debout sur un pied, je décris un grand cercle du genou libre en bloquant le bassin|-|U|dynamique|EX426
+Transitions de hanches 90/90|Ninety ninety hip switches|Assis pieds espacés au sol, je bascule les deux genoux d'un côté puis de l'autre|-|A|dynamique|EX422
+Décollement de hanche en position 90/90|Ninety ninety hip lift off|Assis avec les jambes en 90 90, je décolle activement le pied de la jambe arrière sans me pencher|-|U|dynamique|RTN_HIP_LIFT_OFF_90_90
+Recul des adducteurs à quatre pattes|Adductor rock back|À quatre pattes avec une jambe tendue sur le côté, je recule puis ramène le bassin|-|U|dynamique|EX423
+Étirement en grenouille immobile|Static frog stretch|Genoux très écartés au sol et chevilles alignées, je laisse le bassin bas sans aller-retour|-|B|isométrique
+Étirement du pigeon sur banc|Elevated pigeon stretch|Tibia plié sur le banc, je garde le buste incliné au-dessus de la jambe posée|banc|U|isométrique
+Étirement des fléchisseurs de hanche pied arrière au mur|Wall couch stretch|Un genou au sol contre le mur et le pied qui remonte derrière moi, je reste droit|mur|U|isométrique|EX161
+Flexion de hanche debout genou vers poitrine|Standing knee hug stretch|Je prends un genou avec les deux mains et le rapproche de la poitrine en gardant l'autre pied au sol|-|U|isométrique
+Charnière de hanche jambes écartées assis|Seated straddle good morning|Assis en grand écart facial partiel, je penche le buste à partir des hanches puis je reviens|-|B|dynamique
+Balayage des ischios debout|Hamstring sweep|En avançant j'étends un talon au sol et je balaie les mains vers le pied avant de changer|-|A|dynamique|EX425
+Rotation externe de hanche couchée pied au mur|Supine wall figure-four stretch|Couché avec un pied plaqué au mur, je croise la cheville opposée sur la cuisse et j'attends|mur|U|isométrique
+Flexion profonde de squat en maintien|Deep squat hold|Je garde les deux talons au sol et je reste immobile tout en bas du squat|-|B|isométrique|EX164
+Squat profond avec portée alternée|Deep squat reach|Accroupi bas je tends une main vers le plafond puis l'autre sans remonter|-|A|dynamique|EXW040
+@MOBILITY|Colonne thoracique et flancs|Back
+Chat-vache|Cat cow|À quatre pattes, j'arrondis le dos puis je le creuse, bassin et sternum suivent|-|B|dynamique|EX158
+Ouverture thoracique en livre|Open book rotation|Sur le côté genoux empilés, j'ouvre le bras du dessus derrière pour tourner la cage|-|U|dynamique|EX435
+Extension thoracique sur rouleau|Foam roller thoracic extension|Rouleau sous le haut du dos, j'étends la cage au-dessus sans laisser partir les lombaires|foam|B|dynamique
+Position de l’enfant|Child’s pose|Assis sur les talons, j'allonge les deux bras devant et je garde le front près du sol|-|B|isométrique|RTN_CHILDS_POSE
+Scorpion au sol|Scorpion stretch|Sur le ventre bras écartés, j'amène un pied par-dessus vers le côté opposé puis je reviens|-|A|dynamique|EX166
+Cercles de colonne à quatre pattes|Quadruped spinal circles|Sur mains et genoux, je dessine un cercle complet avec la cage au lieu d'aller seulement haut bas|-|A|dynamique
+Rotation thoracique à quatre pattes main derrière la tête|Quadruped elbow open-up|À quatre pattes avec une main derrière la tête, je rapproche son coude du sol puis je le tourne vers le plafond|-|U|dynamique
+Étirement latéral debout bras au-dessus de la tête|Standing overhead side stretch|Je garde les pieds au sol et j'incline la cage d'un côté en allongeant le bras opposé au-dessus|-|U|isométrique
+Flexion latérale assis jambes croisées main au sol|Seated cross-legged side reach|En tailleur, une main au sol, j'étire l'autre bras en diagonale au-dessus de la tête|-|U|isométrique
+Rotation thoracique en fente avec passage sous le bras|Lunge thread-through rotation|En fente basse, je glisse une main sous l'autre bras puis je l'ouvre vers le plafond|-|U|dynamique
+Torsion allongée jambe tendue tenue|Supine straight-leg spinal twist|Sur le dos, je laisse une jambe tendue traverser l'axe du corps et je maintiens mes épaules au sol|-|U|isométrique
+Flexion latérale thoracique contre chambranle|Doorframe lateral thoracic stretch|Je tiens l'encadrement à deux mains au-dessus de l'épaule et je pousse les côtes de côté|porte|U|isométrique
+@MOBILITY|Épaules, coudes et poignets|Upper
+Étirement de l’épaule bras croisé|Cross-body shoulder stretch|Je ramène un bras tendu à travers la poitrine et je le retiens avec l'autre avant-bras|-|U|isométrique|RTN_CROSS_BODY_SHOULDER_STRETCH
+Étirement des pectoraux à la porte|Doorway chest stretch|Avant-bras sur les montants, je laisse la poitrine avancer sans soulever les épaules|porte|B|isométrique|RTN_DOORWAY_CHEST_STRETCH
+Étirement des triceps bras au-dessus de la tête|Overhead triceps stretch|Je plie un coude derrière la tête et j'appuie légèrement dessus avec l'autre main|-|U|isométrique|RTN_OVERHEAD_TRICEPS_STRETCH
+Cercles contrôlés d’épaule|Shoulder CARs|Je fais passer le bras tendu par un cercle complet sans tourner la cage|-|U|dynamique|EX324
+Anges au mur|Wall angels|Dos et coudes contre le mur, je monte puis descends les deux bras en gardant le contact|mur|B|dynamique|EX437
+Passage d’épaules au bâton|Dowel shoulder pass-through|Je fais passer le bâton de devant à derrière la tête avec les bras tendus et les mains écartées|bâton|B|dynamique
+Étirement du grand dorsal mains sur banc|Bench lat stretch|À genoux, deux mains sur le banc, je laisse descendre le thorax entre les bras en gardant les hanches derrière|banc|B|isométrique
+Étirement des biceps contre mur|Wall biceps stretch|Main derrière moi contre le mur, je garde le coude droit et je tourne la poitrine à l'opposé|mur|U|isométrique
+Étirement du subscapulaire couché sur le côté|Sleeper stretch|Couché sur une épaule bras en avant, l'autre main guide doucement l'avant-bras vers le sol|-|U|assisté
+Étirement des fléchisseurs du poignet|Wrist flexor stretch|Bras tendu paume vers l'avant, je ramène les doigts en arrière avec l'autre main|-|U|isométrique|RTN_WRIST_FLEXOR_STRETCH
+Étirement des extenseurs du poignet|Wrist extensor stretch|Bras tendu paume vers le sol, je plie le poignet et je ramène le dessus de la main vers moi|-|U|isométrique|RTN_WRIST_EXTENSOR_STRETCH
+Cercles de poignets mains libres|Wrist circles|Je dessine des petits ronds des deux mains sans bouger les avant-bras|-|B|dynamique|EXW012
+Bascule des poignets doigts tournés vers soi|Backward-facing wrist rocks|À quatre pattes doigts vers les genoux, je recule puis avance le poids en gardant les paumes posées|-|B|dynamique
+Flexion-extension active des coudes bras horizontaux|Horizontal arm elbow floss|Bras écartés à hauteur d'épaule, je plie puis tends les coudes sans faire bouger les épaules|-|B|dynamique
+Cercles de coude contrôlés|Controlled elbow circles|Épaules fixes, je trace des cercles avec les avant-bras autour des coudes|-|U|dynamique|EXW038
+Décollement de paumes à quatre pattes|Quadruped palm lifts|Mains au sol, je laisse les doigts appuyés et je décolle les paumes sans bomber le dos|-|B|dynamique
+Étirement des mains en prière inversée|Reverse prayer wrist stretch|J'unis les paumes derrière le dos doigts vers le haut et j'attends sans forcer les coudes|-|B|isométrique
+Roulement de balle sur pectoral au mur|Wall ball pectoral release|Je coince une balle entre le haut de la poitrine et le mur et je la fais rouler doucement|balle+mur|U|dynamique
+@MOBILITY|Chaînes globales et préparation|Full Body
+Chien tête en bas|Downward facing dog|En V renversé mains au sol et fesses hautes, j'allonge le dos et pousse les deux talons vers le sol|-|B|isométrique|EX159
+Chien tête en bas pédalé|Pedaling downward dog|En V inversé je plie un genou puis l'autre pour rapprocher alternativement les talons du sol|-|A|dynamique
+Fente coude au sol puis rotation|World’s greatest stretch|Fente profonde, je descends un coude près du pied puis j'ouvre le bras vers le plafond|-|U|dynamique|EX160
+Inchworm marchant mains puis pieds|Traveling inchworm|Debout, je marche sur les mains vers la planche puis je rapproche les pieds, sans pompe|-|A|dynamique
+Tour complet du tronc debout bras libres|Standing full twist|Je tourne le buste d'un côté puis de l'autre, les bras suivent souples sans résistance|-|A|dynamique|EXW036
+Accroupi à redressement ischios mains aux pointes|Squat-to-stand toe hold|Accroupi mains aux orteils, je déplie les genoux en levant les hanches puis je me rassieds|-|B|dynamique
+Fente arrière avec inclinaison latérale bras levé|Reverse lunge with side reach|Je recule un pied en fente puis incline le buste vers la jambe avant, bras opposé au-dessus|-|U|dynamique
+Mobilité en bretzel couché|Bretzel stretch|Sur le côté, une main retient le genou avant et l'autre pied arrière plié pendant que j'ouvre le thorax|-|U|isométrique
+Chien tête en haut depuis le ventre|Upward facing dog transition|Je repousse le sol sur les mains et garde les cuisses décollées en ouvrant le haut du corps|-|B|dynamique
+Fente latérale translatoire avec portée basse|Lateral lunge with low reach|Je transfère le poids en fente de côté et je touche le sol en diagonale avec la main opposée|-|A|dynamique
+@CORE|Anti-extension|Core
+Planche sur les avant-bras|Forearm plank|Je reste en planche sur les coudes et les pointes des pieds, corps immobile|-|B|isométrique|RTN_FOREARM_PLANK
+Planche haute|High plank|Sur les mains bras tendus et les orteils, je tiens le corps tout droit sans pompe|-|B|isométrique|RTN_HIGH_PLANK
+Planche à levier long|Long lever plank|Sur les avant-bras, je place les coudes loin devant les épaules et je tiens sans creuser|-|B|isométrique|RTN_LONG_LEVER_PLANK
+Gainage à quatre pattes genoux décollés|Bear plank hold|Sur les mains et les pointes, les genoux flottent juste au-dessus du sol sans déplacement|-|B|isométrique|RTN_BEAR_PLANK_HOLD
+Gainage creux statique|Hollow hold|Sur le dos bras loin derrière, épaules et jambes hors du sol, je tiens les lombaires plaquées|-|B|isométrique|EX087
+Balancements en gainage creux|Hollow rocks|En forme de banane sur le dos, je bascule en avant en arrière sans casser la forme|-|B|dynamique|EX089
+Planche sur Swiss ball avec cercles|Swiss ball stir the pot|Avant-bras sur le ballon, je trace de petits cercles sans bouger le bassin|swiss|A|dynamique
+Planche sur Swiss ball avec recul des coudes|Swiss ball plank rollout|Coudes sur le gros ballon, je le pousse droit devant puis je le ramène sans plier les hanches|swiss|B|dynamique
+Déroulé de roue abdominale à genoux|Kneeling ab wheel rollout|À genoux, je fais rouler la roue droit devant moi avant de revenir sans creuser|roue|B|dynamique|EX528
+Déroulé diagonal de roue abdominale|Diagonal ab wheel rollout|À genoux je roule en diagonale à gauche puis à droite avec la roue|roue|A|dynamique
+Dead bug bras et jambe opposés|Contralateral dead bug|Sur le dos, je tends le bras droit et la jambe gauche puis je change, bas du dos plaqué|-|A|dynamique|EX081
+Dead bug pression main genou sans mouvement|Isometric hand-to-knee dead bug|Sur le dos, une main pousse dans le genou opposé qui résiste sans bouger|-|U|isométrique
+Abaissement alterné du talon en position 90 degrés|Supine alternating heel taps|Sur le dos jambes en tablette, je pose un talon puis l'autre sans éloigner les lombaires du sol|-|A|dynamique
+Planche sur avant-bras en scie|Body saw plank|Sur les coudes et les pointes, je déplace le corps horizontalement avant arrière sans lever les fesses|-|B|dynamique
+@CORE|Gainage latéral et anti-rotation|Core
+Planche latérale sur les genoux|Bent-knee side plank|Sur un coude et les deux genoux pliés, je monte le bassin et le garde haut|-|U|isométrique|RTN_BENT_KNEE_SIDE_PLANK
+Planche latérale jambes tendues|Straight-leg side plank|Sur un avant-bras et le bord du pied, jambes tendues et empilées, je tiens le bassin haut|-|U|isométrique|RTN_STRAIGHT_LEG_SIDE_PLANK
+Planche latérale avec montées du bassin|Side plank hip lifts|De profil appuyé sur un coude, je descends puis remonte le bassin sans tourner vers le sol|-|U|dynamique|RTN_SIDE_PLANK_HIP_LIFT
+Planche latérale étoile|Star side plank|Sur un coude et un seul pied, je tiens le bras et la jambe libres levés comme une étoile|-|U|isométrique
+Planche latérale avec rotation sous le buste|Side plank reach-through|De côté en appui sur le coude, je glisse le bras libre sous la cage puis je l'ouvre|-|U|dynamique|EX320
+Gainage Copenhagen genou sur banc|Short lever Copenhagen plank|De côté, genou du dessus sur le banc, je lève et tiens le bassin en appui sur l'avant-bras|banc|U|isométrique|RTN_COPENHAGEN_SHORT
+Gainage Copenhagen cheville sur banc|Long lever Copenhagen plank|De côté, seule la cheville du dessus repose sur le banc, je garde le bassin décollé|banc|U|isométrique
+Pallof press élastique|Band Pallof press|De profil à l'ancrage, j'éloigne les mains de la poitrine contre la traction sans tourner le buste|band|U|dynamique|EX141
+Maintien Pallof à genou et bras tendus|Half-kneeling Pallof hold|Un genou au sol, je tiens la bande de côté bras tendus sans laisser le torse tourner|band|U|isométrique
+Pallof press à la poulie avec pas latéral|Lateral cable Pallof walkout|Câble tenu devant moi, je m'éloigne de deux pas latéraux sans tourner la poitrine|poulie|U|dynamique
+Planche haute avec touchers d’épaule|Plank shoulder taps|En planche bras tendus je touche l'épaule opposée, alternativement sans pivoter les hanches|-|A|dynamique|EX315
+Planche haute avec passage d’haltère|Plank dumbbell drag|Une main tire le poids sous le torse de l'autre côté puis je change de main|haltère|A|dynamique
+Quadrupédie bras et jambe opposés|Bird dog|À quatre pattes je tends une jambe en arrière et le bras opposé en avant puis j'alterne|-|A|dynamique|EX101,EX434
+Bird dog coude genou sous le ventre|Bird dog crunch|À quatre pattes bras et jambe opposés tendus, je ramène leur coude et genou l'un vers l'autre|-|U|dynamique
+Porté valise unilatéral|Suitcase carry|Je marche avec un poids d'un seul côté, sans me pencher vers lui|haltère|U|dynamique|EX302
+Maintien unilatéral valise sur place|Suitcase hold|Debout immobile, je tiens un haltère à un seul côté en gardant les épaules au même niveau|haltère|U|isométrique
+@CORE|Flexion, rotation et contrôle du bassin|Core
+Crunch au sol|Floor crunch|Sur le dos genoux pliés, je rapproche les côtes du bassin en décollant seulement les épaules|-|B|dynamique|EX524
+Crunch inversé|Reverse crunch|Sur le dos, j'enroule le bassin et décolle les fesses en ramenant les genoux au-dessus de la poitrine|-|B|dynamique|EX317
+Crunch vélo|Bicycle crunch|Sur le dos je rapproche un coude du genou opposé pendant que l'autre jambe s'allonge puis j'échange|-|A|dynamique|EX316
+Crunch regroupé|Tuck crunch|Sur le dos je ramène en même temps les jambes pliées et le buste vers le centre|-|B|dynamique|EX084
+Crunch à la poulie|Cable crunch|À genoux devant la poulie, je garde la corde près de la tête et j'enroule les côtes vers le bassin|poulie|B|dynamique|EX527
+Crunch latéral couché sur le côté|Side-lying oblique crunch|Allongé de côté, je rapproche les côtes de la hanche du dessus en décollant l'épaule|-|U|dynamique
+Crunch pieds au mur|Wall supported crunch|Pieds posés au mur genoux à angle droit, je tente de décoller les épaules sans tirer sur la tête|mur|B|dynamique
+Crunch sur ballon suisse|Swiss ball crunch|Bas du dos sur le gros ballon, j'enroule les côtes vers le bassin puis je redescends|swiss|B|dynamique
+Touches alternées des talons au sol|Alternating heel reaches|Sur le dos genoux pliés et épaules relevées, je glisse une main vers le talon puis l'autre|-|A|dynamique|EX319
+Relevé de genoux suspendu|Hanging knee rise|Suspendu à la barre, je ramène les deux genoux pliés vers le ventre sans élan|barre|B|dynamique|EX482
+Essuie-glace suspendu jambes fléchies|Bent-knee hanging windshield wipers|Suspendu genoux regroupés, j'amène les cuisses à gauche puis à droite sans lâcher la barre|barre|A|dynamique
+Essuie-glace au sol jambes tendues|Straight-leg floor windshield wipers|Allongé bras au sol, j'abaisse les deux jambes tendues d'un côté puis de l'autre|-|A|dynamique
+Ciseaux verticaux allongé|Vertical flutter kicks|Sur le dos, une jambe tendue monte tandis que l'autre descend, sans toucher le sol|-|A|dynamique|EX318
+Ciseaux horizontaux allongé|Horizontal scissor kicks|Sur le dos, je croise les deux jambes tendues l'une au-dessus de l'autre puis j'inverse|-|A|dynamique
+Torsion russe pieds au sol avec medball|Feet-down medball Russian twist|Assis pieds ancrés, j'amène le ballon de droite à gauche en tournant les côtes|medball|A|dynamique
+Rotation assise à la poulie|Seated cable trunk rotation|Assis perpendiculaire au câble, je tourne la poitrine autour du bassin qui reste fixe|poulie+chaise|U|dynamique
+Coupe diagonale basse vers haute à l’élastique|Low-to-high band chop|Je tire la bande depuis la hanche opposée vers le haut en diagonale avec les deux mains|band|U|dynamique
+Coupe diagonale haute vers basse à l’élastique|High-to-low band chop|Je ramène la bande attachée en hauteur vers le côté opposé du bassin|band|U|dynamique
+Bateau statique genoux pliés|Bent-knee boat hold|Assis en équilibre sur les fesses, je tiens les tibias en l'air et le buste incliné|-|B|isométrique
+Extension assise jambes en V|Seated V sit knee tuck|Assis mains au sol derrière, je tends les deux jambes puis je ramène les genoux à la poitrine|-|B|dynamique
+Planche inversée|Reverse plank|Mains derrière, jambes tendues, je lève et maintiens le bassin en regardant le plafond|-|B|isométrique|RTN_REVERSE_PLANK
+Table inversée dynamique|Reverse tabletop hip raise|Mains derrière et genoux pliés, je soulève puis redescends le bassin, pieds à plat|-|B|dynamique
+@CONDITIONING|Cardio sur place|Full Body
+Jumping jack|Sauts écartés coordonnés|Je saute pour écarter pieds et bras en même temps puis je reviens pieds joints|-|B|dynamique|EX148
+Step jack sans impact|Low-impact step jack|J'écarte un pied par un pas de côté avec les bras au-dessus puis je change, sans sauter|-|A|dynamique|EX443
+Talons-fesses|Butt kicks|Je trottine sur place en ramenant tour à tour chaque talon vers sa fesse|-|A|dynamique|RTN_BUTT_KICKS
+Pieds rapides|Fast feet|Buste légèrement en avant, je martèle le sol de petits appuis gauche droite rapides|-|A|dynamique|RTN_FAST_FEET
+Boxe dans le vide|Shadow boxing|Je lance des directs alternés dans l'air en changeant les appuis, sans sac|-|A|dynamique|RTN_SHADOW_BOXING
+Boxe alternée sur sac lourd|Alternating heavy bag punches|Je frappe le sac devant moi de la main gauche puis de la droite et je continue|sacfrappe|A|dynamique
+Burpee sans pompe|No push-up burpee|Je pose les mains, saute en planche bras tendus, ramène mes pieds et saute verticalement sans faire de pompe|-|B|dynamique|EX145
+Burpee complet|Chest-to-floor burpee|Depuis debout je descends poitrine au sol, je remonte les pieds et je termine par un saut vertical|-|B|dynamique|EX146
+Burpee latéral au-dessus d’une ligne|Line-facing lateral burpee|Après un burpee, je saute de côté par-dessus la ligne au lieu de sauter sur place|-|B|dynamique
+Burpee avec montée sur cible haute|Burpee target touch|Après le burpee je touche une cible au-dessus de moi en sautant|mur|B|dynamique|EX147
+Montées de genoux en planche inclinée|Incline mountain climber|Mains sur un support surélevé, je ramène les genoux l'un après l'autre vers la poitrine|banc|A|dynamique|RTN_INCLINE_MOUNTAIN_CLIMBER
+Mountain climber croisé|Cross-body mountain climber|En planche sur les mains, je passe un genou vers le coude opposé puis j'échange à vive allure|-|A|dynamique
+Escalade debout bras au-dessus|Standing mountain climber|Debout, je lève un genou et la main opposée au-dessus de la tête puis je change vite|-|A|dynamique
+Fentes sautées|Jumping lunges|Je saute depuis la fente et j'inverse les jambes en l'air à chaque saut|-|A|dynamique|RTN_JUMPING_LUNGES
+Squats sautés|Squat jumps|Je saute directement du bas d'un squat et j'atterris pieds côte à côte|-|B|dynamique|EX419
+Squat saut en rotation quart de tour|Quarter turn squat jump|En quittant le squat je pivote d'un quart de tour en l'air avant de me réceptionner|-|B|dynamique
+Sauts latéraux sur un pied patineur|Skater bounds|Je saute d'un pied sur l'autre vers le côté et laisse la jambe libre passer derrière|-|A|dynamique|EX151
+Sauts groupés genoux vers poitrine|Tuck jumps|Je saute à deux pieds et j'amène les genoux vers la poitrine avant d'atterrir|-|B|dynamique
+@CONDITIONING|Locomotion et appuis|Lower
+Marche rapide|Brisk walking|Je marche d'un bon pas sans passer en course, un pied reste toujours au sol|-|A|dynamique|RTN_BRISK_WALKING
+Course arrière|Backward running|Je cours vers l'arrière sur une ligne en alternant les pieds, sans me retourner|-|A|dynamique
+Navette avec toucher de ligne|Shuttle runs|Je cours d'une ligne à l'autre, je touche le sol au demi-tour puis je repars en sens inverse|-|A|dynamique
+Pas chassés latéraux rapides|Lateral shuffle|Je me déplace de côté en rapprochant les pieds sans jamais les croiser|-|A|dynamique|EX314
+Course en pas croisés latéraux|Carioca drill|Je progresse sur le côté, le pied libre croise devant puis derrière à tour de rôle|-|A|dynamique
+Sauts en longueur pieds joints|Broad jumps|Je me propulse loin devant de deux pieds et j'atterris sur les deux en même temps|-|B|dynamique|EX155
+Sauts avant-arrière sur une ligne|Forward backward line hops|Je saute pieds joints d'avant en arrière par-dessus la même ligne sans avancer plus loin|-|B|dynamique
+Sauts de haies bas pieds joints|Two-foot low hurdle hops|Je saute à deux pieds au-dessus de plusieurs haies basses à la suite|haies|B|dynamique
+Montées latérales répétées sur step|Lateral step-ups|À côté du step, je monte et descends par le côté en poussant sur la jambe proche|step|U|dynamique
+Montée alternée d’escaliers|Stair climbing|Je monte les étages une marche après l'autre en posant chaque fois le pied opposé|marche|A|dynamique
+Saut sur box|Box jump|Je saute depuis le sol et j'atterris pieds joints sur la box, puis j'en redescends|box|B|dynamique|EX152
+Saut par-dessus la box avec appui dessus|Box jump over|Je saute sur la box puis je retombe de l'autre côté au lieu de revenir devant|box|B|dynamique|EX542
+Franchissement de box sans saut|Box step-over|Je monte un pied après l'autre puis redescends de l'autre côté sans phase de saut|box|A|dynamique|RTN_BOX_STEP_OVER
+Course en côte de courte distance|Uphill sprint|Je cours vite sur une pente montante en gardant la trajectoire tout droit|-|A|dynamique
+@CONDITIONING|Matériel et portés|Full Body
+Corde à sauter pieds joints|Two-foot jump rope|Je fais tourner la corde devant moi et je saute pieds joints une fois par passage|corde|B|dynamique|EX156
+Corde à sauter en pas alternés|Alternate-foot jump rope|Je fais un seul tour de corde par saut mais je change de pied d'appui à chaque passage|corde|A|dynamique
+Doubles tours à la corde|Double unders|La corde passe deux fois sous les pieds pendant un même saut pieds joints|corde|B|dynamique|EX157
+Corde à sauter bras croisés|Jump rope crossovers|Je croise les avant-bras devant moi pendant que je passe au-dessus de la corde|corde|B|dynamique
+Vagues alternées à la battle rope|Battle rope alternating waves|Je secoue les gros brins l'un après l'autre, un bras monte pendant que l'autre descend|battle|A|dynamique|EX511
+Frappes simultanées à la battle rope|Battle rope double slams|Je monte ensemble les deux brins de la corde lourde puis je les frappe au sol|battle|B|dynamique
+Lancer de medball au sol|Medball slam|Je soulève le ballon lesté et le frappe droit par terre devant les pieds|medball|B|dynamique|EX306
+Lancer de medball en rotation contre mur|Rotational medball wall throw|De côté au mur, je tourne les hanches et j'envoie le ballon lesté de côté|medball+mur|U|dynamique
+Lancer vertical ballon depuis squat|Wall ball shot|Après un squat, je lance le ballon lourd vers une cible en hauteur et le rattrape|medball+mur|B|dynamique|EX305
+Porté du fermier avec haltères|Dumbbell farmer carry|Je marche avec un haltère dans chaque main, bras pendants, sans les balancer|haltère|B|dynamique|EX301
+Porté du fermier avec kettlebells|Kettlebell farmer carry|Je marche avec une kettlebell dans chaque main le long du corps|kb|B|dynamique|EX576
+Porté sac en étreinte|Sandbag bear-hug carry|Je serre le sac de sable contre ma poitrine à deux bras et j'avance|sandbag|B|dynamique|EX509
+Montée du sac de sable sur épaule alternée|Alternating sandbag to shoulder|Je soulève le sac du sol jusqu'à une épaule, je le repose et je l'amène sur l'autre|sandbag|A|dynamique
+Poussée de traîneau|Sled push|Bras sur les poignées, je pousse le traîneau vers l'avant en marchant|sled|B|dynamique|EX507
+Traîneau en marche arrière|Backward sled drag|Face au traîneau, je tire sur les sangles en reculant à petits pas|sled|B|dynamique|EX508
+Tirage de traîneau à la corde main sur main|Hand-over-hand sled pull|Sur place, je ramène le traîneau vers moi en reprenant la corde une main après l'autre|sled|A|dynamique
+Swing kettlebell un bras avec changement en vol|Hand-to-hand kettlebell swing|Je propulse la kettlebell devant moi par les hanches et je change de main en haut de chaque balancier|kb|A|dynamique
+@CONDITIONING|Ergomètres|Full Body
+Rameur en salle|Indoor erg row|Sur le siège coulissant je pousse dans les jambes puis je tire la poignée vers le sternum|rameur|B|dynamique|EX501
+Air bike bras et jambes|Assault bike|Je pédale sur le vélo à ventilateur tout en entraînant les poignées mobiles en alternance|airbike|A|dynamique|EX503
+Vélo stationnaire|Stationary bike|Je pédale assis sur le vélo fixe, les bras ne participent pas au mouvement|velo|A|dynamique|EX502
+Double poussée au SkiErg|Double-pole SkiErg|Debout, je tire les deux poignées suspendues simultanément vers mes poches|ski|B|dynamique|EX506
+Poussée alternée au SkiErg|Alternating single-pole SkiErg|Je tire une poignée du simulateur de ski puis l'autre au lieu de les tirer ensemble|ski|A|dynamique
+Marche inclinée sur tapis|Incline treadmill walk|Je marche sur le tapis réglé en montée, assez vite sans courir|tapis-course|A|dynamique

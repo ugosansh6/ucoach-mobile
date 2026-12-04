@@ -1,0 +1,101 @@
+# Famille | texte | zone connue facultative | matériel non ambigu facultatif | côté facultatif | métrique facultative
+imprécision|Le truc où on se tourne un peu, celui qu'on m'a montré après.
+imprécision|Mon exo du matin, deuxième ligne sur la feuille.
+imprécision|Je monte et je descends, mais je ne sais plus ce qui bouge.
+imprécision|Élévation avec le bras, je crois.|Upper
+imprécision|La version pour la cheville à la maison.|Lower
+imprécision|Core drill from the video, the slow version.|Core
+imprécision|Cercles assis, un seul côté. Mais de quelle articulation ?|| |U
+imprécision|Relevé de jambe, plus moyen de savoir dans quel sens.|Lower||U
+imprécision|Extension, entre l'assis et le couché je ne me rappelle pas.
+imprécision|Rotation avec un objet, l'objet je ne sais pas lequel.
+imprécision|Mouvement de l'épaule avec un haltère, j'ai oublié le geste.|Upper|haltère
+imprécision|Je suis allongé et fais bouger mes doigts, lequel déjà ?|Upper
+imprécision|Des mouvements lents pour les hanches, on garde la position dix secondes.|Lower|||time
+imprécision|Je le fais les deux pieds en même temps mais c'est tout ce que je sais.|Lower||B
+imprécision|Je compte des répétitions mais je ne me rappelle plus le contenu.||||reps
+imprécision|Le wall exo, pas sûre qu'on tourne ou qu'on glisse.||mur
+imprécision|Faire l'activation du bassin dont j'ai pris la photo hier.|Lower
+imprécision|Mobilité : j'essaie de bouger comme dans la vidéo.
+imprécision|Cardio : faire le truc de la dernière fois sans matériel.||none
+imprécision|La position drapeau de chez moi, je ne connais pas les appuis.
+opposition|Je tends le coude ou au contraire je le plie, il faut que je vérifie.|Upper
+opposition|Rotation interne ou rotation externe de l'épaule, avec l'élastique vert.|Upper|band
+opposition|Abduction ou adduction de hanche, c'est l'un des deux.|Lower
+opposition|Dorsiflexion ou flexion plantaire, je ne vois pas la différence.|Lower
+opposition|Je creuse les lombaires, ou je les colle au sol ?|Back
+opposition|Ce mouvement de poignet va vers le pouce ou vers l'auriculaire ?|Upper
+opposition|Le gros orteil presse au sol ou se décolle, le reste ne bouge pas.|Lower||U
+opposition|Je rentre ou je sors le menton, j'ai mis les deux noms.|Upper
+opposition|C'est bien de la supination, sauf si l'image montre la pronation.|Upper
+opposition|Bassin vers l'avant ou vers l'arrière assis sur le gros ballon.|Lower|swiss
+opposition|Je recule vite ou je pars tout droit vers l'avant, à vérifier.
+opposition|Le traîneau, je dois le tirer ou le pousser ?||sled
+opposition|Quand je suis de côté je monte ou je descends la jambe basse.|Lower
+opposition|Coude fixé, bras vers le ventre OU bras vers l'extérieur avec la bande.|Upper|band
+opposition|Genou tendu puis je change d'avis, finalement plutôt genou plié ?|Lower
+opposition|Je tourne la cage sur place, ou c'est une inclinaison avec le bâton.|Back|bâton
+opposition|Nor... Nordic ? inverse Nordic ? c'est de la descente avec genoux au sol.
+opposition|Fentes vers l'arrière ou vers l'avant, je voulais noter les deux.
+opposition|Je ne sais pas si c'est le pied qui monte ou le talon qui descend sur la marche.|Lower|marche
+opposition|Swiss ball : je le pousse devant ou je ramène les talons vers moi ?||swiss
+négation|Pas le dead bug, l'autre truc qui commence pareil.
+négation|Ni crunch ni crunch inversé, il manque le vrai nom.
+négation|Surtout pas une planche latérale. L'autre exercice du tapis.||tapis
+négation|Le coach a écrit PAS de squat sauté, à remplacer.
+négation|Sans band, ou alors avec band si c'est l'autre version.
+négation|Je ne fais plus le rameur. C'est pour retrouver le nom de l'exo de remplacement.
+négation|Non au push-up, non au burpee, oui à ce qu'on a convenu.
+négation|Ne pas utiliser le ballon ni la marche. Quel mouvement c'était ?
+négation|Non ce n'est pas le wall sit dont on parle.
+négation|Je ne suis pas sûr que ce soit un hollow hold, je vérifie la vidéo.
+négation|Jamais à quatre pattes maintenant, seulement le geste d'épaule assis.|Upper
+négation|Pas une extension du genou. J'ai marqué ça par erreur.
+négation|Je n'ai pas de box, ne mets pas box jump.
+négation|Je ne veux pas de traction à la barre, écrire le bon nom demain.
+négation|L'élastique est rangé, on utilisera soit la serviette soit aucun accessoire.
+négation|Plus de rotation du cou. Mon exercice c'est autre chose.
+négation|Ne confonds pas, pas la planche haute ni sur les coudes.
+négation|No jumping jacks please, j'ai oublié ce que je fais à la place.
+négation|Le vélo est cassé donc ce n'était pas du vélo.
+négation|Pas de poignets au sol, je ne me rappelle plus de la variante exacte.
+contradiction|Planche sur les mains mais les mains ne touchent rien, appui seulement sur les avant-bras.|Core
+contradiction|Un seul pied ET les deux pieds simultanément sur la même case, j'ai mélangé.|Lower
+contradiction|Allongé sur le dos et debout en même temps, impossible de redire le geste.
+contradiction|Je maintiens immobile ou je compte les répétitions, lequel avais-je choisi ?
+contradiction|Unilatéral ou bilatéral, c'est une note pour ma séance d'abdos.|Core
+contradiction|Soit mobilité des épaules, soit cardio, j'ai collé deux notes.|Upper
+contradiction|Kiné ou gainage, le suivant de la liste.
+contradiction|Élastique ou haltère pour le geste du bras, je ne sais plus.|Upper
+contradiction|Squat sur chaise ou saut sur box, deux vidéos dans la même note.
+contradiction|Debout ou sur le ventre pour ce geste d'extension de hanche.|Lower
+contradiction|Le maintien sans bouger où je fais des aller-retours rapides, note contradictoire.
+contradiction|Vélo debout ou assis immobile, ce n'est pas la même vidéo.
+contradiction|Je fais un seul côté, ou bien j'alterne à chaque passage. À préciser.
+contradiction|Tendre le bras gauche, enfin non le droit, peut-être les deux.|Upper
+contradiction|Le même geste avec la poulie ou rien du tout, pas encore décidé.
+contradiction|Un crawl qui ne se déplace pas ou une course sur place, brouillon.
+contradiction|Séance du bas du corps ou des cervicales, j'ai perdu le début de la phrase.
+contradiction|Chaise au mur ou sans mur, je ne sais plus si c'est assis ou en fente.
+contradiction|Je mesure la distance ou le temps, je ne sais pas de quel déplacement il s'agit.
+contradiction|Double unders je crois, mais je n'utilise pas de corde du tout.
+hors sujet|Penser à la lessive du mardi et à réchauffer le gratin.
+hors sujet|Le colis est derrière le portail du voisin.
+hors sujet|Planche de bois six pieds, pour refaire les étagères.
+hors sujet|J'ai acheté des bandes dessinées et un tabouret orange.
+hors sujet|Rameur à vendre, manque la notice et un rouleau.
+hors sujet|Une paire de ciseaux pour découper les coupons.
+hors sujet|Traction de remorque à vérifier avant le week-end.
+hors sujet|Pallof, je crois que c'est le nom du café où on se retrouve.
+hors sujet|Je cherche un ballon de baudruche pour la fête.
+hors sujet|Mettre les élastiques dans le tiroir avec les dossiers.
+hors sujet|Éversion du titre, question de mise en page.
+hors sujet|Une liste de courses : pommes, boulgour, huile.
+hors sujet|plan de travail, exercices fiscaux autre classeur
+hors sujet|core dump sur l'ordi quand je débranche le disque
+hors sujet|Papillon jaune aperçu sur le balcon.
+hors sujet|skdn 7?! /// oups clavier
+hors sujet|🪐🎷🧺
+hors sujet|Besoin du code wifi au sous-sol.
+hors sujet|Gauche droite pour le train, direction sortie nord.
+hors sujet|Le métronome du piano passe en 6/8.

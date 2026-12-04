@@ -1,0 +1,48 @@
+{
+  "seed": 5210002026,
+  "frozenAt": "2026-12-04T09:05:46.340Z",
+  "engineRevision": "69d94f80ef17ac7f9742224b77b9a42b60d2b4ee",
+  "cases": 1000,
+  "movementVariants": 319,
+  "historicalInputs": 100,
+  "volumes": {
+    "PHYSIO": 400,
+    "MOBILITY": 200,
+    "CORE": 150,
+    "CONDITIONING": 150,
+    "AMBIGU": 100
+  },
+  "catalogue": {
+    "project": "fjjhzzwupjhcasoyerym",
+    "sport": 360,
+    "routine": 42,
+    "equipment": 53,
+    "equipmentUI": 52,
+    "source": "lecture PostgreSQL DEV du 4 décembre 2026, transaction read only",
+    "missingFromUI": [
+      "E00"
+    ]
+  },
+  "hashes": {
+    "corpus.jsonl": "e05df3009c84b23ddc9895e8aacfe98dc434e4bc9c36f7dafac3294bf333a728",
+    "attendus.jsonl": "f82eb2b32d4b24e69b404b3ca521beea060b5350ab541eb6d26ae1c0de1b4317",
+    "eligibilite.json": "5cca1f1f466b7fc378062183619a93fb1838dee1ab0dea66e2de4f2141ba6bc3",
+    "catalogue-dev.json.gz": "b2e6f2ccf24980974a004bf87cce913017d68893324e3532d8631379cbf6675b",
+    "mouvements.txt": "0ddc1a1e9911becd00267b84602dd31fff99031be25a1ccded314298128238bf",
+    "ambigus.txt": "da2492435ff2db306f900aec468ded87da30d8e9121d524d60e87e1cc7e611a0"
+  },
+  "engineFiles": {
+    "src/services/personalRoutineExerciseAnalysis.js": "0bc7fbfe1c5b584a3b86655fbd582db7ac1f778ef00d229fa9bbcd3cca654ef7",
+    "src/services/routineCatalogue.js": "1d9fe1448f581f5ad4797b1d0ec1a998f1295250f249d47918b565a3fbdcd3b5",
+    "src/services/routineCatalogueService.js": "849477887db9bc1bd7b14ab6ab179b3b5b3a095d9c9d9ab1f5f250606d478f3b",
+    "src/services/routineContract.js": "d919b9bec4a6050d87f5e413459cb546f1e8512b16766dbf833214f9616a5339",
+    "src/services/routinePrescriptionProfiles.json": "056dcd79864b02a97c6795659aee3fdee4eba36ac26216d0983cf6d5da6e035f",
+    "src/services/exerciseService.js": "760a36b34831f5415c0be4019da16daa0b21fd05692ea2a71892fdf1816d63df",
+    "src/services/equipmentService.js": "aebe20d08a822a2ed1bc0c214dbee8ec31235ec192d7476b805877d7d64c7130",
+    "src/utils/composerPickerPresentation.js": "4b5f6a442a8d3b64c987e7994066cd6cd371699490b21d91bd26685ebc96a75d",
+    "src/utils/composerSkillExecution.js": "8f2a8bbb24af4e8d3360fc4ef5f2d0506a1a51d04fddc461a0d6bb65fd9eb45b",
+    "src/utils/exerciseCatalogue.js": "cf6aa3c8bb12d0f77bdedc1b79a7c1896dc456b4221bcc5d285d0e8adb5b8f42",
+    "src/utils/exerciseNames.js": "891128873be0be2b5f9101fd8bffdf8f9f9e68166a6fcc8cff646940859775d7",
+    "src/constants/exerciseNamesV6.json": "0a8e8a4555fa1634d460e162badbcda3fc9a68af62ed3f2e6b59c17bdca55745"
+  }
+}
