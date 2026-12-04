@@ -1,25 +1,48 @@
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
+const {execFileSync} = require('node:child_process');
+const {parseArgs} = require('node:util');
 const {performance} = require('node:perf_hooks');
 const {
-  dir,categories,formats,quotas,countedFields,read,lines,write,writeJson,
+  root,dir,categories,formats,countedFields,read,
   snapshot,sha,normalize,validateSnapshot,sourceLoader,sourceDigest,
 } = require('./qa-routine-recognition-common.cjs');
 
-const frozen = read('figement.json');
+const {values:options}=parseArgs({options:{
+  revision:{type:'string'},output:{type:'string'},corpus:{type:'string'},
+  'primary-only':{type:'boolean'},'lexical-only':{type:'boolean'},
+}});
+const corpusDir=options.corpus?path.resolve(options.corpus):dir;
+const outputDir=options.output?path.resolve(options.output):dir;
+assert.ok(!options.revision||outputDir!==dir,'La comparaison doit conserver les résultats historiques.');
+assert.ok(corpusDir===dir||options.revision,'Indique la révision du moteur pour un nouveau corpus.');
+const readCorpus=filename=>JSON.parse(fs.readFileSync(path.join(corpusDir,filename),'utf8'));
+const lines=filename=>fs.readFileSync(path.join(corpusDir,filename),'utf8').trimEnd().split('\n').map(JSON.parse);
+const write=(filename,data)=>fs.writeFileSync(path.join(outputDir,filename),data);
+const writeJson=(filename,data)=>write(filename,JSON.stringify(data,null,2)+'\n');
+const frozen = readCorpus('figement.json');
 for (const [filename,digest] of Object.entries(frozen.hashes)) {
-  assert.equal(sha(path.join(dir,filename)),digest,'Attendu figé modifié : '+filename);
+  assert.equal(sha(path.join(corpusDir,filename)),digest,'Attendu figé modifié : '+filename);
 }
-assert.deepEqual(sourceDigest(),frozen.engineFiles,'Révision des services différente du figement');
+const git=args=>execFileSync('git',args,{cwd:root,encoding:'utf8'}).trim();
+const engineRevision=options.revision?git(['rev-parse',options.revision]):frozen.engineRevision;
+if(options.revision){
+  assert.equal(git(['diff','--name-only',engineRevision,'--','src','app']),'','Révision des services différente de la révision demandée');
+  assert.equal(git(['ls-files','--others','--exclude-standard','src','app']),'','Source de production non versionnée');
+}else{
+  assert.deepEqual(sourceDigest(),frozen.engineFiles,'Révision des services différente du figement');
+}
+fs.mkdirSync(outputDir,{recursive:true});
 const raw = snapshot();
 validateSnapshot(raw);
 const corpus = lines('corpus.jsonl');
 const expectations = lines('attendus.jsonl');
 const eligible = read('eligibilite.json');
-assert.equal(corpus.length,1000);
+assert.equal(corpus.length,frozen.cases);
 assert.deepEqual(corpus.map(row=>row.id),expectations.map(row=>row.id));
-for (const [group,quota] of Object.entries(quotas)) assert.equal(corpus.filter(row=>row.group===group).length,quota);
+for (const [group,quota] of Object.entries(frozen.volumes)) assert.equal(corpus.filter(row=>row.group===group).length,quota);
 
 function fromSnapshot(table) {
   const sources={
@@ -50,7 +73,7 @@ const load = sourceLoader({
   },
 });
 const {getRoutineCatalogue}=load('services/routineCatalogueService.js');
-const {getEquipmentCatalog}=load('services/equipmentService.js');
+const {getEquipmentCatalog,getPersonalRoutineEquipmentCatalog}=load('services/equipmentService.js');
 const {analyzePersonalRoutineExercise}=load('services/personalRoutineExerciseAnalysis.js');
 
 const stop = new Set('a au aux avec d dans de des du en et la le les l une un par pour sur on the with of to at'.split(' '));
@@ -115,7 +138,8 @@ function suggestionVerdict(actual, expected, category, format) {
 function measured(entry,category,format,catalogue,equipment) {
   const start=performance.now();
   try{
-    const result=analyzePersonalRoutineExercise(entry.input,{catalogue,equipment,category,mechanic:format});
+    const result=analyzePersonalRoutineExercise(entry.input,{catalogue,equipment,category,mechanic:format,
+      useMovementGrammar:!options['lexical-only']});
     assert.equal(result.original,entry.input);
     return {result,ms:performance.now()-start};
   }catch(error){
@@ -259,9 +283,10 @@ const flatten = (calldata,original) => {
 };
 
 async function main(){
-  const [catalogue,supply] = await Promise.all([getRoutineCatalogue(),getEquipmentCatalog()]);
+  const [catalogue,supply] = await Promise.all([getRoutineCatalogue(),
+    (getPersonalRoutineEquipmentCatalog??getEquipmentCatalog)()]);
   assert.equal(catalogue.length,402);
-  assert.equal(supply.length,52);
+  assert.equal(supply.length,getPersonalRoutineEquipmentCatalog?53:52);
   const fullEquipment=raw.equipment.map(item=>supply.find(entry=>entry.id===item.id)??item);
   assert.equal(fullEquipment.length,53);
   const startedAt=new Date().toISOString();
@@ -277,7 +302,7 @@ async function main(){
     row.anomalies=recordAnomalies(row);
     rows.push(row);
   }
-  console.error('1 000 entrées analysées avec le service de production. Vérification des 16 contextes.');
+  console.error(corpus.length+' entrées analysées avec le service de production.');
   const contextStats=Object.fromEntries(categories.flatMap(category=>formats.map(format=>[category+'/'+format,[]])));
   const totalContextTime=[];
   let contextFailures=0;
@@ -286,6 +311,7 @@ async function main(){
     for(const category of categories)for(const format of formats){
       const key=category+'/'+format;
       const isPrimary=category===row.entry.category&&format===row.entry.format;
+      if(options['primary-only']&&!isPrimary)continue;
       const call=isPrimary?row.primary:measured(row.entry,category,format,catalogue,supply);
       const verdict=isPrimary?row.suggestion:suggestionVerdict(call.result,row.expected,category,format);
       row.contexts[key]={...flatten(call,row.primary.result),verdict};
@@ -304,8 +330,9 @@ async function main(){
     return {clean:clean.entry.id,noisy:row.entry.id,cleanRecognized:isRecognized(clean),noisyRecognized:isRecognized(row)};
   });
   const result={
-    metadata:{revision:frozen.engineRevision,seed:frozen.seed,startedAt,finishedAt:new Date().toISOString(),
+    metadata:{revision:engineRevision,seed:frozen.seed,startedAt,finishedAt:new Date().toISOString(),
       node:process.version,cpu:os.cpus()[0].model,transport:'snapshot intégral DEV chargé par les adaptateurs de production',
+      effectiveEquipment:supply.length,mode:options['lexical-only']?'lexical':'production',
       contextRuns:totalContextTime.length,engineCalls:totalContextTime.length+rows.length},
     overall:aggregate(rows),
     byCategory:segment(rows,entry=>entry.group),
@@ -351,7 +378,7 @@ async function main(){
   ])));
   console.log(JSON.stringify({cases:rows.length,engineCalls:result.metadata.engineCalls,recognition:result.overall.recognition,
     direct:result.overall.direct,exceptions:result.overall.exceptions,contextExceptions:contextFailures,latencyMs:result.overall.latencyMs}));
-  assert.equal(totalContextTime.length,16000);
+  assert.equal(totalContextTime.length,corpus.length*(options['primary-only']?1:16));
 }
 
 main().catch(error=>{console.error(error);process.exitCode=1;});

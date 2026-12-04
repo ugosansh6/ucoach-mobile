@@ -4,6 +4,7 @@ import {pickerZones} from '../utils/composerPickerPresentation';
 import {routineIntervalCompatible,routinePrescriptionFor,selectRoutineCatalogue} from './routineCatalogue';
 import {isIntervalRoutine,ROUTINE_CATEGORIES} from './routineContract';
 import {hasWords,languageText,lexicalPhrase,lexicalTerms,movementPositions,opposedDirections,readRoutineLanguage} from './routineExerciseLanguage';
+import {interpretRoutineMovement} from './routineMovementSemantics';
 
 const constraints = {
   static:/\b(?:isometric|isometrique|statique|static|sans (?:aucun )?mouvement|immobile|maintien|hold)\b/,
@@ -118,28 +119,36 @@ function looksNamed(value){
   return title&&title.split(' ').length<=15&&!/\b(?:je|j ai|tu|on|quand|pendant que|ce que|comment|je sais|puis je|c est|remplacer)\b/.test(title)
     && !/^(?:et|ou|avec |sans |des mouvements?|le truc|la version|mon exo|ce mouvement|un mouvement|le geste)\b/.test(title);
 }
-function proposedName(original,known,evidence){
+function proposedName(original,known,evidence,movement){
   if(evidence.uncertain)return field();
   if(known)return field(resolveExerciseNames(known,'fr').primary,'suggested');
+  const title=titleCandidates(original)[0]?.value;
+  if(title&&looksNamed(title))return field(title,'explicit');
+  if(movement)return field(movement.name,'suggested');
   if(evidence.positions.includes('standing')&&
      /\b(?:leve|souleve) (?:la |une |ma )?jambe\b/.test(evidence.positive)&&
      /\b(?:lateralement|sur le cote)\b/.test(evidence.positive)){
     const accessory=evidence.gear.selectable.includes('E05')?' avec élastique':'';
     return field(exerciseMovementLabel('hip abduction')+' debout'+accessory,'suggested');
   }
-  const title=titleCandidates(original)[0]?.value;
-  return title&&looksNamed(title)?field(title,'explicit'):field();
+  return field();
 }
 const uniqueTop=list=>list[0]&&(!list[1]||list[0].score>=list[1].score+10)?list[0].candidate.row:null;
 
-export function analyzePersonalRoutineExercise(original,{catalogue=[],equipment=[],category,mechanic}={}){
+export function analyzePersonalRoutineExercise(original,{catalogue=[],equipment=[],category,mechanic,useMovementGrammar=true}={}){
   const evidence=readRoutineLanguage(original,equipment);
   const queries=titleCandidates(original);
+  const movement=useMovementGrammar?interpretRoutineMovement(evidence):null;
+  const structuredQuery=movement?.reference?titleCandidates(movement.name):[];
   const ranked=[];
-  if(!evidence.uncertain&&queries.length){
+  if(!evidence.uncertain&&(queries.length||structuredQuery.length)){
     for(const candidate of indexCatalogue(catalogue)){
       const score=rankCandidate(candidate,queries);
       if(score>=105&&compatible(candidate,evidence,evidence.positive,score<114))ranked.push({candidate,score});
+      else if(structuredQuery.length&&rankCandidate(candidate,structuredQuery)>=114&&
+        compatible(candidate,evidence,evidence.positive,true)){
+        ranked.push({candidate,score:103});
+      }
     }
     ranked.sort((a,b)=>b.score-a.score||a.candidate.row.id.localeCompare(b.candidate.row.id));
   }
@@ -151,18 +160,21 @@ export function analyzePersonalRoutineExercise(original,{catalogue=[],equipment=
   const derivedGear=coherent&&!evidence.gear.free.length&&!evidence.gear.mentioned.length&&!evidence.gear.noGear&&
     !evidence.gear.optional&&!evidence.gear.unsupported&&!evidence.gear.unmatchedAccessory?matchedValue('equipment_id',known):null;
   const fields={
-    name:proposedName(original,known,evidence),
+    name:proposedName(original,known,evidence,movement),
     categories:evidence.categories.length?field(evidence.categories,'explicit'):field(context,context.length?'context':null),
-    body_region:evidence.region?field(evidence.region,'explicit'):coherent&&known?field(matchedValue('body_region',known),'suggested'):field(),
+    body_region:movement?.region?field(movement.region,'suggested'):evidence.region?field(evidence.region,'explicit'):
+      coherent&&known?field(matchedValue('body_region',known),'suggested'):field(),
     equipment_id:equipmentId?field(equipmentId,'explicit'):
       derivedGear&&!evidence.gear.negatives.has(derivedGear)?field(derivedGear,'suggested'):field(),
-    movement_side:evidence.side.value?field(evidence.side.value,'explicit'):
+    movement_side:evidence.side.value?field(evidence.side.value,'explicit'):movement?.side?field(movement.side,'suggested'):
       coherent&&!evidence.side.mixed&&known?field(matchedValue('movement_side',known),'suggested'):field(),
     tracking_mode:evidence.units.length===1?field(evidence.units[0],'explicit'):
-      coherent&&evidence.units.length===0&&known?field(matchedValue('tracking_mode',known),'suggested'):field(),
+      coherent&&evidence.units.length===0&&known?field(matchedValue('tracking_mode',known),'suggested'):
+        movement?.effort==='static'&&evidence.units.length===0?field('time','suggested'):field(),
   };
   const allowed=new Set(selectRoutineCatalogue(catalogue,category,mechanic).map(row=>row.id));
   const eligible=ranked.filter(({candidate:{row}})=>allowed.has(row.id)&&
     (!isIntervalRoutine(mechanic)||routineIntervalCompatible(row.id)));
-  return {original,fields,suggestion:uniqueTop(eligible),preserveInstructions:evidence.needsOriginal};
+  return {original,fields,suggestion:uniqueTop(eligible),preserveInstructions:evidence.needsOriginal,
+    interpretation:movement?{family:movement.family,effort:movement.effort??null,reliability:movement.reliability}:null};
 }
