@@ -230,12 +230,18 @@ export function structuredMovement(evidence) {
     ['extend','flex'].includes(x.move)&&['extend','flex'].includes(best.move)&&x.move!==best.move
   ));
   const selected=best&&!relatedSequence&&(!rival||best.score>=rival.score+2)?best:null;
+  const transition=evidence.positions.length>1&&!evidence.uncertain&&
+    /\b(?:puis|jusqu|vers la position)\b/.test(evidence.positive);
+  const start=evidence.positions.length===1||transition?evidence.positions[0]:null;
+  const preciseSide=evidence.side.specific?
+    evidence.positive.match(/\b(jambe|bras|main|pied|genou|epaule|coude) (gauche|droite?|droit)\b/)?.[0]:null;
   const common={
-    startPosition:feature(evidence.positions[0]??null,evidence.positions.length?'explicit':'unknown'),
-    endPosition:feature(evidence.positions.length>1&&/\b(?:puis|jusqu|vers la position)\b/.test(evidence.positive)?evidence.positions.at(-1):null,
-      evidence.positions.length>1&&/\b(?:puis|jusqu|vers la position)\b/.test(evidence.positive)?'deduced':'unknown'),
-    supports:syntax.flatMap(part=>part.supports),
-    equipment:evidence.gear.mentioned,accessories:evidence.gear.free,
+    startPosition:feature(start,start?'explicit':'unknown'),
+    endPosition:feature(transition?evidence.positions.at(-1):null,transition?'deduced':'unknown'),
+    supports:syntax.flatMap(part=>part.supports).map(value=>feature(value,'explicit')),
+    equipment:evidence.gear.mentioned.map(item=>({...item,source:'explicit'})),
+    accessories:evidence.gear.free.map(item=>({...item,source:'explicit'})),
+    preciseSide:feature(preciseSide,preciseSide?'explicit':'unknown'),
     resistance:feature(modifiers.resistance||null,modifiers.resistance?'explicit':'unknown'),
     assistance:feature(modifiers.assistance||null,modifiers.assistance?'explicit':'unknown'),
     effort:feature(modal,modal?'explicit':'unknown'),

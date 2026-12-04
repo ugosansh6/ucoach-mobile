@@ -30,7 +30,8 @@ const positions = {
 };
 export function movementPositions(text){
   const found=hits(positions,text);
-  return found.filter(value=>value!=='lying'||!found.some(x=>['supine','prone','sideLying'].includes(x)));
+  return found.filter(value=>value!=='lying'||!found.some(x=>['supine','prone','sideLying'].includes(x)))
+    .sort((a,b)=>text.search(positions[a])-text.search(positions[b]));
 }
 export const opposedDirections = [
   [/\babduction\b/, /\badduction\b/],

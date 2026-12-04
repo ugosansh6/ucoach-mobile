@@ -10,6 +10,10 @@ assert.equal(extension.result.name,'Extension du genou assis avec lest de chevil
 assert.equal(extension.result.joint.value,'knee');
 assert.equal(extension.result.joint.source,'deduced');
 assert.equal(extension.partial.accessories[0].label,'lest de cheville');
+assert.equal(extension.partial.preciseSide.value,'jambe droite');
+assert.equal(parse('Je passe sur le dos puis en position assise.').partial.startPosition.value,'supine');
+assert.equal(parse('Je passe sur le dos puis en position assise.').partial.endPosition.value,'seated');
+assert.equal(parse('Assis ou à genoux, je ne sais pas.').partial.startPosition.value,null);
 assert.equal(parse('Les mains sont au sol. Je rapproche les omoplates.').result.joint.value,'scapula');
 assert.equal(parse('J’ouvre les doigts en éventail.').result.family.value,'fingers-abduction');
 assert.equal(parse('Je fléchis le poignet ou je l’étends, je ne sais pas.').result,null);
