@@ -313,7 +313,7 @@ assert.match(route,/library\?<Image source=\{isDark\?darkBrandIcon:lightBrandIco
 assert.match(route,/<\/ScrollView>\{library\?<View[^\n]+btn\('Créer une routine',createFromLibrary/);
 const listFilter=new Function('rows','category',routineList.match(/const visible=rows.filter[^;]+;/)[0]+'return visible;');
 const samples=[{id:'m',category:'MOBILITY'},{id:'c',category:'CORE'},{id:'k',category:'PHYSIO'}];assert.deepEqual(listFilter(samples,''),samples);assert.deepEqual(listFilter(samples,'CORE'),[samples[1]]);assert.deepEqual(listFilter(samples,'CONDITIONING'),[]);
-assert.match(route,/onFinish=\{finish\}/);assert.match(route,/addPersonal=\{addPersonalExercise\}/);assert.match(route,/onConfirm=\{confirmCatalogueSelection\}/);assert.match(route,/function addPersonalExercise\(\)/);assert.match(dash,/MON ESPACE D’ENTRAÎNEMENT/);assert.match(dash,/trainingGrid/);console.log('PASS routine contract, day rows, mechanics, timer transitions, resume, routes and JSX');
+assert.match(route,/onFinish=\{finish\}/);assert.match(route,/addPersonal=\{openPersonalExercise\}/);assert.match(route,/onConfirm=\{confirmCatalogueSelection\}/);assert.match(route,/onSaved=\{addSavedPersonalExercise\}/);assert.match(dash,/MON ESPACE D’ENTRAÎNEMENT/);assert.match(dash,/trainingGrid/);console.log('PASS routine contract, day rows, mechanics, timer transitions, resume, routes and JSX');
 
 // Tabata UI uses the actual Player cycle indices, with block-local movement and ordering.
 const tabataPreviewSource=fs.readFileSync('src/components/routines/routineTabataPreview.js','utf8');

@@ -23,3 +23,9 @@ Le catalogue dédié a ses propres favoris avec clé étrangère. Les favoris sp
 Le lot 01 est validé localement sur PostgreSQL embarqué avec les migrations Routines du dépôt, un espace Auth synthétique et une routine déjà enregistrée avant la migration. Ce contrôle complète le rejeu sur DEV.
 
 Migration `20261204000744_ticket52_personal_routine_exercises` appliquée à DEV. La recette SQL sous rollback passe avec deux comptes. Après vérification, RLS active, accès anonyme refusé, contrainte v10 validée, quatre routines conservées, aucune fixture persistée et catalogue 360 + 42. L’analyse sécurité Supabase ne signale aucun avis ciblant les objets du lot.
+
+## Création manuelle
+
+Depuis l’étape 04, « Exercice personnel » ouvre le formulaire. Le compte courant est vérifié à l’écriture, avec le même UUID si l’enregistrement est retenté. La création ajoute l’occurrence au brouillon selon les règles de catégorie, de format et la capacité Tabata. Si la fiche ne peut pas être ajoutée dans ce contexte, elle peut être enregistrée dans Mes exercices. Le formulaire retrouve les zones et le matériel du référentiel existant. L’étape 05 demande une unité quand le type d’effort est absent et le format ne fournit pas déjà le temps d’effort.
+
+Recette sur export Expo dans Chromium, clair 390 px et sombre 320 px, avec réponses Supabase simulées. Le parcours vérifie l’annulation sans écriture, le refus du nom vide, la conservation de la saisie après erreur, l’identifiant stable au nouvel essai, la création avec un nom seul, la configuration de l’unité et l’enregistrement du brouillon devenu routine.

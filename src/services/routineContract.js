@@ -11,6 +11,7 @@ export const isIntervalRoutine=mechanic=>['HIIT','TABATA'].includes(mechanic);
 export const PERSONAL_EXERCISE_TRACKING = Object.freeze({reps:'Répétitions',time:'Temps',distance:'Distance'});
 export const PERSONAL_EXERCISE_SIDES = Object.freeze({bilateral:'Bilatéral',unilateral:'Unilatéral',alternating:'Alterné'});
 export const PERSONAL_EXERCISE_TEXT_LIMIT = 4000;
+const personalDoseModes = Object.freeze({reps:'REPS',time:'TIME',distance:'DISTANCE'});
 const own = (values, value) => Object.prototype.hasOwnProperty.call(values, value);
 
 export function normalizePersonalExerciseCategories(categories = []) {
@@ -46,6 +47,20 @@ export function personalRoutineExerciseIssue(exercise, category, mechanic) {
     return 'Une distance se prescrit dans Séries ou Circuit.';
   }
   return '';
+}
+
+export function personalRoutineDoseMode(exercise,mechanic) {
+  return isIntervalRoutine(mechanic)?'TIME':personalDoseModes[exercise.tracking_mode]??'';
+}
+
+export function personalRoutineOccurrence(row, routine) {
+  const personal_exercise={id:row.id,...normalizePersonalExerciseTraits(row),instructions:row.instructions??row.original_description??null};
+  const doseMode=personalRoutineDoseMode(personal_exercise,routine.mechanic);
+  const occurrence={name:row.name,exercise_id:null,personal_exercise,doseMode,requires_side:row.movement_side==='unilateral'};
+  if(row.movement_side==='alternating'&&doseMode)Object.assign(occurrence,routineSideChoice(occurrence,'alternating'));
+  if(routine.mechanic==='CIRCUIT')return inheritCircuitDose(occurrence,routine.parameters,true);
+  if(routine.mechanic==='SETS_REPS')return inheritSetDefaults(occurrence,routine.parameters,true);
+  return occurrence;
 }
 
 function normalizeRoutinePersonalExercise(snapshot, occurrence, category, mechanic) {
@@ -190,7 +205,7 @@ export function routineKnownSeconds(routine){
 }
 // Circuit defaults are editor preferences, not extra execution phases.
 export const CIRCUIT_DOSE_DEFAULTS=Object.freeze({default_duration_seconds:'40',default_reps:'12'});
-const circuitDefaultField=e=>({duration:['duration_seconds','default_duration_seconds'],reps:['reps','default_reps']}[routineDoseUnit(e)]??null);
+const circuitDefaultField=e=>e.personal_exercise&&e.doseMode===''?null:({duration:['duration_seconds','default_duration_seconds'],reps:['reps','default_reps']}[routineDoseUnit(e)]??null);
 const validCircuitDefault=v=>/^[1-9][0-9]{0,3}$/.test(String(v));
 export function circuitDefaultDose(e,parameters={}){
  const fields=circuitDefaultField(e);
@@ -231,7 +246,9 @@ export function updateCircuitDefaults(draft,previous){
 
 // Set defaults are independently inherited; an edit to one field never freezes the others.
 export const SET_DOSE_DEFAULTS=Object.freeze({default_sets:'3',default_reps:'12',default_duration_seconds:'30',default_set_rest_seconds:'45'});
-const setDefaultFields=e=>({sets:'default_sets',...({reps:{reps:'default_reps'},duration:{duration_seconds:'default_duration_seconds'}}[routineDoseUnit(e)]??{}),set_recovery_seconds:'default_set_rest_seconds'});
+const setDefaultFields=e=>({sets:'default_sets',
+ ...((e.personal_exercise&&e.doseMode==='')?{}:({reps:{reps:'default_reps'},duration:{duration_seconds:'default_duration_seconds'}}[routineDoseUnit(e)]??{})),
+ set_recovery_seconds:'default_set_rest_seconds'});
 const setDefaultValid=(field,v)=>field==='set_recovery_seconds'?String(v)==='0'||validCircuitDefault(v):validCircuitDefault(v);
 export function inheritSetDefaults(e,parameters={},fillBlank=false,reset=false){
  const next={...e},fields=setDefaultFields(e),flags=[];
