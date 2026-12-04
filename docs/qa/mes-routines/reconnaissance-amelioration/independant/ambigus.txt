@@ -1,0 +1,51 @@
+# Famille | texte | région connue | matériel connu | côté | mode
+imprécision|Mon mouvement à la fenêtre entre les deux séries, je n'ai que le numéro 7.
+imprécision|On fait des demi-cercles, je n'ai pas noté ce qui tourne.
+imprécision|Le ballon et la deuxième variante du mardi, impossible de décrire le reste.||ballon
+imprécision|Je compte en 30s mais j'ai perdu le nom.||||time
+imprécision|Ça fait travailler le mollet, ne sais pas du tout quel geste.|Lower
+imprécision|C'était avec une seule main, c'est tout ce que je me rappelle.|Upper||U
+imprécision|Retour sur l'exercice au mur dont on m'a parlé.||mur
+imprécision|Quatrième ligne, op épaules, je verrai la vidéo plus tard.|Upper
+imprécision|Mobilité : j'ai gardé uniquement les 10rep.||||reps
+imprécision|Sorry exercice not sure, un truc sur le pouf.||pouf
+opposition|Le cou tourne à l'extérieur ou à l'intérieur, c'est dessiné bizarrement.|Upper
+opposition|Pouce en haut ou en bas, dans les deux cas l'avant-bras tourne.|Upper
+opposition|Le mouvement du coude part en flexion ou en extension, notes inversées.|Upper
+opposition|Je lève le pied vers le tibia ou je pointe vers le bas ?|Lower
+opposition|Rentrer ou sortir le bassin, je n'ai plus la séquence.|Lower
+opposition|C'est soit une montée de genoux, soit un retour des talons derrière.
+opposition|Chevron avant ou arrière, même cône pas le même pas.
+opposition|On rapproche les omoplates ou on pousse la poitrine loin des bras ?|Upper
+opposition|Ça tire sur l'aine en ouvrant ou en serrant les genoux ?|Lower
+opposition|La bouteille roule de la paume vers le poignet ou c'est l'inverse ?|Upper|bouteille
+négation|Ne mets surtout pas le tirage traîneau que j'ai barré.
+négation|Sans le Wall Ball d'hier. Je n'ai pas le mouvement à la place.
+négation|Pas la flexion plantaire, c'est le deuxième item pas saisi.
+négation|Non au Dead Bug, tu peux laisser cette ligne en attente.
+négation|Le moniteur dit « jamais de roue abdominale » sur cette ligne.
+négation|Pas sur le pied D, mais je ne sais même pas quel exercice c'était.
+négation|Je ne fais plus le Skierg, mettre un espace à la place.
+négation|No KB swings, il me faut le nom de l'exo où je reste posé.
+négation|L'élastique et le banc sont absents, le nom du geste aussi.
+négation|Surtout pas un écartement des orteils, je complète plus tard.
+contradiction|Jambe G seule et jambe D seule mais simultanément, note à revoir.|Lower
+contradiction|Assis et debout en même temps pour l'élévation, c'est pas clair.
+contradiction|Dos contre le mur ou plutôt face au mur, avec la même bande.||band
+contradiction|50m immobile à une place ou du temps en avançant, vérifier.
+contradiction|Kiné ou conditioning, demi-tour ou maintien, c'est deux lignes fusionnées.
+contradiction|Une seule main ou les deux à la fois pour le poignet.|Upper
+contradiction|C'est sur tapis ou sans tapis, ou sur vélo. Trois bouts de notes.
+contradiction|Extension du poignet mais je dois plier la paume, et je n'ai pas la vidéo.|Upper
+contradiction|Doubles tours à la corde sans corde et sans saut. J'ai mélangé la fiche.
+contradiction|Le genou reste droit ou il reste plié, même position sur papier.|Lower
+hors sujet|Liste d'envoi : deux boîtes, ajouter une étiquette à chacune.
+hors sujet|Réserver le banc de test du moteur de la voiture.
+hors sujet|Le crunch du chocolat vient des morceaux de noix.
+hors sujet|coreutils pour mac, lancer ça dans le terminal.
+hors sujet|Le latex de l'élastique des enveloppes se dégrade.
+hors sujet|Comment faire un retour pour des chaussures trop serrées ?
+hors sujet|Une planche de stickers pour les gourdes du club.
+hors sujet|Livraison 50m derrière la deuxième barrière.
+hors sujet|Balance quotidienne de caisse, acompte reçu.
+hors sujet|x_z $ ??? j'ai tapé au hasard

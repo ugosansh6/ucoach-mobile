@@ -1,0 +1,47 @@
+{
+  "seed": 525002026,
+  "frozenAt": "2026-12-04T09:37:15.527Z",
+  "engineRevision": "3b728fc19b9c5f7a7d7e6fd8fac59caf31e73658",
+  "cases": 500,
+  "movementVariants": 160,
+  "historicalInputs": 1100,
+  "volumes": {
+    "PHYSIO": 200,
+    "MOBILITY": 100,
+    "CORE": 75,
+    "CONDITIONING": 75,
+    "AMBIGU": 50
+  },
+  "catalogue": {
+    "project": "fjjhzzwupjhcasoyerym",
+    "sport": 360,
+    "routine": 42,
+    "equipment": 53,
+    "equipmentUI": 52,
+    "source": "lecture PostgreSQL DEV du 4 décembre 2026, transaction read only",
+    "missingFromUI": [
+      "E00"
+    ]
+  },
+  "hashes": {
+    "corpus.jsonl": "95311f664f3400be07012a6715eea2ee2d514913b7d0a451f0f4ec358c742199",
+    "attendus.jsonl": "89c0471baa9d97d8e336a97526f5a1856d1aba20f3f822aab9e933dc54d082d5",
+    "eligibilite.json": "5cca1f1f466b7fc378062183619a93fb1838dee1ab0dea66e2de4f2141ba6bc3",
+    "mouvements.txt": "63087a20cbcb7c3d5145d04a80e56f472860812c9b2e10c5a0823e6f8cf1817d",
+    "ambigus.txt": "dc2df1d72c8c852853a2e37a22a1dbe918f59c8796249f69029b733b26a584e6"
+  },
+  "engineFiles": {
+    "src/services/personalRoutineExerciseAnalysis.js": "6179274ad4516f4c047952a4df35bec3e9402dcdbbb6289cf1c62130a40b2e00",
+    "src/services/routineCatalogue.js": "1d9fe1448f581f5ad4797b1d0ec1a998f1295250f249d47918b565a3fbdcd3b5",
+    "src/services/routineCatalogueService.js": "849477887db9bc1bd7b14ab6ab179b3b5b3a095d9c9d9ab1f5f250606d478f3b",
+    "src/services/routineContract.js": "d919b9bec4a6050d87f5e413459cb546f1e8512b16766dbf833214f9616a5339",
+    "src/services/routinePrescriptionProfiles.json": "056dcd79864b02a97c6795659aee3fdee4eba36ac26216d0983cf6d5da6e035f",
+    "src/services/exerciseService.js": "760a36b34831f5415c0be4019da16daa0b21fd05692ea2a71892fdf1816d63df",
+    "src/services/equipmentService.js": "8fd015d13ae1295e18a763246e444ccbeb9beadc7d34e3378b669b08b65c985e",
+    "src/utils/composerPickerPresentation.js": "4b5f6a442a8d3b64c987e7994066cd6cd371699490b21d91bd26685ebc96a75d",
+    "src/utils/composerSkillExecution.js": "8f2a8bbb24af4e8d3360fc4ef5f2d0506a1a51d04fddc461a0d6bb65fd9eb45b",
+    "src/utils/exerciseCatalogue.js": "cf6aa3c8bb12d0f77bdedc1b79a7c1896dc456b4221bcc5d285d0e8adb5b8f42",
+    "src/utils/exerciseNames.js": "891128873be0be2b5f9101fd8bffdf8f9f9e68166a6fcc8cff646940859775d7",
+    "src/constants/exerciseNamesV6.json": "0a8e8a4555fa1634d460e162badbcda3fc9a68af62ed3f2e6b59c17bdca55745"
+  }
+}

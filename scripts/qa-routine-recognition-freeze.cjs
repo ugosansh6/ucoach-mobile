@@ -3,11 +3,19 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {execFileSync} = require('node:child_process');
 const {
-  root,dir,previous,categories,formats,quotas,text,writeJson,writeLines,snapshot,sha,normalize,
+  root,dir:baselineDir,previous,categories,formats,quotas:baselineQuotas,snapshot,sha,normalize,
   validateSnapshot,sourceLoader,sourceDigest,
 } = require('./qa-routine-recognition-common.cjs');
 
-const seed = 5210002026;
+const independent=process.argv.includes('--independent');
+const dir=independent?path.join(baselineDir,'../reconnaissance-amelioration/independant'):baselineDir;
+const quotas=independent?{PHYSIO:200,MOBILITY:100,CORE:75,CONDITIONING:75,AMBIGU:50}:baselineQuotas;
+assert.ok(!fs.existsSync(path.join(dir,'figement.json')),'Corpus déjà figé. Conserver le corpus et ses preuves.');
+const text=filename=>fs.readFileSync(path.join(dir,filename),'utf8');
+const write=(filename,data)=>fs.writeFileSync(path.join(dir,filename),data);
+const writeJson=(filename,value)=>write(filename,JSON.stringify(value,null,2)+'\n');
+const writeLines=(filename,rows)=>write(filename,rows.map(value=>JSON.stringify(value)).join('\n')+'\n');
+const seed = independent?525002026:5210002026;
 let state = seed;
 function random() {
   // Numerical Recipes LCG, unsigned 32-bit state.
@@ -43,6 +51,11 @@ const gear = {
   obstacles:[null,'obstacles','objets bas','obstacle'],objet:[null,'objet'],cale:[null,'cale','plan incliné','slant board'],
   porte:[null,'encadrement de porte','porte','montants','doorframe','doorway'],
   sacfrappe:[null,'sac de frappe','sac','heavy bag'],haies:[null,'haies basses','haies','hurdle'],
+  bouteille:[null,'bouteille','bottles','bottle'],sacados:[null,'sac à dos','backpack'],
+  livres:[null,'livre','books'],patins:[null,'patins glissants','sliders','serviette'],
+  portehaute:[null,'encadrement de porte','porte'],ruban:[null,'ruban adhésif','ruban','tape'],
+  pouf:[null,'pouf','ottoman'],boite:[null,'boîte à chaussures','shoebox'],
+  ballonmousse:[null,'ballon en mousse','balle en mousse','foam ball'],
 };
 const side = {U:'unilateral', B:'bilateral', A:'alternating'};
 const categoryLabel = {PHYSIO:'Kiné', MOBILITY:'Mobilité', CORE:'Gainage', CONDITIONING:'Conditioning'};
@@ -70,7 +83,9 @@ const availability = Object.fromEntries(categories.map(category=>[category,Objec
 ]))]));
 const knownOld = ['calibration','evaluation'].flatMap(stage=>JSON.parse(fs.readFileSync(path.join(previous,'corpus-'+stage+'.json'))));
 assert.equal(knownOld.length,100);
-const legacy = new Set(knownOld.map(item=>normalize(item.text)));
+const baselineCases=independent?fs.readFileSync(path.join(baselineDir,'corpus.jsonl'),'utf8').trimEnd().split('\n').map(JSON.parse):[];
+if(independent)assert.equal(baselineCases.length,1000);
+const legacy = new Set([...knownOld.map(item=>normalize(item.text)),...baselineCases.map(item=>normalize(item.input))]);
 const normalizedCases = new Set();
 const hardVariants = [
   [/adduction de hanche couché/iu,['RTN_SIDE_LYING_HIP_ABDUCTION']],
@@ -129,11 +144,11 @@ for (const line of cleanLines('mouvements.txt')){
   const [group,area,region] = header;
   const gearKeys=gearText==='-'?[]:gearText.split('+');
   const official=ids?ids.split(','):[];
-  assert.ok(categories.includes(group)&&name&&alias&&description&&gearKeys.every(key=>gear[key])&&side[lateral]&&effort, line);
+  assert.ok(categories.includes(group)&&name&&alias&&description&&gearKeys.every(key=>gear[key])&&(side[lateral]||lateral==='M')&&effort, line);
   assert.ok(official.every(id=>reference.has(id)), line);
   motions.push({id:'M'+String(motions.length+1).padStart(3,'0'),group,area,region,name,alias,description,gearKeys,lateral,effort,official});
 }
-assert.ok(motions.length>=250);
+assert.ok(motions.length>=(independent?150:250));
 assert.equal(new Set(motions.map(motion=>normalize(motion.name))).size,motions.length);
 
 function hasLabel(phrase,label) {
@@ -234,6 +249,7 @@ const bodyTerms = {
   'Full Body':['corps entier','full body'],
 };
 function fieldSide(input,motion) {
+  if(motion.lateral==='M')return signal(null,'explicite',{limitation:'latéralité mixte',partialValues:[]});
   const pattern={U:/\b(?:unilatéral|unipodal|un seul|une seule|single|un bras|un genou|une jambe|un pied|un talon)\b/iu,
     B:/\b(?:bilatéral|les deux|pieds joints|simultanément|simultaneously|two-foot|ensemble)\b/iu,
     A:/\b(?:alternés?|alternating|tour à tour|puis l'autre|puis l’autre|je change|puis de l'autre)\b/iu};
@@ -288,7 +304,7 @@ for(const group of categories){
       const input=previousCollision(draft.input,group);
       normalizedCases.add(normalize(input));
       const format=formats[(index+categories.indexOf(group))%formats.length];
-      const id=group.slice(0,3)+'-'+String(index+1).padStart(4,'0');
+      const id=(independent?'I-':'')+group.slice(0,3)+'-'+String(index+1).padStart(4,'0');
       const explicitCategory=draft.categoryExplicit||input.startsWith(categoryLabel[group]+' : ');
       const entry={id,input,group,category:group,format,variant:motion.id,area:motion.area,kind,
         difficulty:kind==='titre exact'&&motion.official.length?'facile':
@@ -315,7 +331,7 @@ for(const [index,line] of cleanLines('ambigus.txt').entries()){
   const [family,input,region='',gearKey='',lateral='',mode='']=line.split('|').map(value=>value.trim());
   assert.ok(input&&!legacy.has(normalize(input))&&!normalizedCases.has(normalize(input)),input);
   normalizedCases.add(normalize(input));
-  const id='AMB-'+String(index+1).padStart(3,'0');
+  const id=(independent?'I-':'')+'AMB-'+String(index+1).padStart(3,'0');
   const prefix=/^(mobilité|cardio)\s*:/iu.exec(input)?.[1]?.toLowerCase();
   const namedCategory={mobilité:'MOBILITY',cardio:'CONDITIONING'}[prefix];
   const entry={id,input,group:'AMBIGU',category:categories[index%categories.length],
@@ -332,18 +348,18 @@ for(const [index,line] of cleanLines('ambigus.txt').entries()){
 }
 
 const mixed=shuffle(pairs);
-assert.equal(mixed.length,1000);
-assert.equal(normalizedCases.size,1000);
+assert.equal(mixed.length,independent?500:1000);
+assert.equal(normalizedCases.size,mixed.length);
 for(const [key,n] of Object.entries(quotas))assert.equal(mixed.filter(x=>x.entry.group===key).length,n);
 writeLines('corpus.jsonl',mixed.map(pair=>pair.entry));
 writeLines('attendus.jsonl',mixed.map(pair=>pair.expected));
 writeJson('eligibilite.json',availability);
 writeJson('figement.json',{
   seed, frozenAt:new Date().toISOString(), engineRevision:execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim(),
-  cases:mixed.length, movementVariants:motions.length, historicalInputs:knownOld.length, volumes:quotas,
+  cases:mixed.length, movementVariants:motions.length, historicalInputs:knownOld.length+baselineCases.length, volumes:quotas,
   catalogue:{project:'fjjhzzwupjhcasoyerym',sport:360,routine:42,equipment:53,equipmentUI:52,
     source:'lecture PostgreSQL DEV du 4 décembre 2026, transaction read only',missingFromUI:['E00']},
-  hashes:Object.fromEntries(['corpus.jsonl','attendus.jsonl','eligibilite.json','catalogue-dev.json.gz','mouvements.txt','ambigus.txt']
+  hashes:Object.fromEntries(['corpus.jsonl','attendus.jsonl','eligibilite.json',...(independent?[]:['catalogue-dev.json.gz']),'mouvements.txt','ambigus.txt']
     .map(filename=>[filename,sha(path.join(dir,filename))])),
   engineFiles:sourceDigest(),
 });
