@@ -1,4 +1,5 @@
 import ExerciseName from './ExerciseName';
+import { exerciseArtworkPath } from '../../utils/exerciseArtwork';
 import ExerciseDetailText from './ExerciseDetailText';
 import { normalizeExerciseDetailText } from '../../utils/exerciseDetailText';
 import { useEffect, useState } from 'react';
@@ -22,7 +23,7 @@ export default function ExerciseDetail({ visible=true, embedded=false, exercise,
   const [favoriteBusy,setFavoriteBusy]=useState(false),[favoriteError,setFavoriteError]=useState(false);
   const [imageFailed,setImageFailed]=useState(false);
   const id=exercise?.id;
-  const imageUri=exerciseImageUri(exercise);
+  const imageUri=exerciseArtworkPath(id,exerciseImageUri(exercise));
   useEffect(()=>{setImageFailed(false);},[imageUri]);
   useEffect(()=>{
     let active=true;

@@ -1,4 +1,5 @@
 import ExerciseName from '../components/exercises/ExerciseName';
+import { exerciseArtworkPath } from '../utils/exerciseArtwork';
 import ComposerOutdoorCardioPreview from '../components/workout/ComposerOutdoorCardioPreview';
 import ComposerMovementOverview, { ComposerMovementTabs } from '../components/workout/ComposerMovementOverview';
 import { selectableOutdoorPlaces, terrainOptionsForPlace } from '../constants/outdoorContext';
@@ -496,7 +497,7 @@ function ArchitectureCard({ option, selected, onPress, styles, colors, environme
 }
 
 function ExerciseCard({ exercise, doseLabel, selected, onOpenDetail, styles, colors }) {
-  const imageUri = /^https?:\/\//i.test(String(exercise.imagePath ?? '')) ? exercise.imagePath : null;
+  const imageUri = exerciseArtworkPath(exercise.id,exercise.imagePath);
   const [imageFailed, setImageFailed] = useState(false);
   useEffect(() => { setImageFailed(false); }, [imageUri]);
   return <View style={styles.exerciseCard} testID={`movement-card-${exercise.id}`}>
@@ -1046,7 +1047,7 @@ export default function WeekComposerV7() {
         const byId = new Map((candidatesByBlock.SKILL ?? []).map((exercise) => [exercise.id, exercise]));
         for (const exercise of proposal.exercises ?? []) {
           if (!byId.has(exercise.id)) byId.set(exercise.id, {
-            ...exercise, description: exercise.instructions, imagePath: exercise.image_path,
+            ...exercise, description: exercise.instructions, imagePath: exerciseArtworkPath(exercise.id,exercise.image_path),
             bodyRegion: exercise.region, movementPattern: exercise.pattern,
             exerciseFamily: exercise.family,
           });
@@ -1235,7 +1236,7 @@ export default function WeekComposerV7() {
         const byId = new Map((previous.SKILL ?? []).map((exercise) => [exercise.id, exercise]));
         for (const exercise of proposal.exercises ?? []) byId.set(exercise.id, {
           ...byId.get(exercise.id), ...exercise, description: exercise.instructions,
-          imagePath: exercise.image_path, bodyRegion: exercise.region,
+          imagePath: exerciseArtworkPath(exercise.id,exercise.image_path), bodyRegion: exercise.region,
           movementPattern: exercise.pattern, exerciseFamily: exercise.family,
         });
         return { ...previous, SKILL: [...byId.values()] };

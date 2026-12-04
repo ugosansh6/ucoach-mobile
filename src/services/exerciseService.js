@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import { exerciseArtworkPath } from '../utils/exerciseArtwork';
 import { getAuthenticatedUserWithRetry, runSupabaseRequestWithAuthRetry } from '../lib/supabaseAuthRetry';
 
 export const TRACKING_TYPES = { BODYWEIGHT:'bodyweight', LOAD:'load', REPS:'reps', TIME:'time', DISTANCE:'distance' };
@@ -16,7 +17,7 @@ async function enrich(rows, pickerMetadata=false, routineMetadata=false) {
     ...(pickerMetadata?{isBack:(backLinks??[]).some(link=>link.exercise_id===e.id),equipmentIds:[...new Set((links??[]).filter(link=>link.exercise_id===e.id).map(link=>String(link.equipment_id)))],equipmentOptions:[...new Set((links??[]).filter(link=>link.exercise_id===e.id).map(link=>String(link.equipment_id)))].map(id=>({id,name:names.get(id)??id}))}:{}),
     ...(routineMetadata?{movementSide:e.movement_side}:{}),
     movementPattern:e.movement_pattern, trainingFocus:e.training_focus, exerciseFamily:e.exercise_family,
-    description:e.description, instructions:e.instructions, tips:e.tips, imagePath:e.image_path,
+    description:e.description, instructions:e.instructions, tips:e.tips, imagePath:exerciseArtworkPath(e.id,e.image_path),
     difficulty:e.difficulty, trackingModes:e.tracking_modes??[],
     equipmentNames:[...new Set((links??[]).filter((link)=>link.exercise_id===e.id && String(link.equipment_id)!=='E00').map((link)=>names.get(String(link.equipment_id))).filter(Boolean))],
   }));

@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import { exerciseArtworkPath } from '../utils/exerciseArtwork';
 import { getAuthenticatedUserWithRetry, runSupabaseRequestWithAuthRetry } from '../lib/supabaseAuthRetry';
 import { getExerciseById, getExerciseFavorites, getExercises } from './exerciseService';
 import { isDedicatedRoutineExerciseId } from './routineCatalogue';
@@ -22,6 +23,7 @@ function toPickerRow(row) {
     area: row.area,
     movementPattern: row.family,
     difficulty: row.difficulty,
+    imagePath: exerciseArtworkPath(row.id),
     description: row.description,
     instructions: row.instructions,
     equipmentIds: row.equipment_id ? [row.equipment_id] : [],
