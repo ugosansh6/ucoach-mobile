@@ -1,0 +1,10 @@
+id,field,before,after,previousValue,candidateValue
+"V2-PHY-009","name","omis","erroné","null","Inversion de cheville"
+"V2-PHY-087","name","omis","erroné","null","Rétraction cervicale allongé"
+"V2-PHY-087","body_region","omis","correct","null","Upper"
+"V2-PHY-030","name","omis","erroné","null","Éversion de cheville"
+"V2-PHY-122","name","omis","erroné","null","Abaissement des omoplates assis"
+"V2-PHY-088","name","omis","erroné","null","Rétraction cervicale"
+"V2-AMB-035","name","abstention","erroné","null","Adduction de hanche avec ballon"
+"V2-AMB-035","body_region","abstention","erroné","null","Lower"
+"V2-PHY-086","name","omis","erroné","null","Rétraction cervicale"

@@ -1,0 +1,150 @@
+{
+  "baseline": {
+    "revision": "1783cf19dc700a83adb8186451ee3cdd6e24990b",
+    "correctNameSource": {
+      "suggéré": {
+        "n": 1,
+        "d": 450,
+        "pct": 0.22
+      },
+      "conservé": {
+        "n": 17,
+        "d": 450,
+        "pct": 3.78
+      }
+    },
+    "correctFreeNameSource": {
+      "suggéré": {
+        "n": 0,
+        "d": 428,
+        "pct": 0
+      },
+      "conservé": {
+        "n": 0,
+        "d": 428,
+        "pct": 0
+      }
+    },
+    "novelCombination": {
+      "n": 0,
+      "d": 326,
+      "pct": 0
+    },
+    "negatedCases": 3,
+    "excludedEquipmentContextViolations": []
+  },
+  "candidate": {
+    "revision": "68189cbd706d35bea77f0ccacfb24326e78fca57",
+    "correctNameSource": {
+      "suggéré": {
+        "n": 1,
+        "d": 450,
+        "pct": 0.22
+      },
+      "conservé": {
+        "n": 17,
+        "d": 450,
+        "pct": 3.78
+      }
+    },
+    "correctFreeNameSource": {
+      "suggéré": {
+        "n": 0,
+        "d": 428,
+        "pct": 0
+      },
+      "conservé": {
+        "n": 0,
+        "d": 428,
+        "pct": 0
+      }
+    },
+    "novelCombination": {
+      "n": 0,
+      "d": 326,
+      "pct": 0
+    },
+    "negatedCases": 3,
+    "excludedEquipmentContextViolations": []
+  },
+  "outcomes": {
+    "name : omis → erroné": 6,
+    "body_region : omis → correct": 1,
+    "name : abstention → erroné": 1,
+    "body_region : abstention → erroné": 1
+  },
+  "differences": [
+    {
+      "id": "V2-PHY-009",
+      "field": "name",
+      "before": "omis",
+      "after": "erroné",
+      "previousValue": null,
+      "candidateValue": "Inversion de cheville"
+    },
+    {
+      "id": "V2-PHY-087",
+      "field": "name",
+      "before": "omis",
+      "after": "erroné",
+      "previousValue": null,
+      "candidateValue": "Rétraction cervicale allongé"
+    },
+    {
+      "id": "V2-PHY-087",
+      "field": "body_region",
+      "before": "omis",
+      "after": "correct",
+      "previousValue": null,
+      "candidateValue": "Upper"
+    },
+    {
+      "id": "V2-PHY-030",
+      "field": "name",
+      "before": "omis",
+      "after": "erroné",
+      "previousValue": null,
+      "candidateValue": "Éversion de cheville"
+    },
+    {
+      "id": "V2-PHY-122",
+      "field": "name",
+      "before": "omis",
+      "after": "erroné",
+      "previousValue": null,
+      "candidateValue": "Abaissement des omoplates assis"
+    },
+    {
+      "id": "V2-PHY-088",
+      "field": "name",
+      "before": "omis",
+      "after": "erroné",
+      "previousValue": null,
+      "candidateValue": "Rétraction cervicale"
+    },
+    {
+      "id": "V2-AMB-035",
+      "field": "name",
+      "before": "abstention",
+      "after": "erroné",
+      "previousValue": null,
+      "candidateValue": "Adduction de hanche avec ballon"
+    },
+    {
+      "id": "V2-AMB-035",
+      "field": "body_region",
+      "before": "abstention",
+      "after": "erroné",
+      "previousValue": null,
+      "candidateValue": "Lower"
+    },
+    {
+      "id": "V2-PHY-086",
+      "field": "name",
+      "before": "omis",
+      "after": "erroné",
+      "previousValue": null,
+      "candidateValue": "Rétraction cervicale"
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+1000 entrées analysées avec le service de production.
+Contextes : 100/1000
+Contextes : 200/1000
+Contextes : 300/1000
+Contextes : 400/1000
+Contextes : 500/1000
+Contextes : 600/1000
+Contextes : 700/1000
+Contextes : 800/1000
+Contextes : 900/1000
+Contextes : 1000/1000
+{"cases":1000,"engineCalls":2000,"recognition":{"n":558,"d":900,"pct":62},"direct":{"n":228,"d":1000,"pct":22.8},"exceptions":0,"contextExceptions":0,"latencyMs":{"min":0.047,"p50":0.252,"p95":0.788,"p99":1.875,"max":54.57,"mean":0.406}}
+1000 entrées analysées avec le service de production.
+Contextes : 100/1000
+Contextes : 200/1000
+Contextes : 300/1000
+Contextes : 400/1000
+Contextes : 500/1000
+Contextes : 600/1000
+Contextes : 700/1000
+Contextes : 800/1000
+Contextes : 900/1000
+Contextes : 1000/1000
+{"cases":1000,"engineCalls":2000,"recognition":{"n":571,"d":900,"pct":63.44},"direct":{"n":231,"d":1000,"pct":23.1},"exceptions":0,"contextExceptions":0,"latencyMs":{"min":0.058,"p50":0.32,"p95":0.751,"p99":1.683,"max":44.044,"mean":0.436}}

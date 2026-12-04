@@ -1,0 +1,279 @@
+{
+  "baseline": {
+    "revision": "53e8bd2661f0ccbb24666538ec86101ab0771484",
+    "correctNameSource": {
+      "suggéré": {
+        "n": 138,
+        "d": 900,
+        "pct": 15.33
+      },
+      "conservé": {
+        "n": 420,
+        "d": 900,
+        "pct": 46.67
+      }
+    },
+    "correctFreeNameSource": {
+      "suggéré": {
+        "n": 42,
+        "d": 319,
+        "pct": 13.17
+      },
+      "conservé": {
+        "n": 0,
+        "d": 319,
+        "pct": 0
+      }
+    },
+    "novelCombination": {
+      "n": 0,
+      "d": 0,
+      "pct": null
+    },
+    "negatedCases": 33,
+    "excludedEquipmentContextViolations": []
+  },
+  "candidate": {
+    "revision": "68189cbd706d35bea77f0ccacfb24326e78fca57",
+    "correctNameSource": {
+      "suggéré": {
+        "n": 138,
+        "d": 900,
+        "pct": 15.33
+      },
+      "conservé": {
+        "n": 433,
+        "d": 900,
+        "pct": 48.11
+      }
+    },
+    "correctFreeNameSource": {
+      "suggéré": {
+        "n": 46,
+        "d": 319,
+        "pct": 14.42
+      },
+      "conservé": {
+        "n": 0,
+        "d": 319,
+        "pct": 0
+      }
+    },
+    "novelCombination": {
+      "n": 0,
+      "d": 0,
+      "pct": null
+    },
+    "negatedCases": 33,
+    "excludedEquipmentContextViolations": []
+  },
+  "outcomes": {
+    "body_region : omis → erroné": 1,
+    "name : omis → correct": 13,
+    "name : correct → correct": 4,
+    "name : omis → erroné": 6,
+    "body_region : omis → correct": 1
+  },
+  "differences": [
+    {
+      "id": "PHY-0380",
+      "field": "body_region",
+      "before": "omis",
+      "after": "erroné",
+      "previousValue": null,
+      "candidateValue": "Upper"
+    },
+    {
+      "id": "MOB-0542",
+      "field": "name",
+      "before": "omis",
+      "after": "correct",
+      "previousValue": null,
+      "candidateValue": "Étirement des biceps contre mur"
+    },
+    {
+      "id": "PHY-0280",
+      "field": "name",
+      "before": "omis",
+      "after": "correct",
+      "previousValue": null,
+      "candidateValue": "Glissé du bras en flexion sur table"
+    },
+    {
+      "id": "CON-0841",
+      "field": "name",
+      "before": "correct",
+      "after": "correct",
+      "previousValue": "Corde à sauter en pas alternés",
+      "candidateValue": "alternate-foot jump rope"
+    },
+    {
+      "id": "MOB-0591",
+      "field": "name",
+      "before": "omis",
+      "after": "correct",
+      "previousValue": null,
+      "candidateValue": "Fente arrière avec inclinaison latérale bras levé"
+    },
+    {
+      "id": "PHY-0105",
+      "field": "name",
+      "before": "omis",
+      "after": "correct",
+      "previousValue": null,
+      "candidateValue": "Glissé du talon assisté par sangle"
+    },
+    {
+      "id": "PHY-0227",
+      "field": "name",
+      "before": "omis",
+      "after": "erroné",
+      "previousValue": null,
+      "candidateValue": "Rétraction cervicale"
+    },
+    {
+      "id": "PHY-0155",
+      "field": "name",
+      "before": "omis",
+      "after": "correct",
+      "previousValue": null,
+      "candidateValue": "Rotation interne de hanche assis contre élastique"
+    },
+    {
+      "id": "PHY-0228",
+      "field": "name",
+      "before": "omis",
+      "after": "correct",
+      "previousValue": null,
+      "candidateValue": "Rétraction cervicale debout au mur"
+    },
+    {
+      "id": "PHY-0169",
+      "field": "name",
+      "before": "omis",
+      "after": "correct",
+      "previousValue": null,
+      "candidateValue": "Fente isométrique avec appui manuel"
+    },
+    {
+      "id": "PHY-0048",
+      "field": "name",
+      "before": "correct",
+      "after": "correct",
+      "previousValue": "Montée de mollet assis avec haltère",
+      "candidateValue": "seated dumbbell calf raise"
+    },
+    {
+      "id": "PHY-0288",
+      "field": "name",
+      "before": "omis",
+      "after": "erroné",
+      "previousValue": null,
+      "candidateValue": "Élévation des omoplates allongé avec haltère"
+    },
+    {
+      "id": "PHY-0221",
+      "field": "name",
+      "before": "omis",
+      "after": "correct",
+      "previousValue": null,
+      "candidateValue": "Rétraction cervicale couchée"
+    },
+    {
+      "id": "PHY-0103",
+      "field": "name",
+      "before": "omis",
+      "after": "erroné",
+      "previousValue": null,
+      "candidateValue": "Glissé du talon allongé"
+    },
+    {
+      "id": "PHY-0224",
+      "field": "name",
+      "before": "omis",
+      "after": "erroné",
+      "previousValue": null,
+      "candidateValue": "Rétraction cervicale couchée"
+    },
+    {
+      "id": "COR-0621",
+      "field": "name",
+      "before": "correct",
+      "after": "correct",
+      "previousValue": "Planche sur Swiss ball avec cercles",
+      "candidateValue": "swiss ball stir the pot"
+    },
+    {
+      "id": "PHY-0161",
+      "field": "name",
+      "before": "omis",
+      "after": "correct",
+      "previousValue": null,
+      "candidateValue": "Maintien en abduction de hanche contre mur"
+    },
+    {
+      "id": "PHY-0031",
+      "field": "name",
+      "before": "correct",
+      "after": "correct",
+      "previousValue": "Dorsiflexion de cheville contre élastique",
+      "candidateValue": "band ankle dorsiflexion"
+    },
+    {
+      "id": "PHY-0241",
+      "field": "name",
+      "before": "omis",
+      "after": "correct",
+      "previousValue": null,
+      "candidateValue": "Rotation cervicale assistée à la serviette"
+    },
+    {
+      "id": "PHY-0297",
+      "field": "name",
+      "before": "omis",
+      "after": "erroné",
+      "previousValue": null,
+      "candidateValue": "Rétraction des omoplates sur le ventre"
+    },
+    {
+      "id": "PHY-0297",
+      "field": "body_region",
+      "before": "omis",
+      "after": "correct",
+      "previousValue": null,
+      "candidateValue": "Upper"
+    },
+    {
+      "id": "PHY-0154",
+      "field": "name",
+      "before": "omis",
+      "after": "correct",
+      "previousValue": null,
+      "candidateValue": "Rotation interne de hanche assis contre élastique"
+    },
+    {
+      "id": "PHY-0106",
+      "field": "name",
+      "before": "omis",
+      "after": "correct",
+      "previousValue": null,
+      "candidateValue": "Glissé du talon assisté par sangle"
+    },
+    {
+      "id": "PHY-0177",
+      "field": "name",
+      "before": "omis",
+      "after": "correct",
+      "previousValue": null,
+      "candidateValue": "Marche latérale mini-band aux chevilles"
+    },
+    {
+      "id": "PHY-0285",
+      "field": "name",
+      "before": "omis",
+      "after": "erroné",
+      "previousValue": null,
+      "candidateValue": "Protraction des omoplates"
+    }
+  ]
+}

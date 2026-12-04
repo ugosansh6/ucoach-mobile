@@ -1,0 +1,207 @@
+{
+  "baseline": {
+    "revision": "53e8bd2661f0ccbb24666538ec86101ab0771484",
+    "correctNameSource": {
+      "suggéré": {
+        "n": 1,
+        "d": 450,
+        "pct": 0.22
+      },
+      "conservé": {
+        "n": 249,
+        "d": 450,
+        "pct": 55.33
+      }
+    },
+    "correctFreeNameSource": {
+      "suggéré": {
+        "n": 1,
+        "d": 160,
+        "pct": 0.63
+      },
+      "conservé": {
+        "n": 0,
+        "d": 160,
+        "pct": 0
+      }
+    },
+    "novelCombination": {
+      "n": 0,
+      "d": 0,
+      "pct": null
+    },
+    "negatedCases": 16,
+    "excludedEquipmentContextViolations": []
+  },
+  "candidate": {
+    "revision": "68189cbd706d35bea77f0ccacfb24326e78fca57",
+    "correctNameSource": {
+      "suggéré": {
+        "n": 1,
+        "d": 450,
+        "pct": 0.22
+      },
+      "conservé": {
+        "n": 257,
+        "d": 450,
+        "pct": 57.11
+      }
+    },
+    "correctFreeNameSource": {
+      "suggéré": {
+        "n": 1,
+        "d": 160,
+        "pct": 0.63
+      },
+      "conservé": {
+        "n": 0,
+        "d": 160,
+        "pct": 0
+      }
+    },
+    "novelCombination": {
+      "n": 0,
+      "d": 0,
+      "pct": null
+    },
+    "negatedCases": 16,
+    "excludedEquipmentContextViolations": []
+  },
+  "outcomes": {
+    "name : abstention → erroné": 1,
+    "name : omis → correct": 7,
+    "name : omis → erroné": 6,
+    "body_region : omis → correct": 1,
+    "name : erroné → correct": 1
+  },
+  "differences": [
+    {
+      "id": "I-AMB-018",
+      "field": "name",
+      "before": "abstention",
+      "after": "erroné",
+      "previousValue": null,
+      "candidateValue": "Rétraction des omoplates"
+    },
+    {
+      "id": "I-MOB-0291",
+      "field": "name",
+      "before": "omis",
+      "after": "correct",
+      "previousValue": null,
+      "candidateValue": "Flexion-extension du poignet dans l’air coude tendu"
+    },
+    {
+      "id": "I-PHY-0132",
+      "field": "name",
+      "before": "omis",
+      "after": "erroné",
+      "previousValue": null,
+      "candidateValue": "Protraction des omoplates"
+    },
+    {
+      "id": "I-PHY-0054",
+      "field": "name",
+      "before": "omis",
+      "after": "correct",
+      "previousValue": null,
+      "candidateValue": "Flexion de genou ventral assistée par l’autre pied"
+    },
+    {
+      "id": "I-PHY-0124",
+      "field": "name",
+      "before": "omis",
+      "after": "erroné",
+      "previousValue": null,
+      "candidateValue": "Protraction des omoplates avec élastique"
+    },
+    {
+      "id": "I-MOB-0265",
+      "field": "name",
+      "before": "omis",
+      "after": "correct",
+      "previousValue": null,
+      "candidateValue": "Extension thoracique avec rouleau contre porte"
+    },
+    {
+      "id": "I-COR-0335",
+      "field": "name",
+      "before": "omis",
+      "after": "correct",
+      "previousValue": null,
+      "candidateValue": "Maintien de genoux regroupés suspendu"
+    },
+    {
+      "id": "I-MOB-0299",
+      "field": "name",
+      "before": "omis",
+      "after": "erroné",
+      "previousValue": null,
+      "candidateValue": "Rétraction des omoplates"
+    },
+    {
+      "id": "I-PHY-0116",
+      "field": "name",
+      "before": "omis",
+      "after": "correct",
+      "previousValue": null,
+      "candidateValue": "Rotation interne de l’épaule haut du bras horizontal"
+    },
+    {
+      "id": "I-PHY-0141",
+      "field": "name",
+      "before": "omis",
+      "after": "correct",
+      "previousValue": null,
+      "candidateValue": "Flexion du poignet lestée à la bouteille"
+    },
+    {
+      "id": "I-PHY-0134",
+      "field": "name",
+      "before": "omis",
+      "after": "erroné",
+      "previousValue": null,
+      "candidateValue": "Supination de l’avant-bras avec sangle"
+    },
+    {
+      "id": "I-MOB-0243",
+      "field": "body_region",
+      "before": "omis",
+      "after": "correct",
+      "previousValue": null,
+      "candidateValue": "Back"
+    },
+    {
+      "id": "I-PHY-0125",
+      "field": "name",
+      "before": "omis",
+      "after": "erroné",
+      "previousValue": null,
+      "candidateValue": "Protraction des omoplates avec élastique"
+    },
+    {
+      "id": "I-COR-0370",
+      "field": "name",
+      "before": "erroné",
+      "after": "correct",
+      "previousValue": "Adduction de hanche avec ballon",
+      "candidateValue": "ball-squeeze reverse crunch"
+    },
+    {
+      "id": "I-MOB-0300",
+      "field": "name",
+      "before": "omis",
+      "after": "erroné",
+      "previousValue": null,
+      "candidateValue": "Rétraction des omoplates"
+    },
+    {
+      "id": "I-PHY-0069",
+      "field": "name",
+      "before": "omis",
+      "after": "correct",
+      "previousValue": null,
+      "candidateValue": "Extension de hanche sur le côté genou plié"
+    }
+  ]
+}
