@@ -8,6 +8,74 @@ const integer=(value,max,label)=>{
   return Number(value);
 };
 export const isIntervalRoutine=mechanic=>['HIIT','TABATA'].includes(mechanic);
+export const PERSONAL_EXERCISE_TRACKING = Object.freeze({reps:'Répétitions',time:'Temps',distance:'Distance'});
+export const PERSONAL_EXERCISE_SIDES = Object.freeze({bilateral:'Bilatéral',unilateral:'Unilatéral',alternating:'Alterné'});
+export const PERSONAL_EXERCISE_TEXT_LIMIT = 4000;
+const own = (values, value) => Object.prototype.hasOwnProperty.call(values, value);
+
+export function normalizePersonalExerciseCategories(categories = []) {
+  if (!Array.isArray(categories) || categories.some(category => !own(ROUTINE_CATEGORIES, category))) {
+    throw new Error('Choisis des catégories de routine valides.');
+  }
+  const selected = [...new Set(categories)];
+  if (selected.includes('PHYSIO') && selected.length > 1) {
+    throw new Error('La catégorie Kiné s’utilise seule.');
+  }
+  return selected;
+}
+
+function personalChoice(options, value) {
+  if (value == null || value === '') return null;
+  if (!own(options, value)) throw new Error('Vérifie les caractéristiques de l’exercice personnel.');
+  return value;
+}
+
+export function normalizePersonalExerciseTraits({categories, tracking_mode, movement_side}) {
+  return {
+    categories: normalizePersonalExerciseCategories(categories),
+    tracking_mode: personalChoice(PERSONAL_EXERCISE_TRACKING, tracking_mode),
+    movement_side: personalChoice(PERSONAL_EXERCISE_SIDES, movement_side),
+  };
+}
+
+export function personalRoutineExerciseIssue(exercise, category, mechanic) {
+  if (exercise.categories?.length && !exercise.categories.includes(category)) {
+    return 'Cet exercice est classé dans une autre catégorie de routine.';
+  }
+  if (exercise.tracking_mode === 'distance' && isIntervalRoutine(mechanic)) {
+    return 'Une distance se prescrit dans Séries ou Circuit.';
+  }
+  return '';
+}
+
+function normalizeRoutinePersonalExercise(snapshot, occurrence, category, mechanic) {
+  const snapshotId = snapshot?.id;
+  if (typeof snapshotId !== 'string' || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(snapshotId) || occurrence.exercise_id != null) {
+    throw new Error('Référence d’exercice personnel invalide.');
+  }
+  const traits = normalizePersonalExerciseTraits(snapshot);
+  const issue = personalRoutineExerciseIssue(traits, category, mechanic);
+  if (issue) throw new Error(issue);
+  const unit = routineDoseUnit(occurrence);
+  if (!isIntervalRoutine(mechanic)) {
+    const expected = {reps:'reps',time:'duration',distance:'distance'}[traits.tracking_mode];
+    if (occurrence.doseMode === '' || unit === 'count' || (expected && unit !== expected)) {
+      throw new Error('Choisis une unité de prescription pour '+occurrence.name+'.');
+    }
+  }
+  const mode = occurrence.execution_side_mode;
+  if (traits.movement_side === 'unilateral' && !['single_side','successive','alternate_sets','split_interval'].includes(mode)) {
+    throw new Error('Choisis le côté à travailler pour '+occurrence.name+'.');
+  }
+  if ((traits.movement_side === 'alternating' && mode !== 'alternating') || (traits.movement_side === 'bilateral' && mode)) {
+    throw new Error('Vérifie la latéralité de '+occurrence.name+'.');
+  }
+  const instructions = snapshot.instructions ?? null;
+  if (instructions !== null && (typeof instructions !== 'string' || instructions.length > PERSONAL_EXERCISE_TEXT_LIMIT)) {
+    throw new Error('Consignes de l’exercice personnel invalides.');
+  }
+  return {id:snapshotId,...traits,instructions};
+}
 export const TABATA_CYCLES=8;
 export const TABATA_BLOCK_MINUTES=4;
 export const MAX_TABATA_BLOCKS=Math.floor(30/TABATA_BLOCK_MINUTES);
@@ -225,6 +293,9 @@ export function normalizeRoutineDraft(draft){
     const label=String(e.name??'').trim();
     if(!label||label.length>200)throw new Error('Renseigne le nom de l’exercice '+(i+1)+'.');
     const base={name:label,exercise_id:e.exercise_id??null};
+    if (e.personal_exercise != null) {
+      base.personal_exercise = normalizeRoutinePersonalExercise(e.personal_exercise,e,draft.category,mechanic);
+    }
     if(e.requires_side&&!e.execution_side_mode)throw new Error('Choisis le côté à travailler pour '+label+'.');
     if(e.execution_side_mode==='split_interval'&&(mechanic!=='HIIT'||parameters.work_seconds<2))throw new Error(label+' : choisis deux passages ou une durée d’effort permettant les deux côtés.');
     if(isIntervalRoutine(mechanic)){

@@ -1,0 +1,25 @@
+# Exercices personnels dans Mes routines
+
+[Périmètre et état du chantier](https://github.com/ugosansh6/ucoach-mobile/issues/52) · [Bibliothèque privée](https://github.com/ugosansh6/ucoach-mobile/issues/52#issuecomment-7395544065) · [Saisie assistée](https://github.com/ugosansh6/ucoach-mobile/issues/52#issuecomment-7395865718)
+
+## Socle observé
+
+Le lot démarre sur `ux-navigation-coach-v1` à `05155e7`. Le projet Supabase DEV `ugoach` (`fjjhzzwupjhcasoyerym`) contient 360 fiches dans `exercises`, 42 dans `routine_catalogue_exercises`, quatre routines enregistrées et aucune réalisation. Les quatre routines passent le validateur SQL v9. Les dernières migrations Routines concernent la latéralité en intervalles, la capacité Tabata et les valeurs communes de Circuit et Séries. La [CI du socle](https://github.com/ugosansh6/ucoach-mobile/actions/runs/47221339808) a réussi.
+
+Le catalogue dédié a ses propres favoris avec clé étrangère. Les favoris sportifs partagés restent consultables depuis Routines. Les brouillons sportifs `user_session_draft_items` pointent vers `exercises`. Les occurrences `workout_session_exercises` appartiennent aux séances sportives. Les routines utilisent des prescriptions JSONB, les réalisations quotidiennes utilisent la clé compte/routine/date et la reprise conserve le snapshot local de la routine.
+
+## Tables, droits et prescription
+
+- `user_personal_exercises` conserve le nom, les catégories de routine, le mode de suivi, la latéralité, la zone, la référence facultative à `equipment`, les consignes et le texte source. Seul le nom est obligatoire. Une fiche explicitement Kiné porte cette seule catégorie, conformément au contrat du catalogue dédié. Une fiche sans catégorie est utilisable dans chaque catégorie. Un champ `scope` réserve l’extension future, avec `ROUTINE` comme seule valeur autorisée.
+- L’API accepte les écritures authentifiées sur les seuls champs éditables. La RLS isole par compte et périmètre. L’archivage reprend `archived_at`, en lecture pour l’intégrité des références historiques. L’accès Mes exercices liste les fiches actives. Les favoris officiels restent dans leurs tables actuelles.
+- Une occurrence personnelle contient `exercise_id: null`, le nom et un instantané `personal_exercise` avec l’identifiant privé, les catégories, le type d’effort, la latéralité et les consignes affichées. Le trigger vérifie le propriétaire, le périmètre et les données de l’instantané lors de l’écriture de la routine. Une occurrence déjà enregistrée autorise la reprise de son instantané lors d’une édition ou d’une copie après modification ou archivage de la fiche. Si une autre session a modifié la fiche avant le premier enregistrement d’une occurrence, la sélection doit être rafraîchie.
+- Le validateur v10 vérifie l’instantané et délègue à v9 une projection sans la clé ajoutée. Le contrôle `routine_set_recovery_valid` conserve l’alignement exact avec la prescription persistée. Les quantités, tours et repos restent attachés à la routine. Les formats existants et les routines en texte libre suivent le contrat historique. Le Player conserve son exécution en place, avec une prescription de côté explicite pour l’unilatéral et un intervalle chronométré pour un mouvement compatible.
+- Les deux catalogues restent les entrées de la sélection officielle et des suggestions Coach. Les prescriptions et identifiants sportifs, leurs favoris, les brouillons de Ma semaine, les réalisations et les autorités C1–C4 conservent leurs chemins existants.
+
+## Vérification et reprise
+
+`node scripts/qa-personal-routine-exercises.cjs` vérifie le contrat JavaScript, la conservation de l’instantané, les anciens exercices en texte libre et la reprise. La recette SQL `supabase/tests/qa_routine_personal_exercises_rollback.sql` couvre les quatre formats, l’accès d’un second compte et le refus des références hors périmètre, la modification et l’archivage. Exécuter uniquement sur une base isolée ou DEV identifié. Le script s’exécute sous transaction avec deux comptes synthétiques et `ROLLBACK`.
+
+Le lot 01 est validé localement sur PostgreSQL embarqué avec les migrations Routines du dépôt, un espace Auth synthétique et une routine déjà enregistrée avant la migration. Ce contrôle complète le rejeu sur DEV.
+
+Migration `20261204000744_ticket52_personal_routine_exercises` appliquée à DEV. La recette SQL sous rollback passe avec deux comptes. Après vérification, RLS active, accès anonyme refusé, contrainte v10 validée, quatre routines conservées, aucune fixture persistée et catalogue 360 + 42. L’analyse sécurité Supabase ne signale aucun avis ciblant les objets du lot.

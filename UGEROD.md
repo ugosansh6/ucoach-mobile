@@ -10,6 +10,8 @@ Dans Mes routines, **Régularité** distingue les engagements hebdomadaires des 
 
 L’accueil de Mes routines ouvre Régularité depuis un aperçu de la semaine. La navigation horizontale par catégories utilise des libellés sans contour et un trait orange sous la sélection. Le bouton fixe de création utilise l’orange officiel et du texte foncé. Les cartes conservent leurs photographies en arrière-plan et leurs commandes. [Arbitrage et recette #52](https://github.com/ugosansh6/ucoach-mobile/issues/52).
 
+Les exercices personnels réutilisables appartiennent au compte qui les crée et sont réservés à Mes routines. La fiche privée et les prescriptions propres à chaque routine ont des cycles de vie distincts. [Contrat technique et recette](docs/backend/TICKET52_PERSONAL_ROUTINE_EXERCISES.md).
+
 ## Couvertures des contenus personnels
 
 Routines, modèles et programmes partagent la prévisualisation, le recadrage et le stockage privé des couvertures. Les anciennes couvertures de programmes peuvent être importées volontairement. Contrat et recette dans le [dossier Couvertures](docs/backend/TICKET59_PERSONAL_COVERS.md) et le [#59](https://github.com/ugosansh6/ucoach-mobile/issues/59).
