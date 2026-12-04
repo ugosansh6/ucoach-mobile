@@ -120,7 +120,14 @@ console.log('PASS exercise detail formatting: escaped/real breaks, numbered rows
 
 // Full exercise sheets delegate to a single component. No substitute variant imagery.
 const sharedDetail=fs.readFileSync('src/components/exercises/ExerciseDetail.js','utf8');
-assert.ok(sharedDetail.includes('<View style={styles.hero}>'));
+const gallery=fs.readFileSync('src/components/exercises/ExerciseArtworkGallery.js','utf8');
+assert.match(sharedDetail,/<ExerciseArtworkGallery key=\{frameKey\} frames=\{frames\}/);
+assert.match(sharedDetail,/<ExerciseArtworkGallery key=\{'expanded:'\+frameKey\} frames=\{frames\}[^\n]*expanded initialIndex=\{viewer.index\}/);
+assert.match(gallery,/<ScrollView ref=\{scroll\} horizontal pagingEnabled/);
+assert.match(gallery,/onPress=\{\(\)=>onOpen\?\.\(i\)\}/);
+assert.match(gallery,/Visuel non disponible/);
+assert.match(sharedDetail,/Fermer le visuel agrandi/);
+parser.parse(gallery,{sourceType:'module',plugins:['jsx']});
 assert.ok(!sharedDetail.includes('!exercise.routineOnly||imageUri'));
 assert.ok(!sharedDetail.includes('!exercise.routineOnly?<View style={styles.section}'));
 assert.ok(sharedDetail.includes('Cartographie musculaire non renseignée.'));
