@@ -40,7 +40,7 @@ const equipmentAliases = {
   E22:['anneau','anneaux','rings','gymnastic rings'],
 };
 const ignoredWords = new Set(('a au aux avec c ce ces comme d dans de des du en et for i je j la le les l ma me mes mon of on par pendant pour puis que s sa sans se son sur the to un une vais vers y fais fait passe mouvement exercice repetitions repetition maintiens maintien distance repetition secondes seconde minutes minute chrono chronometre droite gauche repetitions reps').split(' '));
-const singular = word => word.length>3 ? word.replace(/s$/,'') : word;
+const singular = word => word.length>3 && word!=='sans' ? word.replace(/s$/,'') : word;
 const words = text => normalizeExerciseSearch(text).split(' ').filter(Boolean).map(singular);
 const phrase = text => words(text).join(' ');
 const terms = text => words(text).filter(word=>!ignoredWords.has(word)&&!/^[0-9]+$/.test(word));
@@ -71,7 +71,16 @@ function readExplicit(text,equipment) {
   const regions=hits(regionLabels,categoryConflict?areaText.replace(/\b(?:gainage|gainag|core|abdo)\b/g,' '):areaText);
   const gearText=text.replace(/\bstep up\b/g,' ');
   const mentionedWith=gearText.match(/\bavec (.+)$/)?.[1];
+  const optionalEquipment=/\b(?:avec ou sans|with or without)\b/.test(gearText);
+  const noEquipment=!optionalEquipment&&equipmentAliases.E00.some(label=>hasWords(gearText,phrase(label)));
+  const excludedEquipment=new Set(equipment.flatMap(item=>{
+    if(item.id==='E00')return [];
+    const labels=[item.name,...(equipmentAliases[item.id]??[])].map(phrase).filter(Boolean);
+    return noEquipment||labels.some(key=>new RegExp('(?:^| )(?:sans|without|pas(?: de| d| du)?|ni|no) (?:aucun |aucune |un |une |de |d |the )?'+key+'(?: |$)').test(gearText))
+      ?[item.id]:[];
+  }));
   const gear=equipment.filter(item=>{
+    if(optionalEquipment||excludedEquipment.has(item.id))return false;
     const names=item.id==='E00'?equipmentAliases.E00:[item.name,...(equipmentAliases[item.id]??[])];
     return names.some(label=>{
       const key=phrase(label);
@@ -94,13 +103,16 @@ function readExplicit(text,equipment) {
     sideAlternates&&'alternating',sideTogether&&'bilateral',
     sideOne&&(!sideAlternates||/\b(?:unilateral|unipodal)\b/.test(text))&&'unilateral',
   ].filter(Boolean);
-  const negatedOnly=/^(?:pas (?:le|la|de|les)|ni )/.test(text);
+  const negatedOnly=/^(?:(?:surtout |non |merci )?pas (?:le|la|les|un|une)|ni |(?:ne |n )?(?:fai|veux|met) (?:plus|pa) )/.test(normalizeExerciseSearch(text))
+    && !/\b(?:mais|but)\b/.test(text);
   const sourcePositions=hits(positions,text);
   const opposing=opposingDirections.some(([a,b])=>a.test(text)&&b.test(text)&&/\bou\b/.test(text));
   return {
     body_region:negatedOnly?[]:regions,
     categories:categoryConflict?[]:categories,
     equipment_id:unrecognizedAccessory?[]:gear.map(item=>item.id),
+    excludedEquipment,
+    optionalEquipment,
     unrecognizedAccessory,
     tracking_mode:negatedOnly?[]:units,
     movement_side:explicitSides,
@@ -139,6 +151,7 @@ function rankCandidate(row,query,input,source) {
   if(opposingDirections.some(([a,b])=>(a.test(query)&&!b.test(query)&&b.test(referenceText)&&!a.test(referenceText))
     ||(b.test(query)&&!a.test(query)&&a.test(referenceText)&&!b.test(referenceText))))return null;
   const equipped=row.equipmentIds?.filter(id=>id!=='E00')??[];
+  if(equipped.some(id=>source.excludedEquipment.has(id))&&!row.equipmentOptional)return null;
   if(source.equipment_id.length===1&&equipped.length&&!equipped.includes(source.equipment_id[0])&&!row.equipmentOptional)return null;
   const requestedGear=source.equipment_id[0];
   if(!strongest.identity&&requestedGear&&requestedGear!=='E00'&&!equipped.includes(requestedGear)&&
@@ -204,8 +217,9 @@ export function analyzePersonalRoutineExercise(original,{catalogue=[],equipment=
   };
   for(const key of ['body_region','equipment_id','movement_side','tracking_mode']){
     const values=signals[key];
-    const suggested=values.length||signals.conflicting||key==='equipment_id'&&signals.unrecognizedAccessory?null:matchedValue(key,known);
-    fields[key]=values.length===1?field(values[0],'explicit'):suggested?field(suggested,'suggested'):field();
+    const suggested=values.length||signals.conflicting||key==='equipment_id'&&(signals.unrecognizedAccessory||signals.optionalEquipment)?null:matchedValue(key,known);
+    fields[key]=values.length===1?field(values[0],'explicit'):
+      suggested&&(key!=='equipment_id'||!signals.excludedEquipment.has(suggested))?field(suggested,'suggested'):field();
   }
   const allowed=new Set(selectRoutineCatalogue(catalogue,category,mechanic).map(row=>row.id));
   const eligible=scores.filter(({row})=>allowed.has(row.id)&&(!isIntervalRoutine(mechanic)||routineIntervalCompatible(row.id)));
