@@ -1,58 +1,26 @@
 import {exerciseNameSearchAliases,normalizeExerciseSearch,resolveExerciseNames} from '../utils/exerciseNames';
 import {exerciseMovementLabel} from '../utils/exerciseCatalogue';
 import {pickerZones} from '../utils/composerPickerPresentation';
-import {ROUTINE_CATALOGUE_IDS,routineIntervalCompatible,routinePrescriptionFor,selectRoutineCatalogue} from './routineCatalogue';
+import {routineIntervalCompatible,routinePrescriptionFor,selectRoutineCatalogue} from './routineCatalogue';
 import {isIntervalRoutine,ROUTINE_CATEGORIES} from './routineContract';
+import {hasWords,languageText,lexicalPhrase,lexicalTerms,movementPositions,opposedDirections,readRoutineLanguage} from './routineExerciseLanguage';
 
-// Only labels and synonyms for values the existing routine contract can express.
-const categoryLabels = {
-  MOBILITY:/\b(?:mobilite|mobilitee|mobility)\b/,
-  CORE:/\b(?:abdos?|gainage|gainag|core)\b/,
-  PHYSIO:/\b(?:kine|physio|physiotherapie|reeducation|reeduque)\b/,
-  CONDITIONING:/\b(?:cardio|conditionn?ing|conditionnement)\b/,
-};
-const regionLabels = {
-  Back:/\b(?:dos|lombaire|thoracique|colonne)\b/,
-  Core:/\b(?:abdos?|abdominaux|ventre|gainage|gainag|tronc|core)\b/,
-  Lower:/\b(?:hanche|jambe|cheville|genou|genoux|mollet|talon|pied|fesse|hip|ankle|knee|leg|calf|feet)\b/,
-  Upper:/\b(?:epaule|coude|poignet|bras|pectoral|shoulder|wrist|elbow|arm)\b/,
-  'Full Body':/\b(?:corps entier|full body)\b/,
-};
-const positions = {
-  standing:/\b(?:debout|standing)\b/,
-  seated:/\b(?:assi|assise|seated|sitting)\b/,
-  lying:/\b(?:allonge|allongee|couche|couchee|supine|prone|lying)\b/,
-  kneeling:/\b(?:a genoux|kneeling)\b/,
-  quadruped:/\b(?:quatre pattes|quatre appuis|quadruped)\b/,
-};
-const opposingDirections = [
-  [/\babduction\b/, /\badduction\b/],
-  [/\brotation externe\b/, /\brotation interne\b/],
-  [/\bflexion\b/, /\bextension\b/],
-];
-const variantConstraints = {
-  ankleWeight:/\b(?:lest(?:e|ee)? (?:de |a la |aux )?cheville|cheville leste|ankle weight)\b/,
-  isometric:/\b(?:isometric|isometrique|statique|static|sans (?:aucun )?mouvement|immobile)\b/,
+const constraints = {
+  static:/\b(?:isometric|isometrique|statique|static|sans (?:aucun )?mouvement|immobile|maintien|hold)\b/,
   eccentric:/\b(?:excentrique|eccentric|descente lente)\b/,
-  assistance:/\b(?:assiste|assistee|assisted|avec aide)\b/,
-  instability:/\b(?:swiss ball|wobble board|plateau proprioceptif|sur coussin)\b/,
+  assisted:/\b(?:assistee?|assisted|avec aide)\b/,
+  loaded:/\b(?:leste[e]?|weighted|avec (?:un |une |des )?(?:lest|charge)|ankle weight)\b/,
+  tilted:/\b(?:inclinee?|incline|elevated|sureleve[e]?)\b/,
+  crossed:/\b(?:croisee?|cross body|contralateral)\b/,
+  jumping:/\b(?:sautee?|jumping|avec saut)\b/,
+  noJump:/\b(?:sans saut|no jump|low impact|sans impact)\b/,
+  noPush:/\b(?:sans pompe|no push up)\b/,
+  doubleUnder:/\b(?:double unders?|deux tours)\b/,
+  longLever:/\b(?:levier long|long lever|cheville sur banc)\b/,
+  shortLever:/\b(?:levier court|short lever|genou sur banc)\b/,
 };
-const equipmentAliases = {
-  E00:['sans matériel','poids du corps','bodyweight','no equipment'],
-  E03:['haltère','dumbbell','db'],
-  E04:['kettlebell','kb'],
-  E05:['élastique','élastik','resistance band','elastic band','mini band'],
-  E08:['banc','bench'],
-  E20:['chaise','chair'],
-  E22:['anneau','anneaux','rings','gymnastic rings'],
-};
-const ignoredWords = new Set(('a au aux avec c ce ces comme d dans de des du en et for i je j la le les l ma me mes mon of on par pendant pour puis que s sa sans se son sur the to un une vais vers y fais fait passe mouvement exercice repetitions repetition maintiens maintien distance repetition secondes seconde minutes minute chrono chronometre droite gauche repetitions reps').split(' '));
-const singular = word => word.length>3 && word!=='sans' ? word.replace(/s$/,'') : word;
-const words = text => normalizeExerciseSearch(text).split(' ').filter(Boolean).map(singular);
-const phrase = text => words(text).join(' ');
-const terms = text => words(text).filter(word=>!ignoredWords.has(word)&&!/^[0-9]+$/.test(word));
-const hasWords = (text,part) => Boolean(part)&&(' '+text+' ').includes(' '+part+' ');
-const hits = (dictionary,text) => Object.entries(dictionary).filter(([,pattern])=>pattern.test(text)).map(([key])=>key);
+const hasConstraint = (key,text)=>constraints[key].test(text);
+const tagsOf = text => Object.keys(constraints).filter(key=>hasConstraint(key,text));
 const field = (value=null,source=null) => ({value,source});
 
 function nearWord(input,target) {
@@ -71,115 +39,69 @@ function nearWord(input,target) {
   return errors+input.length-left+target.length-right<=1;
 }
 
-function readExplicit(text,equipment) {
-  const areaText=text.replace(/\b(?:a genoux|bent knee|au pied|entre les genoux)\b/g,' ');
-  const categories=hits(categoryLabels,text);
-  const categoryConflict=(categories.length>1&&/\bou\b/.test(text))||categories.includes('PHYSIO')&&categories.length>1;
-  const regions=hits(regionLabels,categoryConflict?areaText.replace(/\b(?:gainage|gainag|core|abdo)\b/g,' '):areaText);
-  const gearText=text.replace(/\bstep up\b/g,' ');
-  const mentionedWith=gearText.match(/\bavec (.+)$/)?.[1];
-  const optionalEquipment=/\b(?:avec ou sans|with or without)\b/.test(gearText);
-  const noEquipment=!optionalEquipment&&equipmentAliases.E00.some(label=>hasWords(gearText,phrase(label)));
-  const excludedEquipment=new Set(equipment.flatMap(item=>{
-    if(item.id==='E00')return [];
-    const labels=[item.name,...(equipmentAliases[item.id]??[])].map(phrase).filter(Boolean);
-    return noEquipment||labels.some(key=>new RegExp('(?:^| )(?:sans|without|pas(?: de| d| du)?|ni|no) (?:aucun |aucune |un |une |de |d |the )?'+key+'(?: |$)').test(gearText))
-      ?[item.id]:[];
-  }));
-  const gear=equipment.filter(item=>{
-    if(optionalEquipment||excludedEquipment.has(item.id))return false;
-    const names=item.id==='E00'?equipmentAliases.E00:[item.name,...(equipmentAliases[item.id]??[])];
-    return names.some(label=>{
-      const key=phrase(label);
-      return hasWords(gearText,key)&&(!new RegExp('(?:^| )sans (?:aucun |aucune |un |une |de |d )?'+key+'(?: |$)').test(gearText)||item.id==='E00');
-    });
+const catalogueIndex = new WeakMap();
+function indexCatalogue(catalogue) {
+  if(catalogueIndex.has(catalogue))return catalogueIndex.get(catalogue);
+  const index=catalogue.map(row=>{
+    const names=[...new Set([row.name,row.originalName,...exerciseNameSearchAliases(row)].filter(Boolean))];
+    const head=languageText(names.join(' '));
+    const details=languageText([row.description,row.instructions].filter(Boolean).join(' '));
+    const positions=movementPositions(head);
+    return {row,aliases:names.map(label=>({phrase:lexicalPhrase(label),terms:lexicalTerms(label)})),
+      head,text:head+' '+details,positions:positions.length?positions:movementPositions(details),
+      knownGear:(row.equipmentIds??[]).filter(id=>id!=='E00'),
+      side:normalizeExerciseSearch(row.movementSide),modes:(row.trackingModes??[]).map(normalizeExerciseSearch)};
   });
-  const onlySupport=gear.length===1&&['E08','E20'].includes(gear[0].id);
-  const unrecognizedAccessory=Boolean(mentionedWith&&onlySupport&&!hasWords(mentionedWith,phrase(gear[0].name))&&
-    !(equipmentAliases[gear[0].id]??[]).some(value=>hasWords(mentionedWith,phrase(value))));
-  const units=[
-    /\b(?:repetition|rep)\b/.test(text)&&'reps',
-    /\b(?:maintien|maintien[st]?|tien[st]|hold|chronometre|seconde|minute)\b|\b\d+ s\b/.test(text)&&'time',
-    /\b(?:distance|metre|kilometre)\b|\b\d+ (?:m|km)\b/.test(text)&&'distance',
-  ].filter(Boolean);
-  const sideAlternates=/\b(?:alterne|alternant|alternance|alternating)\b/.test(text);
-  const sideTogether=/\b(?:bilateral|bilaterale|bilateraux|simultanement|en meme temp|ensemble)\b/.test(text);
-  const sideOne=/\b(?:unilateral|unilaterale|unipodal|une jambe a la foi|un bra a la foi|un seul bra|une seule jambe|jambe gauche|jambe droite|seul cote|un cote|un seul pied)\b/.test(text)
-    || /\b(?:extension|flexion|leve|releve|levee) (?:du |de |d |un )?bra (?:gauche|droit)\b/.test(text);
-  const explicitSides=[
-    sideAlternates&&'alternating',sideTogether&&'bilateral',
-    sideOne&&(!sideAlternates||/\b(?:unilateral|unipodal)\b/.test(text))&&'unilateral',
-  ].filter(Boolean);
-  const negatedOnly=/^(?:(?:surtout |non |merci )?pas (?:le|la|les|un|une)|ni |(?:ne |n )?(?:fai|veux|met) (?:plus|pa) )/.test(normalizeExerciseSearch(text))
-    && !/\b(?:mais|but)\b/.test(text);
-  const positivePositions=text.replace(/\b(?:pas|non|not) (?:debout|assis|assi|assise|standing|seated|a genoux)\b/g,' ');
-  const sourcePositions=hits(positions,positivePositions);
-  const opposing=opposingDirections.some(([a,b])=>a.test(text)&&b.test(text)&&/\bou\b/.test(text));
-  return {
-    body_region:negatedOnly?[]:regions,
-    categories:categoryConflict?[]:categories,
-    equipment_id:unrecognizedAccessory?[]:gear.map(item=>item.id),
-    excludedEquipment,
-    optionalEquipment,
-    unrecognizedAccessory,
-    tracking_mode:negatedOnly?[]:units,
-    movement_side:explicitSides,
-    positions:sourcePositions,
-    variantConstraints:hits(variantConstraints,text),
-    conflicting:opposing||categoryConflict||gear.length>1||units.length>1||explicitSides.length>1||
-      (sourcePositions.length>1&&/\bou\b/.test(text))||negatedOnly,
-  };
+  catalogueIndex.set(catalogue,index);
+  return index;
 }
 
-function candidateLabels(row) {
-  return [...new Set([row.name,row.originalName,...exerciseNameSearchAliases(row)].filter(Boolean))];
+function cleanTitle(original){
+  return original.trim().replace(/^(?:(?:mobilité|abdos|gainage|kiné|physio|cardio|conditioning)\s*[:,]\s*|(?:je cherche le nom de cet exercice|je cherche le nom)\s*:\s*)/iu,'')
+    .replace(/^[\s"'«]+|[\s"'».!?]+$/gu,'');
+}
+function titleCandidates(original){
+  const first=original.split(/[.!?;…\n]+|\s+[—–]\s+/u).slice(0,3)
+    .map(cleanTitle)
+    .map(part=>part.replace(/^(?:c[’']est mon truc|je (?:fais|pratique) (?:du |de la |des |un |une )?)\s*/iu,''));
+  return [...new Set(first.concat(cleanTitle(original)).filter(text=>text.length>0&&text.length<=145))]
+    .map(value=>({value,phrase:lexicalPhrase(value),terms:lexicalTerms(value)}));
+}
+function rankCandidate(candidate,queries){
+  let score=0;
+  for(const query of queries)for(const alias of candidate.aliases){
+    if(alias.phrase===query.phrase){score=Math.max(score,120);continue;}
+    const sameLength=alias.terms.length===query.terms.length;
+    if(!sameLength||alias.terms.length<1||alias.terms.length>7)continue;
+    const differences=alias.terms.reduce((count,term,i)=>count+Number(term!==query.terms[i]),0);
+    if(differences===0){score=Math.max(score,114);continue;}
+    if(differences===1&&alias.terms.every((term,i)=>nearWord(query.terms[i],term))&&
+      (alias.terms.length>1||alias.terms[0].length>=5))score=Math.max(score,105);
+  }
+  return score;
 }
 
-function rankCandidate(row,query,input,source) {
-  const aliasScores=candidateLabels(row).map(label=>{
-    const alias=phrase(label);
-    if(alias===query||alias.replaceAll(' ','')===query.replaceAll(' ',''))return {score:120,identity:true};
-    const target=terms(label);
-    if(!target.length)return {score:0,identity:false};
-    const overlap=target.filter(word=>input.some(token=>token===word||(input.length<=12&&nearWord(token,word)))).length;
-    const equivalent=overlap===target.length&&input.length===target.length&&target.length>1;
-    if(equivalent)return {score:105,identity:true};
-    // A name fragment must identify the movement, not equipment or a single generic word.
-    if(overlap<2)return {score:0,identity:false};
-    const aliasCoverage=overlap/target.length,inputCoverage=overlap/input.length;
-    const anchored=hasWords(query,alias);
-    return {score:Math.round(70*aliasCoverage+24*inputCoverage+(anchored?4:0)),identity:false,anchored};
-  });
-  const strongest=aliasScores.sort((a,b)=>b.score-a.score)[0];
-  if(!strongest?.score)return null;
-  const referenceText=phrase([row.name,row.originalName,row.description,row.instructions??''].join(' '));
-  if(source.variantConstraints.some(key=>!variantConstraints[key].test(referenceText)&&
-    !(key==='isometric'&&row.trackingModes?.length===1&&row.trackingModes[0]==='time'&&/\b(?:hold|maintien|garde|reste)\b/.test(referenceText))))return null;
-  const namedPositions=hits(positions,phrase([row.name,row.originalName].join(' ')));
-  const rowPositions=namedPositions.length?namedPositions:hits(positions,phrase(row.description));
-  if(source.positions.length===1&&!rowPositions.includes(source.positions[0])&&
-     (rowPositions.length||!strongest.identity))return null;
-  if(opposingDirections.some(([a,b])=>(a.test(query)&&!b.test(query)&&b.test(referenceText)&&!a.test(referenceText))
-    ||(b.test(query)&&!a.test(query)&&a.test(referenceText)&&!b.test(referenceText))))return null;
-  const equipped=row.equipmentIds?.filter(id=>id!=='E00')??[];
-  if(equipped.some(id=>source.excludedEquipment.has(id))&&!row.equipmentOptional)return null;
-  if(source.equipment_id.length===1&&equipped.length&&!equipped.includes(source.equipment_id[0])&&!row.equipmentOptional)return null;
-  const requestedGear=source.equipment_id[0];
-  if(!strongest.identity&&requestedGear&&requestedGear!=='E00'&&!equipped.includes(requestedGear)&&
-     !/\b(?:tenant|je tien)\b/.test(query))return null;
-  const family=phrase(exerciseMovementLabel(row.movementPattern??row.exerciseFamily));
-  const enrichment=strongest.identity?0:
-    (hasWords(query,family)?4:0)+Math.min(3,input.filter(token=>hasWords(referenceText,token)).length);
-  return {row,score:strongest.score+enrichment,identity:strongest.identity,anchored:strongest.anchored};
+const compatiblePositions=(source,candidate)=>source.some(value=>candidate.includes(value)||
+  value==='lying'&&candidate.some(x=>['supine','prone','sideLying'].includes(x)));
+function compatible(candidate,evidence,query,strict){
+  const {gear,side,positions,units}=evidence;
+  const {row,knownGear,text,modes}=candidate;
+  if(gear.optional||gear.conflicting||side.mixed||evidence.uncertain)return false;
+  if((gear.noGear&&knownGear.length||knownGear.some(id=>gear.negatives.has(id)))&&!row.equipmentOptional)return false;
+  if(gear.mentioned.some(item=>!knownGear.includes(item.id)&&!(item.id==='E01'&&row.equipmentOptional)))return false;
+  if(gear.free.some(item=>!hasWords(text,languageText(item.label))))return false;
+  if(positions.length&&candidate.positions.length&&!compatiblePositions(positions,candidate.positions))return false;
+  if(strict&&(positions.length>1||positions.length&&candidate.positions.length===0))return false;
+  if(side.value&&candidate.side&&side.value!==candidate.side)return false;
+  if(units.includes('distance')&&!modes.includes('distance'))return false;
+  if(tagsOf(query).some(key=>!hasConstraint(key,text)&&
+    !(key==='static'&&modes.length===1&&modes[0]==='time'&&/\b(?:tiens|garde|reste)\b/.test(text))))return false;
+  if(opposedDirections.some(([a,b])=>(a.test(query)&&!b.test(query)&&b.test(text)&&!a.test(text))
+      ||(b.test(query)&&!a.test(query)&&a.test(text)&&!b.test(text))))return false;
+  return true;
 }
 
-function possibleCategories(row) {
-  const codes=row.routineCategories??Object.keys(ROUTINE_CATEGORIES).filter(category=>ROUTINE_CATALOGUE_IDS[category].includes(row.id));
-  const general=codes.filter(category=>category!=='PHYSIO');
-  return general.length?general:codes;
-}
-
-function matchedValue(key,row) {
+function matchedValue(key,row){
   if(!row)return null;
   if(key==='body_region')return pickerZones.find(zone=>normalizeExerciseSearch(zone.key)===normalizeExerciseSearch(row.bodyRegion))?.key??null;
   if(key==='equipment_id')return row.equipmentIds?.length===1&&!row.equipmentOptional?row.equipmentIds[0]:null;
@@ -187,59 +109,59 @@ function matchedValue(key,row) {
     const side=normalizeExerciseSearch(row.movementSide);
     return ['bilateral','unilateral','alternating'].includes(side)?side:null;
   }
-  if(key==='tracking_mode'){
-    const modes=(row.trackingModes??[]).map(normalizeExerciseSearch).filter(mode=>['reps','time','distance'].includes(mode));
-    const profile=routinePrescriptionFor(row.id);
-    return modes.length===1&&!profile?.review?modes[0]:null;
-  }
-  return null;
+  const modes=(row.trackingModes??[]).map(normalizeExerciseSearch).filter(mode=>['reps','time','distance'].includes(mode));
+  return modes.length===1&&!routinePrescriptionFor(row.id)?.review?modes[0]:null;
 }
 
-function proposedName(original,query,known,signals,equipment) {
+function looksNamed(value){
+  const title=languageText(value);
+  return title&&title.split(' ').length<=15&&!/\b(?:je|j ai|tu|on|quand|pendant que|ce que|comment|je sais|puis je|c est|remplacer)\b/.test(title)
+    && !/^(?:et|ou|avec |sans |des mouvements?|le truc|la version|mon exo|ce mouvement|un mouvement|le geste)\b/.test(title);
+}
+function proposedName(original,known,evidence){
+  if(evidence.uncertain)return field();
   if(known)return field(resolveExerciseNames(known,'fr').primary,'suggested');
-  // Explicit lateral lift in standing position, without competing directions.
-  if(!signals.conflicting&&signals.positions[0]==='standing'&&signals.positions.length===1&&
-     /\b(?:leve|souleve) (?:la |une |ma )?jambe\b/.test(query)&&/\b(?:lateralement|sur le cote)\b/.test(query)){
-    const accessory=equipment.find(item=>item.id===signals.equipment_id[0]&&item.id!=='E00');
-    return field(exerciseMovementLabel('hip abduction')+' debout'+(accessory?' avec '+singular(accessory.name.toLocaleLowerCase('fr')):''),'suggested');
+  if(evidence.positions.includes('standing')&&
+     /\b(?:leve|souleve) (?:la |une |ma )?jambe\b/.test(evidence.positive)&&
+     /\b(?:lateralement|sur le cote)\b/.test(evidence.positive)){
+    const accessory=evidence.gear.selectable.includes('E05')?' avec élastique':'';
+    return field(exerciseMovementLabel('hip abduction')+' debout'+accessory,'suggested');
   }
-  const short=original.trim().replace(/^(?:mobilité|abdos|gainage|kiné|physio|cardio|conditioning)\s*[:,]\s*/iu,'');
-  const firstSentence=short.split(/(?<=[.!?])\s+/u)[0].replace(/[.!?]+$/u,'')
-    .replace(/,\s*(?:seule?\b|les répétitions\b|pendant\b|plusieurs répétitions\b|je compte\b).*$/iu,'');
-  const title=firstSentence.length<=200?firstSentence:firstSentence.slice(0,200).replace(/\s+\S*$/u,'');
-  return field(title||short.slice(0,200),'explicit');
+  const title=titleCandidates(original)[0]?.value;
+  return title&&looksNamed(title)?field(title,'explicit'):field();
 }
+const uniqueTop=list=>list[0]&&(!list[1]||list[0].score>=list[1].score+10)?list[0].candidate.row:null;
 
-export function analyzePersonalRoutineExercise(original,{catalogue=[],equipment=[],category,mechanic}={}) {
-  const query=phrase(original);
-  const input=[...new Set(terms(original))];
-  const signals=readExplicit(query,equipment);
-  const scores=(!query||signals.conflicting)?[]:catalogue.map(row=>rankCandidate(row,query,input,signals))
-    .filter(Boolean).sort((a,b)=>b.score-a.score || a.row.id.localeCompare(b.row.id));
-  const best=scores[0];
-  const known=best?.identity&&(!scores[1]||best.score>scores[1].score+5)?best.row:null;
-  const knownCategories=known?possibleCategories(known):[];
-  const validCategory=Object.prototype.hasOwnProperty.call(ROUTINE_CATEGORIES,category);
-  const fields={
-    name:proposedName(original,query,known,signals,equipment),
-    categories:signals.categories.length?field(signals.categories,'explicit'):
-      knownCategories.length===1?field(knownCategories,'suggested'):
-      validCategory&&!signals.conflicting?field([category],'context'):field([]),
-  };
-  for(const key of ['body_region','equipment_id','movement_side','tracking_mode']){
-    const values=signals[key];
-    const suggested=values.length||signals.conflicting||key==='equipment_id'&&(signals.unrecognizedAccessory||signals.optionalEquipment)?null:matchedValue(key,known);
-    fields[key]=values.length===1?field(values[0],'explicit'):
-      suggested&&(key!=='equipment_id'||!signals.excludedEquipment.has(suggested))?field(suggested,'suggested'):field();
+export function analyzePersonalRoutineExercise(original,{catalogue=[],equipment=[],category,mechanic}={}){
+  const evidence=readRoutineLanguage(original,equipment);
+  const queries=titleCandidates(original);
+  const ranked=[];
+  if(!evidence.uncertain&&queries.length){
+    for(const candidate of indexCatalogue(catalogue)){
+      const score=rankCandidate(candidate,queries);
+      if(score>=105&&compatible(candidate,evidence,evidence.positive,score<114))ranked.push({candidate,score});
+    }
+    ranked.sort((a,b)=>b.score-a.score||a.candidate.row.id.localeCompare(b.candidate.row.id));
   }
+  const known=uniqueTop(ranked);
+  const coherent=!evidence.uncertain&&!evidence.contradicted;
+  const context=Object.hasOwn(ROUTINE_CATEGORIES,category)&&coherent?[category]:[];
+  const equipmentId=evidence.gear.selectable.length===1&&!evidence.gear.free.length?evidence.gear.selectable[0]:null;
+  const derivedGear=coherent&&!evidence.gear.free.length&&!evidence.gear.mentioned.length&&!evidence.gear.noGear&&
+    !evidence.gear.optional&&!evidence.gear.unsupported?matchedValue('equipment_id',known):null;
+  const fields={
+    name:proposedName(original,known,evidence),
+    categories:evidence.categories.length?field(evidence.categories,'explicit'):field(context,context.length?'context':null),
+    body_region:evidence.region?field(evidence.region,'explicit'):coherent&&known?field(matchedValue('body_region',known),'suggested'):field(),
+    equipment_id:equipmentId?field(equipmentId,'explicit'):
+      derivedGear&&!evidence.gear.negatives.has(derivedGear)?field(derivedGear,'suggested'):field(),
+    movement_side:evidence.side.value?field(evidence.side.value,'explicit'):
+      coherent&&!evidence.side.mixed&&known?field(matchedValue('movement_side',known),'suggested'):field(),
+    tracking_mode:evidence.units.length===1?field(evidence.units[0],'explicit'):
+      coherent&&evidence.units.length===0&&known?field(matchedValue('tracking_mode',known),'suggested'):field(),
+  };
   const allowed=new Set(selectRoutineCatalogue(catalogue,category,mechanic).map(row=>row.id));
-  const eligible=scores.filter(({row})=>allowed.has(row.id)&&(!isIntervalRoutine(mechanic)||routineIntervalCompatible(row.id)));
-  const winner=eligible[0];
-  const runnerUp=eligible[1];
-  // Retain a unique strong candidate. A related child/parent may compete with the same base name.
-  const related=winner&&runnerUp&&(winner.row.variantOf===runnerUp.row.id||runnerUp.row.variantOf===winner.row.id);
-  const gap=related?15:10;
-  const suggestion=winner&&winner.identity&&
-    (!runnerUp||winner.score>=runnerUp.score+gap)?winner.row:null;
-  return {original,fields,suggestion};
+  const eligible=ranked.filter(({candidate:{row}})=>allowed.has(row.id)&&
+    (!isIntervalRoutine(mechanic)||routineIntervalCompatible(row.id)));
+  return {original,fields,suggestion:uniqueTop(eligible),preserveInstructions:evidence.needsOriginal};
 }
