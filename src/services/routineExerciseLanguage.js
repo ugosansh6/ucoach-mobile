@@ -61,16 +61,19 @@ export function writtenRegion(text) {
 }
 
 export function writtenSide(text) {
+  const effort=text.replace(/\b(?:avec|a) (?:les )?deux mains\b|\bun pied reste (?:pose |toujours )?au sol\b/g,' ');
   const phases=/\b(?:monte|montee|descente|redescends|redescente)\b.*\b(?:descends|descente|redescends|monte|montee)\b/.test(text);
-  const two=/\b(?:bilater\w*|pieds joints|les deux|deux (?:bras|jambes|mains|pieds)|simultanement|simultaneously|ensemble|en meme temps|two foot)\b/.test(text);
-  const alternates=/\b(?:altern\w*|tour a tour|un apres l autre|une apres l autre|l un apres l autre|l une apres l autre|d un cote puis de l autre|gauche puis (?:a |la )?droite|droite puis (?:a |la )?gauche|puis j inverse|puis je change|puis l autre|et j alterne)\b/.test(text);
-  const one=/\b(?:unilater\w*|unipodal\w*|single (?:leg|arm|foot)|un seul|une seule|une jambe a la fois|un bras a la fois|un pied|un cote|un bras|une jambe|un talon)\b/.test(text)||
-    /\b(?:jambe|pied|bras|main|genou|coude|epaule) (?:gauche|droite|droit)\b/.test(text);
-  const specific=/\b(?:jambe|pied|bras|main|genou|coude|epaule) (?:gauche|droite|droit) (?:seulement|uniquement)\b/.test(text);
+  const two=/\b(?:bilater\w*|pieds joints|deux (?:bras|jambes|mains|pieds|talons)|simultanement|simultaneously|ensemble|en meme temps|two foot)\b/.test(effort);
+  const alternates=/\b(?:altern\w*|tour a tour|(?:un|une|l un|l une|un pied|un bras) apres l autre|d un pied sur l autre|d un cote puis de l autre|gauche puis (?:de |a |la )?droite|droite puis (?:de |a |la )?gauche|puis j inverse|puis je change|je change de pied|avant de changer|tandis que l autre|puis l autre|et j alterne)\b/.test(effort);
+  const one=/\b(?:unilater\w*|unipodal\w*|single (?:leg|arm|foot)|un seul|une seule|une jambe a la fois|un bras a la fois|un pied|un cote|un bras|une jambe|un talon|un coude)\b/.test(effort)||
+    /\b(?:jambe|pied|bras|main|genou|coude|epaule) (?:gauche|droite|droit)\b/.test(effort);
+  const specific=/\b(?:jambe|pied|bras|main|genou|coude|epaule) (?:gauche|droite|droit)\b/.test(effort)&&!alternates;
+  const lateralSupport=/\b(?:sur un coude|sur le cote|de profil)\b/.test(effort)&&
+    /\b(?:planche|genou du dessus|bassin (?:haut|decolle)|bassin et le garde haut)\b/.test(effort);
   const mixed=(two&&one&&phases)||(/\b(?:unilater\w*|un seul|une seule)\b/.test(text)&&two)||
     (/\bou\b/.test(text)&&[two,alternates,one].filter(Boolean).length>1);
   if(mixed)return {value:null,mixed:true,specific};
-  return {value:alternates?'alternating':two?'bilateral':one?'unilateral':null,mixed:false,specific};
+  return {value:alternates?'alternating':lateralSupport?'unilateral':two?'bilateral':one?'unilateral':null,mixed:false,specific};
 }
 
 function measure(text){
@@ -199,7 +202,7 @@ function readGear(clauses,rows){
 }
 
 const rejectedAssertion=/^(?:(?:surtout |mais |non )?pas (?:le|la|les|un|une)|ni |no (?!equipment)|(?:je )?ne (?:fais|veux|mets) (?:plus|pas)|plus de )\b/;
-const doubt=/\b(?:je ne sais (?:plus|pas)|je sais pas|j ai oublie|je ne me rappelle|je me rappelle plus|je ne vois pas la difference|a verifier|faut que je verifie|je verifie|note contradictoire|j ai melange|impossible de redire|je cherche le nom de l exo de remplacement|exercice de remplacement|autre exercice|c est pour retrouver|ou au contraire)\b/;
+const doubt=/\b(?:je ne sais (?:plus|pas)|je sais pas|j ai oublie|je ne me rappelle|je me rappelle plus|je ne vois pas la difference|a verifier|faut que je verifie|je verifie|note contradictoire|j ai melange|impossible de redire|je voulais noter les deux|j ai mis les deux noms|peut etre les deux|je change d avis|je cherche le nom de l exo de remplacement|exercice de remplacement|autre exercice|c est pour retrouver|ou au contraire)\b/;
 const modeConflict=/\b(?:flexion|extension)\b.*\bou\b.*\b(?:flexion|extension)\b/;
 export function readRoutineLanguage(original,equipment) {
   const clauses=original.split(/[.!?;…\n]+|\b(?:mais|but)\b/iu).map(languageText).filter(Boolean);
@@ -217,7 +220,8 @@ export function readRoutineLanguage(original,equipment) {
   );
   const uncertain=hasRejectedMovement||doubt.test(positive)||contradicted;
   const classConflict=classEvidence.includes('PHYSIO')&&classEvidence.length>1||classEvidence.length>1&&/\bou\b/.test(positive);
-  return {language,positive,positions,gear,side,units,
+  const ambiguousSide=contradicted||/\b(?:impossible de redire|peut etre les deux|je change d avis|les deux noms|je voulais noter les deux)\b/.test(positive);
+  return {language,positive,positions,gear,side:ambiguousSide?{...side,value:null}:side,units,
     region:positive?writtenRegion(classConflict?positive.replace(/\b(?:gainage|abdos?|core)\b/g,' '):positive):null,
     categories:classConflict?[]:classEvidence,
     uncertain,contradicted,needsOriginal:side.mixed||side.specific||gear.free.length>0||
