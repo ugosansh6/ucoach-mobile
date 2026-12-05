@@ -1,4 +1,5 @@
 import ExerciseName from './ExerciseName';
+import { exerciseDetailPrescription } from '../../utils/exerciseDetailPrescription';
 import ExerciseArtworkGallery from './ExerciseArtworkGallery';
 import { exerciseArtworkFrames } from '../../utils/exerciseArtwork';
 import ExerciseDetailText from './ExerciseDetailText';
@@ -10,13 +11,13 @@ import { StatusBar } from 'expo-status-bar';
 import { fontFamilies } from '../../constants/typography';
 import AthleticMuscleMap from '../body/AthleticMuscleMap';
 import { getExerciseMuscles } from '../../services/exerciseService';
-import { exerciseRegionLabel, exerciseMovementLabel, exerciseImageUri } from '../../utils/exerciseCatalogue';
+import { exerciseRegionLabel, exerciseImageUri } from '../../utils/exerciseCatalogue';
 
 const MUSCLE_NAMES={M01:'Pectoraux',M02:'Grands dorsaux',M03:'Épaules',M04:'Biceps',M05:'Triceps',M06:'Quadriceps',M07:'Ischio-jambiers',M08:'Fessiers',M09:'Mollets',M10:'Grands droits',M11:'Obliques',M12:'Lombaires',M13:'Trapèzes'};
 
 // The same presentation can be reused in another context by supplying its
 // own actions. This component never saves, prescribes or starts a workout.
-export default function ExerciseDetail({ visible=true, embedded=false, exercise, dose, doseLabel, index, count, colors, isDark, brandIcon,
+export default function ExerciseDetail({ visible=true, embedded=false, exercise, doseLabel, index, count, colors, isDark, brandIcon, context='catalogue',
   editable=false, onClose, onReplace, onRemove, onPrevious, onNext,
   closeLabel='Retour à la séance', onSelect, selectLabel='Ajouter à la séance', selectDisabled=false, selectHint=null, favorite=false, onToggleFavorite }) {
   const styles=makeStyles(colors);
@@ -47,15 +48,14 @@ export default function ExerciseDetail({ visible=true, embedded=false, exercise,
   const secondary=known.filter(m=>m.priority==='secondary');
   const colorsByMuscle={};
   secondary.forEach(m=>{colorsByMuscle[m.id]='#A7B19F';});
-  primary.forEach(m=>{colorsByMuscle[m.id]=colors.accent;});
+  primary.forEach(m=>{colorsByMuscle[m.id]=colors.secondaryAccent;});
   const description=normalizeExerciseDetailText(exercise.description);
   const instructions=normalizeExerciseDetailText(exercise.instructions);
   const tips=normalizeExerciseDetailText(exercise.tips);
   const area=exercise.area||exerciseRegionLabel(exercise.bodyRegion);
-  const prescription=dose?.prescription_json??dose??{};
-  const kg=prescription.load_kg??dose?.load_kg;
-  const load=kg!=null?`${kg} kg${prescription.load_scope==='per_implement'?' par élément':''}`:prescription.band_resistance_label?`Élastique ${prescription.band_resistance_label}`:null;
-  const meta=[exercise.area??exerciseRegionLabel(exercise.bodyRegion),exerciseMovementLabel(exercise.movementPattern)].filter(Boolean).join(' · ');
+  const prescription=exerciseDetailPrescription(doseLabel,context);
+  const equipment=Array.isArray(exercise.equipmentNames)?exercise.equipmentNames.filter(Boolean):null;
+  const equipmentRows=equipment===null?[]:equipment.length?equipment:['Poids du corps'];
   async function toggleFavorite(){
     setFavoriteBusy(true);
     setFavoriteError(false);
@@ -76,8 +76,11 @@ export default function ExerciseDetail({ visible=true, embedded=false, exercise,
         <View style={{gap:5}}>
           {Number.isInteger(index)&&count>0?<Text style={styles.kicker}>EXERCICE {index+1}/{count}</Text>:null}
           <ExerciseName exercise={exercise} detail accessibilityRole="header" style={styles.title}/>
-          {doseLabel?<Text style={styles.dose}>{doseLabel}</Text>:null}
-          {meta?<Text style={styles.muted}>{meta}</Text>:null}
+          {prescription.metrics.length||prescription.notes.length?<View style={styles.prescription}>
+            {prescription.metrics.length?<View style={styles.metrics}>{prescription.metrics.map((metric,i)=><View key={i} style={styles.metric}><Text style={styles.metricValue}>{metric.value}</Text><Text style={styles.metricLabel}>{metric.caption}</Text></View>)}</View>:null}
+            {prescription.notes.map((note,i)=><Text key={i} style={styles.body}>{note}</Text>)}
+          </View>:null}
+          {description&&instructions&&description!==instructions?<ExerciseDetailText value={description} style={styles.body}/>:null}
           {onToggleFavorite?<Pressable accessibilityRole="checkbox" accessibilityState={{checked:favorite,disabled:favoriteBusy}} disabled={favoriteBusy} onPress={toggleFavorite} style={styles.secondaryClose}>
             <Ionicons name={favorite?'heart':'heart-outline'} size={19} color={colors.accent}/>
             <Text style={styles.link}>{favorite?'Retirer des favoris':'Ajouter aux favoris'}</Text>
@@ -85,26 +88,35 @@ export default function ExerciseDetail({ visible=true, embedded=false, exercise,
           {favoriteError?<Text accessibilityRole="alert" style={styles.muted}>Impossible de modifier le favori. Réessaie.</Text>:null}
         </View>
         {exercise.warning?<View style={styles.warning}><Ionicons name="alert-circle-outline" size={18} color={colors.secondaryAccent}/><Text style={[styles.body,{flex:1}]}>{exercise.recommendationReason||'Mouvement similaire déjà sélectionné'}</Text></View>:null}
-        <View style={styles.panel}>
-          {description?<View style={styles.section}><Text style={styles.sectionTitle}>Objectif du mouvement</Text><ExerciseDetailText value={description} style={styles.body} markerStyle={styles.number}/></View>:null}
-          {instructions&&instructions!==description?<View style={styles.section}><Text style={styles.sectionTitle}>Consignes</Text><ExerciseDetailText value={instructions} style={styles.body} markerStyle={styles.number}/></View>:null}
-          {tips&&tips!==description&&tips!==instructions?<View style={styles.section}><Text style={styles.sectionTitle}>Point d’attention</Text><ExerciseDetailText value={tips} style={styles.body} markerStyle={styles.number}/></View>:null}
-          {!description&&!instructions&&!tips?<View style={styles.section}><Text style={styles.sectionTitle}>Objectif du mouvement</Text><Text style={styles.muted}>Consignes détaillées non renseignées.</Text></View>:null}
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Zones ciblées</Text>
-            {muscleState==='loading'?<ActivityIndicator color={colors.accent}/>:muscleState==='error'?<Pressable onPress={()=>setRetry(v=>v+1)}><Text style={styles.link}>Zones indisponibles · Réessayer</Text></Pressable>:null}
-            {muscleState==='ready'&&!primary.length&&!secondary.length?<>{area?<Text style={styles.body}>{area}</Text>:null}<Text style={styles.muted}>Cartographie musculaire non renseignée.</Text></>:null}
-            {primary.length||secondary.length?<><View style={styles.maps} pointerEvents="none">
-              <View style={styles.mapColumn}><View style={styles.map}><AthleticMuscleMap side="front" colorsByMuscle={colorsByMuscle}/></View><Text style={styles.muted}>Face</Text></View>
-              <View style={styles.mapColumn}><View style={styles.map}><AthleticMuscleMap side="back" colorsByMuscle={colorsByMuscle}/></View><Text style={styles.muted}>Dos</Text></View>
-            </View>
-            {primary.length?<Text style={styles.body}><Text style={styles.strong}>Principaux · </Text>{primary.map(m=>MUSCLE_NAMES[m.id]).join(' · ')}</Text>:null}
-            {secondary.length?<Text style={styles.body}><Text style={styles.strong}>Secondaires · </Text>{secondary.map(m=>MUSCLE_NAMES[m.id]).join(' · ')}</Text>:null}</>:null}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Consignes</Text>
+          {instructions?<ExerciseDetailText value={instructions} style={styles.body} markerStyle={styles.number} premiumSteps/>:
+            !description&&!tips?<Text style={styles.muted}>Consignes détaillées non renseignées.</Text>:
+            description?<ExerciseDetailText value={description} style={styles.body} markerStyle={styles.number} premiumSteps/>:<Text style={styles.muted}>Consignes détaillées non renseignées.</Text>}
+          {tips&&tips!==description&&tips!==instructions?<View style={styles.attention}>
+            <Ionicons name="alert-circle-outline" size={22} color={colors.secondaryAccent}/>
+            <View style={{flex:1,minWidth:0,gap:5}}><Text style={styles.attentionTitle}>Point d’attention</Text><ExerciseDetailText value={tips} style={styles.body}/></View>
+          </View>:null}
+        </View>
+        <View style={styles.dividedSection}>
+          <Text style={styles.sectionTitle}>Muscles sollicités</Text>
+          {muscleState==='loading'?<ActivityIndicator color={colors.accent}/>:muscleState==='error'?<Pressable onPress={()=>setRetry(v=>v+1)}><Text style={styles.link}>Zones indisponibles · Réessayer</Text></Pressable>:null}
+          <View style={styles.maps} pointerEvents="none">
+            <View style={styles.mapColumn}><View style={styles.map}><AthleticMuscleMap side="front" colorsByMuscle={colorsByMuscle}/></View><Text style={styles.muted}>Face</Text></View>
+            <View style={styles.mapColumn}><View style={styles.map}><AthleticMuscleMap side="back" colorsByMuscle={colorsByMuscle}/></View><Text style={styles.muted}>Dos</Text></View>
           </View>
-          <View style={styles.section}><Text style={styles.sectionTitle}>Matériel</Text><Text style={styles.body}>{Array.isArray(exercise.equipmentNames)?exercise.equipmentNames.join(' · ')||'Poids du corps':'Matériel non renseigné'}</Text>
-            {load?<Text style={styles.body}><Text style={styles.strong}>Charge conseillée · </Text>{load}</Text>:null}
-            {exercise.missingEquipment?.length?<Text style={styles.muted}>Matériel manquant : {exercise.missingEquipment.join(' · ')}</Text>:null}
-          </View>
+          {primary.length?<View style={styles.legend}><View style={[styles.swatch,{backgroundColor:colors.secondaryAccent}]}/><View style={{flex:1,gap:3}}><Text style={styles.muted}>Muscles principaux</Text><Text style={styles.strong}>{primary.map(m=>MUSCLE_NAMES[m.id]).join(' · ')}</Text></View></View>:null}
+          {secondary.length?<View style={styles.legend}><View style={[styles.swatch,{backgroundColor:'#A7B19F'}]}/><View style={{flex:1,gap:3}}><Text style={styles.muted}>Muscles secondaires</Text><Text style={styles.strong}>{secondary.map(m=>MUSCLE_NAMES[m.id]).join(' · ')}</Text></View></View>:null}
+          {muscleState==='ready'&&!primary.length&&!secondary.length?<>{area?<Text style={styles.body}>{area}</Text>:null}<Text style={styles.muted}>Cartographie musculaire non renseignée.</Text></>:null}
+        </View>
+        <View style={styles.dividedSection}>
+          <Text style={styles.sectionTitle}>Matériel</Text>
+          {equipmentRows.map((item,i)=><View key={i} style={styles.equipmentRow}>
+            <View style={styles.equipmentIcon}><Ionicons name={item==='Poids du corps'?'body-outline':'barbell-outline'} size={23} color={colors.text}/></View>
+            <View style={{flex:1,gap:3}}><Text style={styles.strong}>{item}</Text>{item==='Poids du corps'?<Text style={styles.muted}>Aucun équipement nécessaire</Text>:null}</View>
+          </View>)}
+          {equipment===null?<Text style={styles.muted}>Matériel non renseigné</Text>:null}
+          {exercise.missingEquipment?.length?<Text style={styles.muted}>Matériel manquant : {exercise.missingEquipment.join(' · ')}</Text>:null}
         </View>
         {(onPrevious||onNext)?<View style={styles.navigation}>
           {onPrevious?<Pressable accessibilityRole="button" onPress={onPrevious} style={styles.navButton}><Ionicons name="chevron-back" size={17} color={colors.accent}/><Text style={styles.link}>Précédent</Text></Pressable>:<View/>}
@@ -140,22 +152,26 @@ function makeStyles(c){return StyleSheet.create({
   iconButton:{width:44,height:44,justifyContent:'center',alignItems:'center'},
   headerCenter:{flexDirection:'row',alignItems:'center',gap:8},logo:{width:26,height:26},
   headerTitle:{fontFamily:fontFamilies.semiBold,fontSize:14,color:c.text},
-  scroll:{width:'100%',maxWidth:820,alignSelf:'center',padding:16,gap:16,paddingBottom:24},
+  scroll:{width:'100%',maxWidth:820,alignSelf:'center',padding:18,gap:22,paddingBottom:28},
   viewer:{...StyleSheet.absoluteFillObject,backgroundColor:'#101114',zIndex:100,elevation:20},
   viewerHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:16,paddingVertical:8,gap:12},
   viewerTitle:{flex:1,color:'#fff',fontFamily:fontFamilies.semiBold,fontSize:16},
   viewerClose:{width:44,height:44,alignItems:'center',justifyContent:'center'},
   kicker:{fontFamily:fontFamilies.bold,fontSize:10,letterSpacing:1,color:c.accent},
-  title:{fontFamily:fontFamilies.bold,fontSize:24,lineHeight:30,color:c.text},
-  dose:{fontFamily:fontFamilies.semiBold,fontSize:14,lineHeight:20,color:c.text},
+  title:{fontFamily:fontFamilies.bold,fontSize:29,lineHeight:36,color:c.text},
+  prescription:{backgroundColor:c.surface,borderRadius:14,padding:12,gap:8,marginTop:8},metrics:{flexDirection:'row',flexWrap:'wrap',gap:8},metric:{flexGrow:1,flexBasis:90,minWidth:0,alignItems:'center',paddingVertical:6,gap:4},metricValue:{fontFamily:fontFamilies.bold,fontSize:24,lineHeight:30,color:c.text,textAlign:'center'},metricLabel:{fontFamily:fontFamilies.medium,fontSize:12,color:c.textSecondary,textAlign:'center'},
   muted:{fontFamily:fontFamilies.medium,fontSize:12,lineHeight:17,color:c.textSecondary},
   body:{fontFamily:fontFamilies.regular,fontSize:14,lineHeight:21,color:c.textSecondary},
-  strong:{fontFamily:fontFamilies.semiBold,color:c.text},
-  panel:{borderRadius:14,borderWidth:1,borderColor:c.border,backgroundColor:c.surface,paddingHorizontal:14},
-  section:{paddingVertical:13,gap:7,borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:c.border},
-  sectionTitle:{fontFamily:fontFamilies.bold,fontSize:15,lineHeight:21,color:c.text},
-  step:{flexDirection:'row',alignItems:'flex-start',gap:8},number:{fontFamily:fontFamilies.bold,fontSize:13,lineHeight:21,color:c.accent},
-  maps:{flexDirection:'row',justifyContent:'center',gap:18},mapColumn:{alignItems:'center',width:'43%',maxWidth:150,gap:4},map:{width:'100%',aspectRatio:220/432,maxHeight:220},
+  strong:{fontFamily:fontFamilies.semiBold,fontSize:14,lineHeight:21,color:c.text},
+  section:{gap:13},
+  dividedSection:{gap:13,borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:c.border,paddingTop:20},
+  sectionTitle:{fontFamily:fontFamilies.bold,fontSize:18,lineHeight:24,color:c.text},
+  number:{fontFamily:fontFamilies.bold,fontSize:25,lineHeight:30,color:c.background==='#07090C'?'#A7B19F':c.accent,minWidth:33},
+  attention:{flexDirection:'row',alignItems:'flex-start',gap:10,padding:13,borderRadius:12,backgroundColor:c.surface},
+  attentionTitle:{fontFamily:fontFamilies.semiBold,fontSize:14,color:c.text},
+  maps:{flexDirection:'row',justifyContent:'center',gap:18},mapColumn:{alignItems:'center',flex:1,maxWidth:160,gap:5},map:{width:'100%',aspectRatio:220/432,maxHeight:220},
+  legend:{flexDirection:'row',alignItems:'flex-start',gap:10},swatch:{width:10,height:10,borderRadius:5,marginTop:5},
+  equipmentRow:{flexDirection:'row',alignItems:'center',gap:12},equipmentIcon:{width:46,height:46,borderRadius:12,backgroundColor:c.surface,alignItems:'center',justifyContent:'center'},
   warning:{flexDirection:'row',alignItems:'flex-start',gap:8},
   navigation:{flexDirection:'row',justifyContent:'space-between'},navButton:{minHeight:44,flexDirection:'row',alignItems:'center',gap:4},
   link:{fontFamily:fontFamilies.semiBold,fontSize:13,lineHeight:18,color:c.accent},

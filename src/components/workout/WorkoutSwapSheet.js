@@ -283,7 +283,7 @@ export default function WorkoutSwapSheet({
           </ScrollView>
         </View>
         {activeDetail?.row ? <ExerciseDetail embedded exercise={activeDetail.row} colors={colors} isDark={isDark}
-          doseLabel={!activeDetail.choice && typeof exercise?.prescription === 'string' ? exercise.prescription : undefined}
+          context={activeDetail.choice?'catalogue':'player'} doseLabel={!activeDetail.choice && typeof exercise?.prescription === 'string' ? exercise.prescription : undefined}
           onClose={closeDetail} closeLabel={copy.back}
           onSelect={activeDetail.choice ? () => select(activeDetail.choice) : undefined}
           selectLabel={activeDetail.choice?.undo ? copy.undo : copy.choose} selectDisabled={disabled}

@@ -72,8 +72,8 @@ for(const theme of Object.values(ugerodThemes)){
  assert.match(solo,/Musculation/);assert.match(solo,/45 min/);assert.doesNotMatch(solo,/role="tab"/);
  const mixed=renderToStaticMarkup(React.createElement(Overview.ComposerMovementTabs,{blocks:[{type:'STRENGTH',label:'Musculation',minutes:20},{type:'WOD',label:'WOD',minutes:15}],selectedIndex:1,colors}));
  assert.match(mixed,/WOD/);assert.match(mixed,/aria-selected="true"/);
- const detail=renderToStaticMarkup(React.createElement(Detail,{exercise:{id:'EX321',name:'Band Row',description:'Tirage',instructions:'1. Fixe l’élastique.\n2. Tire.',tips:'Contrôle',equipmentNames:['Élastiques']},doseLabel:'5 séries × 5 reps · repos 75 s',index:0,count:4,colors,editable:true,onReplace(){},onRemove(){},onClose(){},onNext(){}}));
- assert.match(detail,/Band Row/);assert.ok(detail.includes("Tirage horizontal avec élastique"));assert.match(detail,/5 séries × 5 reps/);assert.match(detail,/Fixe l’élastique/);assert.match(detail,/Élastiques/);assert.match(detail,/Remplacer/);assert.match(detail,/Retirer/);assert.match(detail,/Démonstration de Band Row · Départ/);assert.match(detail,/Galerie des illustrations/);assert.match(detail,/Agrandir : Band Row · Départ/);assert.match(detail,/Agrandir : Band Row · Arrivée/);assert.match(detail,/Afficher la position : Départ/);assert.match(detail,/Afficher la position : Arrivée/);assert.doesNotMatch(detail,/Afficher la position : Intermédiaire/);assert.doesNotMatch(detail,/Visuel non disponible/);assert.doesNotMatch(detail,/Commencer l’exercice/);
+ const detail=renderToStaticMarkup(React.createElement(Detail,{exercise:{id:'EX321',name:'Band Row',description:'Tirage',instructions:'1. Fixe l’élastique.\n2. Tire.',tips:'Contrôle',equipmentNames:['Élastiques']},context:'player',doseLabel:'5 séries × 5 reps · repos 75 s',index:0,count:4,colors,editable:true,onReplace(){},onRemove(){},onClose(){},onNext(){}}));
+ assert.match(detail,/Band Row/);assert.ok(detail.includes("Tirage horizontal avec élastique"));assert.match(detail,/Séries/);assert.match(detail,/Répétitions/);assert.match(detail,/75 s/);assert.match(detail,/Repos/);assert.ok(detail.indexOf('Consignes')<detail.indexOf('Muscles sollicités')&&detail.indexOf('Muscles sollicités')<detail.indexOf('Matériel'));assert.match(detail,/Face/);assert.match(detail,/Dos/);assert.ok(detail.includes('>01<'));assert.match(detail,/Fixe l’élastique/);assert.match(detail,/Élastiques/);assert.match(detail,/Remplacer/);assert.match(detail,/Retirer/);assert.match(detail,/Démonstration de Band Row · Départ/);assert.match(detail,/Galerie des illustrations/);assert.match(detail,/Agrandir : Band Row · Départ/);assert.match(detail,/Agrandir : Band Row · Arrivée/);assert.match(detail,/Afficher la position : Départ/);assert.match(detail,/Afficher la position : Arrivée/);assert.doesNotMatch(detail,/Afficher la position : Intermédiaire/);assert.doesNotMatch(detail,/Visuel non disponible/);assert.doesNotMatch(detail,/Commencer l’exercice/);
  const readonly=renderToStaticMarkup(React.createElement(Detail,{exercise:{id:'cardio',name:'Cardio'},colors,onClose(){}}));assert.doesNotMatch(readonly,/Remplacer|Retirer/);assert.match(readonly,/Visuel non disponible/);assert.doesNotMatch(readonly,/Démonstration de Cardio/);assert.doesNotMatch(readonly,/Agrandir :|Afficher la position :/);
  const three=renderToStaticMarkup(React.createElement(Detail,{exercise:{id:'EX146',name:'Burpee'},colors,onClose(){}}));
  assert.match(three,/Agrandir : Burpee · Départ/);assert.match(three,/Agrandir : Burpee · Intermédiaire/);assert.match(three,/Agrandir : Burpee · Arrivée/);assert.match(three,/Afficher la position : Intermédiaire/);
@@ -84,8 +84,8 @@ console.log('PASS compact movement header, solo/mixed tabs, reusable exercise de
 
 for(const theme of Object.values(ugerodThemes)){
  const exercise={id:'EX321',name:'Band Row',instructions:'Tire avec contrôle',equipmentNames:['Élastiques']};
- const browse=renderToStaticMarkup(React.createElement(Detail,{exercise,colors:theme.colors,onClose(){},onSelect(){},closeLabel:'Retour aux exercices'}));
- assert.match(browse,/Ajouter à la séance/);assert.match(browse,/Retour aux exercices/);assert.doesNotMatch(browse,/Retour à la séance|Remplacer|Retirer|Dosage à calibrer/);
+ const browse=renderToStaticMarkup(React.createElement(Detail,{exercise,colors:theme.colors,onClose(){},onSelect(){},doseLabel:'999 séries × 888 reps · repos 777 s',closeLabel:'Retour aux exercices'}));
+ assert.doesNotMatch(browse,/999|888 reps|777 s|Répétitions/);assert.match(browse,/Ajouter à la séance/);assert.match(browse,/Retour aux exercices/);assert.doesNotMatch(browse,/Retour à la séance|Remplacer|Retirer|Dosage à calibrer/);
  const full=renderToStaticMarkup(React.createElement(Detail,{exercise,colors:theme.colors,onClose(){},onSelect(){},selectDisabled:true,selectHint:'Bloc complet'}));
  assert.match(full,/Bloc complet/);assert.match(full,/aria-disabled="true"/);
  const replacement=renderToStaticMarkup(React.createElement(Detail,{exercise,colors:theme.colors,onClose(){},onSelect(){},selectLabel:'Choisir ce remplacement'}));
@@ -135,3 +135,10 @@ for(const theme of Object.values(ugerodThemes)){
   assert.equal((html.match(/>[\d]\.<\/(?:div|span)>/g)||[]).length,3);
 }
 console.log('PASS actual exercise detail list render, two themes');
+
+const {exerciseDetailPrescription}=load('src/utils/exerciseDetailPrescription.js');
+assert.deepEqual(exerciseDetailPrescription('8 tours · 20 s effort / 10 s repos','player'),{metrics:[{value:'8',caption:'Tours'},{value:'20 s',caption:'Effort'},{value:'10 s',caption:'Repos'}],notes:[]});
+assert.deepEqual(exerciseDetailPrescription('3 × 10 reps / côté · alterner les côtés','player'),{metrics:[{value:'3',caption:'Séries'},{value:'10 / côté',caption:'Répétitions'}],notes:['alterner les côtés']});
+assert.deepEqual(exerciseDetailPrescription('Protocole cardio','player'),{metrics:[],notes:['Protocole cardio']});
+assert.deepEqual(exerciseDetailPrescription('8 tours · 20 s effort','catalogue'),{metrics:[],notes:[]});
+console.log('PASS premium exercise detail: exact prescription display, context gating and preserved source text');

@@ -471,7 +471,7 @@ export function RoutineDetail({routine,catalogue,ownerId,busy,coverLibrary,onEdi
   <Pressable accessibilityRole="button" disabled={busy} onPress={onEdit} style={{...s.row,justifyContent:'center',minHeight:44}}>
    <Ionicons name="create-outline" size={18} color={c.textSecondary}/><Text style={s.label}>Modifier ma routine</Text>
   </Pressable>
-  {detail?<ExerciseDetail key={detail.exercise.id} exercise={detail.exercise} doseLabel={doseText(routine.exercises[detail.index],routine,detail.index)}
+  {detail?<ExerciseDetail key={detail.exercise.id} exercise={detail.exercise}
    index={detail.index} count={routine.exercises.length} colors={c} isDark={isDark} onClose={()=>setDetail(null)} closeLabel="Retour à ma routine"/>:null}
  </View>;
 }
@@ -1179,8 +1179,21 @@ export function RoutineEditor({draft,busy,patch,changeExercise,move,addPersonal,
  </View>;
 }
 export function RoutinePlayer({routine,catalogue,step,running,busy,onToggle,onNext,onFinish,onAside,onAbandon}){
- const {colors:c}=useUgerodTheme(),s=theme(c);
- const [instructionId,setInstructionId]=useState(null);
+ const {colors:c,isDark}=useUgerodTheme(),s=theme(c);
+ const [instructionId,setInstructionId]=useState(null),[playerDetail,setPlayerDetail]=useState(null);
+ const detailRequest=useRef(0);
+ useEffect(()=>()=>{detailRequest.current+=1;},[]);
+ function closePlayerDetail(){detailRequest.current+=1;setPlayerDetail(null);}
+ async function openPlayerDetail(exercise,index){
+  const request=++detailRequest.current;
+  const id=exercise.exercise_id;
+  const fallback={...exercise,id:id??exercise.personal_exercise?.id,name:exercise.name,routineOnly:!id||String(id).startsWith('RTN_'),instructions:exercise.personal_exercise?.instructions??exercise.instructions};
+  const known=id?catalogue?.find(row=>row.id===id):null;
+  const label=doseText(exercise,routine,index);
+  setPlayerDetail({exercise:known??fallback,label,index});
+  if(id&&!known){const row=await getRoutineExerciseById(id).catch(()=>null);if(row&&request===detailRequest.current)setPlayerDetail({exercise:row,label,index});}
+ }
+
  if(step.phase==='done')return <View style={{...s.panel,alignItems:'stretch',gap:20,paddingVertical:28}}><View style={{alignItems:'center',gap:10}}><Ionicons name="checkmark-circle-outline" size={70} color={c.accent}/><Text style={{...s.heading,fontSize:40,lineHeight:44}}>ROUTINE TERMINÉE</Text><Text style={{...s.muted,textAlign:'center'}}>Seule ta réalisation du jour sera enregistrée.</Text></View><Button title="Valider ma routine" icon="checkmark-outline" primary onPress={onFinish} disabled={busy}/><Button title="Mettre de côté" onPress={onAside} disabled={busy}/><Button title="Abandonner" onPress={onAbandon} disabled={busy}/></View>;
  const current=routine.exercises[step.index],interval=isIntervalRoutine(routine.mechanic),rest=step.phase==='rest';
  const personalInstructions=current.personal_exercise?.instructions;
@@ -1201,7 +1214,7 @@ export function RoutinePlayer({routine,catalogue,step,running,busy,onToggle,onNe
   <View style={{flexDirection:'row',gap:4}}>{fixed?Array.from({length:8},(_,i)=><View key={i} style={{flex:1,height:5,borderRadius:3,backgroundColor:i<(step.round-1)%8?c.accent:i===(step.round-1)%8?c.secondaryAccent:c.border}}/>):routine.exercises.length<=16?routine.exercises.map((_,i)=><View key={i} style={{flex:1,height:5,borderRadius:3,backgroundColor:i<step.index?c.accent:i===step.index?c.secondaryAccent:c.border}}/>):<View style={{flex:1,height:5,borderRadius:3,backgroundColor:c.border,overflow:'hidden'}}><View style={{width:((step.index+1)/routine.exercises.length*100)+'%',height:5,backgroundColor:c.secondaryAccent}}/></View>}</View>
   <View style={{...s.panel,gap:18,paddingVertical:24,alignItems:'stretch'}}>
    <View style={{alignItems:'center',gap:8}}><CategoryMark category={routine.category} size={62}/><Text style={s.eyebrow}>{phaseLabel}</Text>{rest?<Text style={{...s.heading,fontSize:36,lineHeight:39,textAlign:'center'}}>RÉCUPÉRATION</Text>:<ExerciseName exercise={displayedExercise(current,catalogue)} style={{...s.heading,fontSize:27,textAlign:'center'}}/>}{!rest&&current.execution_side_mode==='split_interval'?<Text style={s.muted}>{step.side==='left'?'1/2 · Puis changer de côté':'2/2 · Récupération ensuite'}</Text>:null}{!rest&&step.side?<Text style={{...s.label,color:c.secondaryAccent}}>{current.exercise_id==='EXW026'&&current.count_semantics==='per_side'?(step.side==='left'?'Bras gauche':'Bras droit'):(step.side==='left'?'Côté gauche':'Côté droit')}</Text>:null}{!rest&&current.execution_side_mode==='alternating'?<Text style={s.muted}>{interval?'Alterne les côtés pendant l’effort':'Alterne les côtés · quantité totale affichée'}</Text>:null}</View>
-   {!rest?<PlayerExerciseArtwork exercise={current}/>:null}
+   {!rest?<><PlayerExerciseArtwork exercise={current}/><Pressable accessibilityRole="button" onPress={()=>openPlayerDetail(current,step.index)} style={{alignSelf:'center',flexDirection:'row',alignItems:'center',gap:7,minHeight:44}}><Ionicons name="information-circle-outline" size={18} color={c.accent}/><Text style={{...s.label,color:c.accent}}>Fiche exercice</Text></Pressable></>:null}
    {step.remaining!=null?<><View style={{width:220,height:220,alignSelf:'center',alignItems:'center',justifyContent:'center'}}><Svg width={220} height={220} viewBox="0 0 220 220" style={{position:'absolute'}}><Circle cx={110} cy={110} r={96} fill="none" stroke={c.borderStrong} strokeWidth={8}/><Circle cx={110} cy={110} r={96} fill="none" stroke={ringColor} strokeWidth={8} strokeLinecap="round" strokeDasharray={2*Math.PI*96} strokeDashoffset={2*Math.PI*96*(1-fraction)} rotation="-90" origin="110,110"/></Svg><Text style={{...s.eyebrow,color:c.textSecondary}}>{running?phaseLabel:'EN PAUSE'}</Text><Text style={{color:c.text,fontFamily:fontFamilies.display,fontSize:72,lineHeight:78,fontVariant:['tabular-nums']}}>{clock(step.remaining)}</Text><Text style={s.muted}>SUR {total} S</Text></View><Button title={running?'Pause':'Démarrer le chrono'} icon={running?'pause':'play'} primary onPress={onToggle} disabled={busy}/></>:<><View style={{alignItems:'center',paddingVertical:20}}><Text style={{color:c.text,fontFamily:fontFamilies.display,fontSize:96,lineHeight:100}}>{current.execution_target_count??current.distance_meters??routineStepReps(current)}</Text><Text style={s.eyebrow}>{current.execution_target_count!=null?current.count_unit.toUpperCase():current.distance_meters!=null?'MÈTRES':'RÉPÉTITIONS'}</Text></View><Button title={current.execution_side_mode==='successive'?'Valider ce côté':routine.mechanic==='SETS_REPS'?'Valider la série':'Valider l’exercice'} primary icon="checkmark-outline" onPress={onNext} disabled={busy}/></>}
   </View>
   {!rest&&instructionKey?<View style={{...s.panel,paddingVertical:0,gap:4}}>
@@ -1216,5 +1229,6 @@ export function RoutinePlayer({routine,catalogue,step,running,busy,onToggle,onNe
   </View>:null}
   <View style={{...s.panel,flexDirection:'row',alignItems:'center'}}><Ionicons name="arrow-forward-outline" size={24} color={c.accent}/><View style={{flex:1,gap:3}}><Text style={s.eyebrow}>À SUIVRE</Text>{nextStep.phase==='work'?<ExerciseName exercise={displayedExercise(routine.exercises[nextStep.index],catalogue)} fallback={nextTitle} style={s.label}/>:<Text style={s.label}>{nextTitle}</Text>}{nextStep.phase==='work'&&nextStep.side?<Text style={s.muted}>{nextStep.side==='left'?'Côté gauche':'Côté droit'}</Text>:null}{afterRest&&afterRest.phase!=='done'?<ExerciseName exercise={displayedExercise(routine.exercises[afterRest.index],catalogue)} prefix="Puis · " style={s.muted}/>:null}</View></View>
   <View style={s.row}><View style={{flex:1}}><Button title="Mettre de côté" onPress={onAside} disabled={busy}/></View><View style={{flex:1}}><Button title="Abandonner" onPress={onAbandon} disabled={busy}/></View></View>
+  {playerDetail?<ExerciseDetail key={playerDetail.exercise.id??playerDetail.exercise.name} exercise={playerDetail.exercise} context="player" doseLabel={playerDetail.label} colors={c} isDark={isDark} onClose={closePlayerDetail} closeLabel="Retour à ma routine"/>:null}
  </View>;
 }

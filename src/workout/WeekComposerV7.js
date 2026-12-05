@@ -2181,7 +2181,6 @@ export default function WeekComposerV7() {
       </View>:null}
 
       {detailExercise ? <ExerciseDetail key={detailExercise.id} visible exercise={detailExercise}
-        dose={movementDose(detailExercise)} doseLabel={movementDoseLabel(detailExercise)}
         index={detailIndex} count={selectedCandidateObjects.length} colors={colors} isDark={isDark}
         brandIcon={brandIcon} editable={activeBlock.type !== 'CARDIO'} onClose={() => setExpandedExerciseId(null)}
         onReplace={() => { setExpandedExerciseId(null); openExercisePicker(detailExercise.id); }}

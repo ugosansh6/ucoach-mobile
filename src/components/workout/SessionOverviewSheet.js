@@ -679,7 +679,7 @@ function ExerciseDetailModal({ visible, exercise, canSwap, onClose, onSwap, colo
   const row=metadata?.id===id?metadata:null;
   const detail={...exercise,...(row??{}),id,exerciseId:id};
   return <ExerciseDetail key={id??exercise.name} exercise={detail} colors={colors} isDark={isDark}
-    doseLabel={exercise.prescription||'Suis la prescription affichée dans ta séance.'}
+    context="player" doseLabel={typeof exercise.prescription==='string'?exercise.prescription:null}
     onClose={onClose} closeLabel="Retour à la séance" editable={canSwap} onReplace={canSwap?onSwap:undefined}/>;
 }
 
