@@ -142,3 +142,23 @@ assert.deepEqual(exerciseDetailPrescription('3 × 10 reps / côté · alterner l
 assert.deepEqual(exerciseDetailPrescription('Protocole cardio','player'),{metrics:[],notes:['Protocole cardio']});
 assert.deepEqual(exerciseDetailPrescription('8 tours · 20 s effort','catalogue'),{metrics:[],notes:[]});
 console.log('PASS premium exercise detail: exact prescription display, context gating and preserved source text');
+
+// Real DEV screenshot / EX523 source regression in both themes.
+const {premiumExerciseSteps}=load('src/utils/exerciseDetailText.js');
+const situpInstructions="Allonge-toi sur le dos, fléchis les genoux, puis redresse le buste de manière contrôlée avant de revenir au sol.";
+const situpDose="8 rounds · 20s travail / 10s repos";
+assert.deepEqual(exerciseDetailPrescription(situpDose,'player'),{metrics:[{value:'8',caption:'Tours'},{value:'20 s',caption:'Effort'},{value:'10 s',caption:'Repos'}],notes:[]});
+assert.deepEqual(exerciseDetailPrescription('8 rounds · 20s / 10s','player'),exerciseDetailPrescription(situpDose,'player'));
+assert.deepEqual(premiumExerciseSteps(situpInstructions).map(x=>x.marker),['01','02','03']);
+assert.deepEqual(premiumExerciseSteps('Maintiens une cadence régulière.').map(x=>x.marker),['01']);
+assert.deepEqual(premiumExerciseSteps('1. Place les pieds.\\n2. Descends puis remonte.').map(x=>x.text),['Place les pieds.','Descends puis remonte.']);
+const {exerciseDetailMuscles}=load('src/utils/exerciseDetailMuscles.js');
+const actualMuscles=exerciseDetailMuscles([{id:'M10',priority:'primary'},{id:'M14',priority:'secondary'}],'#FF6B19');
+assert.deepEqual(actualMuscles.colorsByMuscle,{M10:'#FF6B19'});assert.deepEqual(actualMuscles.unmapped,['Psoas']);assert.equal(actualMuscles.secondary[0].id,'M14');
+for(const theme of Object.values(ugerodThemes)){
+ const html=renderToStaticMarkup(React.createElement(Detail,{exercise:{id:'EX523',name:'Sit-up',instructions:situpInstructions,equipmentNames:[]},context:'player',doseLabel:situpDose,colors:theme.colors,onClose(){}}));
+ for(const t of ['Tours','Effort','Repos','>01<','>02<','>03<'])assert.ok(html.includes(t),t);
+ assert.doesNotMatch(html,/8 rounds|20s travail/);
+ const design=renderToStaticMarkup(React.createElement(Detail,{exercise:{id:'EX523',name:'Sit-up',instructions:situpInstructions},doseLabel:situpDose,colors:theme.colors,onClose(){}}));assert.doesNotMatch(design,/Tours|Effort|Repos/);
+}
+console.log('PASS actual EX523 screenshot labels, prose steps, mapped/deep muscle distinction and design gating');

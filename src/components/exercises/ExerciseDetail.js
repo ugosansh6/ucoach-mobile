@@ -13,7 +13,7 @@ import AthleticMuscleMap from '../body/AthleticMuscleMap';
 import { getExerciseMuscles } from '../../services/exerciseService';
 import { exerciseRegionLabel, exerciseImageUri } from '../../utils/exerciseCatalogue';
 
-const MUSCLE_NAMES={M01:'Pectoraux',M02:'Grands dorsaux',M03:'Épaules',M04:'Biceps',M05:'Triceps',M06:'Quadriceps',M07:'Ischio-jambiers',M08:'Fessiers',M09:'Mollets',M10:'Grands droits',M11:'Obliques',M12:'Lombaires',M13:'Trapèzes'};
+import { MUSCLE_NAMES, exerciseDetailMuscles } from '../../utils/exerciseDetailMuscles';
 
 // The same presentation can be reused in another context by supplying its
 // own actions. This component never saves, prescribes or starts a workout.
@@ -43,12 +43,7 @@ export default function ExerciseDetail({ visible=true, embedded=false, exercise,
     return ()=>{active=false;};
   },[id,retry,exercise?.routineOnly]);
   if(!exercise)return null;
-  const known=muscles.filter(m=>MUSCLE_NAMES[m.id]);
-  const primary=known.filter(m=>m.priority==='primary');
-  const secondary=known.filter(m=>m.priority==='secondary');
-  const colorsByMuscle={};
-  secondary.forEach(m=>{colorsByMuscle[m.id]='#A7B19F';});
-  primary.forEach(m=>{colorsByMuscle[m.id]=colors.secondaryAccent;});
+  const {primary,secondary,colorsByMuscle,unmapped}=exerciseDetailMuscles(muscles,colors.secondaryAccent);
   const description=normalizeExerciseDetailText(exercise.description);
   const instructions=normalizeExerciseDetailText(exercise.instructions);
   const tips=normalizeExerciseDetailText(exercise.tips);
@@ -77,7 +72,7 @@ export default function ExerciseDetail({ visible=true, embedded=false, exercise,
           {Number.isInteger(index)&&count>0?<Text style={styles.kicker}>EXERCICE {index+1}/{count}</Text>:null}
           <ExerciseName exercise={exercise} detail accessibilityRole="header" style={styles.title}/>
           {prescription.metrics.length||prescription.notes.length?<View style={styles.prescription}>
-            {prescription.metrics.length?<View style={styles.metrics}>{prescription.metrics.map((metric,i)=><View key={i} style={styles.metric}><Text style={styles.metricValue}>{metric.value}</Text><Text style={styles.metricLabel}>{metric.caption}</Text></View>)}</View>:null}
+            {Array.from({length:Math.ceil(prescription.metrics.length/3)},(_,row)=><View key={row} style={styles.metrics}>{prescription.metrics.slice(row*3,row*3+3).map((metric,i)=><View key={i} style={styles.metric}><Text style={styles.metricValue}>{metric.value}</Text><Text style={styles.metricLabel}>{metric.caption}</Text></View>)}</View>)}
             {prescription.notes.map((note,i)=><Text key={i} style={styles.body}>{note}</Text>)}
           </View>:null}
           {description&&instructions&&description!==instructions?<ExerciseDetailText value={description} style={styles.body}/>:null}
@@ -107,6 +102,7 @@ export default function ExerciseDetail({ visible=true, embedded=false, exercise,
           </View>
           {primary.length?<View style={styles.legend}><View style={[styles.swatch,{backgroundColor:colors.secondaryAccent}]}/><View style={{flex:1,gap:3}}><Text style={styles.muted}>Muscles principaux</Text><Text style={styles.strong}>{primary.map(m=>MUSCLE_NAMES[m.id]).join(' · ')}</Text></View></View>:null}
           {secondary.length?<View style={styles.legend}><View style={[styles.swatch,{backgroundColor:'#A7B19F'}]}/><View style={{flex:1,gap:3}}><Text style={styles.muted}>Muscles secondaires</Text><Text style={styles.strong}>{secondary.map(m=>MUSCLE_NAMES[m.id]).join(' · ')}</Text></View></View>:null}
+          {unmapped.length?<Text style={styles.muted}>Non représenté sur les silhouettes : {unmapped.join(' · ')}.</Text>:null}
           {muscleState==='ready'&&!primary.length&&!secondary.length?<>{area?<Text style={styles.body}>{area}</Text>:null}<Text style={styles.muted}>Cartographie musculaire non renseignée.</Text></>:null}
         </View>
         <View style={styles.dividedSection}>
@@ -152,19 +148,19 @@ function makeStyles(c){return StyleSheet.create({
   iconButton:{width:44,height:44,justifyContent:'center',alignItems:'center'},
   headerCenter:{flexDirection:'row',alignItems:'center',gap:8},logo:{width:26,height:26},
   headerTitle:{fontFamily:fontFamilies.semiBold,fontSize:14,color:c.text},
-  scroll:{width:'100%',maxWidth:820,alignSelf:'center',padding:18,gap:22,paddingBottom:28},
+  scroll:{width:'100%',maxWidth:820,alignSelf:'center',padding:16,gap:16,paddingBottom:24},
   viewer:{...StyleSheet.absoluteFillObject,backgroundColor:'#101114',zIndex:100,elevation:20},
   viewerHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:16,paddingVertical:8,gap:12},
   viewerTitle:{flex:1,color:'#fff',fontFamily:fontFamilies.semiBold,fontSize:16},
   viewerClose:{width:44,height:44,alignItems:'center',justifyContent:'center'},
   kicker:{fontFamily:fontFamilies.bold,fontSize:10,letterSpacing:1,color:c.accent},
   title:{fontFamily:fontFamilies.bold,fontSize:29,lineHeight:36,color:c.text},
-  prescription:{backgroundColor:c.surface,borderRadius:14,padding:12,gap:8,marginTop:8},metrics:{flexDirection:'row',flexWrap:'wrap',gap:8},metric:{flexGrow:1,flexBasis:90,minWidth:0,alignItems:'center',paddingVertical:6,gap:4},metricValue:{fontFamily:fontFamilies.bold,fontSize:24,lineHeight:30,color:c.text,textAlign:'center'},metricLabel:{fontFamily:fontFamilies.medium,fontSize:12,color:c.textSecondary,textAlign:'center'},
+  prescription:{backgroundColor:c.surface,borderRadius:14,padding:12,gap:8,marginTop:8},metrics:{flexDirection:'row',gap:6},metric:{flex:1,minWidth:0,alignItems:'center',paddingVertical:4,gap:3},metricValue:{fontFamily:fontFamilies.bold,fontSize:24,lineHeight:30,color:c.text,textAlign:'center'},metricLabel:{fontFamily:fontFamilies.medium,fontSize:12,color:c.textSecondary,textAlign:'center'},
   muted:{fontFamily:fontFamilies.medium,fontSize:12,lineHeight:17,color:c.textSecondary},
   body:{fontFamily:fontFamilies.regular,fontSize:14,lineHeight:21,color:c.textSecondary},
   strong:{fontFamily:fontFamilies.semiBold,fontSize:14,lineHeight:21,color:c.text},
-  section:{gap:13},
-  dividedSection:{gap:13,borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:c.border,paddingTop:20},
+  section:{gap:10},
+  dividedSection:{gap:11,borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:c.border,paddingTop:16},
   sectionTitle:{fontFamily:fontFamilies.bold,fontSize:18,lineHeight:24,color:c.text},
   number:{fontFamily:fontFamilies.bold,fontSize:25,lineHeight:30,color:c.background==='#07090C'?'#A7B19F':c.accent,minWidth:33},
   attention:{flexDirection:'row',alignItems:'flex-start',gap:10,padding:13,borderRadius:12,backgroundColor:c.surface},
