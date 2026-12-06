@@ -87,11 +87,13 @@ export async function loadSurface() {
     throw gltf.reason ?? maskResult.reason ?? new Error('Maillage manquant');
   }
   const palette = Array.from({ length: ZONE_COUNT + 1 }, () => new Vector4(0, 0, 0, 0));
+  const skin = meshes.find((mesh) => mesh.material.name === 'Gris mat');
   for (const mesh of meshes) {
     mesh.geometry.computeBoundingSphere();
-    if (mesh.material.name !== 'Gris mat') continue;
-    mesh.material.color.set(SKIN_COLOR);
-    attachPalette(mesh.material, mask.texture, palette);
+  }
+  if (skin) {
+    skin.material.color.set(SKIN_COLOR);
+    attachPalette(skin.material, mask.texture, palette);
   }
 
   return {
@@ -110,8 +112,9 @@ export async function loadSurface() {
       apply(config.primary, config.primaryColor);
       apply(config.selected, config.primaryColor);
     },
-    pick(uv) {
-      if (!uv) return null;
+    pick(hit) {
+      if (!hit?.uv || hit.object !== skin) return null;
+      const { uv } = hit;
       const x = Math.max(0, Math.min(mask.width - 1, Math.floor(uv.x * mask.width)));
       const y = Math.max(0, Math.min(mask.height - 1, Math.floor(uv.y * mask.height)));
       const packedMask = mask.bytes[y * mask.width + x];

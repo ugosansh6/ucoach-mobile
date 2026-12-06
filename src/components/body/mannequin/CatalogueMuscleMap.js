@@ -12,7 +12,12 @@ const cameraActions = [
 ];
 const initialPhase = Platform.OS === 'web' ? 'waiting' : 'loading';
 
-export default function CatalogueMuscleMap({ primary, secondary, hasSurfaceMuscles, fallback, colors, isDark }) {
+export default function CatalogueMuscleMap({ character = 'male', ...props }) {
+  const model = character === 'female' ? 'female' : 'male';
+  return <MuscleMap key={model} character={model} {...props} />;
+}
+
+function MuscleMap({ character, primary, secondary, hasSurfaceMuscles, fallback, colors, isDark }) {
   const [phase, setPhase] = useState(initialPhase);
   const [showColors, setShowColors] = useState(true);
   const [active, setActive] = useState(() => !AppState.currentState || AppState.currentState === 'active');
@@ -73,7 +78,7 @@ export default function CatalogueMuscleMap({ primary, secondary, hasSurfaceMuscl
       borderColor: colors.border,
       backgroundColor: colors.surface,
     }]}>
-      <ViewerHost ref={viewer} onEvent={onEvent} />
+      <ViewerHost ref={viewer} character={character} onEvent={onEvent} />
       {!ready && <View style={[styles.loading, { backgroundColor: colors.surface }]} pointerEvents="none">
         <ActivityIndicator color={colors.secondaryAccent} accessibilityLabel="Chargement du mannequin 3D" />
       </View>}

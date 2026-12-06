@@ -32,6 +32,8 @@ Sur demande d’Ugo, le mannequin debout s’affiche par défaut dans **Muscles 
 
 Le short anthracite opaque délimite la coloration aux surfaces visibles. Les muscles recouverts figurent dans la liste des muscles sollicités. Le kaki des muscles secondaires est `#97A28D`.
 
+La fiche **Floor Tuck L-Sit** (`EX480`, L-Sit groupé au sol) utilise le mannequin féminin validé par Ugo. La visionneuse charge sa version debout et le repli 2D reprend les vues de face et de dos de ce modèle. Les couleurs et la liste suivent les associations musculaires du catalogue.
+
 ## Synthèse Mouvements — décision du 24 novembre 2026
 
 Sur validation d'Ugo, la page Mouvements utilise trois cartes horizontales icône + valeur, sans libellés visibles « Durée / Lieu / Objectif », puis un quatrième bloc pour les zones ciblées (précision après recette du 24/11) et des onglets de blocs plus visibles avec leur durée. Les cartes d'exercices affichent une vignette, le nom et la prescription courte ; les grosses coches sont retirées, les détails donnent accès au matériel, à la charge et aux actions Remplacer/Retirer. Le lien « Ajuster les blocs et leurs durées » est retiré de cette page ; l'étape Structure reste accessible par le parcours existant. Les prescriptions et le moteur sont conservés. Les vignettes utilisent les images déjà disponibles ou un emplacement neutre ; la galerie d'exercices par images reste une perspective distincte. Contrat détaillé dans `docs/COMPOSER_UX_CONTRACT.md`, suivi dans #40.

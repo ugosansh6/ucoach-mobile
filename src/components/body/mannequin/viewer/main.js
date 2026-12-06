@@ -215,7 +215,7 @@ async function start() {
       refreshCamera();
       raycaster.setFromCamera(pointer, camera);
       const hit = raycaster.intersectObjects(surface.meshes, false)[0];
-      const id = surface.pick(hit?.uv);
+      const id = surface.pick(hit);
       if (id) emit('musclePress', { id });
     },
   });

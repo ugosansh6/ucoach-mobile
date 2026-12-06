@@ -2,11 +2,12 @@ import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import { StyleSheet } from 'react-native';
 import { WebView } from 'react-native-webview';
 import html from './generated/viewerHtml';
+import femaleHtml from './generated/viewerFemaleHtml';
 import { BODY_MAP_CHANNEL } from './messages';
 
-const source = { html };
+const sources = { male: { html }, female: { html: femaleHtml } };
 
-const ViewerHost = forwardRef(function ViewerHost({ onEvent }, ref) {
+const ViewerHost = forwardRef(function ViewerHost({ character, onEvent }, ref) {
   const webview = useRef(null);
   useImperativeHandle(ref, () => ({
     send({ type, state, action }) {
@@ -30,7 +31,7 @@ const ViewerHost = forwardRef(function ViewerHost({ onEvent }, ref) {
   }
 
   const fail = () => onEvent({ type: 'failure' });
-  return <WebView ref={webview} source={source} containerStyle={StyleSheet.absoluteFill}
+  return <WebView ref={webview} source={sources[character]} containerStyle={StyleSheet.absoluteFill}
     style={styles.transparent} accessibilityLabel="Mannequin 3D interactif"
     originWhitelist={['*']} onShouldStartLoadWithRequest={(request) => request.url === 'about:blank'}
     scrollEnabled={false} bounces={false} overScrollMode="never" setSupportMultipleWindows={false}

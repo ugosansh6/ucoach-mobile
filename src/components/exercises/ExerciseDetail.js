@@ -10,6 +10,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import { fontFamilies } from '../../constants/typography';
 import AthleticMuscleMap from '../body/AthleticMuscleMap';
+import FemaleMuscleMap from '../body/mannequin/FemaleMuscleMap';
 import { getExerciseMuscles } from '../../services/exerciseService';
 import { exerciseRegionLabel, exerciseImageUri } from '../../utils/exerciseCatalogue';
 
@@ -26,6 +27,7 @@ export default function ExerciseDetail({ visible=true, embedded=false, exercise,
   const [viewer,setViewer]=useState(null);
   const id=exercise?.id;
   const frames=exerciseArtworkFrames(id,exerciseImageUri(exercise));
+  const character=id==='EX480'?'female':'male';
   const frameKey=JSON.stringify([id,frames.map(frame=>frame.uri)]);
   const enlarged=visible&&viewer?.key===frameKey&&frames.length>0;
   useEffect(()=>{setViewer(null);},[frameKey,visible]);
@@ -51,9 +53,10 @@ export default function ExerciseDetail({ visible=true, embedded=false, exercise,
   const prescription=exerciseDetailPrescription(doseLabel,context);
   const equipment=Array.isArray(exercise.equipmentNames)?exercise.equipmentNames.filter(Boolean):null;
   const equipmentRows=equipment===null?[]:equipment.length?equipment:['Poids du corps'];
+  const MuscleMap2D=character==='female'?FemaleMuscleMap:AthleticMuscleMap;
   const flatMap=<View style={styles.maps} pointerEvents="none">
-    <View style={styles.mapColumn}><View style={styles.map}><AthleticMuscleMap side="front" colorsByMuscle={colorsByMuscle}/></View><Text style={styles.muted}>Face</Text></View>
-    <View style={styles.mapColumn}><View style={styles.map}><AthleticMuscleMap side="back" colorsByMuscle={colorsByMuscle}/></View><Text style={styles.muted}>Dos</Text></View>
+    <View style={styles.mapColumn}><View style={styles.map}><MuscleMap2D side="front" colorsByMuscle={colorsByMuscle} isDark={isDark}/></View><Text style={styles.muted}>Face</Text></View>
+    <View style={styles.mapColumn}><View style={styles.map}><MuscleMap2D side="back" colorsByMuscle={colorsByMuscle} isDark={isDark}/></View><Text style={styles.muted}>Dos</Text></View>
   </View>;
   async function toggleFavorite(){
     setFavoriteBusy(true);
@@ -100,7 +103,7 @@ export default function ExerciseDetail({ visible=true, embedded=false, exercise,
         <View style={styles.dividedSection}>
           <Text style={styles.sectionTitle}>Muscles sollicités</Text>
           {muscleState==='loading'?<ActivityIndicator color={colors.accent}/>:muscleState==='error'?<Pressable onPress={()=>setRetry(v=>v+1)}><Text style={styles.link}>Zones indisponibles · Réessayer</Text></Pressable>:null}
-          {MuscleMap&&!enlarged?<MuscleMap primary={primary} secondary={secondary} hasSurfaceMuscles={Object.keys(colorsByMuscle).length>0} fallback={flatMap} colors={colors} isDark={isDark}/>:flatMap}
+          {MuscleMap&&!enlarged?<MuscleMap character={character} primary={primary} secondary={secondary} hasSurfaceMuscles={Object.keys(colorsByMuscle).length>0} fallback={flatMap} colors={colors} isDark={isDark}/>:flatMap}
           {primary.length?<View style={styles.legend}><View style={[styles.swatch,{backgroundColor:colors.secondaryAccent}]}/><View style={{flex:1,gap:3}}><Text style={styles.muted}>Muscles principaux</Text><Text style={styles.strong}>{primary.map(m=>MUSCLE_NAMES[m.id]).join(' · ')}</Text></View></View>:null}
           {secondary.length?<View style={styles.legend}><View style={[styles.swatch,{backgroundColor:SECONDARY_MUSCLE_COLOR}]}/><View style={{flex:1,gap:3}}><Text style={styles.muted}>Muscles secondaires</Text><Text style={styles.strong}>{secondary.map(m=>MUSCLE_NAMES[m.id]).join(' · ')}</Text></View></View>:null}
           {unmapped.length?<Text style={styles.muted}>Non représenté sur les silhouettes : {unmapped.join(' · ')}.</Text>:null}

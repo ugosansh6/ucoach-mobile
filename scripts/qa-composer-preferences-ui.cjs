@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 // Render the actual new controls with React Native Web in both existing themes.
-// Icons and the unchanged SVG silhouette are stubs: no visual/iPhone claim.
+// Icons and the silhouettes are stubs. The test only checks component wiring.
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
@@ -29,6 +29,7 @@ function load(file){
     if(id.endsWith('services/exerciseService'))return {getExerciseMuscles:async()=>[]};
     if(id==='@expo/vector-icons')return {Ionicons:()=>React.createElement('span',{'aria-hidden':true})};
     if(id.endsWith('AthleticMuscleMap'))return {default:()=>React.createElement('span',{'data-unchanged-silhouette':true}),__esModule:true};
+    if(id.endsWith('FemaleMuscleMap'))return {default:()=>React.createElement('span',{'data-female-silhouette':true}),__esModule:true};
     if(id.startsWith('.'))return load(path.resolve(path.dirname(filename),id+'.js'));
     return require(id);
   };
@@ -79,6 +80,13 @@ for(const theme of Object.values(ugerodThemes)){
  assert.match(three,/Agrandir : Burpee · Départ/);assert.match(three,/Agrandir : Burpee · Intermédiaire/);assert.match(three,/Agrandir : Burpee · Arrivée/);assert.match(three,/Afficher la position : Intermédiaire/);
  const hold=renderToStaticMarkup(React.createElement(Detail,{exercise:{id:'RTN_HIGH_PLANK',name:'Planche haute',routineOnly:true},colors,onClose(){}}));
  assert.match(hold,/Démonstration de Planche haute/);assert.match(hold,/Agrandir : Planche haute · Position/);assert.doesNotMatch(hold,/Afficher la position :/);
+ const catalogueMap=({character,fallback})=>React.createElement('div',{'data-catalogue-model':character},fallback);
+ const floorTuck=renderToStaticMarkup(React.createElement(Detail,{exercise:{id:'EX480',name:'Floor Tuck L-Sit'},colors,MuscleMap:catalogueMap}));
+ assert.match(floorTuck,/data-catalogue-model="female"/);
+ assert.equal((floorTuck.match(/data-female-silhouette/g)||[]).length,2);
+ const floorLSit=renderToStaticMarkup(React.createElement(Detail,{exercise:{id:'EX091',name:'Floor L-Sit'},colors,MuscleMap:catalogueMap}));
+ assert.match(floorLSit,/data-catalogue-model="male"/);
+ assert.doesNotMatch(floorLSit,/data-female-silhouette/);
 }
 console.log('PASS compact movement header, solo/mixed tabs, reusable exercise detail in both themes (SSR, not device)');
 
