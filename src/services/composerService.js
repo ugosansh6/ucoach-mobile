@@ -423,7 +423,7 @@ export function buildComposerArchitectures({ durationMinutes, intentKey, environ
 export async function getComposerMechanicOptions({
   wodMinutes, exerciseIds, environmentCode, focus, sessionMinutes = 60,
   equipmentNames = [], targetRegion = null, progressionIntent = 'MAINTAIN',
-  engineVersion = 'C4_COMPOSER_V2', readiness = 'normal', painZones = [],
+  engineVersion = 'C4_COMPOSER_V2', readiness = 'normal', painZones = undefined,
 } = {}) {
   const user = await getAuthenticatedUserWithRetry();
   const result = await runSupabaseRequestWithAuthRetry(() =>
@@ -433,7 +433,7 @@ export async function getComposerMechanicOptions({
         exercises: (exerciseIds ?? []).map((id) => ({ id })),
         environment_code: environmentCode, equipment_names: equipmentNames,
         focus: focus ?? 'General Fitness', target_region: targetRegion,
-        progression_intent: progressionIntent, readiness, pain_zones: painZones },
+        progression_intent: progressionIntent, readiness, ...(painZones === undefined ? {} : {pain_zones:painZones}) },
     }) : supabase.rpc('week_composer_mechanic_recommendations_v1', {
       p_user_id: user.id,
       p_environment_code: environmentCode,
@@ -765,32 +765,48 @@ export async function getComposerAutomaticTrainingComposition({
   // A fixed WOD or explicitly selected complements cannot be claimed by Skill.
   const protectedOthers = Object.fromEntries(Object.entries(fixedSelections).filter(([type]) => type !== 'SKILL'));
   const excluded = new Set();
-  let skill;
+  let skill, bestSkill = null;
+  const skillSearchTrials = [];
   while (true) {
     const candidates = buildComposerTrainingShortlist({
       blockType:'SKILL', candidateMap, fixedSelections:protectedOthers,
       evidence, equipmentIds, preferences, excludedIds:[...excluded],
     });
-    if (!fixedSkill && !candidates.length) return { status:'NEEDS_RECOMPOSITION',reason:'NO_SKILL_CANDIDATES' };
+    if (!fixedSkill && !candidates.length) {
+      if (bestSkill) break;
+      return { status:'NEEDS_RECOMPOSITION',reason:'NO_SKILL_CANDIDATES' };
+    }
     skill = await getComposerSkillProposal({
       ...context, exercises:fixedSkill ? fixedSelections.SKILL.map(id=>({id})) : [],
       ...(fixedSkill ? {candidates:null} : {candidates:candidates.map(({id})=>({id}))}),
     });
-    if (skill?.status === 'READY' || fixedSkill) break;
-    // A bad leading candidate otherwise poisons every longer prefix.
-    // Retry only when the server identifies an explicitly rejected exercise.
-    const rejected = skill?.trials?.find(row => row.exercise_id && !excluded.has(row.exercise_id))?.exercise_id
-      ?? skill?.exercise_id;
-    if (!rejected || excluded.has(rejected) || !candidates.some(row=>row.id===rejected)) break;
-    excluded.add(rejected);
+    skillSearchTrials.push({candidate_ids:candidates.map(row=>row.id),status:skill?.status,
+      reason:skill?.reason,rejected:skill?.trials?.filter(row=>row.exercise_id)??[]});
+    if (skill?.status==='READY') {
+      const currentSeconds=Number(skill.time?.prescribed_seconds);
+      const bestSeconds=Number(bestSkill?.time?.prescribed_seconds);
+      // Do not discard an already valid result when a later prefix rejects.
+      if (!bestSkill || (Number.isFinite(currentSeconds) && currentSeconds>bestSeconds)) bestSkill=skill;
+    }
+    if (fixedSkill) break;
+    // A single incompatible movement can poison all longer prefixes, even
+    // when an earlier short prefix is READY. Replace only explicitly rejected
+    // exercises; never retry a collective workload or duration rejection.
+    const rejectedRow=(skill?.trials??[]).concat(skill?[skill]:[]).find(row=>
+      row.exercise_id && ['SKILL_CONTEXT_INCOMPATIBLE','TARGET_OUTSIDE_C2_BOUNDS',
+        'UNSUPPORTED_OR_AMBIGUOUS_UNIT','C3_EXECUTION_UNIT_DRIFT'].includes(row.reason) &&
+      !excluded.has(row.exercise_id) && candidates.some(c=>c.id===row.exercise_id));
+    if (!rejectedRow) break;
+    excluded.add(rejectedRow.exercise_id);
   }
+  skill=bestSkill??skill;
   if (skill?.status !== 'READY') return { status:'NEEDS_RECOMPOSITION',reason:'SKILL_UNAVAILABLE',skill };
   const skillIds = (skill.exercises ?? []).map(row=>row.id ?? row.exercise_id);
   if (!skillIds.length || (fixedSkill && JSON.stringify(skillIds)!==JSON.stringify(fixedSelections.SKILL))) {
     return { status:'NEEDS_RECOMPOSITION',reason:'SKILL_SELECTION_DRIFT',skill };
   }
   const selectionMap = {...fixedSelections,SKILL:skillIds};
-  if (wodMinutes == null) return { status:'CANDIDATE',skill,selectionMap,ready_for_player:false };
+  if (wodMinutes == null) return { status:'CANDIDATE',skill,selectionMap,skillSearchTrials,ready_for_player:false };
 
   const common = { engineVersion:'C4_COMPOSER_V2', sessionMinutes:context.session_minutes,
     wodMinutes, environmentCode:context.environment_code, equipmentNames:context.equipment_names,
@@ -798,36 +814,48 @@ export async function getComposerAutomaticTrainingComposition({
     progressionIntent:context.progression_intent, readiness:context.readiness ?? 'normal', painZones:context.pain_zones ?? [] };
   const contracts = fixedWod ? [] : await getComposerWodSelectionContracts(common);
   const wodFixedContext = Object.fromEntries(Object.entries(selectionMap).filter(([type])=>type!=='WOD'));
-  const shortlist = fixedWod ? fixedSelections.WOD.map(id=>({id})) : buildComposerTrainingShortlist({
-    blockType:'WOD',candidateMap,fixedSelections:wodFixedContext,evidence,equipmentIds,preferences,
+  const makeWodShortlist = excludedIds => fixedWod ? fixedSelections.WOD.map(id=>({id})) : buildComposerTrainingShortlist({
+    blockType:'WOD',candidateMap,fixedSelections:wodFixedContext,evidence,equipmentIds,preferences,excludedIds,
   });
-  const counts = fixedWod ? [shortlist.length] : Array.from({length:shortlist.length},(_,i)=>i+1)
-    .filter(n=>contracts.some(c=>n>=Number(c.min_exercises)&&n<=Number(c.max_exercises)));
-  // Compare distinct ranked prefixes, not all permutations. A different
-  // requested mechanic remains a user choice, never silently replaced.
+  // Try supported counts, and only if every prefix fails, explore another
+  // ranked path by excluding the leading candidate. Keep the existing 8-item
+  // shortlist as the bound on re-composition attempts. This is not exhaustive.
   const trials = [];
   let best = null;
   const regions = trainingSearchRegions(preferences);
-  for (const count of counts) {
-    const ids = shortlist.slice(0,count).map(row=>row.id);
-    if (!fixedWod && !shortlist.slice(0,count).some(row=>row.wodRole==='wod')) continue;
-    const options = await getComposerMechanicOptions({...common,exerciseIds:ids});
-    const valid = options.filter(o=>o.available===true && (!requestedMechanic ||
-      (o.key===requestedMechanic.key && (o.variant_key??null)===(requestedMechanic.variant_key??null))));
-    const option = valid.find(o=>o.recommended) ?? valid[0];
-    trials.push({ids,options:options.map(({key,variant_key,available,reason_code})=>({key,variant_key,available,reason_code}))});
-    if (!option) continue;
-    const mainRows = [...skillIds.map(id=>(candidateMap.SKILL??[]).find(e=>e.id===id)),
-      ...ids.map(id=>(candidateMap.WOD??[]).find(e=>e.id===id))];
-    const coverage = regions.filter(region=>mainRows.some(row=>trainingRegionMatches(row,region))).length;
-    const score = Number(option.score);
-    const candidate = {ids,option,coverage,score:Number.isFinite(score)?score:null};
-    if (!best || coverage>best.coverage ||
-        (coverage===best.coverage && candidate.score!==null && (best.score===null || candidate.score>best.score))) best=candidate;
+  const seen = new Set();
+  const excludedWod = [];
+  const firstShortlist = makeWodShortlist([]);
+  for (let pathIndex=0; pathIndex<=firstShortlist.length && !best; pathIndex++) {
+    const shortlist = pathIndex===0 ? firstShortlist : makeWodShortlist(excludedWod);
+    const counts = fixedWod ? [shortlist.length] : Array.from({length:shortlist.length},(_,i)=>i+1)
+      .filter(n=>contracts.some(c=>n>=Number(c.min_exercises)&&n<=Number(c.max_exercises)));
+    for (const count of counts) {
+      const ids = shortlist.slice(0,count).map(row=>row.id);
+      if (!fixedWod && !shortlist.slice(0,count).some(row=>row.wodRole==='wod')) continue;
+      const signature=JSON.stringify(ids);
+      if (seen.has(signature)) continue;
+      seen.add(signature);
+      const options = await getComposerMechanicOptions({...common,exerciseIds:ids});
+      const valid = options.filter(o=>o.available===true && (!requestedMechanic ||
+        (o.key===requestedMechanic.key && (o.variant_key??null)===(requestedMechanic.variant_key??null))));
+      const option = valid.find(o=>o.recommended) ?? valid[0];
+      trials.push({ids,options:options.map(({key,variant_key,available,reason_code})=>({key,variant_key,available,reason_code}))});
+      if (!option) continue;
+      const mainRows = [...skillIds.map(id=>(candidateMap.SKILL??[]).find(e=>e.id===id)),
+        ...ids.map(id=>(candidateMap.WOD??[]).find(e=>e.id===id))];
+      const coverage = regions.filter(region=>mainRows.some(row=>trainingRegionMatches(row,region))).length;
+      const score = option.score==null ? null : Number(option.score);
+      const candidate = {ids,option,coverage,score:score!==null&&Number.isFinite(score)?score:null};
+      if (!best || coverage>best.coverage ||
+          (coverage===best.coverage && candidate.score!==null && (best.score===null || candidate.score>best.score))) best=candidate;
+    }
+    if (fixedWod || !shortlist.length) break;
+    excludedWod.push(shortlist[0].id);
   }
-  if (!best) return {status:'NEEDS_RECOMPOSITION',reason:'NO_FEASIBLE_WOD_COMPOSITION',skill,selectionMap,trials};
+  if (!best) return {status:'NEEDS_RECOMPOSITION',reason:'NO_FEASIBLE_WOD_COMPOSITION',skill,selectionMap,trials,skillSearchTrials};
   return {status:'CANDIDATE',skill,selectionMap:{...selectionMap,WOD:best.ids},mechanic:best.option,
-    region_coverage:best.coverage,requested_regions:regions,trials,
+    region_coverage:best.coverage,requested_regions:regions,trials,skillSearchTrials,
     ready_for_player:false,requires_session_workload_validation:true};
 }
 
