@@ -8,6 +8,8 @@ node_modules/
 dist/
 web-build/
 expo-env.d.ts
+/public/body-map/
+/src/components/body/mannequin/generated/
 
 # Native
 .kotlin/

@@ -1,0 +1,60 @@
+import { createHash } from 'node:crypto';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { build } from 'esbuild';
+
+const root = new URL('../', import.meta.url);
+const viewer = new URL('src/components/body/mannequin/', root);
+const [mannequin, muscleMask, threeLicense, makeHumanNotice] = await Promise.all([
+  readFile(new URL('assets/body-map/mannequin.glb', root), 'base64'),
+  readFile(new URL('assets/body-map/muscle-mask.png', root), 'base64'),
+  readFile(new URL('node_modules/three/LICENSE', root), 'utf8'),
+  readFile(new URL('assets/body-map/makehuman-cc0.md', root), 'utf8'),
+]);
+const result = await build({
+  entryPoints: [fileURLToPath(new URL('viewer/main.js', viewer))],
+  bundle: true,
+  write: false,
+  format: 'iife',
+  target: ['safari15.4', 'chrome100'],
+  minify: true,
+  define: { __BODY_MAP_REVIEW__: 'false' },
+  plugins: [{
+    name: 'local-model',
+    setup(builder) {
+      builder.onResolve({ filter: /^virtual:assets$/ }, () => ({ path: 'body', namespace: 'local-model' }));
+      builder.onLoad({ filter: /.*/, namespace: 'local-model' }, () => ({
+        contents: JSON.stringify({ mannequin, muscleMask }), loader: 'json',
+      }));
+    },
+  }],
+});
+
+const script = result.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
+const html = `<!doctype html>
+<html lang="fr" data-theme="dark"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src blob:">
+<title>Mannequin 3D UGEROD</title>
+<style>
+html,body,#viewport{width:100%;height:100%;margin:0;overflow:hidden}
+#viewport{background:radial-gradient(ellipse at 50% 37%,#2a3339 0%,#1b242b 35%,#11171d 72%,#0b1014 100%)}
+[data-theme=light] #viewport{background:radial-gradient(ellipse at 50% 35%,#fff 0%,#f1f3ee 44%,#e0e5e0 100%)}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+canvas:focus-visible{outline:2px solid #ff6b19;outline-offset:-3px}
+</style></head>
+<body><div id="viewport"></div>
+<!-- Three.js\n${threeLicense}-->
+<!-- MakeHuman\n${makeHumanNotice}-->
+<script>${script}</script></body></html>`;
+
+const version = createHash('sha256').update(html).digest('hex').slice(0, 12);
+const webDirectory = new URL('public/body-map/', root);
+const generated = new URL('generated/', viewer);
+await Promise.all([mkdir(webDirectory, { recursive: true }), mkdir(generated, { recursive: true })]);
+await Promise.all([
+  writeFile(new URL('viewer.html', webDirectory), html),
+  writeFile(new URL('viewerVersion.js', generated), `export default '${version}';\n`),
+  writeFile(new URL('viewerHtml.js', generated), `export default ${JSON.stringify(html)};\n`),
+]);

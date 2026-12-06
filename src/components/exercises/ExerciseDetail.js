@@ -13,13 +13,13 @@ import AthleticMuscleMap from '../body/AthleticMuscleMap';
 import { getExerciseMuscles } from '../../services/exerciseService';
 import { exerciseRegionLabel, exerciseImageUri } from '../../utils/exerciseCatalogue';
 
-import { MUSCLE_NAMES, exerciseDetailMuscles } from '../../utils/exerciseDetailMuscles';
+import { MUSCLE_NAMES, SECONDARY_MUSCLE_COLOR, exerciseDetailMuscles } from '../../utils/exerciseDetailMuscles';
 
 // The same presentation can be reused in another context by supplying its
 // own actions. This component never saves, prescribes or starts a workout.
 export default function ExerciseDetail({ visible=true, embedded=false, exercise, doseLabel, index, count, colors, isDark, brandIcon, context='catalogue',
   editable=false, onClose, onReplace, onRemove, onPrevious, onNext,
-  closeLabel='Retour à la séance', onSelect, selectLabel='Ajouter à la séance', selectDisabled=false, selectHint=null, favorite=false, onToggleFavorite }) {
+  closeLabel='Retour à la séance', onSelect, selectLabel='Ajouter à la séance', selectDisabled=false, selectHint=null, favorite=false, onToggleFavorite, MuscleMap }) {
   const styles=makeStyles(colors);
   const [muscles,setMuscles]=useState([]),[muscleState,setMuscleState]=useState('loading'),[retry,setRetry]=useState(0);
   const [favoriteBusy,setFavoriteBusy]=useState(false),[favoriteError,setFavoriteError]=useState(false);
@@ -51,6 +51,10 @@ export default function ExerciseDetail({ visible=true, embedded=false, exercise,
   const prescription=exerciseDetailPrescription(doseLabel,context);
   const equipment=Array.isArray(exercise.equipmentNames)?exercise.equipmentNames.filter(Boolean):null;
   const equipmentRows=equipment===null?[]:equipment.length?equipment:['Poids du corps'];
+  const flatMap=<View style={styles.maps} pointerEvents="none">
+    <View style={styles.mapColumn}><View style={styles.map}><AthleticMuscleMap side="front" colorsByMuscle={colorsByMuscle}/></View><Text style={styles.muted}>Face</Text></View>
+    <View style={styles.mapColumn}><View style={styles.map}><AthleticMuscleMap side="back" colorsByMuscle={colorsByMuscle}/></View><Text style={styles.muted}>Dos</Text></View>
+  </View>;
   async function toggleFavorite(){
     setFavoriteBusy(true);
     setFavoriteError(false);
@@ -96,12 +100,9 @@ export default function ExerciseDetail({ visible=true, embedded=false, exercise,
         <View style={styles.dividedSection}>
           <Text style={styles.sectionTitle}>Muscles sollicités</Text>
           {muscleState==='loading'?<ActivityIndicator color={colors.accent}/>:muscleState==='error'?<Pressable onPress={()=>setRetry(v=>v+1)}><Text style={styles.link}>Zones indisponibles · Réessayer</Text></Pressable>:null}
-          <View style={styles.maps} pointerEvents="none">
-            <View style={styles.mapColumn}><View style={styles.map}><AthleticMuscleMap side="front" colorsByMuscle={colorsByMuscle}/></View><Text style={styles.muted}>Face</Text></View>
-            <View style={styles.mapColumn}><View style={styles.map}><AthleticMuscleMap side="back" colorsByMuscle={colorsByMuscle}/></View><Text style={styles.muted}>Dos</Text></View>
-          </View>
+          {MuscleMap&&!enlarged?<MuscleMap primary={primary} secondary={secondary} fallback={flatMap} colors={colors} isDark={isDark}/>:flatMap}
           {primary.length?<View style={styles.legend}><View style={[styles.swatch,{backgroundColor:colors.secondaryAccent}]}/><View style={{flex:1,gap:3}}><Text style={styles.muted}>Muscles principaux</Text><Text style={styles.strong}>{primary.map(m=>MUSCLE_NAMES[m.id]).join(' · ')}</Text></View></View>:null}
-          {secondary.length?<View style={styles.legend}><View style={[styles.swatch,{backgroundColor:'#A7B19F'}]}/><View style={{flex:1,gap:3}}><Text style={styles.muted}>Muscles secondaires</Text><Text style={styles.strong}>{secondary.map(m=>MUSCLE_NAMES[m.id]).join(' · ')}</Text></View></View>:null}
+          {secondary.length?<View style={styles.legend}><View style={[styles.swatch,{backgroundColor:SECONDARY_MUSCLE_COLOR}]}/><View style={{flex:1,gap:3}}><Text style={styles.muted}>Muscles secondaires</Text><Text style={styles.strong}>{secondary.map(m=>MUSCLE_NAMES[m.id]).join(' · ')}</Text></View></View>:null}
           {unmapped.length?<Text style={styles.muted}>Non représenté sur les silhouettes : {unmapped.join(' · ')}.</Text>:null}
           {muscleState==='ready'&&!primary.length&&!secondary.length?<>{area?<Text style={styles.body}>{area}</Text>:null}<Text style={styles.muted}>Cartographie musculaire non renseignée.</Text></>:null}
         </View>
