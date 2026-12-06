@@ -363,6 +363,16 @@ begin
    perform set_config('request.jwt.claim.sub',athlete::text,true);
    ctx:=jsonb_build_object('training_skill_version','C4_COMPOSER_TRAINING_SKILL_V1','preferences','{"version":"composer-preferences-v1","preferred_regions":["Upper","Lower"],"skill_target_path_key":null}'::jsonb,
        'session_minutes',45,'block_minutes',23,'environment_code','HOME','focus','Strength','equipment_names',to_jsonb(eq),'readiness','normal','progression_intent','MAINTAIN','propose',true,'candidates','[{"id":"EX321"},{"id":"EX009"},{"id":"EX051"},{"id":"EX087"},{"id":"EX301"}]'::jsonb,'exercises','[]'::jsonb);
+   if level::text='intermediate' then
+     foreach ex_id in array array['EX539','EX302','EX474','EX481'] loop
+       p:=public.week_composer_training_skill_candidate_v1(athlete,ctx||jsonb_build_object('block_minutes',27,'exercises',jsonb_build_array(jsonb_build_object('id',ex_id))));
+       unit_report:=unit_report||jsonb_build_array(jsonb_build_object('id',ex_id,'case','unit','plan',p));
+     end loop;
+     foreach r in array array['low','normal','high'] loop
+       p:=public.week_composer_training_skill_autopick_v1(athlete,ctx||jsonb_build_object('block_minutes',27,'readiness',r));
+       unit_report:=unit_report||jsonb_build_array(jsonb_build_object('readiness',r,'case','readiness','status',p->>'status','seconds',p#>'{time,prescribed_seconds}','count',jsonb_array_length(p->'exercises'),'sets',p#>'{exercises,0,prescription,sets}','reason',p->>'reason'));
+     end loop;
+   end if;
    p:=public.week_composer_skill_authority_v1(athlete,ctx);
    if p->>'status'<>'READY' then raise exception 'MIXED_PROPOSAL_%: %',level,p; end if;
    select jsonb_agg(jsonb_build_object('id',v->'id','name',v->'name') order by ord) into selected from jsonb_array_elements(p->'exercises') with ordinality t(v,ord);
@@ -389,17 +399,9 @@ begin
    end loop;
    if exists(select 1 from public.workout_session_exercises where session_id=sid and block_key='wod' and prescription_json?'composer_skill_version') then raise exception 'MIXED_SKILL_DOSE_LEAKED';end if;
    report:=report||jsonb_build_array(jsonb_build_object('level',level,'preview_status','PREVIEW','compile_status','READY','skill_seconds',p#>'{time,prescribed_seconds}','skill_count',jsonb_array_length(selected),'wod_time',prev#>'{blocks,3,time}','dose_parity',true));
-   if level::text='intermediate' then
-     foreach ex_id in array array['EX539','EX302','EX474','EX481'] loop
-       p:=public.week_composer_training_skill_candidate_v1(athlete,ctx||jsonb_build_object('block_minutes',27,'exercises',jsonb_build_array(jsonb_build_object('id',ex_id))));
-       unit_report:=unit_report||jsonb_build_array(jsonb_build_object('id',ex_id,'case','unit','plan',p));
-     end loop;
-     foreach r in array array['low','normal','high'] loop
-       p:=public.week_composer_training_skill_autopick_v1(athlete,ctx||jsonb_build_object('block_minutes',27,'readiness',r));
-       unit_report:=unit_report||jsonb_build_array(jsonb_build_object('readiness',r,'case','readiness','status',p->>'status','seconds',p#>'{time,prescribed_seconds}','count',jsonb_array_length(p->'exercises'),'sets',p#>'{exercises,0,prescription,sets}','reason',p->>'reason'));
-     end loop;
-   end if;
+
  end loop;
+ if jsonb_array_length(unit_report)<>7 then raise exception 'INCOMPLETE_UNIT_READINESS_RECIPE'; end if;
  perform set_config('ugerod.qa_training_skill_mixed',jsonb_build_object('mixed',report,'units',unit_report)::text,true);
 end $qa$;
 select current_setting('ugerod.qa_training_skill_mixed')::jsonb result;
