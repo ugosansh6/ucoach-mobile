@@ -35,8 +35,8 @@ function decodeBase64(value) {
   return bytes;
 }
 
-function attachPalette(material, mask, palette, garment) {
-  material.customProgramCacheKey = () => garment ? 'short-overlay' : 'skin-overlay';
+function attachPalette(material, mask, palette) {
+  material.customProgramCacheKey = () => 'skin-overlay';
   material.onBeforeCompile = (shader) => {
     shader.uniforms.muscleMask = { value: mask };
     shader.uniforms.musclePalette = { value: palette };
@@ -52,10 +52,7 @@ function attachPalette(material, mask, palette, garment) {
         float sampleValue = texelFetch(muscleMask, clamp(point, ivec2(0), size - ivec2(1)), 0).r;
         int packedMask = int(sampleValue * 255.0 + 0.5);
         float distanceFromEdge = float(packedMask & 15) / 15.0;
-        ${garment ? `
-          float outline = smoothstep(0.06, 0.26, distanceFromEdge) * (1.0 - smoothstep(0.52, 0.86, distanceFromEdge));
-          float coverage = 0.91 * outline + 0.045 * smoothstep(0.08, 0.33, distanceFromEdge);
-        ` : 'float coverage = smoothstep(0.06, 0.50, distanceFromEdge);'}
+        float coverage = smoothstep(0.06, 0.50, distanceFromEdge);
         return musclePalette[packedMask >> 4] * coverage;
       }
       ${shader.fragmentShader}
@@ -92,8 +89,9 @@ export async function loadSurface() {
   const palette = Array.from({ length: ZONE_COUNT + 1 }, () => new Vector4(0, 0, 0, 0));
   for (const mesh of meshes) {
     mesh.geometry.computeBoundingSphere();
-    if (mesh.material.name === 'Gris mat') mesh.material.color.set(SKIN_COLOR);
-    attachPalette(mesh.material, mask.texture, palette, mesh.material.name === 'Anthracite');
+    if (mesh.material.name !== 'Gris mat') continue;
+    mesh.material.color.set(SKIN_COLOR);
+    attachPalette(mesh.material, mask.texture, palette);
   }
 
   return {

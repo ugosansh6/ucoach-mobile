@@ -30,6 +30,8 @@ Le mode bilingue est le défaut : sur chaque carte ou bloc représentant un exer
 
 Sur demande d’Ugo, le mannequin debout s’affiche par défaut dans **Muscles sollicités** sur toutes les fiches du catalogue. Il reprend les associations du catalogue. On peut pivoter, zoomer et examiner le corps sans coloration. Le dessin 2D sert de repli si la 3D est indisponible. Le mannequin utilise une finition gris très clair et un rendu plus détaillé quand la caméra est immobile.
 
+Le short anthracite opaque délimite la coloration aux surfaces visibles. Les muscles recouverts figurent dans la liste des muscles sollicités. Le kaki des muscles secondaires est `#97A28D`.
+
 ## Synthèse Mouvements — décision du 24 novembre 2026
 
 Sur validation d'Ugo, la page Mouvements utilise trois cartes horizontales icône + valeur, sans libellés visibles « Durée / Lieu / Objectif », puis un quatrième bloc pour les zones ciblées (précision après recette du 24/11) et des onglets de blocs plus visibles avec leur durée. Les cartes d'exercices affichent une vignette, le nom et la prescription courte ; les grosses coches sont retirées, les détails donnent accès au matériel, à la charge et aux actions Remplacer/Retirer. Le lien « Ajuster les blocs et leurs durées » est retiré de cette page ; l'étape Structure reste accessible par le parcours existant. Les prescriptions et le moteur sont conservés. Les vignettes utilisent les images déjà disponibles ou un emplacement neutre ; la galerie d'exercices par images reste une perspective distincte. Contrat détaillé dans `docs/COMPOSER_UX_CONTRACT.md`, suivi dans #40.
