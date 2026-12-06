@@ -13,7 +13,7 @@ export function usesSequentialStrengthExecution(exercises, runtime, drafts, rest
   if (restRuntime?.until || Object.values(drafts ?? {}).some((draft) => draft.sets?.some((set) => set.done))) return false;
   return exercises.some(({ prescriptionJson }) => {
     const p = prescriptionJson ?? {};
-    return p.authored_dose != null ||
+    return p.composer_series_version==='COMPOSER_FREE_SERIES_V1' || p.authored_dose != null ||
       p.reps_semantics === 'per_side' || p.duration_semantics === 'per_side' || p.distance_semantics === 'per_side' ||
       ['alternating', 'single_side', 'alternate_sets', 'successive'].includes(p.execution_side_mode) ||
       positive(p.execution_target_duration_seconds ?? p.duration_seconds ?? p.duration_seconds_min) ||

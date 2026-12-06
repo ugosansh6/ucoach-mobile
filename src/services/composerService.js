@@ -4,6 +4,7 @@ import {
   runSupabaseRequestWithAuthRetry,
 } from '../lib/supabaseAuthRetry';
 import { readComposerPreferences } from '../utils/composerPreferences';
+import { composerFreeSelectionActive, composerFreeSeriesPreviewExercise } from '../utils/composerFreeSelection';
 
 const ENGINE_POLICY = 'c4-final-default';
 
@@ -725,7 +726,7 @@ export function buildComposerTrainingShortlist({
       for (const region of regions) if (trainingRegionMatches(row, region)) covered.add(region);
     }
   }
-  while (chosen.length < Math.max(0, Math.min(8, maxCount))) {
+  while (chosen.length < Math.max(0, Math.min((candidateMap[blockType]??[]).length, maxCount))) {
     const ranked = rankComposerCandidates({
       candidates: candidateMap[blockType] ?? [], blockType,
       selectionMap: map, candidateMap, evidence, equipmentIds,
@@ -753,31 +754,31 @@ export function buildComposerTrainingShortlist({
 
 export async function getComposerAutomaticTrainingComposition({
   context, candidateMap = {}, fixedSelections = {}, evidence = {}, equipmentIds = [],
-  wodMinutes = null, requestedMechanic = null,
+  wodMinutes = null, requestedMechanic = null, seriesType = 'SKILL',
 } = {}) {
   const preferences = readComposerPreferences(context);
-  if (context.training_skill_version !== TRAINING_SKILL_SEARCH_VERSION ||
-      preferences.skill_target_path_key || context.focus !== 'Strength' ||
-      !['HOME','BOX'].includes(context.environment_code)) return { status: 'NOT_APPLICABLE' };
+  const free=Boolean(context.free_selection_version)&&composerFreeSelectionActive(context.free_selection_version,context.environment_code);
+  const old=context.training_skill_version===TRAINING_SKILL_SEARCH_VERSION&&context.focus==='Strength'&&['HOME','BOX'].includes(context.environment_code);
+  if ((!free&&!old)||!['SKILL','STRENGTH'].includes(seriesType)||(seriesType==='SKILL'&&preferences.skill_target_path_key)) return {status:'NOT_APPLICABLE'};
 
-  const fixedSkill = Array.isArray(fixedSelections.SKILL) && fixedSelections.SKILL.length > 0;
+  const fixedSkill = Array.isArray(fixedSelections[seriesType]) && fixedSelections[seriesType].length > 0;
   const fixedWod = Array.isArray(fixedSelections.WOD) && fixedSelections.WOD.length > 0;
   // A fixed WOD or explicitly selected complements cannot be claimed by Skill.
-  const protectedOthers = Object.fromEntries(Object.entries(fixedSelections).filter(([type]) => type !== 'SKILL'));
+  const protectedOthers = Object.fromEntries(Object.entries(fixedSelections).filter(([type]) => type !== seriesType));
   const excluded = new Set();
   let skill, bestSkill = null;
   const skillSearchTrials = [];
   while (true) {
     const candidates = buildComposerTrainingShortlist({
-      blockType:'SKILL', candidateMap, fixedSelections:protectedOthers,
-      evidence, equipmentIds, preferences, excludedIds:[...excluded],
+      blockType:seriesType, candidateMap, fixedSelections:protectedOthers,
+      evidence, equipmentIds, preferences, excludedIds:[...excluded], maxCount:free?Infinity:8,
     });
     if (!fixedSkill && !candidates.length) {
       if (bestSkill) break;
       return { status:'NEEDS_RECOMPOSITION',reason:'NO_SKILL_CANDIDATES' };
     }
     skill = await getComposerSkillProposal({
-      ...context, exercises:fixedSkill ? fixedSelections.SKILL.map(id=>({id})) : [],
+      ...context, ...(free?{block_type:seriesType,selection_mode:fixedSkill?'MANUAL':'AUTOMATIC'}:{}), exercises:fixedSkill ? fixedSelections[seriesType].map(id=>({id})) : [],
       ...(fixedSkill ? {candidates:null} : {candidates:candidates.map(({id})=>({id}))}),
     });
     skillSearchTrials.push({candidate_ids:candidates.map(row=>row.id),status:skill?.status,
@@ -802,10 +803,10 @@ export async function getComposerAutomaticTrainingComposition({
   skill=bestSkill??skill;
   if (skill?.status !== 'READY') return { status:'NEEDS_RECOMPOSITION',reason:'SKILL_UNAVAILABLE',skill };
   const skillIds = (skill.exercises ?? []).map(row=>row.id ?? row.exercise_id);
-  if (!skillIds.length || (fixedSkill && JSON.stringify(skillIds)!==JSON.stringify(fixedSelections.SKILL))) {
+  if (!skillIds.length || (fixedSkill && JSON.stringify(skillIds)!==JSON.stringify(fixedSelections[seriesType]))) {
     return { status:'NEEDS_RECOMPOSITION',reason:'SKILL_SELECTION_DRIFT',skill };
   }
-  const selectionMap = {...fixedSelections,SKILL:skillIds};
+  const selectionMap = {...fixedSelections,[seriesType]:skillIds};
   if (wodMinutes == null) return { status:'CANDIDATE',skill,selectionMap,skillSearchTrials,ready_for_player:false };
 
   const common = { engineVersion:'C4_COMPOSER_V2', sessionMinutes:context.session_minutes,
@@ -816,6 +817,7 @@ export async function getComposerAutomaticTrainingComposition({
   const wodFixedContext = Object.fromEntries(Object.entries(selectionMap).filter(([type])=>type!=='WOD'));
   const makeWodShortlist = excludedIds => fixedWod ? fixedSelections.WOD.map(id=>({id})) : buildComposerTrainingShortlist({
     blockType:'WOD',candidateMap,fixedSelections:wodFixedContext,evidence,equipmentIds,preferences,excludedIds,
+    maxCount:free?Math.max(0,...contracts.map(c=>Number(c.max_exercises)||0)):8,
   });
   // Try supported counts, and only if every prefix fails, explore another
   // ranked path by excluding the leading candidate. Keep the existing 8-item
@@ -842,7 +844,7 @@ export async function getComposerAutomaticTrainingComposition({
       const option = valid.find(o=>o.recommended) ?? valid[0];
       trials.push({ids,options:options.map(({key,variant_key,available,reason_code})=>({key,variant_key,available,reason_code}))});
       if (!option) continue;
-      const mainRows = [...skillIds.map(id=>(candidateMap.SKILL??[]).find(e=>e.id===id)),
+      const mainRows = [...skillIds.map(id=>(candidateMap[seriesType]??[]).find(e=>e.id===id)),
         ...ids.map(id=>(candidateMap.WOD??[]).find(e=>e.id===id))];
       const coverage = regions.filter(region=>mainRows.some(row=>trainingRegionMatches(row,region))).length;
       const score = option.score==null ? null : Number(option.score);
@@ -882,9 +884,16 @@ export async function getComposerStrengthAutoPick({
 
 export async function getComposerStrengthAssessment({
   exercises, sessionMinutes, blockMinutes, progressionIntent = 'MAINTAIN',
+  freeSelectionVersion = null, selectionMode = 'MANUAL', preferences = {},
   equipmentNames = [], focus = 'Strength', targetRegion = null,
   environmentCode = 'BOX',
 } = {}) {
+  if(freeSelectionVersion&&composerFreeSelectionActive(freeSelectionVersion,environmentCode)){
+    const plan=await getComposerSkillProposal({free_selection_version:freeSelectionVersion,block_type:'STRENGTH',
+      selection_mode:selectionMode,session_minutes:sessionMinutes,block_minutes:blockMinutes,progression_intent:progressionIntent,
+      equipment_names:equipmentNames,focus,preferences,environment_code:environmentCode,readiness:'normal',exercises});
+    return {...plan,exercises:(plan.exercises??[]).map(composerFreeSeriesPreviewExercise)};
+  }
   const user = await getAuthenticatedUserWithRetry();
   return runSupabaseRequestWithAuthRetry(() =>
     supabase.rpc('week_composer_strength_authority_v2', {

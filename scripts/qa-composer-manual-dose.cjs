@@ -15,6 +15,6 @@ assert.equal(a.validComposerManualValues([{key:'sets',min:1,max:50}],{sets:''}),
 assert.equal(a.composerManualTimeSummary({blocks:[{minutes:45,time:{prescribed_seconds:3600,manual_estimate:true}},{minutes:10}]},60).overMinutes,15);
 assert.match(a.composerManualError({message:'COMPOSER_MANUAL_INTERVAL_TOO_SHORT'}),/intervalle/);
 const ui=fs.readFileSync('src/workout/WeekComposerV7.js','utf8');
-assert.match(ui,/attachComposerManualEdits/);assert.match(ui,/restoreComposerManualEdits\(draft\)/);assert.match(ui,/outdoorEngineVersion,manualEdits\]/);
+assert.match(ui,/attachComposerManualEdits/);assert.match(ui,/restoreComposerManualEdits\(draft\)/);assert.match(ui,/outdoorEngineVersion,freeSelectionVersion,automaticSeriesSelections,manualEdits\]/);
 assert.match(ui,/min sur la durée prévue · non bloquant/);assert.match(ui,/Annuler la dernière modification/);
 console.log('PASS manual dose field contracts, draft persistence, mechanic scoping, advisory-only duration, and error recovery');

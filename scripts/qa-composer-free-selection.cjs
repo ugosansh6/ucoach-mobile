@@ -1,0 +1,36 @@
+#!/usr/bin/env node
+'use strict';
+const fs=require('node:fs');
+const strip=s=>s.replace(/import[\s\S]*?from\s+['"][^'"]+['"];\s*/g,'').replaceAll('export const ','const ').replaceAll('export async function ','async function ').replaceAll('export function ','function ');
+const load=(path,names)=>new Function(strip(fs.readFileSync(path,'utf8'))+';return {'+names.join(',')+'};')();
+module.exports=async function run(){
+ const p=load('src/utils/composerFreeSelection.js',['composerInitialFreeSelectionVersion','composerFreeSelectionLimit','composerFreeSeriesMode','composerFreeCoachNotes','composerFreeSelectionActive','composerFreeSeriesPreviewExercise']);
+ const runtime=load('src/utils/composerSkillExecution.js',['usesSequentialStrengthExecution','skillExecutionUnits']);
+ const check=(v,m)=>{if(!v)throw Error(m)};
+ const common={version:'COMPOSER_FREE_SELECTION_V1',environmentCode:'HOME',legacyLimit:3};
+ for(const type of ['SKILL','STRENGTH','WARMUP'])check(p.composerFreeSelectionLimit({...common,type})===Infinity,type+' max');
+ check(p.composerFreeSelectionLimit({...common,type:'SKILL',skillTarget:'HANDSTAND_HSPU'})===3,'technical');
+ check(p.composerFreeSelectionLimit({...common,type:'TABATA',legacyLimit:2})===2,'tabata');
+ check(p.composerFreeSelectionLimit({...common,type:'WOD',contracts:[{found:true,min_exercises:2,max_exercises:6}]})===6,'wod');
+ check(p.composerFreeSelectionLimit({...common,type:'WOD'})===Infinity,'no invented fallback');
+ check(p.composerFreeSelectionLimit({...common,type:'SKILL',version:null})===3,'legacy');
+ check(p.composerInitialFreeSelectionVersion()===null,'release gate');
+ check(p.composerFreeSeriesMode('SKILL',['a','b'],{SKILL:['a','b']},{})==='AUTOMATIC','auto');
+ check(p.composerFreeSeriesMode('SKILL',['a','b'],{SKILL:['a','b']},{SKILL:{exercises:{a:{sets:3}}}})==='MANUAL','manual');
+ const ex=Array.from({length:12},(_,i)=>({name:'fixture '+i,sessionExerciseId:String(i),prescriptionJson:{composer_series_version:'COMPOSER_FREE_SERIES_V1',sets:2,execution_target_reps:5,rest_seconds:75}}));
+ check(runtime.usesSequentialStrengthExecution(ex,null,{},null),'new strength runtime');
+ check(runtime.skillExecutionUnits(ex).length===24,'no exercise truncation');
+ const read=load('src/utils/composerPreferences.js',['readComposerPreferences']).readComposerPreferences;
+ const source=strip(fs.readFileSync('src/services/composerService.js','utf8'));
+ const rows=Array.from({length:12},(_,i)=>({id:'m'+i,bodyRegion:'Lower',movementPattern:'pattern'+i,score:12-i,wodRole:'wod'}));
+ const rpc=async(name,args)=>{if(name!=='week_composer_skill_authority_v1')throw Error(name);
+  if(args.p_context.selection_mode!=='AUTOMATIC'||args.p_context.candidates.length!==12)throw Error('automatic shortlist truncated');
+  return {data:{status:'READY',time:{prescribed_seconds:3500},exercises:args.p_context.candidates.slice(0,10)}};};
+ const api=new Function('supabase','getAuthenticatedUserWithRetry','runSupabaseRequestWithAuthRetry','readComposerPreferences','composerFreeSelectionActive','composerFreeSeriesPreviewExercise',source+';return {getComposerAutomaticTrainingComposition};')({rpc},async()=>({id:'synthetic'}),async fn=>(await fn()).data,read,p.composerFreeSelectionActive,p.composerFreeSeriesPreviewExercise);
+ const result=await api.getComposerAutomaticTrainingComposition({context:{free_selection_version:'COMPOSER_FREE_SELECTION_V1',environment_code:'HOME',focus:'Strength',preferences:{preferred_regions:['Lower']},session_minutes:75,block_minutes:60},candidateMap:{SKILL:rows}});
+ check(result.status==='CANDIDATE'&&result.selectionMap.SKILL.length===10,'auto result');
+ const notes=p.composerFreeCoachNotes({blocks:[{type:'SKILL',exercises:[{id:'a',prescription_json:{sets:3}}]},{type:'WOD',exercises:[{id:'b',prescription_json:{execution_target_reps:10}}]}]},{SKILL:[{id:'a',bodyRegion:'Lower'}],WOD:[{id:'b',bodyRegion:'Lower'}]});
+ check(notes.length===1&&notes[0].text.includes('Jambes')&&!notes[0].text.includes('haut du corps'),'neutral legs advice');
+ return {status:'PASS',playerUnits:24,automaticCandidates:12,selected:10};
+};
+if(require.main===module)module.exports().then(result=>console.log(JSON.stringify(result))).catch(error=>{console.error(error);process.exitCode=1;});

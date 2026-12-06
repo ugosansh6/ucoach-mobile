@@ -35,6 +35,8 @@ import { fontFamilies } from '../constants/typography';
 import ComposerMuscleSelector from './ComposerMuscleSelector';
 import ComposerSkillTargetSelector from './ComposerSkillTargetSelector';
 import { composerInitialSkillEngineVersion, composerGuidedPreferencesEnabled } from '../utils/composerReleasePolicy';
+import { composerInitialFreeSelectionVersion, composerFreeSelectionActive, composerFreeSelectionLimit,
+  composerFreeSeriesMode, composerFreeCoachNotes } from '../utils/composerFreeSelection';
 import {
   readComposerPreferences, legacyComposerTargetRegion, composerRegionsLabel,
   withComposerPreferences,
@@ -88,6 +90,7 @@ import {
   getComposerSkillTargets,
   getComposerSkillProposal,
   getComposerAutomaticSkillProposal,
+  getComposerAutomaticTrainingComposition,
   saveComposerDraft,
   createAndSaveComposer,
   newComposerCreationRequest,
@@ -554,6 +557,9 @@ export default function WeekComposerV7() {
   const [preferredRegions, setPreferredRegions] = useState([]);
   const [skillTargetPath, setSkillTargetPath] = useState(null);
   const [skillEngineVersion, setSkillEngineVersion] = useState(composerInitialSkillEngineVersion);
+  const [freeSelectionVersion,setFreeSelectionVersion]=useState(composerInitialFreeSelectionVersion);
+  const freeSelection=composerFreeSelectionActive(freeSelectionVersion,environmentCode);
+  const [automaticSeriesSelections,setAutomaticSeriesSelections]=useState({});
   const [showSkillTarget, setShowSkillTarget] = useState(false);
   const [skillTargets, setSkillTargets] = useState([]);
   const [skillTargetsLoading, setSkillTargetsLoading] = useState(false);
@@ -606,7 +612,7 @@ export default function WeekComposerV7() {
   const [wodContractsRetry, setWodContractsRetry] = useState(0);
   const latestComposition = useRef(null);
   latestComposition.current = JSON.stringify({ preferencesSignature, duration, environmentCode,
-    equipmentIds, intent, architecture, selectionMap, skillEngineVersion, outdoorContext, outdoorEngineVersion });
+    equipmentIds, intent, architecture, selectionMap, skillEngineVersion, outdoorContext, outdoorEngineVersion,freeSelectionVersion,automaticSeriesSelections });
 
   useEffect(() => {
     if (loading || !skillTargetVisible || skillTargets.length > 0) return undefined;
@@ -626,8 +632,9 @@ export default function WeekComposerV7() {
 
   function maxForBlock(type, minutes = 0) {
     if (type === 'SKILL' && !skillEngineVersion) return 2;
-    return type === 'WOD' ? composerWodSelectionLimit(wodSelectionContracts)
-      : composerExerciseSlotLimit(type, minutes);
+    const legacyLimit=type==='WOD'?composerWodSelectionLimit(wodSelectionContracts):composerExerciseSlotLimit(type,minutes);
+    return composerFreeSelectionLimit({type,version:freeSelectionVersion,environmentCode,skillTarget:skillTargetPath,
+      contracts:wodSelectionContracts,legacyLimit});
   }
 
   const wodContractMinutes = architecture?.blocks?.find((b) => b.type === 'WOD')?.minutes;
@@ -777,6 +784,8 @@ export default function WeekComposerV7() {
           setPreferredRegions(savedPreferences.preferred_regions);
           setSkillTargetPath(savedPreferences.skill_target_path_key);
           setSkillEngineVersion(draft.skill_engine_version ?? null);
+          setFreeSelectionVersion(draft.free_selection_version??null);
+          setAutomaticSeriesSelections(Object.fromEntries((draft.architecture?.blocks??[]).filter(b=>b.selection_mode==='AUTOMATIC').map(b=>[b.type,(b.exercises??[]).map(e=>e.id)])));
           setEquipmentIds(Array.isArray(draft.equipment_ids) ? draft.equipment_ids : []);
           setIntent(draft.intent ?? coachIntent);
           setArchitecture(draft.architecture);
@@ -959,7 +968,7 @@ export default function WeekComposerV7() {
           environmentCode,
           outdoorGym: outdoorEngine && block.type === 'SKILL' && !skillTargetPath,
           equipmentIds,
-          limit: 30,
+          limit: 30, completeAutomaticCatalogue:freeSelection,
         });
         return [block.type, candidates];
       }));
@@ -980,10 +989,11 @@ export default function WeekComposerV7() {
         const ids = results.flatMap(([, candidates]) => candidates.map((candidate) => candidate.id));
         observations = await getComposerCandidateEvidence({
           exerciseIds: ids, anchorDate: dateKey,
-          planItemId: selectedItem?.planItemId ?? null,
+          planItemId: selectedItem?.planItemId ?? null, complete:freeSelection,
         });
       } catch (evidenceError) {
         console.warn('[Composer] recommendations proceed without recent-history evidence', evidenceError);
+        if(freeSelection)throw evidenceError;
       }
       const defaults = selectComposerDefaultExercises({
         targetRegion,
@@ -1005,7 +1015,7 @@ export default function WeekComposerV7() {
         }
       }
       const strength = (architecture.blocks ?? []).find((block) => block.type === 'STRENGTH');
-      if (strength && !(selectionMap.STRENGTH ?? []).length) {
+      if (strength && !freeSelection && !(selectionMap.STRENGTH ?? []).length) {
         const ordered = (defaults.STRENGTH ?? []).map((id) => candidatesByBlock.STRENGTH.find((x) => x.id === id))
           .filter(Boolean).map((exercise) => ({ id: exercise.id, name: exercise.name }));
         // A missing initial proposal is not a reason to lock the catalogue.
@@ -1025,7 +1035,30 @@ export default function WeekComposerV7() {
         setStrengthAssessmentError(false);
       }
       const skill = (architecture.blocks ?? []).find((block) => block.type === 'SKILL');
-      if (skill && skillEngineVersion && !(selectionMap.SKILL ?? []).length) {
+      const freeSeries=freeSelection&&(skill&&!skillTargetPath?skill:strength);
+      if(freeSeries){
+        const type=freeSeries.type;
+        const fixedSelections=Object.fromEntries(Object.entries(selectionMap).filter(([key,ids])=>
+          (architecture.blocks??[]).some(b=>b.type===key)&&Array.isArray(ids)&&ids.length));
+        const wod=architecture.blocks.find(b=>b.type==='WOD');
+        const proposal=await getComposerAutomaticTrainingComposition({
+          context:{free_selection_version:freeSelectionVersion,block_type:type,preferences:composerPreferences,
+            session_minutes:duration,block_minutes:freeSeries.minutes,environment_code:environmentCode,
+            focus:intent?.focus??'General Fitness',progression_intent:selectedItem?.plannedContext?.progressionIntent??'MAINTAIN',
+            equipment_names:equipmentNames(),readiness:'normal'},
+          candidateMap:candidatesByBlock,fixedSelections,evidence:observations,equipmentIds,
+          seriesType:type,wodMinutes:wod?.minutes??null,requestedMechanic:requestedMechanic??null,
+        });
+        if(requestedComposition!==latestComposition.current)return;
+        if(!fixedSelections[type])defaults[type]=proposal.selectionMap?.[type]??[];
+        if(wod&&!fixedSelections.WOD)defaults.WOD=proposal.selectionMap?.WOD??[];
+        if(proposal.status==='CANDIDATE'&&proposal.mechanic&&!requestedMechanic)setMechanic(proposal.mechanic);
+        if(!fixedSelections[type]&&defaults[type].length)setAutomaticSeriesSelections(old=>({...old,[type]:[...defaults[type]]}));
+        const fixed=Object.fromEntries(Object.entries(defaults).filter(([key])=>!['WARMUP','TABATA'].includes(key)||fixedSelections[key]));
+        const refreshed=selectComposerDefaultExercises({candidateMap:candidatesByBlock,fixedSelections:fixed,evidence:observations,
+          equipmentIds,targetRegion,maxPerBlock:Object.fromEntries(architecture.blocks.map(b=>[b.type,composerExerciseSlotLimit(b.type,b.minutes)]))});
+        for(const key of ['WARMUP','TABATA'])if(!fixedSelections[key]&&refreshed[key])defaults[key]=refreshed[key];
+      } else if (skill && skillEngineVersion && !(selectionMap.SKILL ?? []).length) {
         const proposal = await getComposerAutomaticSkillProposal({
           context: {
             ...outdoorTransport, automatic_selection: outdoorEngine && !skillTargetPath,
@@ -1200,6 +1233,7 @@ export default function WeekComposerV7() {
     const minutes = architecture?.blocks?.find((block) => block.type === type)?.minutes ?? 0;
     const max = maxForBlock(type, minutes);
     const before = selectionMap[type] ?? [];
+    if(freeSelection&&chooseComposerExercise(before,id,max,replacementId)!==before){setAutomaticSeriesSelections(old=>{const next={...old};delete next[type];return next;});}
     if (type === 'SKILL' && skillTargetPath &&
         chooseComposerExercise(before, id, max, replacementId) !== before) {
       setSkillTargetPath(null); setShowSkillTarget(false);
@@ -1366,6 +1400,7 @@ export default function WeekComposerV7() {
       target_date: dateKey,
       wod_engine_version: wodEngineVersion,
       ...(skillEngineVersion ? { skill_engine_version: skillEngineVersion } : {}),
+      ...(freeSelection?{free_selection_version:freeSelectionVersion}:{}),
       duration_minutes: duration,
       environment_code: environmentCode,
       equipment_ids: equipmentIds,
@@ -1378,6 +1413,7 @@ export default function WeekComposerV7() {
           type: block.type,
           label: outdoorEngine ? composerBlockDisplayLabel(block.type, environmentCode) : block.label,
           minutes: block.minutes,
+          ...(freeSelection&&['SKILL','STRENGTH'].includes(block.type)?{selection_mode:composerFreeSeriesMode(block.type,selectionMap[block.type]??[],automaticSeriesSelections,manualEdits)}:{}),
           exercises: selectedExercises(block.type).map((exercise) => ({ id: exercise.id, name: exercise.name })),
         },mechanic,manualEdits,{skillTarget:skillTargetPath,wodEngineVersion})),
       },
@@ -1419,12 +1455,13 @@ export default function WeekComposerV7() {
       .finally(() => { if (active) setPreviewLoading(false); });
     return () => { active = false; };
   }, [loading, step, architecture, selectionMap, candidateMap, mechanic,
-      referenceEquipment, equipmentIds, duration, environmentCode, targetRegion, intent, dateKey, wodEngineVersion, preferencesSignature, skillEngineVersion, outdoorContext, outdoorEngineVersion,manualEdits]);
+      referenceEquipment, equipmentIds, duration, environmentCode, targetRegion, intent, dateKey, wodEngineVersion, preferencesSignature, skillEngineVersion, outdoorContext, outdoorEngineVersion,freeSelectionVersion,automaticSeriesSelections,manualEdits]);
 
   const strengthRequest = {
     exercises: (selectionMap.STRENGTH ?? []).map((id) => {
       const row = (candidateMap.STRENGTH ?? []).find((x) => x.id === id);
-      return { id, name: row?.name ?? id };
+      const edit=freeSelection?manualEdits.STRENGTH?.exercises?.[id]:null;
+      return { id, name: row?.name ?? id,...(edit?{manual_dose:edit}:{}) };
     }),
     sessionMinutes: duration,
     blockMinutes: architecture?.blocks?.find((b) => b.type === 'STRENGTH')?.minutes,
@@ -1432,6 +1469,7 @@ export default function WeekComposerV7() {
     equipmentNames: equipmentNames(), focus: intent?.focus ?? 'Strength',
     targetRegion,
     environmentCode,
+    ...(freeSelection?{freeSelectionVersion,preferences:composerPreferences,selectionMode:composerFreeSeriesMode('STRENGTH',selectionMap.STRENGTH??[],automaticSeriesSelections,manualEdits)}:{}),
   };
   const strengthRequestSignature = JSON.stringify(strengthRequest);
   const currentStrengthAssessment = currentComposerAssessment(
@@ -1580,6 +1618,7 @@ export default function WeekComposerV7() {
     ? prescriptionPreview : null;
   const currentWodPreview = currentPreview?.blocks?.find((b) => b.type === 'WOD');
   const recapTime=composerManualTimeSummary(currentPreview,duration);
+  const freeCoachNotes=freeSelection?composerFreeCoachNotes(currentPreview,candidateMap):[];
   const hasManualEdits=(buildCurrentDraft().architecture?.blocks??[]).some(b=>Object.keys(b.manual_parameters??{}).length>0||b.exercises.some(x=>Object.keys(x.manual_dose??{}).length>0));
   const recapValidationDisabled=step===5&&(busy || previewLoading || !prescriptionPreview || previewSignature !== JSON.stringify(buildCurrentDraft()) || !!previewIssue || strengthAssessmentLoading || strengthAssessmentError || ((architecture?.blocks ?? []).some((b) => b.type === 'STRENGTH') && currentStrengthAssessment?.status !== 'READY'));
   const activePreviewBlock = currentPreview?.blocks?.find((b) => b.type === activeBlock?.type);
@@ -1940,7 +1979,7 @@ export default function WeekComposerV7() {
               />
 
               <Text style={styles.selectionCount}>
-                {activeBlock.type === 'STRENGTH'
+                {activeBlock.type === 'STRENGTH' || !Number.isFinite(maxForBlock(activeBlock.type,activeBlock.minutes))
                   ? activeSelected.length + ' mouvements retenus'
                   : activeSelected.length + ' / ' + maxForBlock(activeBlock.type, activeBlock.minutes) + ' sélectionnés'}
               </Text>
@@ -1964,7 +2003,7 @@ export default function WeekComposerV7() {
               {activeBlock.type === 'WOD' && requestedMechanic ? <View style={styles.structureExplanation}><Ionicons name="options-outline" size={18} color={colors.accent}/><Text style={styles.structureExplanationText}>{requestedMechanic.title} : {composerMechanicAdjustmentReason(requestedMechanic)}{requestedMechanic?.reason_code==='EXERCISE_COUNT'?' Aucun exercice ne sera ajouté ou retiré automatiquement.':''}</Text></View>:null}
               {activeBlock.type === 'WOD' ? <Text style={styles.sectionSmallHint}>
                 {wodContractsLoading ? 'Vérification des limites par mécanique…'
-                  : wodContractsError ? 'Limites indisponibles : trois mouvements maximum pour les nouveaux ajouts.'
+                  : wodContractsError ? (freeSelection?'Les formats seront vérifiés lors du calcul de ta séance.':'Limites indisponibles : trois mouvements maximum pour les nouveaux ajouts.')
                     : activeSelected.length >= maxForBlock(activeBlock.type, activeBlock.minutes)
                       ? 'Limite de sélection atteinte. Tu peux remplacer un mouvement.'
                       : 'Tu peux ajouter des mouvements. Les mécaniques proposées dépendront de leur nombre.'}
@@ -2124,6 +2163,7 @@ export default function WeekComposerV7() {
                 />
               ) : null}
 
+              {freeCoachNotes.length>0?<View style={styles.structureExplanation}><View style={{flex:1}}><Text style={styles.recapEditText}>Analyse du coach</Text>{freeCoachNotes.map(note=><Text key={note.key} style={styles.structureExplanationText}>{note.text}</Text>)}</View></View>:null}
               <View style={styles.recapCard}>
                 {(architecture?.blocks??[]).map((item,index)=>{
                   const block=currentPreview?.blocks?.find(b=>b.type===item.type);
