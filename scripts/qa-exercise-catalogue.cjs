@@ -27,6 +27,23 @@ assert.equal(artwork.exerciseArtworkFrames('constructor').length,0);
 assert.deepEqual(artwork.exerciseArtworkFrames('EX009','https://example.com/owned.webp'),[{key:'position',label:'Position',uri:'https://example.com/owned.webp'}]);
 console.log('PASS ordered artwork positions, exact IDs, position-only variants and explicit image precedence');
 
+const artworkProfiles=require('../src/utils/exerciseArtworkCharacters.json');
+const profileCode=fs.readFileSync('src/utils/exerciseArtworkCharacter.js','utf8')
+  .replace(/^import .*\n/,'').replace(/^export /gm,'');
+const character=new Function('verifiedArtwork',profileCode+'\nreturn exerciseArtworkCharacter;')(artworkProfiles);
+const reviewedUris=new Set(Object.keys(artwork.EXERCISE_ARTWORK).flatMap(id=>artwork.exerciseArtworkFrames(id).map(f=>f.uri)));
+assert.equal(reviewedUris.size,351);
+assert.deepEqual(new Set(Object.keys(artworkProfiles)),reviewedUris);
+for(const uri of reviewedUris) assert.equal(character({uri,availability:'ready'}),'male');
+const media='https://example.test/illustration.webp';
+assert.equal(character({uri:media,availability:'ready'},{[media]:'female'}),'female');
+assert.equal(character({uri:media,availability:'ready'}),null);
+assert.equal(character({uri:media,availability:'pending'},{[media]:'male'}),null);
+assert.equal(character({uri:media,availability:'unavailable'},{[media]:'male'}),'female');
+assert.equal(character({availability:'unavailable'}),'female');
+assert.equal(character({uri:media+'?replacement=2',availability:'ready'},{[media]:'male'}),null);
+console.log('PASS verified frame identity drives the mannequin, including unavailable and unclassified artwork');
+
 // Session instance IDs, routine snapshots, and replacements must select the exact movement.
 const playerFrames=artwork.playerExerciseArtworkFrames;
 assert.deepEqual(playerFrames({id:'session-instance',exerciseId:'EX009'}),artwork.exerciseArtworkFrames('EX009'));

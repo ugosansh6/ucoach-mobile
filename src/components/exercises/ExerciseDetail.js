@@ -2,9 +2,10 @@ import ExerciseName from './ExerciseName';
 import { exerciseDetailPrescription } from '../../utils/exerciseDetailPrescription';
 import ExerciseArtworkGallery from './ExerciseArtworkGallery';
 import { exerciseArtworkFrames } from '../../utils/exerciseArtwork';
+import { exerciseArtworkCharacter } from '../../utils/exerciseArtworkCharacter';
 import ExerciseDetailText from './ExerciseDetailText';
 import { normalizeExerciseDetailText } from '../../utils/exerciseDetailText';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, BackHandler, Image, Modal, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
@@ -25,10 +26,13 @@ export default function ExerciseDetail({ visible=true, embedded=false, exercise,
   const [muscles,setMuscles]=useState([]),[muscleState,setMuscleState]=useState('loading'),[retry,setRetry]=useState(0);
   const [favoriteBusy,setFavoriteBusy]=useState(false),[favoriteError,setFavoriteError]=useState(false);
   const [viewer,setViewer]=useState(null);
+  const [artwork,setArtwork]=useState(null);
   const id=exercise?.id;
   const frames=exerciseArtworkFrames(id,exerciseImageUri(exercise));
-  const character=id==='EX480'?'female':'male';
   const frameKey=JSON.stringify([id,frames.map(frame=>frame.uri)]);
+  const onVisibleFrameChange=useCallback(frame=>setArtwork({key:frameKey,...frame}),[frameKey]);
+  const visibleArtwork=artwork?.key===frameKey?artwork:{uri:frames[0]?.uri,availability:'pending'};
+  const character=exerciseArtworkCharacter(visibleArtwork);
   const enlarged=visible&&viewer?.key===frameKey&&frames.length>0;
   useEffect(()=>{setViewer(null);},[frameKey,visible]);
   useEffect(()=>{
@@ -74,7 +78,7 @@ export default function ExerciseDetail({ visible=true, embedded=false, exercise,
         <Pressable accessibilityRole="button" accessibilityLabel="Fermer la fiche" onPress={onClose} style={styles.iconButton}><Ionicons name="close" size={22} color={colors.text}/></Pressable>
       </View>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
-        <ExerciseArtworkGallery key={frameKey} frames={frames} name={exercise.name} colors={colors} onOpen={i=>setViewer({key:frameKey,index:i})}/>
+        <ExerciseArtworkGallery key={frameKey} frames={frames} name={exercise.name} colors={colors} onVisibleFrameChange={onVisibleFrameChange} onOpen={i=>setViewer({key:frameKey,index:i})}/>
         <View style={{gap:5}}>
           {Number.isInteger(index)&&count>0?<Text style={styles.kicker}>EXERCICE {index+1}/{count}</Text>:null}
           <ExerciseName exercise={exercise} detail accessibilityRole="header" style={styles.title}/>
@@ -103,7 +107,7 @@ export default function ExerciseDetail({ visible=true, embedded=false, exercise,
         <View style={styles.dividedSection}>
           <Text style={styles.sectionTitle}>Muscles sollicités</Text>
           {muscleState==='loading'?<ActivityIndicator color={colors.accent}/>:muscleState==='error'?<Pressable onPress={()=>setRetry(v=>v+1)}><Text style={styles.link}>Zones indisponibles · Réessayer</Text></Pressable>:null}
-          {MuscleMap&&!enlarged?<MuscleMap character={character} primary={primary} secondary={secondary} hasSurfaceMuscles={Object.keys(colorsByMuscle).length>0} fallback={flatMap} colors={colors} isDark={isDark}/>:flatMap}
+          {character && (MuscleMap&&!enlarged?<MuscleMap character={character} primary={primary} secondary={secondary} hasSurfaceMuscles={Object.keys(colorsByMuscle).length>0} fallback={flatMap} colors={colors} isDark={isDark}/>:flatMap)}
           {primary.length?<View style={styles.legend}><View style={[styles.swatch,{backgroundColor:colors.secondaryAccent}]}/><View style={{flex:1,gap:3}}><Text style={styles.muted}>Muscles principaux</Text><Text style={styles.strong}>{primary.map(m=>MUSCLE_NAMES[m.id]).join(' · ')}</Text></View></View>:null}
           {secondary.length?<View style={styles.legend}><View style={[styles.swatch,{backgroundColor:SECONDARY_MUSCLE_COLOR}]}/><View style={{flex:1,gap:3}}><Text style={styles.muted}>Muscles secondaires</Text><Text style={styles.strong}>{secondary.map(m=>MUSCLE_NAMES[m.id]).join(' · ')}</Text></View></View>:null}
           {unmapped.length?<Text style={styles.muted}>Non représenté sur les silhouettes : {unmapped.join(' · ')}.</Text>:null}

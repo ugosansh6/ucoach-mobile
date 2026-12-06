@@ -1,0 +1,68 @@
+id,nom,exercise_family,movement_pattern,movement_side,equipment_requirement,prescription_type,tracking_modes,usable_for,fatigue_score,cardio_score,joint_impact,stability_requirement,mobility_requirement,energy_system,selection_weight,transition_cost,home_friendly,warmup_eligible,warmup_role,warmup_intensity,warmup_only,wod_role,tabata_eligible
+EX003,Pompes inclinées,Push,Push Horizontal,Bilateral,required,reps_standard,reps,WOD | STRENGTH,3,2,1,2,2,ATP-PC,10,2,false,false,,,false,wod,false
+EX009,Push-ups,Push,Push Horizontal,Bilateral,none,reps_standard,reps,WOD | STRENGTH,4,3,2,2,2,ATP-PC,10,1,true,false,,,false,wod,false
+EX033,Air Squat,Squat,Squat,Bilateral,none,reps_standard,reps,WOD | STRENGTH,3,3,1,2,4,ATP-PC,10,1,true,false,,,false,wod,false
+EX054,Fente avant alternée,Lunge,Lunge,Alternating,none,reps_standard,reps,WOD | STRENGTH,3,3,3,3,1,ATP-PC,7,1,true,false,,,false,wod,false
+EX062,Tirage TRX,Pull,Pull Horizontal,Bilateral,required,reps_standard,reps,WOD | STRENGTH,3,2,1,1,3,ATP-PC,7,4,false,false,,,false,wod,false
+EX067,Traction élastique,Pull,Pull Vertical,Bilateral,required,reps_standard,reps,Skill | WOD | STRENGTH,4,3,2,1,3,ATP-PC,10,2,false,false,,,false,wod,false
+EX071,Pull-ups,Pull,Pull Vertical,Bilateral,required,reps_standard,reps,Skill | WOD | STRENGTH,5,4,3,1,3,ATP-PC,10,2,false,false,,,false,wod,false
+EX087,Hollow Hold,Core,Anti-Extension,Bilateral,optional,isometric,time,Core | Skill | WOD,3,2,1,4,1,Mixed,7,1,true,false,,,false,wod,true
+EX095,Gainage planche,Core,Anti-Extension,Bilateral,optional,isometric,time,Core | WOD,2,2,1,5,1,Mixed,7,1,true,false,,,false,wod,true
+EX098,Side Plank,Core,Anti-Rotation,Unilateral,optional,isometric,time,Core | WOD,2,2,1,4,1,Mixed,7,1,true,false,,,false,wod,true
+EX104,Glute Bridge,Hinge,Hinge,Bilateral,optional,reps_standard,reps,WOD | STRENGTH,2,1,1,1,1,ATP-PC,7,1,true,false,,,false,adaptation,false
+EX112,Good Morning Band,Hinge,Hinge,Bilateral,required,reps_standard,reps,WOD,3,2,1,1,1,Glycolytic,7,2,false,false,,,false,wod,false
+EX115,DB RDL (Soulevé de terre jambes tendues),Hinge,Hinge,Bilateral,required,reps_standard,reps | load,WOD | STRENGTH,4,3,2,1,1,ATP-PC,7,2,false,false,,,false,wod,false
+EX118,DB Strict Press,Push,Push Vertical,Bilateral,required,reps_standard,reps | load,WOD | STRENGTH,4,2,2,1,1,ATP-PC,7,2,false,false,,,false,wod,false
+EX122,KB Arnold Press,Push,Push Vertical,Unilateral,required,reps_standard,reps | load,WOD | STRENGTH,4,3,2,1,1,ATP-PC,7,2,false,false,,,false,wod,false
+EX131,DB Row (Tirage Bûcheron),Pull,Pull Horizontal,Unilateral,required,reps_standard,reps | load,WOD | STRENGTH,4,3,2,1,3,ATP-PC,7,2,false,false,,,false,wod,false
+EX141,Band Pallof Press,Core,Anti-Rotation,Unilateral,required,reps_unilateral,reps,Core | WOD | Warm-up,2,2,1,4,1,Mixed,7,2,false,true,activation,1,false,wod,true
+EX153,Box Step-up,Lunge,Lunge,Bilateral,required,reps_standard,reps,WOD,3,3,2,1,1,Glycolytic,7,3,false,false,,,false,wod,false
+EX164,Deep Squat Hold,Mobility,Mobility,Bilateral,none,isometric,time,Warm-up,1,1,1,2,4,Aerobic,7,1,true,true,mobility,1,false,prep_only,false
+EX301,Farmer Carry haltères,Carry,Carry,Bilateral,required,distance,distance | time | load,WOD,3,4,2,3,1,Mixed,8,2,true,false,,,false,wod,false
+EX303,Front Rack Carry kettlebell,Carry,Carry,Unilateral,required,distance,distance | time | load,WOD,3,3,2,4,2,Mixed,7,2,true,false,,,false,wod,false
+EX306,Medball Slam,Conditioning,Conditioning,Bilateral,required,metabolic_high,reps | load,WOD,4,5,2,2,2,Glycolytic,8,2,false,false,,,false,wod,false
+EX309,DB Deadlift,Hinge,Hinge,Bilateral,required,reps_standard,reps | load,Skill | WOD | STRENGTH,3,2,2,3,2,Mixed,9,2,true,false,,,false,wod,false
+EX310,KB Deadlift,Hinge,Hinge,Bilateral,required,reps_standard,reps | load,Skill | WOD | STRENGTH,3,2,2,3,2,Mixed,9,2,true,false,,,false,wod,false
+EX311,Bear Crawl,Locomotion,Locomotion,Alternating,none,distance,distance | time,WOD,4,4,2,4,2,Mixed,8,2,true,false,,,false,wod,false
+EX401,Bodyweight Good Morning,Hinge,Hinge,Bilateral,none,reps_standard,reps,WOD | STRENGTH,2,1,2,2,2,Mixed,8,1,true,false,,,false,adaptation,false
+EX403,Hamstring Walkout,Hinge,Hinge,Bilateral,none,reps_standard,reps,WOD | STRENGTH,3,1,1,3,2,Mixed,7,2,true,false,,,false,adaptation,false
+EX408,DB Bent-Over Row,Pull,Pull Horizontal,Bilateral,required,reps_standard,reps | load,WOD | STRENGTH,3,1,2,3,2,Mixed,8,2,true,false,,,false,wod,false
+EX409,DB Reverse Fly,Pull,Pull Horizontal,Bilateral,required,reps_standard,reps | load,WOD | STRENGTH,3,1,2,3,2,Mixed,7,2,true,false,,,false,wod,false
+EX416,Band Wood Chop,Core,Rotation,Unilateral,required,reps_unilateral,reps,Core | WOD | STRENGTH,3,2,1,3,2,Mixed,8,2,true,false,,,false,adaptation,false
+EX419,Squat Jump,Jump,Jump,Bilateral,none,reps_standard,reps,WOD,4,3,4,3,2,ATP-PC,8,2,true,false,,,false,wod,false
+EX420,TRX Hamstring Curl,Hinge,Hinge,Bilateral,required,reps_standard,reps,WOD | STRENGTH,3,1,1,3,2,Mixed,8,2,true,false,,,false,adaptation,false
+EX421,Mobilité cheville,Mobility,Mobility,Unilateral,none,reps_unilateral,reps,Warm-up,1,1,1,1,4,Mixed,10,1,true,true,mobility,1,true,prep_only,false
+EX422,90/90 hanches,Mobility,Mobility,Alternating,none,reps_unilateral,reps,Warm-up,1,1,1,2,4,Mixed,10,1,true,true,mobility,1,true,prep_only,false
+EX426,Standing Hip CARs,Mobility,Mobility,Unilateral,none,reps_unilateral,reps,Warm-up,1,1,1,3,4,Mixed,8,1,true,true,mobility,1,true,prep_only,false
+EX427,Squat dynamique,Squat,Squat,Bilateral,none,reps_standard,reps,Warm-up,2,1,1,2,4,Mixed,9,1,true,true,movement_prep,2,true,prep_only,false
+EX431,Clamshell,Hinge,Hinge,Unilateral,none,reps_unilateral,reps,Warm-up,1,1,1,2,1,Mixed,9,1,true,true,activation,1,true,prep_only,false
+EX438,Band External Rotation,Pull,Pull Horizontal,Bilateral,required,reps_standard,reps,Warm-up,1,1,1,2,1,Mixed,10,1,true,true,activation,1,true,prep_only,false
+EX440,Prone Y Raise,Pull,Pull Vertical,Bilateral,none,reps_standard,reps,Warm-up,1,1,1,2,1,Mixed,8,1,true,true,activation,1,true,prep_only,false
+EX472,Dips,Push,Push Vertical,bilateral,required,reps_standard,reps,Skill | WOD,5,2,3,4,3,Alactic,8,2,true,false,,,false,wod,false
+EX487,Deadlift barre,Hinge,Hinge,Bilateral,required,reps_heavy,reps | load,WOD | STRENGTH,4,2,2,3,2,Mixed,10,2,true,false,,,false,wod,false
+EX488,Romanian Deadlift barre,Hinge,Hinge,Bilateral,required,reps_heavy,reps | load,WOD | STRENGTH,4,2,2,3,2,Mixed,8,2,true,false,,,false,wod,false
+EX502,Vélo / Bike,Conditioning,Conditioning,Alternating,required,erg_bike,time | distance | calories,WOD,4,5,1,1,1,Mixed,9,2,true,false,,,false,wod,false
+EX504,Ring Row,Pull,Pull Horizontal,Bilateral,required,reps_standard,reps,WOD | Skill | STRENGTH,3,2,1,1,3,ATP-PC,7,4,false,false,,,false,wod,false
+EX511,Battle Rope,Conditioning,Conditioning,Alternating,required,time,time,WOD,4,5,2,2,2,Glycolytic,8,2,false,false,,,false,wod,false
+EX512,Course sur tapis,Locomotion,Locomotion,Alternating,required,distance,distance | time,WOD,4,5,2,1,1,Aerobic,10,1,true,false,,,false,wod,false
+EX513,Tirage poulie basse,Pull,Pull Horizontal,Bilateral,required,reps_standard,reps | load,WOD | STRENGTH,2,1,1,2,1,Mixed,9,1,false,false,,,false,wod,false
+EX514,Tirage vertical poulie,Pull,Pull Vertical,Bilateral,required,reps_standard,reps | load,WOD | STRENGTH,4,3,2,1,3,ATP-PC,10,2,false,false,,,false,wod,false
+EX515,Développé poitrine poulie,Push,Push Horizontal,Bilateral,required,reps_standard,reps | load,WOD | STRENGTH,3,1,1,2,1,Phosphagen,9,2,false,false,,,false,wod,false
+EX517,Step-up,Lunge,Lunge,Bilateral,required,reps_standard,reps,WOD,3,3,2,1,1,Glycolytic,7,3,false,false,,,false,wod,false
+EX520,Foam Roll quadriceps,Mobility,Mobility,Alternating,required,time,time,Warm-up,1,1,1,1,4,Mixed,9,1,true,true,mobility,1,true,prep_only,false
+EX533,Rowing barre,Pull,Pull Horizontal,Bilateral,required,reps_heavy,reps | load | rpe,STRENGTH | WOD,4,1,2,3,2,Anaerobic,8,2,false,false,,,false,wod,false
+EX584,Towel Hang – suspension à la serviette,Pull,Pull Vertical,Bilateral,required,isometric,time,Skill | STRENGTH,4,1,2,3,2,Mixed,4,2,true,false,,,false,adaptation,false
+EX585,Dead Hang – suspension à la barre,Pull,Pull Vertical,Bilateral,required,isometric,time,Skill | STRENGTH,3,1,2,2,2,Mixed,5,1,true,false,,,false,adaptation,false
+EXW017,Good Morning,Hinge,Hinge,Bilateral,none,reps_standard,reps,Warm-up,1,1,1,2,2,Mixed,9,1,true,true,movement_prep,1,true,prep_only,false
+GYM001,Développé couché barre,Push,Push Horizontal,Bilateral,barbell_bench,load_reps,reps | load | rpe,STRENGTH,5,1,3,3,2,Anaerobic,8,2,false,false,,,false,adaptation,false
+GYM002,Développé incliné haltères,Push,Push Horizontal,Bilateral,dumbbell_bench,load_reps,reps | load | rpe,STRENGTH,4,1,2,3,2,Anaerobic,8,2,false,false,,,false,adaptation,false
+GYM008,Curl biceps haltères,Pull,Elbow Flexion,Bilateral,dumbbell,load_reps,reps | load | rpe,STRENGTH,2,1,1,1,1,Anaerobic,7,1,false,false,,,false,adaptation,false
+GYM009,Curl biceps barre,Pull,Elbow Flexion,Bilateral,barbell,load_reps,reps | load | rpe,STRENGTH,2,1,1,1,1,Anaerobic,7,1,false,false,,,false,adaptation,false
+GYM011,Extension triceps poulie,Push,Elbow Extension,Bilateral,cable,load_reps,reps | load | rpe,STRENGTH,2,1,1,1,1,Anaerobic,7,1,false,false,,,false,adaptation,false
+GYM012,Presse à cuisses,Squat,Squat,Bilateral,leg_press,load_reps,reps | load | rpe,STRENGTH,5,1,3,1,2,Anaerobic,8,1,false,false,,,false,adaptation,false
+GYM013,Leg Extension,Squat,Knee Extension,Bilateral,leg_extension,load_reps,reps | load | rpe,STRENGTH,3,1,3,1,1,Anaerobic,6,1,false,false,,,false,adaptation,false
+GYM014,Leg Curl,Hinge,Knee Flexion,Bilateral,leg_curl,load_reps,reps | load | rpe,STRENGTH,3,1,2,1,1,Anaerobic,7,1,false,false,,,false,adaptation,false
+GYM017,Hack Squat machine,Squat,Squat,Bilateral,hack_squat,load_reps,reps | load | rpe,STRENGTH,5,1,3,2,3,Anaerobic,8,1,false,false,,,false,adaptation,false
+GYM019,Élévations latérales haltères,Push,Shoulder Abduction,Bilateral,required,load_reps,reps | load | rpe,STRENGTH,2,1,1,2,1,Anaerobic,7,1,false,false,,,false,adaptation,false
+GYM022,Écarté à la poulie,Push,Push Horizontal,Bilateral,required,load_reps,reps | load | rpe,STRENGTH,2,1,2,2,2,Anaerobic,6,1,false,false,,,false,adaptation,false
+GYM023,Extension triceps au-dessus de la tête poulie,Push,Elbow Extension,Bilateral,required,load_reps,reps | load | rpe,STRENGTH,2,1,1,2,2,Anaerobic,6,1,false,false,,,false,adaptation,false

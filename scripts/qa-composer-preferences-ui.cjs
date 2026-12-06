@@ -74,7 +74,7 @@ for(const theme of Object.values(ugerodThemes)){
  const mixed=renderToStaticMarkup(React.createElement(Overview.ComposerMovementTabs,{blocks:[{type:'STRENGTH',label:'Musculation',minutes:20},{type:'WOD',label:'WOD',minutes:15}],selectedIndex:1,colors}));
  assert.match(mixed,/WOD/);assert.match(mixed,/aria-selected="true"/);
  const detail=renderToStaticMarkup(React.createElement(Detail,{exercise:{id:'EX321',name:'Band Row',description:'Tirage',instructions:'1. Fixe l’élastique.\n2. Tire.',tips:'Contrôle',equipmentNames:['Élastiques']},context:'player',doseLabel:'5 séries × 5 reps · repos 75 s',index:0,count:4,colors,editable:true,onReplace(){},onRemove(){},onClose(){},onNext(){}}));
- assert.match(detail,/Band Row/);assert.ok(detail.includes("Tirage horizontal avec élastique"));assert.match(detail,/Séries/);assert.match(detail,/Répétitions/);assert.match(detail,/75 s/);assert.match(detail,/Repos/);assert.ok(detail.indexOf('Consignes')<detail.indexOf('Muscles sollicités')&&detail.indexOf('Muscles sollicités')<detail.indexOf('Matériel'));assert.match(detail,/Face/);assert.match(detail,/Dos/);assert.ok(detail.includes('>01<'));assert.match(detail,/Fixe l’élastique/);assert.match(detail,/Élastiques/);assert.match(detail,/Remplacer/);assert.match(detail,/Retirer/);assert.match(detail,/Démonstration de Band Row · Départ/);assert.match(detail,/Galerie des illustrations/);assert.match(detail,/Agrandir : Band Row · Départ/);assert.match(detail,/Agrandir : Band Row · Arrivée/);assert.match(detail,/Afficher la position : Départ/);assert.match(detail,/Afficher la position : Arrivée/);assert.doesNotMatch(detail,/Afficher la position : Intermédiaire/);assert.doesNotMatch(detail,/Visuel non disponible/);assert.doesNotMatch(detail,/Commencer l’exercice/);
+ assert.match(detail,/Band Row/);assert.ok(detail.includes("Tirage horizontal avec élastique"));assert.match(detail,/Séries/);assert.match(detail,/Répétitions/);assert.match(detail,/75 s/);assert.match(detail,/Repos/);assert.ok(detail.indexOf('Consignes')<detail.indexOf('Muscles sollicités')&&detail.indexOf('Muscles sollicités')<detail.indexOf('Matériel'));assert.doesNotMatch(detail,/data-unchanged-silhouette/);assert.ok(detail.includes('>01<'));assert.match(detail,/Fixe l’élastique/);assert.match(detail,/Élastiques/);assert.match(detail,/Remplacer/);assert.match(detail,/Retirer/);assert.match(detail,/Démonstration de Band Row · Départ/);assert.match(detail,/Galerie des illustrations/);assert.match(detail,/Agrandir : Band Row · Départ/);assert.match(detail,/Agrandir : Band Row · Arrivée/);assert.match(detail,/Afficher la position : Départ/);assert.match(detail,/Afficher la position : Arrivée/);assert.doesNotMatch(detail,/Afficher la position : Intermédiaire/);assert.doesNotMatch(detail,/Visuel non disponible/);assert.doesNotMatch(detail,/Commencer l’exercice/);
  const readonly=renderToStaticMarkup(React.createElement(Detail,{exercise:{id:'cardio',name:'Cardio'},colors,onClose(){}}));assert.doesNotMatch(readonly,/Remplacer|Retirer/);assert.match(readonly,/Visuel non disponible/);assert.doesNotMatch(readonly,/Démonstration de Cardio/);assert.doesNotMatch(readonly,/Agrandir :|Afficher la position :/);
  const three=renderToStaticMarkup(React.createElement(Detail,{exercise:{id:'EX146',name:'Burpee'},colors,onClose(){}}));
  assert.match(three,/Agrandir : Burpee · Départ/);assert.match(three,/Agrandir : Burpee · Intermédiaire/);assert.match(three,/Agrandir : Burpee · Arrivée/);assert.match(three,/Afficher la position : Intermédiaire/);
@@ -85,8 +85,11 @@ for(const theme of Object.values(ugerodThemes)){
  assert.match(floorTuck,/data-catalogue-model="female"/);
  assert.equal((floorTuck.match(/data-female-silhouette/g)||[]).length,2);
  const floorLSit=renderToStaticMarkup(React.createElement(Detail,{exercise:{id:'EX091',name:'Floor L-Sit'},colors,MuscleMap:catalogueMap}));
- assert.match(floorLSit,/data-catalogue-model="male"/);
- assert.doesNotMatch(floorLSit,/data-female-silhouette/);
+ assert.match(floorLSit,/data-catalogue-model="female"/);
+ assert.match(floorLSit,/data-female-silhouette/);
+ const imagePending=renderToStaticMarkup(React.createElement(Detail,{exercise:{id:'EX009',name:'Push-Up'},colors,MuscleMap:catalogueMap}));
+ assert.match(imagePending,/Démonstration de Push-Up/);
+ assert.doesNotMatch(imagePending,/data-catalogue-model|data-female-silhouette/);
 }
 console.log('PASS compact movement header, solo/mixed tabs, reusable exercise detail in both themes (SSR, not device)');
 
