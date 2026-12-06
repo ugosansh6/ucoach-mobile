@@ -20,7 +20,8 @@ function section(start, end) {
 const tested = [
   section('function wodLabel(minutes)', 'function block(type'),
   section('function block(type', '/**\n * MSW-036'),
-  section('export function rankComposerCandidates', 'export async function getComposerStrengthAutoPick'),
+  // Isolate the pure legacy selection helpers; the opt-in async search has its own QA.
+  section('export function rankComposerCandidates', 'const TRAINING_SKILL_SEARCH_VERSION'),
 ].join('\n');
 const context = vm.createContext({});
 vm.runInContext(tested + '\nglobalThis.tested = { buildComposerArchitectures, composerBlockDisplayLabel, composerArchitectureDisplayTitle, composerArchitecturePurpose, composerExerciseSlotLimit, rankComposerCandidates, selectComposerDefaultExercises };', context);
