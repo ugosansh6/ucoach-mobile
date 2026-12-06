@@ -29,7 +29,7 @@ function load(file){
     if(id.endsWith('services/exerciseService'))return {getExerciseMuscles:async()=>[]};
     if(id==='@expo/vector-icons')return {Ionicons:()=>React.createElement('span',{'aria-hidden':true})};
     if(id.endsWith('AthleticMuscleMap'))return {default:()=>React.createElement('span',{'data-unchanged-silhouette':true}),__esModule:true};
-    if(id.endsWith('FemaleMuscleMap'))return {default:()=>React.createElement('span',{'data-female-silhouette':true}),__esModule:true};
+    if(id.endsWith('MannequinMuscleMap'))return {default:({character})=>React.createElement('span',{['data-'+character+'-silhouette']:true}),__esModule:true};
     if(id.startsWith('.'))return load(path.resolve(path.dirname(filename),id+'.js'));
     return require(id);
   };
@@ -89,7 +89,7 @@ for(const theme of Object.values(ugerodThemes)){
  assert.match(floorLSit,/data-female-silhouette/);
  const imagePending=renderToStaticMarkup(React.createElement(Detail,{exercise:{id:'EX009',name:'Push-Up'},colors,MuscleMap:catalogueMap}));
  assert.match(imagePending,/Démonstration de Push-Up/);
- assert.doesNotMatch(imagePending,/data-catalogue-model|data-female-silhouette/);
+ assert.doesNotMatch(imagePending,/data-catalogue-model|data-(?:male|female)-silhouette/);
 }
 console.log('PASS compact movement header, solo/mixed tabs, reusable exercise detail in both themes (SSR, not device)');
 

@@ -1,10 +1,12 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
+import { resolve, sep } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
 
 const root = new URL('../', import.meta.url);
 const viewer = new URL('src/components/body/mannequin/', root);
+const reviewDirectory = process.env.UGEROD_BODY_MAP_REVIEW_OUTPUT;
 const [threeLicense, makeHumanNotice] = await Promise.all([
   readFile(new URL('node_modules/three/LICENSE', root), 'utf8'),
   readFile(new URL('assets/body-map/makehuman-cc0.md', root), 'utf8'),
@@ -18,7 +20,7 @@ async function buildViewer(assetFolder) {
   const directory = new URL(assetFolder, root);
   const [mannequin, muscleMask] = await Promise.all([
     readFile(new URL('mannequin.glb', directory), 'base64'),
-    readFile(new URL('muscle-mask.png', directory), 'base64'),
+    readFile(new URL('muscle-mask-extension.png', directory), 'base64'),
   ]);
   const result = await build({
     entryPoints: [fileURLToPath(new URL('viewer/main.js', viewer))],
@@ -27,7 +29,7 @@ async function buildViewer(assetFolder) {
     format: 'iife',
     target: ['safari15.4', 'chrome100'],
     minify: true,
-    define: { __BODY_MAP_REVIEW__: 'false' },
+    define: { __BODY_MAP_REVIEW__: JSON.stringify(Boolean(reviewDirectory)) },
     plugins: [{
       name: 'local-model',
       setup(builder) {
@@ -58,14 +60,18 @@ canvas:focus-visible{outline:2px solid #ff6b19;outline-offset:-3px}
 <script>${script}</script></body></html>`;
 }
 
-const webDirectory = new URL('public/body-map/', root);
+const webDirectory = reviewDirectory
+  ? pathToFileURL(resolve(reviewDirectory) + sep)
+  : new URL('public/body-map/', root);
 const generated = new URL('generated/', viewer);
-await Promise.all([mkdir(webDirectory, { recursive: true }), mkdir(generated, { recursive: true })]);
+await mkdir(webDirectory, { recursive: true });
+if (!reviewDirectory) await mkdir(generated, { recursive: true });
 await Promise.all(variants.map(async (variant) => {
   const html = await buildViewer(variant.assets);
+  await writeFile(new URL(variant.html, webDirectory), html);
+  if (reviewDirectory) return;
   const version = createHash('sha256').update(html).digest('hex').slice(0, 12);
   await Promise.all([
-    writeFile(new URL(variant.html, webDirectory), html),
     writeFile(new URL(`${variant.module}Version.js`, generated), `export default '${version}';\n`),
     writeFile(new URL(`${variant.module}Html.js`, generated), `export default ${JSON.stringify(html)};\n`),
   ]);

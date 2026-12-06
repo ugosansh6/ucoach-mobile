@@ -1,13 +1,9 @@
-import { Color, DataTexture, NearestFilter, RedFormat, Vector4 } from 'three';
+import { Color, DataTexture, NearestFilter, RGFormat, Vector4 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mannequin, muscleMask } from 'virtual:assets';
+import { isSurfaceMuscle, LAST_MUSCLE_SURFACE_SLOT } from '../../../../utils/exerciseDetailMuscles';
 
-const ZONE_COUNT = 13;
 const SKIN_COLOR = '#D7D9DB';
-
-function zoneNumber(id) {
-  return typeof id === 'string' && /^M(?:0[1-9]|1[0-3])$/.test(id) ? Number(id.slice(1)) : 0;
-}
 
 async function readMask() {
   const image = new Image();
@@ -18,9 +14,12 @@ async function readMask() {
   const context = canvas.getContext('2d');
   context.drawImage(image, 0, 0);
   const rgba = context.getImageData(0, 0, width, height).data;
-  const bytes = new Uint8Array(width * height);
-  for (let i = 0; i < bytes.length; i++) bytes[i] = rgba[i * 4];
-  const texture = new DataTexture(bytes, width, height, RedFormat);
+  const bytes = new Uint8Array(width * height * 2);
+  for (let i = 0; i < bytes.length; i += 2) {
+    bytes[i] = rgba[i * 2];
+    bytes[i + 1] = rgba[i * 2 + 1];
+  }
+  const texture = new DataTexture(bytes, width, height, RGFormat);
   texture.minFilter = NearestFilter;
   texture.magFilter = NearestFilter;
   texture.needsUpdate = true;
@@ -46,14 +45,13 @@ function attachPalette(material, mask, palette) {
     shader.fragmentShader = `
       varying vec2 vMuscleUv;
       uniform highp sampler2D muscleMask;
-      uniform vec4 musclePalette[14];
+      uniform vec4 musclePalette[${LAST_MUSCLE_SURFACE_SLOT + 1}];
 
       vec4 muscleTint(ivec2 point, ivec2 size) {
-        float sampleValue = texelFetch(muscleMask, clamp(point, ivec2(0), size - ivec2(1)), 0).r;
-        int packedMask = int(sampleValue * 255.0 + 0.5);
-        float distanceFromEdge = float(packedMask & 15) / 15.0;
-        float coverage = smoothstep(0.06, 0.50, distanceFromEdge);
-        return musclePalette[packedMask >> 4] * coverage;
+        vec2 sampleValue = texelFetch(muscleMask, clamp(point, ivec2(0), size - ivec2(1)), 0).rg;
+        int slot = int(sampleValue.r * 255.0 + 0.5);
+        float coverage = smoothstep(0.06, 0.50, sampleValue.g);
+        return musclePalette[slot] * coverage;
       }
       ${shader.fragmentShader}
     `.replace('#include <color_fragment>', `
@@ -86,7 +84,7 @@ export async function loadSurface() {
     for (const mesh of meshes) disposeMesh(mesh);
     throw gltf.reason ?? maskResult.reason ?? new Error('Maillage manquant');
   }
-  const palette = Array.from({ length: ZONE_COUNT + 1 }, () => new Vector4(0, 0, 0, 0));
+  const palette = Array.from({ length: LAST_MUSCLE_SURFACE_SLOT + 1 }, () => new Vector4(0, 0, 0, 0));
   const skin = meshes.find((mesh) => mesh.material.name === 'Gris mat');
   for (const mesh of meshes) {
     mesh.geometry.computeBoundingSphere();
@@ -104,8 +102,7 @@ export async function loadSurface() {
       const apply = (ids, hex) => {
         const color = new Color(hex);
         for (const id of ids) {
-          const slot = zoneNumber(id);
-          if (slot) palette[slot].set(color.r, color.g, color.b, 1);
+          if (isSurfaceMuscle(id)) palette[Number(id.slice(1))].set(color.r, color.g, color.b, 1);
         }
       };
       apply(config.secondary, config.secondaryColor);
@@ -117,10 +114,10 @@ export async function loadSurface() {
       const { uv } = hit;
       const x = Math.max(0, Math.min(mask.width - 1, Math.floor(uv.x * mask.width)));
       const y = Math.max(0, Math.min(mask.height - 1, Math.floor(uv.y * mask.height)));
-      const packedMask = mask.bytes[y * mask.width + x];
-      if ((packedMask & 15) === 0) return null;
-      const id = packedMask >> 4;
-      return id >= 1 && id <= ZONE_COUNT ? `M${String(id).padStart(2, '0')}` : null;
+      const offset = (y * mask.width + x) * 2;
+      if (mask.bytes[offset + 1] === 0) return null;
+      const id = `M${String(mask.bytes[offset]).padStart(2, '0')}`;
+      return isSurfaceMuscle(id) ? id : null;
     },
     dispose() {
       mask.texture.dispose();

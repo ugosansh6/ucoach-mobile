@@ -1,0 +1,214 @@
+numero,source,contexte,mecanique,verdict,motif_absence,reps_min,reps_max,portee_reps,temps_min_s,temps_max_s,portee_temps,distance_min_m,distance_max_m,charge_kg,evidence
+1,inverted-row,allégé,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+1,inverted-row,habituel,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+2,feet-elevated-inverted-row,allégé,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+2,feet-elevated-inverted-row,habituel,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+3,decline-push-up,allégé,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+3,decline-push-up,habituel,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+4,neutral-grip-pull-up,allégé,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+4,neutral-grip-pull-up,habituel,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+5,wall-sit,allégé,STRENGTH,Forme de dose conforme,,,,total,20,30,,,,,generic_catalog_default
+5,wall-sit,habituel,STRENGTH,Forme de dose conforme,,,,total,30,40,,,,,generic_catalog_default
+6,nordic-hamstring-curl,allégé,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+6,nordic-hamstring-curl,habituel,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+7,reverse-nordic,allégé,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+7,reverse-nordic,habituel,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+8,sliding-hamstring-curl,allégé,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+8,sliding-hamstring-curl,habituel,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+9,step-down,allégé,STRENGTH,Forme de dose conforme,,8,12,per_side,,,,,,,generic_catalog_default
+9,step-down,habituel,STRENGTH,Forme de dose conforme,,8,12,per_side,,,,,,,generic_catalog_default
+10,calf-raises,allégé,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+10,calf-raises,habituel,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+11,single-leg-calf-raise,allégé,STRENGTH,Forme de dose conforme,,8,12,per_side,,,,,,,generic_catalog_default
+11,single-leg-calf-raise,habituel,STRENGTH,Forme de dose conforme,,8,12,per_side,,,,,,,generic_catalog_default
+12,wall-tibialis-raise,allégé,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+12,wall-tibialis-raise,habituel,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+13,copenhagen-plank,allégé,STRENGTH,Durée par côté à traiter,,,,total,20,30,,,,,generic_catalog_default
+13,copenhagen-plank,habituel,STRENGTH,Durée par côté à traiter,,,,total,30,40,,,,,generic_catalog_default
+14,knee-side-plank,allégé,STRENGTH,Durée par côté à traiter,,,,total,20,30,,,,,generic_catalog_default
+14,knee-side-plank,habituel,STRENGTH,Durée par côté à traiter,,,,total,30,40,,,,,generic_catalog_default
+15,reverse-plank,allégé,STRENGTH,Forme de dose conforme,,,,total,20,30,,,,,generic_catalog_default
+15,reverse-plank,habituel,STRENGTH,Forme de dose conforme,,,,total,30,40,,,,,generic_catalog_default
+16,dragon-flag,allégé,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+16,dragon-flag,habituel,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+17,band-chest-press,allégé,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+17,band-chest-press,habituel,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+18,band-squat,allégé,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+18,band-squat,habituel,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+19,band-deadlift,allégé,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+19,band-deadlift,habituel,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+20,band-bicep-curl,allégé,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+20,band-bicep-curl,habituel,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+21,band-tricep-pushdown,allégé,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+21,band-tricep-pushdown,habituel,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+22,band-lateral-raise,allégé,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+22,band-lateral-raise,habituel,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+23,band-lying-leg-curl,allégé,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+23,band-lying-leg-curl,habituel,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+24,band-leg-extension,allégé,STRENGTH,Forme de dose conforme,,8,12,per_side,,,,,,,generic_catalog_default
+24,band-leg-extension,habituel,STRENGTH,Forme de dose conforme,,8,12,per_side,,,,,,,generic_catalog_default
+25,band-glute-kickback,allégé,STRENGTH,Forme de dose conforme,,8,12,per_side,,,,,,,generic_catalog_default
+25,band-glute-kickback,habituel,STRENGTH,Forme de dose conforme,,8,12,per_side,,,,,,,generic_catalog_default
+26,assisted-pull-up,,,Non exécuté,Prescription ou latéralité à arbitrer,,,,,,,,,,
+27,assisted-dip-machine,,,Non exécuté,Prescription ou latéralité à arbitrer,,,,,,,,,,
+28,incline-bench-press,allégé,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+28,incline-bench-press,habituel,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+29,close-grip-bench-press,allégé,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+29,close-grip-bench-press,habituel,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+30,chest-supported-dumbbell-row,,,Non exécuté,Prescription ou latéralité à arbitrer,,,,,,,,,,
+31,trap-bar-deadlift,allégé,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+31,trap-bar-deadlift,habituel,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+32,straight-arm-pulldown,allégé,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+32,straight-arm-pulldown,habituel,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+33,reverse-pec-deck,allégé,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+33,reverse-pec-deck,habituel,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+34,landmine-press,allégé,STRENGTH,Forme de dose conforme,,8,12,per_side,,,,,,,generic_catalog_default
+34,landmine-press,habituel,STRENGTH,Forme de dose conforme,,8,12,per_side,,,,,,,generic_catalog_default
+35,seated-leg-curl,allégé,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+35,seated-leg-curl,habituel,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+36,cable-lateral-raise,allégé,STRENGTH,Forme de dose conforme,,8,12,per_side,,,,,,,generic_catalog_default
+36,cable-lateral-raise,habituel,STRENGTH,Forme de dose conforme,,8,12,per_side,,,,,,,generic_catalog_default
+37,childs-pose,allégé,ROUTINE,Forme de dose conforme,,,,total,20,20,,,,,generic_catalog_default
+37,childs-pose,habituel,ROUTINE,Forme de dose conforme,,,,total,16,16,,,,,generic_catalog_default
+38,cobra-stretch,allégé,ROUTINE,Forme de dose conforme,,,,total,20,20,,,,,generic_catalog_default
+38,cobra-stretch,habituel,ROUTINE,Forme de dose conforme,,,,total,16,16,,,,,generic_catalog_default
+39,butterfly-stretch,allégé,ROUTINE,Forme de dose conforme,,,,total,20,20,,,,,generic_catalog_default
+39,butterfly-stretch,habituel,ROUTINE,Forme de dose conforme,,,,total,16,16,,,,,generic_catalog_default
+40,figure-four-stretch,allégé,ROUTINE,Durée par côté à traiter,,,,total,20,20,,,,,generic_catalog_default
+40,figure-four-stretch,habituel,ROUTINE,Durée par côté à traiter,,,,total,16,16,,,,,generic_catalog_default
+41,leg-swings,allégé,WARMUP,Forme de dose conforme,,8,12,per_side,,,,,,,generic_catalog_default
+41,leg-swings,habituel,WARMUP,Forme de dose conforme,,8,12,per_side,,,,,,,generic_catalog_default
+42,band-dislocates,allégé,WARMUP,Forme de dose conforme,,8,12,total,,,,,,,generic_catalog_default
+42,band-dislocates,habituel,WARMUP,Forme de dose conforme,,6,10,total,,,,,,,generic_catalog_default
+43,doorway-chest-stretch,allégé,ROUTINE,Forme de dose conforme,,,,total,20,20,,,,,generic_catalog_default
+43,doorway-chest-stretch,habituel,ROUTINE,Forme de dose conforme,,,,total,16,16,,,,,generic_catalog_default
+44,standing-quad-stretch,allégé,ROUTINE,Durée par côté à traiter,,,,total,20,20,,,,,generic_catalog_default
+44,standing-quad-stretch,habituel,ROUTINE,Durée par côté à traiter,,,,total,16,16,,,,,generic_catalog_default
+45,standing-hamstring-stretch,allégé,ROUTINE,Durée par côté à traiter,,,,total,20,20,,,,,generic_catalog_default
+45,standing-hamstring-stretch,habituel,ROUTINE,Durée par côté à traiter,,,,total,16,16,,,,,generic_catalog_default
+46,wall-calf-stretch,allégé,ROUTINE,Durée par côté à traiter,,,,total,20,20,,,,,generic_catalog_default
+46,wall-calf-stretch,habituel,ROUTINE,Durée par côté à traiter,,,,total,16,16,,,,,generic_catalog_default
+47,thoracic-extensions,allégé,WARMUP,Forme de dose conforme,,8,12,total,,,,,,,generic_catalog_default
+47,thoracic-extensions,habituel,WARMUP,Forme de dose conforme,,6,10,total,,,,,,,generic_catalog_default
+48,wrist-flexor-stretch,allégé,ROUTINE,Durée par côté à traiter,,,,total,20,20,,,,,generic_catalog_default
+48,wrist-flexor-stretch,habituel,ROUTINE,Durée par côté à traiter,,,,total,16,16,,,,,generic_catalog_default
+49,wrist-extensor-stretch,allégé,ROUTINE,Durée par côté à traiter,,,,total,20,20,,,,,generic_catalog_default
+49,wrist-extensor-stretch,habituel,ROUTINE,Durée par côté à traiter,,,,total,16,16,,,,,generic_catalog_default
+50,cross-body-shoulder-stretch,allégé,ROUTINE,Durée par côté à traiter,,,,total,20,20,,,,,generic_catalog_default
+50,cross-body-shoulder-stretch,habituel,ROUTINE,Durée par côté à traiter,,,,total,16,16,,,,,generic_catalog_default
+51,overhead-triceps-stretch,allégé,ROUTINE,Durée par côté à traiter,,,,total,20,20,,,,,generic_catalog_default
+51,overhead-triceps-stretch,habituel,ROUTINE,Durée par côté à traiter,,,,total,16,16,,,,,generic_catalog_default
+52,ninety-ninety-hip-stretch,allégé,ROUTINE,Durée par côté à traiter,,,,total,20,20,,,,,generic_catalog_default
+52,ninety-ninety-hip-stretch,habituel,ROUTINE,Durée par côté à traiter,,,,total,16,16,,,,,generic_catalog_default
+53,jump-lunge,,,Non exécuté,Mode de suivi à qualifier,,,,,,,,,,
+54,plank-jack,,,Non exécuté,Mode de suivi à qualifier,,,,,,,,,,
+55,tuck-jump,,,Non exécuté,Mode de suivi à qualifier,,,,,,,,,,
+56,crab-walk,allégé,CIRCUIT,Forme de dose conforme,,,,total,,,,15,30,,generic_catalog_default
+56,crab-walk,habituel,CIRCUIT,Forme de dose conforme,,,,total,,,,15,30,,generic_catalog_default
+57,inchworm,allégé,WARMUP,Forme de dose conforme,,8,12,total,,,,,,,generic_catalog_default
+57,inchworm,habituel,WARMUP,Forme de dose conforme,,6,10,total,,,,,,,generic_catalog_default
+58,clap-push-up,,,Non exécuté,Mode de suivi à qualifier,,,,,,,,,,
+59,butt-kicks,allégé,WARMUP,Forme de dose conforme,,,,total,20,20,,,,,generic_catalog_default
+59,butt-kicks,habituel,WARMUP,Forme de dose conforme,,,,total,16,16,,,,,generic_catalog_default
+60,medicine-ball-chest-pass,allégé,CIRCUIT,Forme de dose conforme,,8,12,total,,,,,,,generic_catalog_default
+60,medicine-ball-chest-pass,habituel,CIRCUIT,Forme de dose conforme,,6,10,total,,,,,,,generic_catalog_default
+61,battle-rope-double-waves,,,Non exécuté,Mode de suivi à qualifier,,,,,,,,,,
+62,shadow-boxing,,,Non exécuté,Mode de suivi à qualifier,,,,,,,,,,
+63,treadmill-incline-walk,allégé,CIRCUIT,Distance manquante,,8,12,total,,,,,,,generic_catalog_default
+63,treadmill-incline-walk,habituel,CIRCUIT,Distance manquante,,6,10,total,,,,,,,generic_catalog_default
+64,stair-climber,allégé,CIRCUIT,Forme de dose conforme,,,,total,20,20,,,,,generic_catalog_default
+64,stair-climber,habituel,CIRCUIT,Forme de dose conforme,,,,total,16,16,,,,,generic_catalog_default
+65,elliptical,allégé,CIRCUIT,Forme de dose conforme,,,,total,20,20,,,,,generic_catalog_default
+65,elliptical,habituel,CIRCUIT,Forme de dose conforme,,,,total,16,16,,,,,generic_catalog_default
+66,dumbbell-fly,allégé,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+66,dumbbell-fly,habituel,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+67,incline-dumbbell-fly,allégé,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+67,incline-dumbbell-fly,habituel,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+68,decline-bench-press,allégé,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+68,decline-bench-press,habituel,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+69,pendlay-row,allégé,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+69,pendlay-row,habituel,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+70,t-bar-row,allégé,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+70,t-bar-row,habituel,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+71,meadows-row,allégé,STRENGTH,Forme de dose conforme,,8,12,per_side,,,,,,,generic_catalog_default
+71,meadows-row,habituel,STRENGTH,Forme de dose conforme,,8,12,per_side,,,,,,,generic_catalog_default
+72,seal-row,allégé,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+72,seal-row,habituel,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+73,arnold-press,allégé,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+73,arnold-press,habituel,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+74,dumbbell-scaption,allégé,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+74,dumbbell-scaption,habituel,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+75,cable-y-raise,allégé,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+75,cable-y-raise,habituel,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+76,incline-dumbbell-curl,allégé,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+76,incline-dumbbell-curl,habituel,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+77,preacher-curl,allégé,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+77,preacher-curl,habituel,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+78,ez-bar-curl,allégé,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+78,ez-bar-curl,habituel,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+79,skull-crushers,allégé,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+79,skull-crushers,habituel,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+80,overhead-triceps-extension,allégé,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+80,overhead-triceps-extension,habituel,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+81,sumo-deadlift,allégé,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+81,sumo-deadlift,habituel,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+82,belt-squat,allégé,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+82,belt-squat,habituel,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+83,pendulum-squat,allégé,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+83,pendulum-squat,habituel,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+84,kettlebell-windmill,allégé,STRENGTH,Forme de dose conforme,,8,12,per_side,,,,,,,generic_catalog_default
+84,kettlebell-windmill,habituel,STRENGTH,Forme de dose conforme,,8,12,per_side,,,,,,,generic_catalog_default
+85,kettlebell-row,allégé,STRENGTH,Forme de dose conforme,,8,12,per_side,,,,,,,generic_catalog_default
+85,kettlebell-row,habituel,STRENGTH,Forme de dose conforme,,8,12,per_side,,,,,,,generic_catalog_default
+86,kettlebell-goblet-lunge,allégé,STRENGTH,Forme de dose conforme,,8,12,per_side,,,,,,,generic_catalog_default
+86,kettlebell-goblet-lunge,habituel,STRENGTH,Forme de dose conforme,,8,12,per_side,,,,,,,generic_catalog_default
+87,suspension-chest-press,allégé,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+87,suspension-chest-press,habituel,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+88,suspension-biceps-curl,allégé,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+88,suspension-biceps-curl,habituel,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+89,suspension-triceps-extension,allégé,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+89,suspension-triceps-extension,habituel,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+90,cable-woodchopper,allégé,STRENGTH,Forme de dose conforme,,8,12,per_side,,,,,,,generic_catalog_default
+90,cable-woodchopper,habituel,STRENGTH,Forme de dose conforme,,8,12,per_side,,,,,,,generic_catalog_default
+91,landmine-rotation,allégé,STRENGTH,Forme de dose conforme,,8,12,per_side,,,,,,,generic_catalog_default
+91,landmine-rotation,habituel,STRENGTH,Forme de dose conforme,,8,12,per_side,,,,,,,generic_catalog_default
+92,side-plank-leg-raise,allégé,STRENGTH,Forme de dose conforme,,8,12,per_side,,,,,,,generic_catalog_default
+92,side-plank-leg-raise,habituel,STRENGTH,Forme de dose conforme,,8,12,per_side,,,,,,,generic_catalog_default
+93,plate-pinch-hold,,,Non exécuté,Mode de suivi à qualifier,,,,,,,,,,
+94,wrist-roller,,,Non exécuté,Prescription ou latéralité à arbitrer,,,,,,,,,,
+95,ankle-circles,allégé,WARMUP,Forme de dose conforme,,8,12,per_side,,,,,,,generic_catalog_default
+95,ankle-circles,habituel,WARMUP,Forme de dose conforme,,8,12,per_side,,,,,,,generic_catalog_default
+96,band-internal-rotation,allégé,WARMUP,Forme de dose conforme,,8,12,per_side,,,,,,,generic_catalog_default
+96,band-internal-rotation,habituel,WARMUP,Forme de dose conforme,,8,12,per_side,,,,,,,generic_catalog_default
+97,cable-pull-through,allégé,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+97,cable-pull-through,habituel,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+98,deficit-push-up,allégé,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+98,deficit-push-up,habituel,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+99,dumbbell-front-rack-carry,allégé,STRENGTH,Forme de dose conforme,,,,total,,,,15,30,,generic_catalog_default
+99,dumbbell-front-rack-carry,habituel,STRENGTH,Forme de dose conforme,,,,total,,,,15,30,,generic_catalog_default
+100,dumbbell-shrug,allégé,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+100,dumbbell-shrug,habituel,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+101,dumbbell-step-up,allégé,STRENGTH,Forme de dose conforme,,8,12,per_side,,,,,,,generic_catalog_default
+101,dumbbell-step-up,habituel,STRENGTH,Forme de dose conforme,,8,12,per_side,,,,,,,generic_catalog_default
+102,fire-hydrants,allégé,STRENGTH,Forme de dose conforme,,8,12,per_side,,,,,,,generic_catalog_default
+102,fire-hydrants,habituel,STRENGTH,Forme de dose conforme,,8,12,per_side,,,,,,,generic_catalog_default
+103,foam-rolling-upper-back,allégé,ROUTINE,Forme de dose conforme,,,,total,20,20,,,,,generic_catalog_default
+103,foam-rolling-upper-back,habituel,ROUTINE,Forme de dose conforme,,,,total,16,16,,,,,generic_catalog_default
+104,glute-ham-raise,allégé,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+104,glute-ham-raise,habituel,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+105,good-morning,allégé,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+105,good-morning,habituel,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+106,kettlebell-romanian-deadlift,allégé,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+106,kettlebell-romanian-deadlift,habituel,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+107,lateral-step-up,allégé,STRENGTH,Forme de dose conforme,,8,12,per_side,,,,,,,generic_catalog_default
+107,lateral-step-up,habituel,STRENGTH,Forme de dose conforme,,8,12,per_side,,,,,,,generic_catalog_default
+108,pallof-press,allégé,STRENGTH,Forme de dose conforme,,8,12,per_side,,,,,,,generic_catalog_default
+108,pallof-press,habituel,STRENGTH,Forme de dose conforme,,8,12,per_side,,,,,,,generic_catalog_default
+109,single-arm-cable-row,allégé,STRENGTH,Forme de dose conforme,,8,12,per_side,,,,,,,generic_catalog_default
+109,single-arm-cable-row,habituel,STRENGTH,Forme de dose conforme,,8,12,per_side,,,,,,,generic_catalog_default
+110,single-arm-overhead-press,allégé,STRENGTH,Forme de dose conforme,,8,12,per_side,,,,,,,generic_catalog_default
+110,single-arm-overhead-press,habituel,STRENGTH,Forme de dose conforme,,8,12,per_side,,,,,,,generic_catalog_default
+111,single-leg-leg-press,allégé,STRENGTH,Forme de dose conforme,,8,12,per_side,,,,,,,generic_catalog_default
+111,single-leg-leg-press,habituel,STRENGTH,Forme de dose conforme,,8,12,per_side,,,,,,,generic_catalog_default
+112,suspension-assisted-squat,allégé,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default
+112,suspension-assisted-squat,habituel,STRENGTH,Forme de dose conforme,,5,8,total,,,,,,,generic_catalog_default

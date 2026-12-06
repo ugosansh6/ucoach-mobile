@@ -10,8 +10,7 @@ import { ActivityIndicator, BackHandler, Image, Modal, Pressable, SafeAreaView, 
 import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import { fontFamilies } from '../../constants/typography';
-import AthleticMuscleMap from '../body/AthleticMuscleMap';
-import FemaleMuscleMap from '../body/mannequin/FemaleMuscleMap';
+import MannequinMuscleMap from '../body/mannequin/MannequinMuscleMap';
 import { getExerciseMuscles } from '../../services/exerciseService';
 import { exerciseRegionLabel, exerciseImageUri } from '../../utils/exerciseCatalogue';
 
@@ -57,10 +56,9 @@ export default function ExerciseDetail({ visible=true, embedded=false, exercise,
   const prescription=exerciseDetailPrescription(doseLabel,context);
   const equipment=Array.isArray(exercise.equipmentNames)?exercise.equipmentNames.filter(Boolean):null;
   const equipmentRows=equipment===null?[]:equipment.length?equipment:['Poids du corps'];
-  const MuscleMap2D=character==='female'?FemaleMuscleMap:AthleticMuscleMap;
   const flatMap=<View style={styles.maps} pointerEvents="none">
-    <View style={styles.mapColumn}><View style={styles.map}><MuscleMap2D side="front" colorsByMuscle={colorsByMuscle} isDark={isDark}/></View><Text style={styles.muted}>Face</Text></View>
-    <View style={styles.mapColumn}><View style={styles.map}><MuscleMap2D side="back" colorsByMuscle={colorsByMuscle} isDark={isDark}/></View><Text style={styles.muted}>Dos</Text></View>
+    <View style={styles.mapColumn}><View style={styles.map}><MannequinMuscleMap character={character} side="front" colorsByMuscle={colorsByMuscle} isDark={isDark}/></View><Text style={styles.muted}>Face</Text></View>
+    <View style={styles.mapColumn}><View style={styles.map}><MannequinMuscleMap character={character} side="back" colorsByMuscle={colorsByMuscle} isDark={isDark}/></View><Text style={styles.muted}>Dos</Text></View>
   </View>;
   async function toggleFavorite(){
     setFavoriteBusy(true);

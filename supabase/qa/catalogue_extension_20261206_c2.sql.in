@@ -1,0 +1,54 @@
+-- Generated from the signed source workbook by prepare-catalogue-extension.py.
+-- Observe generic prescribing contracts without opening new candidates to generation.
+begin;
+set local lock_timeout = '4s';
+set local statement_timeout = '35s';
+
+create temporary table qa_catalogue_c2_input on commit drop as
+select * from jsonb_to_recordset($fixture$__CATALOGUE_CANDIDATES__$fixture$::jsonb) as rowdata(
+  number integer, id text, slug text, prescription_type text, tracking_modes text[], side text,
+  mechanic text, complexity integer, skip text
+);
+
+insert into public.exercises (id,name,prescription_type,tracking_modes,movement_side,technical_complexity,usable_for,wod_role)
+select id,'Qualification C2 ' || slug,prescription_type,tracking_modes,side,complexity,array[]::text[],'prep_only'
+from pg_temp.qa_catalogue_c2_input where skip is null;
+
+with cases(label, density, intent, readiness) as (
+  values ('habituel',50,'MAINTAIN','normal'), ('allégé',75,'DELOAD','low')
+), trials as materialized (
+  select i.number,i.slug,i.mechanic,i.prescription_type,i.tracking_modes,i.side,c.label,
+    public.c2_solver_prescription(
+      '00000000-0000-0000-0000-000000120612',i.id,
+      jsonb_build_object('density',jsonb_build_object('score',c.density),'readiness',jsonb_build_object('band',c.readiness)),
+      i.mechanic,c.intent,'[]'
+    ) as dose
+  from pg_temp.qa_catalogue_c2_input i cross join cases c where skip is null
+), checked as (
+  select *, case
+    when 'reps'=any(tracking_modes) and not (dose?'reps_min' and dose?'reps_max') then 'Répétitions manquantes'
+    when tracking_modes @> array['time'] and not (tracking_modes && array['reps','distance'])
+      and not (dose?'duration_seconds_min' and dose?'duration_seconds_max') then 'Chronomètre manquant'
+    when 'distance'=any(tracking_modes) and not (dose?'distance_meters_min' and dose?'distance_meters_max') then 'Distance manquante'
+    when side='Unilateral' and dose?'reps_min' and dose->>'reps_semantics' is distinct from 'per_side' then 'Répétitions par côté à traiter'
+    when side='Unilateral' and dose?'duration_seconds_min' and dose->>'duration_semantics' is distinct from 'per_side' then 'Durée par côté à traiter'
+    when dose->>'load_kg' is not null then 'Charge numérique sans évidence'
+    else 'Forme de dose conforme'
+  end as outcome
+  from trials
+), written as (
+  select i.number,i.slug,i.skip,
+    coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
+      'contexte',c.label,'mecanique',c.mechanic,'verdict',c.outcome,
+      'reps_min',c.dose->'reps_min','reps_max',c.dose->'reps_max','reps_portee',c.dose->>'reps_semantics',
+      'secondes_min',c.dose->'duration_seconds_min','secondes_max',c.dose->'duration_seconds_max',
+      'secondes_portee',c.dose->>'duration_semantics',
+      'metres_min',c.dose->'distance_meters_min','metres_max',c.dose->'distance_meters_max',
+      'source_capacite',c.dose->>'capability_source','charge_kg',c.dose->'load_kg'
+    )) order by c.label) filter (where c.label is not null),'[]') as tests
+  from pg_temp.qa_catalogue_c2_input i left join checked c on c.number=i.number
+  group by i.number,i.slug,i.skip
+)
+select jsonb_agg(to_jsonb(w) order by w.number) as qualification_c2 from written w;
+
+rollback;

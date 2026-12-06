@@ -23,6 +23,8 @@ PINNED_MEDIA = f'https://raw.githubusercontent.com{SOURCE_PATH}{MEDIA_REVISION}/
 POSITIONS = ('start', 'mid', 'end', 'hold')
 ORIENTATIONS = {'créer', 'enrichir', 'variante', 'bloqué'}
 SHEETS = ('Synthèse', 'Fiches exercices', 'Mapping technique', 'Sources et médias', 'Points de validation')
+TESTED_TYPES = {'reps_standard', 'reps_unilateral', 'load_reps', 'metabolic_high', 'isometric', 'time', 'time_hold', 'distance'}
+TESTED_MODES = {'reps', 'load', 'rpe', 'time', 'distance'}
 
 
 def require(condition, message):
@@ -116,16 +118,46 @@ def prepare(workbook_path):
     }
 
 
+def c2_fixture(candidate):
+    mapping = candidate['mapping_a_valider']
+    number = mapping['N°']
+    prescription = mapping['prescription_type — proposition']
+    modes = [part.strip() for part in mapping['tracking_modes — proposition'].split(';')]
+    side = mapping['movement_side']
+    uses = mapping['usable_for — proposition']
+    if prescription not in TESTED_TYPES or side not in {'Bilateral', 'Unilateral', 'Alternating'}:
+        skip = 'Prescription ou latéralité à arbitrer'
+    elif set(modes) - TESTED_MODES or {'reps', 'time'} <= set(modes):
+        skip = 'Mode de suivi à qualifier'
+    else:
+        skip = None
+    mechanic = {'Warm-up': 'WARMUP', 'WOD': 'CIRCUIT'}.get(uses, 'STRENGTH')
+    if uses.startswith('À arbitrer'):
+        mechanic = 'ROUTINE'
+    return {
+        'number': number, 'id': f'EXQX{number:03}', 'slug': mapping['ID source'],
+        'prescription_type': prescription, 'tracking_modes': modes, 'side': side, 'mechanic': mechanic,
+        'complexity': mapping['technical_complexity (proposé)'], 'skip': skip,
+    }
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('--classeur', type=Path, default=WORKBOOK)
     cli.add_argument('--sortie', type=Path, help='Fichier JSON de recette facultatif, créé uniquement s’il est absent.')
+    cli.add_argument('--sql-c2', type=Path, help='Script de qualification C2 à exécuter dans une transaction annulée en DEV.')
     args = cli.parse_args()
     dossier = prepare(args.classeur)
     if args.sortie:
         with args.sortie.open('x', encoding='utf-8') as stream:
             json.dump(dossier, stream, ensure_ascii=False, indent=2)
             stream.write('\n')
+    if args.sql_c2:
+        template = AUDITS.parents[1] / 'supabase' / 'qa' / 'catalogue_extension_20261206_c2.sql.in'
+        payload = json.dumps([c2_fixture(candidate) for candidate in dossier['candidats']], ensure_ascii=False)
+        require('$fixture$' not in payload, 'Délimiteur SQL inattendu dans les données de recette.')
+        with args.sql_c2.open('x', encoding='utf-8') as stream:
+            stream.write(template.read_text(encoding='utf-8').replace('__CATALOGUE_CANDIDATES__', payload))
     print('112 lignes et 206 références vérifiées. ' + json.dumps(dossier['repartition'], ensure_ascii=False, sort_keys=True))
 
 

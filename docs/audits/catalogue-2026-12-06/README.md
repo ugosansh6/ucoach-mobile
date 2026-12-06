@@ -1,5 +1,7 @@
 # Extension du catalogue UGEROD, recette du 6 décembre 2026
 
+Les résultats de la qualification suivante, menée sous transaction annulée sur DEV avec les trois groupes anatomiques, sont consignés dans le [rapport GO / NO GO](RECETTE.md). Le document ci-dessous conserve le rapprochement initial et la recette de correspondance des personnages.
+
 Le rapprochement porte sur les 112 lignes du classeur validé. DEV compte 360 exercices, 42 mouvements dans Mes routines, 53 entrées de matériel et les groupes M01 à M16. La cible de 470 exercices figurant dans l’audit était indicative. Les recouvrements et les variantes précisent désormais le périmètre à publier. [Cahier des charges](../UGEROD_2026-12-06_PROMPT_EXTENSION_CATALOGUE.md) · [Classeur original](../UGEROD_Audit_Extension_Catalogue_2026-12-06.xlsx) · [Contrôle DEV en lecture seule](../../../supabase/qa/catalogue_extension_20261206_preflight_readonly.sql)
 
 Le chantier est rattaché à **#48**. Le volet routines s’appuie sur **#52**, la recette sur iPhone se rattache à **#38**, et les évolutions générales du coach restent suivies dans **#55**. Le travail de la fiche a commencé depuis `c10408a`. La copie isolée a été reportée sur `70ee5a8`, la tête observée de `ux-navigation-coach-v1`, pour préserver les modifications de recherche Skill/WOD du Composer. [#48](https://github.com/ugosansh6/ucoach-mobile/issues/48) · [#52](https://github.com/ugosansh6/ucoach-mobile/issues/52) · [#38](https://github.com/ugosansh6/ucoach-mobile/issues/38) · [#55](https://github.com/ugosansh6/ucoach-mobile/issues/55)
