@@ -28,7 +28,7 @@ Le mode bilingue est le défaut : sur chaque carte ou bloc représentant un exer
 
 ## Mannequin 3D dans le catalogue
 
-Sur demande d’Ugo, le mannequin de la branche POC est accessible dans **Muscles sollicités → Voir en 3D** sur les fiches du catalogue en DEV. La vue se charge à l’ouverture de la 3D et reprend les associations musculaires du catalogue. On peut pivoter, zoomer et examiner le corps sans coloration. La vue 2D reste accessible dans la même fiche et sert de repli.
+Sur demande d’Ugo, le mannequin debout s’affiche par défaut dans **Muscles sollicités** sur toutes les fiches du catalogue. Il reprend les associations du catalogue. On peut pivoter, zoomer et examiner le corps sans coloration. Le dessin 2D sert de repli si la 3D est indisponible. Le mannequin utilise une finition gris très clair et un rendu plus détaillé quand la caméra est immobile.
 
 ## Synthèse Mouvements — décision du 24 novembre 2026
 

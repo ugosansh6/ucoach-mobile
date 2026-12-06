@@ -39,7 +39,7 @@ const html = `<!doctype html>
 <style>
 html,body,#viewport{width:100%;height:100%;margin:0;overflow:hidden}
 #viewport{background:radial-gradient(ellipse at 50% 37%,#2a3339 0%,#1b242b 35%,#11171d 72%,#0b1014 100%)}
-[data-theme=light] #viewport{background:radial-gradient(ellipse at 50% 35%,#fff 0%,#f1f3ee 44%,#e0e5e0 100%)}
+[data-theme=light] #viewport{background:radial-gradient(ellipse at 50% 35%,#f5f6f2 0%,#e8ece8 44%,#dce4df 100%)}
 canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 canvas:active{cursor:grabbing}
 canvas:focus-visible{outline:2px solid #ff6b19;outline-offset:-3px}

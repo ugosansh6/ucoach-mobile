@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mannequin, muscleMask } from 'virtual:assets';
 
 const ZONE_COUNT = 13;
+const SKIN_COLOR = '#D7D9DB';
 
 function zoneNumber(id) {
   return typeof id === 'string' && /^M(?:0[1-9]|1[0-3])$/.test(id) ? Number(id.slice(1)) : 0;
@@ -91,6 +92,7 @@ export async function loadSurface() {
   const palette = Array.from({ length: ZONE_COUNT + 1 }, () => new Vector4(0, 0, 0, 0));
   for (const mesh of meshes) {
     mesh.geometry.computeBoundingSphere();
+    if (mesh.material.name === 'Gris mat') mesh.material.color.set(SKIN_COLOR);
     attachPalette(mesh.material, mask.texture, palette, mesh.material.name === 'Anthracite');
   }
 

@@ -7,6 +7,7 @@ import { createOrbit } from './orbit';
 import { loadSurface } from './surface';
 import { BODY_MAP_CHANNEL } from '../messages';
 
+const DETAIL_DELAY = 160;
 const mount = document.getElementById('viewport');
 const startedAt = performance.now();
 let config = {
@@ -113,10 +114,10 @@ async function start() {
   const raycaster = new Raycaster();
   const pointer = new Vector2();
   const center = new Vector3(0, 0.86, 0);
-  const hemisphere = new HemisphereLight('#f1f5ff', '#827e78', 1.60);
+  const hemisphere = new HemisphereLight('#f1f5ff', '#827e78', 1.50);
   scene.add(hemisphere);
   for (const [color, strength, position] of [
-    ['#fff6ec', 2.02, [-3, 5, 4]], ['#e7efff', 0.88, [3, 1, 2]], ['#edf4ff', 1.72, [1, 4, -4]],
+    ['#fff6ec', 2.10, [-4, 5, 4]], ['#e7efff', 0.73, [3, 1, 2]], ['#edf4ff', 1.72, [1, 4, -4]],
   ]) {
     const light = new DirectionalLight(new Color(color), strength);
     light.position.set(...position);
@@ -127,6 +128,9 @@ async function start() {
   let frame = 0;
   let width = 0;
   let height = 0;
+  let pixelRatio = 0;
+  let motionUntil = 0;
+  let detailTimer = 0;
   let frames = 0;
   let loadMs = null;
   let firstFrameMs = null;
@@ -138,14 +142,24 @@ async function start() {
     if (!frame && !config.paused && !disposed && !document.hidden) frame = requestAnimationFrame(render);
   }
 
-  function fit() {
+  function invalidateCameraMovement() {
+    motionUntil = performance.now() + DETAIL_DELAY;
+    clearTimeout(detailTimer);
+    detailTimer = setTimeout(invalidate, DETAIL_DELAY);
+    invalidate();
+  }
+
+  function fit(moving) {
     const { clientWidth, clientHeight } = mount;
-    if (clientWidth !== width || clientHeight !== height) {
+    const deviceRatio = window.devicePixelRatio || 1;
+    // Keep the existing motion budget and resolve fine edges once the camera settles.
+    const requestedRatio = moving ? Math.min(deviceRatio, 1.65) : Math.min(Math.max(deviceRatio, 1.25), 2.25);
+    const ratioLimit = Math.min(requestedRatio, 1440 / Math.max(1, clientWidth), 1100 / Math.max(1, clientHeight));
+    if (clientWidth !== width || clientHeight !== height || ratioLimit !== pixelRatio) {
       width = clientWidth;
       height = clientHeight;
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.65, 1440 / Math.max(1, width), 1100 / Math.max(1, height));
-      renderer.setPixelRatio(dpr);
-      renderer.setSize(width, height, false);
+      pixelRatio = ratioLimit;
+      renderer.setDrawingBufferSize(width, height, pixelRatio);
     }
     const ratio = Math.max(0.01, width / Math.max(1, height));
     const vertical = Math.max(1.055, 0.57 / ratio) / orbit.view.zoom;
@@ -156,8 +170,8 @@ async function start() {
     camera.updateProjectionMatrix();
   }
 
-  function refreshCamera() {
-    fit();
+  function refreshCamera(moving = false) {
+    fit(moving);
     const { azimuth, pitch } = orbit.view;
     const horizontal = 4 * Math.cos(pitch);
     camera.position.set(center.x + horizontal * Math.sin(azimuth), center.y + 4 * Math.sin(pitch), center.z + horizontal * Math.cos(azimuth));
@@ -169,7 +183,7 @@ async function start() {
     frame = 0;
     if (config.paused || disposed || document.hidden || !surface) return;
     const keepMoving = orbit.settle(time);
-    refreshCamera();
+    refreshCamera(keepMoving || performance.now() < motionUntil);
     const before = performance.now();
     renderer.render(scene, camera);
     if (rasterWarning) {
@@ -191,7 +205,7 @@ async function start() {
   }
 
   const orbit = createOrbit(canvas, {
-    invalidate,
+    invalidate: invalidateCameraMovement,
     onTap(x, y) {
       if (!surface || config.mode !== 'selection') return;
       const bounds = canvas.getBoundingClientRect();
@@ -226,7 +240,7 @@ async function start() {
     configure() {
       orbit.configure(config);
       const light = config.theme === 'light';
-      hemisphere.intensity = light ? 1.38 : 1.65;
+      hemisphere.intensity = light ? 1.31 : 1.50;
       floor.theme(light);
       surface?.recolor(config);
       if (config.paused && frame) {
@@ -245,6 +259,7 @@ async function start() {
     },
     dispose() {
       if (frame) cancelAnimationFrame(frame);
+      clearTimeout(detailTimer);
       observer.disconnect();
       document.removeEventListener('visibilitychange', invalidate);
       canvas.removeEventListener('webglcontextlost', fail);
