@@ -88,6 +88,7 @@ export async function getComposerExerciseCandidates({
   equipmentIds = [],
   limit = 8,
   manualCatalogue = false,
+  completeAutomaticCatalogue = false,
 }) {
   // Adapt the full preference set to the existing single-region catalogue
   // lookup. Keep its scores/eligibility unchanged; deduplicate by exercise,
@@ -97,11 +98,14 @@ export async function getComposerExerciseCandidates({
     const regions = normalized.preferred_regions;
     const lists = await Promise.all((regions.length ? regions : [null]).map((region) =>
       getComposerExerciseCandidates({ blockType, focus, targetRegion: region,
-        environmentCode, outdoorGym, equipmentIds, limit })));
+        environmentCode, outdoorGym, equipmentIds, limit, completeAutomaticCatalogue })));
     const choices = new Map();
     for (const list of lists) for (const exercise of list) {
       const previous = choices.get(exercise.id);
-      if (!previous || exercise.score > previous.score) choices.set(exercise.id, exercise);
+      if (!previous || exercise.score > previous.score) choices.set(exercise.id,
+        completeAutomaticCatalogue && previous ? { ...exercise, backMuscleEvidence: Math.max(exercise.backMuscleEvidence ?? 0, previous.backMuscleEvidence ?? 0) || null } : exercise);
+      else if (completeAutomaticCatalogue && exercise.backMuscleEvidence) choices.set(exercise.id,
+        { ...previous, backMuscleEvidence: Math.max(previous.backMuscleEvidence ?? 0, exercise.backMuscleEvidence) });
     }
     return [...choices.values()].sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
   }
@@ -112,7 +116,7 @@ export async function getComposerExerciseCandidates({
     .select('id,name,display_name,description,instructions,tips,image_path,exercise_type,difficulty,technical_complexity,movement_pattern,exercise_family,body_region,training_focus,equipment_requirement,selection_weight,usable_for,home_friendly,prescription_type,tabata_eligible,warmup_eligible,warmup_role,wod_role')
     .order('selection_weight', { ascending: false })
     .order('id', { ascending: true });
-  if (!commonTrainingCatalogue) query = query.limit(targetRegion === 'Back' ? 160 : 80);
+  if (!commonTrainingCatalogue && !completeAutomaticCatalogue) query = query.limit(targetRegion === 'Back' ? 160 : 80);
 
   if (blockType === 'WARMUP') query = query.eq('warmup_eligible', true);
   else if (blockType === 'TABATA') query = query.eq('tabata_eligible', true);
@@ -123,7 +127,7 @@ export async function getComposerExerciseCandidates({
   }
 
   let exercises;
-  if (commonTrainingCatalogue) {
+  if (commonTrainingCatalogue || completeAutomaticCatalogue) {
     // Both training contracts explore the same complete catalogue. The shared
     // authorities still own eligibility and prescription validation.
     exercises = await readCompleteComposerCatalogue(query);
@@ -197,7 +201,7 @@ export async function getComposerExerciseCandidates({
       backMuscleEvidence: targetRegion === 'Back' ? (backMuscleWeights.get(exercise.id) ?? 0) : null,
     }))
     .sort((a, b) => b.score - a.score)
-    .slice(0, commonTrainingCatalogue ? undefined : Math.max(3, limit));
+    .slice(0, commonTrainingCatalogue || completeAutomaticCatalogue ? undefined : Math.max(3, limit));
 }
 
 export async function getComposerSkillProposal(context) {
@@ -419,7 +423,7 @@ export function buildComposerArchitectures({ durationMinutes, intentKey, environ
 export async function getComposerMechanicOptions({
   wodMinutes, exerciseIds, environmentCode, focus, sessionMinutes = 60,
   equipmentNames = [], targetRegion = null, progressionIntent = 'MAINTAIN',
-  engineVersion = 'C4_COMPOSER_V2',
+  engineVersion = 'C4_COMPOSER_V2', readiness = 'normal', painZones = [],
 } = {}) {
   const user = await getAuthenticatedUserWithRetry();
   const result = await runSupabaseRequestWithAuthRetry(() =>
@@ -429,7 +433,7 @@ export async function getComposerMechanicOptions({
         exercises: (exerciseIds ?? []).map((id) => ({ id })),
         environment_code: environmentCode, equipment_names: equipmentNames,
         focus: focus ?? 'General Fitness', target_region: targetRegion,
-        progression_intent: progressionIntent, readiness: 'normal' },
+        progression_intent: progressionIntent, readiness, pain_zones: painZones },
     }) : supabase.rpc('week_composer_mechanic_recommendations_v1', {
       p_user_id: user.id,
       p_environment_code: environmentCode,
@@ -475,21 +479,33 @@ export async function getComposerWodSelectionContracts(context) {
  * compositions. Server reports observations only, without invented "AI scores".
  */
 export async function getComposerCandidateEvidence({
-  exerciseIds = [], anchorDate, planItemId = null,
+  exerciseIds = [], anchorDate, planItemId = null, complete = false,
 } = {}) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(anchorDate ?? ''))) return {};
-  const ids = [...new Set(exerciseIds.filter(Boolean))].slice(0, 160);
+  const allIds = [...new Set(exerciseIds.filter(Boolean))];
+  const ids = complete ? allIds : allIds.slice(0, 160);
   if (!ids.length) return {};
   const user = await getAuthenticatedUserWithRetry();
-  const data = await runSupabaseRequestWithAuthRetry(() =>
-    supabase.rpc('week_composer_candidate_evidence_v1', {
-      p_user_id: user.id,
-      p_exercise_ids: ids,
-      p_anchor_date: anchorDate,
-      p_plan_item_id: planItemId,
-    })
-  );
-  return data?.status === 'OK' ? (data.by_exercise ?? {}) : {};
+  const observations = {};
+  // Keep the existing RPC payload guard. A complete request is never silently
+  // ranked from a partially received history batch.
+  for (let offset = 0; offset < ids.length; offset += 160) {
+    const batch = ids.slice(offset, offset + 160);
+    const data = await runSupabaseRequestWithAuthRetry(() =>
+      supabase.rpc('week_composer_candidate_evidence_v1', {
+        p_user_id: user.id, p_exercise_ids: batch, p_anchor_date: anchorDate,
+        p_plan_item_id: planItemId,
+      }));
+    if (data?.status !== 'OK') {
+      if (complete) throw new Error('Incomplete Composer evidence');
+      return {};
+    }
+    if (complete && batch.some(id => !Object.prototype.hasOwnProperty.call(data.by_exercise ?? {}, id))) {
+      throw new Error('Incomplete Composer evidence coverage');
+    }
+    Object.assign(observations, data.by_exercise ?? {});
+  }
+  return observations;
 }
 
 /**
@@ -664,6 +680,157 @@ export function selectComposerDefaultExercises({
  * by the same backend authority used in recap preview and Day-J compilation.
  * Never infer the number of movements from duration in the UI.
  */
+
+/**
+ * INT-02/05/06/07/08: experimental training search, explicitly versioned.
+ * The current production caller is not opted in. The existing ranker owns
+ * preferences and movement diversity; C2/C3/C4 own every prescription.
+ */
+const TRAINING_SKILL_SEARCH_VERSION = 'C4_COMPOSER_TRAINING_SKILL_V1';
+
+function trainingSearchRegions(preferences) {
+  const regions = readComposerPreferences(preferences).preferred_regions;
+  return regions.includes('Full Body') ? ['Upper', 'Lower'] : regions;
+}
+function trainingRegionMatches(exercise, region) {
+  if (!exercise) return false;
+  if (region === 'Back') return Number(exercise.backMuscleEvidence ?? 0) > 0;
+  if (exercise.bodyRegion === region) return true;
+  // Same pattern fallback already used for Full Body initial proposals.
+  if (exercise.bodyRegion === 'Full Body') {
+    if (region === 'Upper') return /push|pull/i.test(exercise.movementPattern ?? '');
+    if (region === 'Lower') return /squat|hinge|lunge|step|jump/i.test(exercise.movementPattern ?? '');
+  }
+  return false;
+}
+
+export function buildComposerTrainingShortlist({
+  blockType, candidateMap = {}, fixedSelections = {}, evidence = {},
+  equipmentIds = [], preferences = {}, maxCount = 8, excludedIds = [],
+} = {}) {
+  const map = { ...fixedSelections, [blockType]: [] };
+  const chosen = map[blockType];
+  const blocked = new Set([...Object.values(fixedSelections).flat(), ...excludedIds]);
+  const regions = trainingSearchRegions(preferences);
+  const covered = new Set();
+  const patterns = new Set();
+  const families = new Set();
+  const byId = new Map((candidateMap[blockType] ?? []).map(row => [row.id, row]));
+  // Cover requested zones across the main training blocks, not in every
+  // block independently. Prep/Tabata do not count as main training coverage.
+  for (const [type, ids] of Object.entries(fixedSelections)) {
+    if (['WARMUP','TABATA'].includes(type)) continue;
+    for (const id of ids) {
+      const row = (candidateMap[type] ?? []).find(e => e.id === id);
+      for (const region of regions) if (trainingRegionMatches(row, region)) covered.add(region);
+    }
+  }
+  while (chosen.length < Math.max(0, Math.min(8, maxCount))) {
+    const ranked = rankComposerCandidates({
+      candidates: candidateMap[blockType] ?? [], blockType,
+      selectionMap: map, candidateMap, evidence, equipmentIds,
+    }).filter(row => {
+      if (!row.id || blocked.has(row.id) || row.conflicts ||
+          String(evidence[row.id]?.explicit_preference_state ?? '').toUpperCase() === 'EVITE_VOLONTAIREMENT') return false;
+      if (blockType === 'WOD' && row.wodRole === 'prep_only') return false;
+      const pattern = String(row.movementPattern ?? '').trim().toLowerCase();
+      const family = String(row.exerciseFamily ?? '').trim().toLowerCase();
+      return pattern ? !patterns.has(pattern) : !family || !families.has(family);
+    });
+    const uncovered = regions.filter(region => !covered.has(region));
+    // No new numeric sporting weights. Prefer covering a missing requested
+    // zone, then retain the ordering provided by the existing ranker.
+    const choice = ranked.find(row => uncovered.some(region => trainingRegionMatches(row,region))) ?? ranked[0];
+    if (!choice) break;
+    chosen.push(choice.id); blocked.add(choice.id);
+    const pattern = String(choice.movementPattern ?? '').trim().toLowerCase();
+    const family = String(choice.exerciseFamily ?? '').trim().toLowerCase();
+    if (pattern) patterns.add(pattern); else if (family) families.add(family);
+    for (const region of regions) if (trainingRegionMatches(choice,region)) covered.add(region);
+  }
+  return chosen.map(id => byId.get(id)).filter(Boolean);
+}
+
+export async function getComposerAutomaticTrainingComposition({
+  context, candidateMap = {}, fixedSelections = {}, evidence = {}, equipmentIds = [],
+  wodMinutes = null, requestedMechanic = null,
+} = {}) {
+  const preferences = readComposerPreferences(context);
+  if (context.training_skill_version !== TRAINING_SKILL_SEARCH_VERSION ||
+      preferences.skill_target_path_key || context.focus !== 'Strength' ||
+      !['HOME','BOX'].includes(context.environment_code)) return { status: 'NOT_APPLICABLE' };
+
+  const fixedSkill = Array.isArray(fixedSelections.SKILL) && fixedSelections.SKILL.length > 0;
+  const fixedWod = Array.isArray(fixedSelections.WOD) && fixedSelections.WOD.length > 0;
+  // A fixed WOD or explicitly selected complements cannot be claimed by Skill.
+  const protectedOthers = Object.fromEntries(Object.entries(fixedSelections).filter(([type]) => type !== 'SKILL'));
+  const excluded = new Set();
+  let skill;
+  while (true) {
+    const candidates = buildComposerTrainingShortlist({
+      blockType:'SKILL', candidateMap, fixedSelections:protectedOthers,
+      evidence, equipmentIds, preferences, excludedIds:[...excluded],
+    });
+    if (!fixedSkill && !candidates.length) return { status:'NEEDS_RECOMPOSITION',reason:'NO_SKILL_CANDIDATES' };
+    skill = await getComposerSkillProposal({
+      ...context, exercises:fixedSkill ? fixedSelections.SKILL.map(id=>({id})) : [],
+      ...(fixedSkill ? {candidates:null} : {candidates:candidates.map(({id})=>({id}))}),
+    });
+    if (skill?.status === 'READY' || fixedSkill) break;
+    // A bad leading candidate otherwise poisons every longer prefix.
+    // Retry only when the server identifies an explicitly rejected exercise.
+    const rejected = skill?.trials?.find(row => row.exercise_id && !excluded.has(row.exercise_id))?.exercise_id
+      ?? skill?.exercise_id;
+    if (!rejected || excluded.has(rejected) || !candidates.some(row=>row.id===rejected)) break;
+    excluded.add(rejected);
+  }
+  if (skill?.status !== 'READY') return { status:'NEEDS_RECOMPOSITION',reason:'SKILL_UNAVAILABLE',skill };
+  const skillIds = (skill.exercises ?? []).map(row=>row.id ?? row.exercise_id);
+  if (!skillIds.length || (fixedSkill && JSON.stringify(skillIds)!==JSON.stringify(fixedSelections.SKILL))) {
+    return { status:'NEEDS_RECOMPOSITION',reason:'SKILL_SELECTION_DRIFT',skill };
+  }
+  const selectionMap = {...fixedSelections,SKILL:skillIds};
+  if (wodMinutes == null) return { status:'CANDIDATE',skill,selectionMap,ready_for_player:false };
+
+  const common = { engineVersion:'C4_COMPOSER_V2', sessionMinutes:context.session_minutes,
+    wodMinutes, environmentCode:context.environment_code, equipmentNames:context.equipment_names,
+    focus:context.focus, targetRegion:preferences.preferred_regions.length===1 ? preferences.preferred_regions[0] : null,
+    progressionIntent:context.progression_intent, readiness:context.readiness ?? 'normal', painZones:context.pain_zones ?? [] };
+  const contracts = fixedWod ? [] : await getComposerWodSelectionContracts(common);
+  const wodFixedContext = Object.fromEntries(Object.entries(selectionMap).filter(([type])=>type!=='WOD'));
+  const shortlist = fixedWod ? fixedSelections.WOD.map(id=>({id})) : buildComposerTrainingShortlist({
+    blockType:'WOD',candidateMap,fixedSelections:wodFixedContext,evidence,equipmentIds,preferences,
+  });
+  const counts = fixedWod ? [shortlist.length] : Array.from({length:shortlist.length},(_,i)=>i+1)
+    .filter(n=>contracts.some(c=>n>=Number(c.min_exercises)&&n<=Number(c.max_exercises)));
+  // Compare distinct ranked prefixes, not all permutations. A different
+  // requested mechanic remains a user choice, never silently replaced.
+  const trials = [];
+  let best = null;
+  const regions = trainingSearchRegions(preferences);
+  for (const count of counts) {
+    const ids = shortlist.slice(0,count).map(row=>row.id);
+    if (!fixedWod && !shortlist.slice(0,count).some(row=>row.wodRole==='wod')) continue;
+    const options = await getComposerMechanicOptions({...common,exerciseIds:ids});
+    const valid = options.filter(o=>o.available===true && (!requestedMechanic ||
+      (o.key===requestedMechanic.key && (o.variant_key??null)===(requestedMechanic.variant_key??null))));
+    const option = valid.find(o=>o.recommended) ?? valid[0];
+    trials.push({ids,options:options.map(({key,variant_key,available,reason_code})=>({key,variant_key,available,reason_code}))});
+    if (!option) continue;
+    const mainRows = [...skillIds.map(id=>(candidateMap.SKILL??[]).find(e=>e.id===id)),
+      ...ids.map(id=>(candidateMap.WOD??[]).find(e=>e.id===id))];
+    const coverage = regions.filter(region=>mainRows.some(row=>trainingRegionMatches(row,region))).length;
+    const score = Number(option.score);
+    const candidate = {ids,option,coverage,score:Number.isFinite(score)?score:null};
+    if (!best || coverage>best.coverage ||
+        (coverage===best.coverage && candidate.score!==null && (best.score===null || candidate.score>best.score))) best=candidate;
+  }
+  if (!best) return {status:'NEEDS_RECOMPOSITION',reason:'NO_FEASIBLE_WOD_COMPOSITION',skill,selectionMap,trials};
+  return {status:'CANDIDATE',skill,selectionMap:{...selectionMap,WOD:best.ids},mechanic:best.option,
+    region_coverage:best.coverage,requested_regions:regions,trials,
+    ready_for_player:false,requires_session_workload_validation:true};
+}
+
 export async function getComposerStrengthAutoPick({
   candidates, sessionMinutes, blockMinutes, progressionIntent = 'MAINTAIN',
   equipmentNames = [], focus = 'Strength', targetRegion = null,
