@@ -1,0 +1,20 @@
+{
+  "dev_sport": 360,
+  "dev_routine": 42,
+  "dev_links": 778,
+  "dev_groups": 16,
+  "dev_hash": "32724fbd7d6a65ae0e894d90d00e6fc4",
+  "baseline_errors": 0,
+  "routine_id_errors": 0,
+  "duplicate_targets": 0,
+  "invalid_targets": 0,
+  "proposed_sport_links": 1149,
+  "proposed_routine_links": 106,
+  "changed_sport": 310,
+  "changed_first_primary": 100,
+  "proposed_missing_primary": 0,
+  "more_than_three_primary": 0,
+  "more_than_three_secondary": 1,
+  "mobility_functional": 43,
+  "candidates_test": 231
+}
