@@ -1,0 +1,269 @@
+[
+  {
+    "scenario": "cardio_cyclique",
+    "current_c4": {
+      "status": "SOFT_OVERCONCENTRATION",
+      "version": "local-fatigue-primary-muscle-v1",
+      "sequence": [
+        {
+          "position": 1,
+          "exercise_id": "EX148",
+          "primary_muscle": "Cardio-vasculaire",
+          "primary_muscle_id": "M16"
+        },
+        {
+          "position": 2,
+          "exercise_id": "EX149",
+          "primary_muscle": "Cardio-vasculaire",
+          "primary_muscle_id": "M16"
+        },
+        {
+          "position": 3,
+          "exercise_id": "EX150",
+          "primary_muscle": "Cardio-vasculaire",
+          "primary_muscle_id": "M16"
+        }
+      ],
+      "dominant_count": 3,
+      "dominant_share": 1,
+      "soft_guard_only": true,
+      "total_exercises": 3,
+      "dominant_primary_muscle": "Cardio-vasculaire",
+      "dominant_primary_muscle_id": "M16",
+      "max_consecutive_same_primary": 3
+    },
+    "alternatives": {
+      "first_id_v22": {
+        "exposures": {
+          "M16": 3
+        },
+        "dominant_count": 3,
+        "max_consecutive": 3,
+        "hypothetical_status": "SOFT_OVERCONCENTRATION"
+      },
+      "all_local_primary_v22": {
+        "exposures": {},
+        "dominant_count": 0,
+        "max_consecutive": 0,
+        "hypothetical_status": "WITHIN_BUDGET"
+      }
+    }
+  },
+  {
+    "scenario": "chaine_posterieure",
+    "current_c4": {
+      "status": "WITHIN_BUDGET",
+      "version": "local-fatigue-primary-muscle-v1",
+      "sequence": [
+        {
+          "position": 1,
+          "exercise_id": "EX531",
+          "primary_muscle": "Quadriceps",
+          "primary_muscle_id": "M06"
+        },
+        {
+          "position": 2,
+          "exercise_id": "EX488",
+          "primary_muscle": "Ischio-jambiers",
+          "primary_muscle_id": "M07"
+        },
+        {
+          "position": 3,
+          "exercise_id": "EX517",
+          "primary_muscle": "Quadriceps",
+          "primary_muscle_id": "M06"
+        }
+      ],
+      "dominant_count": 2,
+      "dominant_share": 0.6667,
+      "soft_guard_only": true,
+      "total_exercises": 3,
+      "dominant_primary_muscle": "Quadriceps",
+      "dominant_primary_muscle_id": "M06",
+      "max_consecutive_same_primary": 1
+    },
+    "alternatives": {
+      "first_id_v22": {
+        "exposures": {
+          "M06": 2,
+          "M07": 1
+        },
+        "dominant_count": 2,
+        "max_consecutive": 1,
+        "hypothetical_status": "WITHIN_BUDGET"
+      },
+      "all_local_primary_v22": {
+        "exposures": {
+          "M06": 2,
+          "M07": 1,
+          "M08": 3
+        },
+        "dominant_count": 3,
+        "max_consecutive": 3,
+        "hypothetical_status": "SOFT_OVERCONCENTRATION"
+      }
+    }
+  },
+  {
+    "scenario": "haut_du_corps_varie",
+    "current_c4": {
+      "status": "WITHIN_BUDGET",
+      "version": "local-fatigue-primary-muscle-v1",
+      "sequence": [
+        {
+          "position": 1,
+          "exercise_id": "EX071",
+          "primary_muscle": "Grand Dorsal",
+          "primary_muscle_id": "M02"
+        },
+        {
+          "position": 2,
+          "exercise_id": "GYM001",
+          "primary_muscle": "Pectoraux",
+          "primary_muscle_id": "M01"
+        },
+        {
+          "position": 3,
+          "exercise_id": "EX301",
+          "primary_muscle": "Trapèzes",
+          "primary_muscle_id": "M13"
+        }
+      ],
+      "dominant_count": 1,
+      "dominant_share": 0.3333,
+      "soft_guard_only": true,
+      "total_exercises": 3,
+      "dominant_primary_muscle": "Pectoraux",
+      "dominant_primary_muscle_id": "M01",
+      "max_consecutive_same_primary": 1
+    },
+    "alternatives": {
+      "first_id_v22": {
+        "exposures": {
+          "M01": 1,
+          "M02": 1,
+          "M13": 1
+        },
+        "dominant_count": 1,
+        "max_consecutive": 1,
+        "hypothetical_status": "WITHIN_BUDGET"
+      },
+      "all_local_primary_v22": {
+        "exposures": {
+          "M01": 1,
+          "M02": 1,
+          "M13": 1,
+          "M17": 1
+        },
+        "dominant_count": 1,
+        "max_consecutive": 1,
+        "hypothetical_status": "WITHIN_BUDGET"
+      }
+    }
+  },
+  {
+    "scenario": "mix_mobilite",
+    "current_c4": {
+      "status": "WITHIN_BUDGET",
+      "version": "local-fatigue-primary-muscle-v1",
+      "sequence": [
+        {
+          "position": 1,
+          "exercise_id": "EX519",
+          "primary_muscle": "Ischio-jambiers",
+          "primary_muscle_id": "M07"
+        },
+        {
+          "position": 2,
+          "exercise_id": "EX323",
+          "primary_muscle": "Mollets",
+          "primary_muscle_id": "M09"
+        },
+        {
+          "position": 3,
+          "exercise_id": "EXW031",
+          "primary_muscle": null,
+          "primary_muscle_id": null
+        }
+      ],
+      "dominant_count": 1,
+      "dominant_share": 0.3333,
+      "soft_guard_only": true,
+      "total_exercises": 3,
+      "dominant_primary_muscle": "Ischio-jambiers",
+      "dominant_primary_muscle_id": "M07",
+      "max_consecutive_same_primary": 1
+    },
+    "alternatives": {
+      "first_id_v22": {
+        "exposures": {
+          "M09": 2,
+          "M18": 1
+        },
+        "dominant_count": 2,
+        "max_consecutive": 2,
+        "hypothetical_status": "WITHIN_BUDGET"
+      },
+      "all_local_primary_v22": {
+        "exposures": {},
+        "dominant_count": 0,
+        "max_consecutive": 0,
+        "hypothetical_status": "WITHIN_BUDGET"
+      }
+    }
+  },
+  {
+    "scenario": "poussees_verticales",
+    "current_c4": {
+      "status": "WITHIN_BUDGET",
+      "version": "local-fatigue-primary-muscle-v1",
+      "sequence": [
+        {
+          "position": 1,
+          "exercise_id": "EX121",
+          "primary_muscle": "Deltoïdes",
+          "primary_muscle_id": "M03"
+        },
+        {
+          "position": 2,
+          "exercise_id": "EX130",
+          "primary_muscle": "Quadriceps",
+          "primary_muscle_id": "M06"
+        },
+        {
+          "position": 3,
+          "exercise_id": "EX491",
+          "primary_muscle": "Deltoïdes",
+          "primary_muscle_id": "M03"
+        }
+      ],
+      "dominant_count": 2,
+      "dominant_share": 0.6667,
+      "soft_guard_only": true,
+      "total_exercises": 3,
+      "dominant_primary_muscle": "Deltoïdes",
+      "dominant_primary_muscle_id": "M03",
+      "max_consecutive_same_primary": 1
+    },
+    "alternatives": {
+      "first_id_v22": {
+        "exposures": {
+          "M03": 3
+        },
+        "dominant_count": 3,
+        "max_consecutive": 3,
+        "hypothetical_status": "SOFT_OVERCONCENTRATION"
+      },
+      "all_local_primary_v22": {
+        "exposures": {
+          "M03": 3,
+          "M06": 3,
+          "M08": 1
+        },
+        "dominant_count": 3,
+        "max_consecutive": 3,
+        "hypothetical_status": "SOFT_OVERCONCENTRATION"
+      }
+    }
+  }
+]
