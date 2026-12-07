@@ -2,6 +2,21 @@
 
 Qualification du 7 décembre 2026 pour les deux mannequins du catalogue. Le comparatif prend pour référence le rendu de la [PR catalogue #60](https://github.com/ugosansh6/ucoach-mobile/pull/60) à `f4cf8d1`. La branche isolée `qualification/mannequins-v2.1` part de `2147e2f`, tête observée de `ux-navigation-coach-v1`.
 
+## Dernière revue anatomique
+
+Les nouvelles planches comparent le rendu revu par le Product Council au commit `a44bc33` et la correction finale, à caméra et éclairage identiques. Les six planches du premier passage restent disponibles ci-dessous.
+
+- **Grands dorsaux M02.** L’annotation s’étend vers le milieu du dos et suit le dessous des omoplates. Les deux bandes lombaires M12 conservent leur atlas d’origine.
+- **Haut du dos M13.** L’annotation couvre davantage l’espace entre les omoplates, dans le groupe existant trapèzes et rhomboïdes. Les vues de face, de profil et de dos confirment la couverture antérieure, latérale et postérieure des épaules M03. Les six captures M03 restent identiques au pixel près.
+- **Ischio-jambiers M07.** Le halo se concentre vers l’ourlet arrière. Sur les replis 2D, le centre du calque descend d’environ 5 pixels sur 394, chez les deux mannequins. La part de son opacité commune au calque des fessiers baisse de 45 % à 23 % chez le masculin, et de 47 % à 26 % chez le féminin. Le calque M08 et la carte cutanée M07 sont conservés.
+- **Adducteurs M18.** La zone gagne en largeur sur la face médiale dans les trois quarts, avec une extension anatomique surtout visible sur le masculin. Elle conserve les frontières d’origine des quadriceps et des ischio-jambiers. Les mesures d’atlas passent de 9 851 à 10 844 texels chez le masculin et de 7 455 à 8 414 chez le féminin. Ces valeurs mesurent l’annotation UV.
+
+Les changements de texture de peau sont cantonnés à M02, M13 et M18. Les replis 2D en reprennent les contours, avec le halo M07 recalé sur le short. Les GLB, les couleurs et les interactions sont conservés. [Comparatif rapproché](comparatif-final.webp) · [Épaules sous trois angles](epaules-final.webp) · [Sollicitations combinées dans les deux thèmes](sollicitations-finales.webp)
+
+Les sélections M02, M13 et M12 ont été vérifiées côte à côte sur les deux mannequins et dans les deux thèmes. Sous WebKit WPE au format iPhone, les replis des deux personnages chargent les nouveaux contours et les deux calques M07 et M08. Les 38 contrôles de publication et les exports Expo de recette Web et iOS passent. L’accès depuis l’iPhone physique doit être confirmé dans le portail privé avec le compte propriétaire de l’environnement.
+
+Pour régénérer les preuves, exporter la visionneuse du commit `a44bc33` dans le dossier avant, puis celle de la correction dans le dossier après. Capturer l’avant avec `--council --reference` et l’après avec `--council`. Régénérer les replis avec `extend-muscle-fallbacks.py <après> --groups M02 M13 M18` et `build-garment-fallbacks.py <après> --groups M07`. Générer les planches avec `make-body-map-boards.py <avant> <après> <dossier-des-planches> --council`.
+
 ## Planches issues de la visionneuse
 
 | Preuve | Contenu |

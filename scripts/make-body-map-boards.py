@@ -44,6 +44,20 @@ HALOS = [
     ('pectoraux', 'Pectoraux et brassière', (148, 136, 373, 296)),
     ('dos-brassiere', 'Haut du dos et grands dorsaux', (157, 145, 370, 312)),
 ]
+COUNCIL_DETAILS = [
+    ('lats', 'M02 · Grands dorsaux', (102, 133, 418, 525)),
+    ('upper-back', 'M13 · Haut du dos', (102, 133, 418, 505)),
+    ('hamstrings', 'M07 · Ischio-jambiers', (102, 130, 418, 520)),
+    ('adductors', 'M18 · Adducteurs de trois quarts', (108, 127, 412, 544)),
+    ('adductors-front', 'M18 · Adducteurs de face', (108, 127, 412, 544)),
+]
+COUNCIL_COMBINATIONS = [
+    ('back', 'Grands dorsaux', 'Haut du dos et lombaires', COUNCIL_DETAILS[0][2]),
+    ('glutes-hamstrings', 'Fessiers', 'Ischio-jambiers', COUNCIL_DETAILS[2][2]),
+    ('hamstrings-glutes', 'Ischio-jambiers', 'Fessiers', COUNCIL_DETAILS[2][2]),
+    ('thighs-front', 'Quadriceps', 'Adducteurs', COUNCIL_DETAILS[3][2]),
+    ('thighs-rear', 'Ischio-jambiers', 'Adducteurs', COUNCIL_DETAILS[3][2]),
+]
 
 
 def text(draw, point, value, size=20, color=TEXT, bold=False):
@@ -118,16 +132,65 @@ def fabric(after, out):
     canvas.save(out / 'halos.webp', quality=87, method=6)
 
 
+def council_comparison(before, after, out):
+    canvas, draw = board('Contours musculaires · revue finale', 1500, 1740,
+                         'Avant et après · mêmes angles, cadrages et éclairage')
+    for column, model in enumerate(MODELS):
+        for step, label in enumerate(('Avant', 'Après')):
+            text(draw, (40 + (column * 2 + step) * 367, 97), f'{MODELS[model]} · {label}', 19, MUTED)
+    for row, (key, label, crop) in enumerate(COUNCIL_DETAILS):
+        y = 131 + row * 319
+        text(draw, (32, y), label, 22, bold=True)
+        for column, model in enumerate(MODELS):
+            for step, folder in enumerate((before, after)):
+                x = 26 + (column * 2 + step) * 367
+                capture(canvas, folder / f'{model}-council-{key}.png', (x, y + 34, 352, 278), crop)
+    canvas.save(out / 'comparatif-final.webp', quality=89, method=6)
+
+
+def council_shoulders(after, out):
+    canvas, draw = board('M03 · Épaules', 1260, 960, 'Deltoïdes antérieurs, latéraux et postérieurs')
+    for column, (view, label) in enumerate((('face', 'Face'), ('profil', 'Profil'), ('dos', 'Dos'))):
+        x = 129 + column * 367
+        text(draw, (x + 112, 100), label, 21, MUTED)
+        for row, model in enumerate(MODELS):
+            y = 141 + row * 401
+            if column == 0:
+                text(draw, (27, y + 15), MODELS[model], 18, bold=True)
+            capture(canvas, after / f'{model}-council-shoulders-{view}.png', (x, y, 352, 376), (69, 143, 451, 463))
+    canvas.save(out / 'epaules-final.webp', quality=88, method=6)
+
+
+def council_combinations(after, out):
+    canvas, draw = board('Sollicitations combinées · revue finale', 1540, 1850, 'Orange principal · cyan secondaire')
+    cases = [(model, theme) for model in MODELS for theme in ('dark', 'light')]
+    for column, (model, theme) in enumerate(cases):
+        text(draw, (29 + column * 374, 99), f"{MODELS[model]} · {('sombre' if theme == 'dark' else 'clair')}", 18, MUTED)
+    for row, (key, primary, secondary, crop) in enumerate(COUNCIL_COMBINATIONS):
+        y = 136 + row * 340
+        text(draw, (31, y), primary, 22, ORANGE, bold=True)
+        text(draw, (427, y), secondary, 21, CYAN)
+        for column, (model, theme) in enumerate(cases):
+            capture(canvas, after / f'{model}-council-{theme}-{key}.png', (25 + column * 374, y + 36, 349, 294), crop)
+    canvas.save(out / 'sollicitations-finales.webp', quality=88, method=6)
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('before', type=Path)
     parser.add_argument('after', type=Path)
     parser.add_argument('output', type=Path)
+    parser.add_argument('--council', action='store_true')
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
-    for model in MODELS:
-        atlas(args.after, args.output, model)
-    comparison(args.before, args.after, args.output)
-    for theme in ('dark', 'light'):
-        combinations(args.after, args.output, theme)
-    fabric(args.after, args.output)
+    if args.council:
+        council_comparison(args.before, args.after, args.output)
+        council_shoulders(args.after, args.output)
+        council_combinations(args.after, args.output)
+    else:
+        for model in MODELS:
+            atlas(args.after, args.output, model)
+        comparison(args.before, args.after, args.output)
+        for theme in ('dark', 'light'):
+            combinations(args.after, args.output, theme)
+        fabric(args.after, args.output)

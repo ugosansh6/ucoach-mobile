@@ -15,6 +15,7 @@ ASSETS = Path(__file__).resolve().parents[1] / 'assets' / 'body-map'
 GRID = (320, 394)
 SIDES = {'front': 'face', 'back': 'dos'}
 UPDATED_GROUPS = ('M06', 'M12', 'M17', 'M18')
+SUPPORTED_GROUPS = (*UPDATED_GROUPS, 'M02', 'M13')
 
 
 def pixels(file):
@@ -40,10 +41,10 @@ def path_from_mask(mask):
     return ''.join(parts)
 
 
-def new_paths(captures, model, view):
+def new_paths(captures, model, view, groups):
     baseline = pixels(captures / f'{model}-{view}-neutre.png')
     paths = {}
-    for muscle in UPDATED_GROUPS:
+    for muscle in groups:
         tinted = pixels(captures / f'{model}-{view}-{muscle}.png')
         # A warm difference isolates the skin tint from the cloth and shadows.
         mask = ((tinted[:, :, 0] - tinted[:, :, 2] > 28)
@@ -54,14 +55,14 @@ def new_paths(captures, model, view):
     return paths
 
 
-def run(captures):
+def run(captures, groups):
     for model in ('male', 'female'):
         folder = ASSETS if model == 'male' else ASSETS / 'female'
         output = folder / 'fallback-paths.json'
         paths = json.loads(output.read_text(encoding='utf-8'))
         for side, view in SIDES.items():
-            projected = new_paths(captures, model, view)
-            for muscle in UPDATED_GROUPS:
+            projected = new_paths(captures, model, view, groups)
+            for muscle in groups:
                 if muscle in projected:
                     paths[side][muscle] = projected[muscle]
                 else:
@@ -73,5 +74,6 @@ def run(captures):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('captures', type=Path)
+    parser.add_argument('--groups', nargs='+', choices=SUPPORTED_GROUPS, default=UPDATED_GROUPS)
     args = parser.parse_args()
-    run(args.captures)
+    run(args.captures, args.groups)

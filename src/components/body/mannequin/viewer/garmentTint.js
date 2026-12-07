@@ -21,9 +21,10 @@ function prepareWeights({ geometry, name }) {
     if (name === 'Short') {
       // Broad areas on the fabric, independent of the skin's muscle boundaries.
       const medialThigh = smoothstep(x, .18, .34) * (1 - smoothstep(x, .47, .70));
+      const hamstrings = back * falloff(y - .17, .20) * (1 - smoothstep(y, .33, .50));
       weights.set([
         .56 * front * falloff(y - .38, .32) * falloff(x - .61, .38),
-        .56 * back * falloff(y - .25, .26) * falloff(x - .56, .42),
+        .56 * hamstrings * falloff(x - .56, .42),
         .76 * back * falloff(y - .61 + .10 * x, .27) * falloff(x - .48, .57),
         .71 * medialThigh * falloff(y - .31, .23) * falloff(depth - .18, .86),
       ], i * 4);

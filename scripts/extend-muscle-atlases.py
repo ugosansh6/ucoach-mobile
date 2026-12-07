@@ -8,7 +8,8 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image
-from scipy.ndimage import distance_transform_edt
+from scipy.interpolate import PchipInterpolator
+from scipy.ndimage import binary_propagation, distance_transform_edt, gaussian_filter
 
 
 ASSETS = Path(__file__).resolve().parents[1] / 'assets' / 'body-map'
@@ -18,11 +19,15 @@ LANDMARKS = {
         'elbow': (.290, 1.064, .032), 'wrist': (.357, .895, .114),
         'hip': (.108, .929, .005), 'knee': (.150, .493, .014), 'ankle': (.205, .082, -.010),
         'forearm_radius': .087, 'lumbar_limits': (.995, 1.174),
+        'back': (1.03, 1.36, .180, -.035),
+        'medial_thigh': (21, 33, .021),
     },
     'female': {
         'elbow': (.257, .968, .014), 'wrist': (.329, .824, .075),
         'hip': (.094, .825, .009), 'knee': (.134, .446, .028), 'ankle': (.161, .074, .006),
         'forearm_radius': .079, 'lumbar_limits': (.910, 1.108),
+        'back': (.950, 1.254, .162, -.022),
+        'medial_thigh': (8, 12, .008),
     },
 }
 SOURCE_MODELS = {
@@ -32,6 +37,7 @@ SOURCE_MODELS = {
 DTYPES = {5123: '<u2', 5125: '<u4', 5126: '<f4'}
 COMPONENTS = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3}
 REGION_IDS = np.array([12, 17, 18, 19], dtype=np.uint8)
+REVIEWED_IDS = np.array([2, 13, 18], dtype=np.uint8)
 
 
 def skin_geometry(path, checksum):
@@ -79,6 +85,23 @@ def limb_coordinates(points, start, end):
     return along / length, np.arctan2(across, forward), np.hypot(across, forward)
 
 
+def adductor_field(points, landmarks, extension=(0, 0, 0)):
+    t, angle, radius = limb_coordinates(points, landmarks['hip'], landmarks['knee'])
+    longitudinal = np.clip(t, 0, 1)
+    anterior_gain, posterior_gain, medial_gain = extension
+    # Widen the belly of the group along the inside of the thigh. Retain the
+    # established limits near the short and taper towards the distal tendons.
+    belly = np.sin(np.pi * np.clip((t - .24) / .64, 0, 1))
+    anterior_limit = np.deg2rad(-13 - 21 * np.clip((longitudinal - .50) / .37, 0, 1) + anterior_gain * belly)
+    posterior_limit = np.deg2rad(-133 + 15 * longitudinal - posterior_gain * belly)
+    medial_limit = .036 - .029 * longitudinal - medial_gain * belly
+    return np.minimum.reduce((t - .155, .87 - t,
+                              (anterior_limit - angle) / 2,
+                              (angle - posterior_limit) / 2,
+                              (.108 - radius) * 8,
+                              (points[:, 0] - medial_limit) * 8))
+
+
 def muscle_fields(points, landmarks):
     points = points.copy()
     points[:, 0] = np.abs(points[:, 0])
@@ -96,16 +119,7 @@ def muscle_fields(points, landmarks):
                                  .981 - .036 * anterior - t,
                                  (landmarks['forearm_radius'] - radius) * 7))
 
-    t, angle, radius = limb_coordinates(points, landmarks['hip'], landmarks['knee'])
-    longitudinal = np.clip(t, 0, 1)
-    # Follow the anteromedial thigh and taper at the knee. Leave the groin clear.
-    anterior_limit = np.deg2rad(-13 - 21 * np.clip((longitudinal - .50) / .37, 0, 1))
-    posterior_limit = np.deg2rad(-133 + 15 * longitudinal)
-    adductors = np.minimum.reduce((t - .155, .87 - t,
-                                  (anterior_limit - angle) / 2,
-                                  (angle - posterior_limit) / 2,
-                                  (.108 - radius) * 8,
-                                  (x - (.036 - .029 * longitudinal)) * 8))
+    adductors = adductor_field(points, landmarks)
 
     t, angle, radius = limb_coordinates(points, landmarks['knee'], landmarks['ankle'])
     # Fibular origin and belly lie just lateral to the anterior tibial crest.
@@ -116,7 +130,35 @@ def muscle_fields(points, landmarks):
     return np.stack((lumbar, forearm, adductors, tibialis), axis=1)
 
 
-def project_fields(uv, triangles, fields, width, height):
+def reviewed_fields(points, landmarks):
+    points = points.copy()
+    points[:, 0] = np.abs(points[:, 0])
+    x, y, z = points.T
+    lower, scapular, half_width, back_depth = landmarks['back']
+    level = (y - lower) / (scapular - lower)
+    lateral = x / half_width
+
+    # Follow the space between the shoulder blades. The central extension
+    # widens above the lower scapular angles and tapers toward the spine below.
+    levels = [0, .22, .42, .55, .67, .80, .93, 1.02]
+    interscapular_curve = PchipInterpolator(levels, [0, 0, .03, .15, .34, .50, .67, .72])
+    interscapular = interscapular_curve(np.clip(level, levels[0], levels[-1]))
+    upper_back = np.minimum.reduce((level - .50, 1.02 - level,
+                                    interscapular - lateral, (back_depth - z) / half_width))
+
+    # The lats approach the lower midline, then follow the underside of
+    # the scapula towards the armpit. Keep the two territories distinct.
+    inner_lat = np.interp(level, levels, [.43, .33, .23, .18, .18, .32, .60, .88])
+    inner_lat = np.maximum(inner_lat, interscapular + .022)
+    outer_lat = np.interp(level, levels, [.69, .74, .79, .84, .89, .95, .99, .99])
+    scapular_edge = .65 + .29 * lateral
+    lats = np.minimum.reduce((level, scapular_edge - level, lateral - inner_lat,
+                              outer_lat - lateral, (back_depth - z) / half_width))
+    adductors = adductor_field(points, landmarks, landmarks['medial_thigh'])
+    return np.stack((lats, upper_back, adductors), axis=1)
+
+
+def project_fields(uv, triangles, fields, width, height, region_ids=REGION_IDS):
     labels = np.zeros((height, width), dtype=np.uint8)
     coords = uv * [width, height] - .5
     positive = (fields[triangles] > 0).any(axis=(1, 2))
@@ -138,8 +180,31 @@ def project_fields(uv, triangles, fields, width, height):
         inside = (u >= -1e-8) & (v >= -1e-8) & (w >= -1e-8)
         scores = w[:, :, None] * fields[triangle[0]] + u[:, :, None] * fields[triangle[1]] + v[:, :, None] * fields[triangle[2]]
         paint = inside & (scores.max(axis=2) > 0)
-        labels[yy[paint], xx[paint]] = REGION_IDS[scores.argmax(axis=2)[paint]]
+        labels[yy[paint], xx[paint]] = region_ids[scores.argmax(axis=2)[paint]]
     return labels
+
+
+def extend_reviewed_regions(result, candidates, gender):
+    previous_ids = result[:, :, 0].copy()
+    for region_id in REVIEWED_IDS:
+        before = previous_ids == region_id
+        # Grow connected parts of the existing UV stencil on the 3D surface.
+        # The validated neighbouring territories retain their original masks.
+        neutral = result[:, :, 0] == 0
+        vacant = neutral & (candidates == region_id)
+        contour = binary_propagation(before, mask=before | vacant)
+        blend_region = distance_transform_edt(~(contour & neutral)) <= 11
+        smooth = gaussian_filter(contour.astype(np.float32), sigma=3.5) >= .47
+        allowed = np.where(blend_region, smooth, before) & (before | neutral)
+        contour = binary_propagation(before & allowed, mask=allowed)
+        added = contour & neutral
+        if not added.any():
+            raise ValueError(f'M{region_id:02} ne s’étend pas sur le modèle {gender}.')
+        coverage = np.rint(np.minimum(distance_transform_edt(contour) / 3, 1) * 255).astype(np.uint8)
+        result[before & ~contour] = 0
+        result[added, 0] = region_id
+        result[contour & blend_region, 1] = coverage[contour & blend_region]
+        print(f'{gender} M{region_id:02} {int(before.sum())} → {int(contour.sum())} texels')
 
 
 def extend(folder, gender):
@@ -173,6 +238,8 @@ def extend(folder, gender):
     protected = (legacy_id != 0) & (legacy_id != 12) & ~medial_quadriceps
     assert np.array_equal(result[protected, 0], legacy_id[protected])
     assert np.array_equal(result[protected, 1], legacy_coverage[protected])
+    candidates = project_fields(uv, triangles, reviewed_fields(points, LANDMARKS[gender]), width, height, REVIEWED_IDS)
+    extend_reviewed_regions(result, candidates, gender)
     Image.fromarray(result).save(folder / 'muscle-mask-extension.png', optimize=True)
 
 

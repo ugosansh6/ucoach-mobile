@@ -11,6 +11,7 @@ const views = { face: 0, dos: Math.PI, profil: Math.PI / 2, 'trois-quarts': .52 
 const regions = ['M17', 'M18', 'M19'];
 const extended = process.argv.includes('--v2');
 const referenceOnly = process.argv.includes('--reference');
+const councilReview = process.argv.includes('--council');
 const surface = ['M01', 'M02', 'M03', 'M04', 'M05', 'M06', 'M07', 'M08', 'M09', 'M10', 'M11', 'M12', 'M13', ...regions];
 const posterior = new Set(['M02', 'M05', 'M07', 'M08', 'M09', 'M12', 'M13']);
 // Interior points of the rendered masks at the review camera's three-quarter view.
@@ -28,6 +29,15 @@ async function pose(page, { azimuth, pitch = .036, zoom = 1.105, targetY = .865,
     return count;
   }, { camera: { azimuth, pitch, zoom, targetY }, state });
   await page.waitForFunction(count => window.BodyMapViewer.metrics().frames > count, frames);
+}
+
+async function observePicks(page) {
+  await page.evaluate(() => {
+    window.pickedMuscles = [];
+    addEventListener('message', ({ data }) => {
+      if (data?.channel === 'ugerod-body-map-3d' && data.type === 'musclePress') window.pickedMuscles.push(data.id);
+    });
+  });
 }
 
 async function reviewMusclesV2(page, model) {
@@ -89,20 +99,74 @@ async function reviewMusclesV2(page, model) {
   }
 }
 
+async function reviewCouncil(page, model) {
+  const female = model.name === 'female';
+  const back = { azimuth: views.dos, zoom: 2.17, targetY: female ? 1.135 : 1.215 };
+  const shorts = { azimuth: views.dos, zoom: 2.42, targetY: female ? .74 : .83 };
+  const thighs = { azimuth: .69, zoom: 2.35, targetY: female ? .62 : .68 };
+  const shoulders = { zoom: 2.28, targetY: female ? 1.23 : 1.32 };
+  const capture = async (label, camera, primary, secondary = [], options = {}) => {
+    await pose(page, { ...camera, primary, secondary, theme: 'dark', ...options });
+    await page.waitForFunction(() => window.BodyMapViewer.metrics().size[0] === Math.floor(window.innerWidth * 1.25));
+    await page.screenshot({ path: path.join(directory, `${model.name}-${label}.png`) });
+  };
+  for (const [label, camera, group] of [
+    ['lats', back, 'M02'], ['upper-back', back, 'M13'], ['hamstrings', shorts, 'M07'],
+    ['adductors', thighs, 'M18'], ['adductors-front', { ...thighs, azimuth: 0 }, 'M18'],
+  ]) {
+    await capture(`council-${label}`, camera, [group]);
+  }
+  for (const view of ['face', 'profil', 'dos']) {
+    await capture(`council-shoulders-${view}`, { ...shoulders, azimuth: views[view] }, ['M03']);
+  }
+  if (referenceOnly) return;
+
+  await observePicks(page);
+  // Use exposed skin above the bra band for the female upper-back point.
+  const backPoints = female ? [[321, 345], [282, 255], [284, 392]] : [[322, 324], [304, 214], [287, 424]];
+  const backGroups = ['M02', 'M13', 'M12'];
+  for (const theme of ['dark', 'light']) {
+    for (const [label, camera, primary, secondary] of [
+      ['back', back, ['M02'], ['M13', 'M12']],
+      ['glutes', shorts, ['M08'], []],
+      ['glutes-hamstrings', shorts, ['M08'], ['M07']],
+      ['hamstrings-glutes', shorts, ['M07'], ['M08']],
+      ['thighs-front', thighs, ['M06'], ['M18']],
+      ['thighs-rear', { ...thighs, azimuth: Math.PI - .91 }, ['M07'], ['M18']],
+    ]) await capture(`council-${theme}-${label}`, camera, primary, secondary, { theme });
+    await page.evaluate(() => { window.pickedMuscles.length = 0; });
+    await pose(page, { ...back, theme, primary: ['M02'], secondary: ['M13', 'M12'], mode: 'selection' });
+    for (const [index, [x, y]] of backPoints.entries()) {
+      await page.mouse.click(x, y);
+      await page.waitForFunction(id => window.pickedMuscles.at(-1) === id, backGroups[index]);
+    }
+    assert.deepEqual(await page.evaluate(() => window.pickedMuscles), backGroups);
+    console.log(model.name, theme, backGroups.join(' '), 'réponses distinctes dans le dos');
+  }
+  for (const view of ['face', 'dos']) {
+    const camera = { azimuth: views[view] };
+    await capture(`${view}-neutre`, camera, [], [], { skinOnly: true });
+    await capture(`cloth-${view}-neutre`, camera, []);
+    for (const id of ['M02', 'M13', 'M18']) {
+      await capture(`${view}-${id}`, camera, [id], [], { skinOnly: true });
+    }
+    await capture(`cloth-${view}-M07`, camera, ['M07'], [], { clothOnly: true, primaryColor: '#FFFFFF' });
+  }
+}
+
 async function review(page, model) {
   await page.goto(origin + model.viewer);
   await page.waitForFunction(() => window.BodyMapViewer.metrics()?.firstFrameMs > 0);
   assert.equal(await page.evaluate(() => window.BodyMapViewer.metrics().triangles), model.triangles);
+  if (councilReview) {
+    await reviewCouncil(page, model);
+    return;
+  }
   if (referenceOnly) {
     await reviewMusclesV2(page, model);
     return;
   }
-  await page.evaluate(() => {
-    window.pickedMuscles = [];
-    addEventListener('message', ({ data }) => {
-      if (data?.channel === 'ugerod-body-map-3d' && data.type === 'musclePress') window.pickedMuscles.push(data.id);
-    });
-  });
+  await observePicks(page);
   for (const [view, azimuth] of Object.entries(views)) {
     const overlays = [['neutre', [], []], ...['M06', 'M12', ...regions].map(id => [id, [id], []]), ['combines', ['M18', 'M19'], ['M17']]];
     for (const [label, primary, secondary] of overlays) {
