@@ -85,8 +85,21 @@ for(const theme of Object.values(ugerodThemes)){
  assert.match(floorTuck,/data-catalogue-model="female"/);
  assert.equal((floorTuck.match(/data-female-silhouette/g)||[]).length,2);
  const floorLSit=renderToStaticMarkup(React.createElement(Detail,{exercise:{id:'EX091',name:'Floor L-Sit'},colors,MuscleMap:catalogueMap}));
- assert.match(floorLSit,/data-catalogue-model="male"/);
- assert.doesNotMatch(floorLSit,/data-female-silhouette/);
+ assert.match(floorLSit,/data-catalogue-model="female"/);
+ assert.equal((floorLSit.match(/data-female-silhouette/g)||[]).length,2);
+ const legacyMale=renderToStaticMarkup(React.createElement(Detail,{exercise:{id:'EX321',name:'Band Row'},colors,MuscleMap:catalogueMap}));
+ assert.match(legacyMale,/data-catalogue-model="male"/);
+ assert.doesNotMatch(legacyMale,/data-female-silhouette/);
+ assert.equal((legacyMale.match(/data-unchanged-silhouette/g)||[]).length,2);
+ const missing=renderToStaticMarkup(React.createElement(Detail,{exercise:{id:'EX583',name:'Monkey Bars'},colors,MuscleMap:catalogueMap}));
+ assert.match(missing,/data-catalogue-model="female"/);
+ assert.equal((missing.match(/data-female-silhouette/g)||[]).length,2);
+ assert.match(missing,/Visuel non disponible/);
+ const hipSwitch=renderToStaticMarkup(React.createElement(Detail,{exercise:{id:'EX422',name:'90\/90 Hip Switch'},colors,MuscleMap:catalogueMap}));
+ assert.match(hipSwitch,/data-catalogue-model="female"/);
+ assert.equal((hipSwitch.match(/data-female-silhouette/g)||[]).length,2);
+ assert.match(hipSwitch,/Afficher la position : Départ/);
+ assert.match(hipSwitch,/Afficher la position : Arrivée/);
 }
 console.log('PASS compact movement header, solo/mixed tabs, reusable exercise detail in both themes (SSR, not device)');
 
