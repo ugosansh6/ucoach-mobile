@@ -21,7 +21,7 @@ def pixels(file):
         )
 
 
-def rebuild(captures):
+def rebuild(captures, groups):
     layer_dir = ASSETS / 'garment-fallbacks'
     layer_dir.mkdir(exist_ok=True)
     imports = ['// Generated from the clothing-only review frames.', 'export default {']
@@ -32,17 +32,21 @@ def rebuild(captures):
             prefix = captures / f'{model}-cloth-{view}-'
             neutral = pixels(f'{prefix}neutre.png')
             for group in GROUPS:
-                colored = pixels(f'{prefix}{group}.png')
-                delta = (colored - neutral).mean(axis=-1)
                 name = f'{model}-{side}-{group}.png'
                 path = layer_dir / name
-                if np.count_nonzero(delta > 9) < 70:
-                    path.unlink(missing_ok=True)
-                    continue
-                rgba = np.full((*delta.shape, 4), 255, dtype=np.uint8)
-                rgba[:, :, 3] = np.rint(np.clip((delta - 3) * 2.45, 0, 76)).astype(np.uint8)
-                Image.fromarray(rgba).save(path, optimize=True)
-                imports.append(f"      {group}: require('./garment-fallbacks/{name}'),")
+                if group in groups:
+                    colored = pixels(f'{prefix}{group}.png')
+                    delta = (colored - neutral).mean(axis=-1)
+                    if np.count_nonzero(delta > 9) < 40:
+                        path.unlink(missing_ok=True)
+                    else:
+                        rgba = np.full((*delta.shape, 4), 255, dtype=np.uint8)
+                        # The white halo captures the contribution over the neutral fabric.
+                        opacity = (delta - 1.5) / np.maximum(255 - neutral.mean(axis=-1), 1)
+                        rgba[:, :, 3] = np.rint(np.clip(opacity, 0, .8) * 255).astype(np.uint8)
+                        Image.fromarray(rgba).save(path, optimize=True)
+                if path.exists():
+                    imports.append(f"      {group}: require('./garment-fallbacks/{name}'),")
             imports.append('    },')
         imports.append('  },')
     (ASSETS / 'garment-fallbacks.js').write_text('\n'.join([*imports, '};', '']), encoding='utf-8')
@@ -51,4 +55,6 @@ def rebuild(captures):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('captures', type=Path)
-    rebuild(parser.parse_args().captures)
+    parser.add_argument('--groups', nargs='+', choices=GROUPS, default=GROUPS)
+    args = parser.parse_args()
+    rebuild(args.captures, args.groups)

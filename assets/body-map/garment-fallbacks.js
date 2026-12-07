@@ -14,6 +14,7 @@ export default {
   female: {
     front: {
       M01: require('./garment-fallbacks/female-front-M01.png'),
+      M02: require('./garment-fallbacks/female-front-M02.png'),
       M06: require('./garment-fallbacks/female-front-M06.png'),
       M18: require('./garment-fallbacks/female-front-M18.png'),
     },
@@ -22,6 +23,7 @@ export default {
       M07: require('./garment-fallbacks/female-back-M07.png'),
       M08: require('./garment-fallbacks/female-back-M08.png'),
       M13: require('./garment-fallbacks/female-back-M13.png'),
+      M18: require('./garment-fallbacks/female-back-M18.png'),
     },
   },
 };

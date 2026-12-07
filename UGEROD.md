@@ -30,7 +30,9 @@ Le mode bilingue est le défaut : sur chaque carte ou bloc représentant un exer
 
 Sur demande d’Ugo, le mannequin debout s’affiche par défaut dans **Muscles sollicités** sur toutes les fiches du catalogue. Il reprend les associations du catalogue. On peut pivoter, zoomer et examiner le corps sans coloration. Le dessin 2D sert de repli si la 3D est indisponible. Le mannequin utilise une finition gris très clair et un rendu plus détaillé quand la caméra est immobile.
 
-Décision du 7 décembre 2026, en qualification. L’illustration visible détermine le mannequin et son repli dans toute la bibliothèque. En l’absence de visuel disponible, le mannequin féminin sert de valeur par défaut. Les 16 zones visibles suivent le référentiel V2. Les sollicitations principales sont orange `#FF6B19` et les secondaires cyan `#29B6E9`. Le short et la brassière restent opaques et portent un halo diffus pour les groupes recouverts. [Référentiel V2 et preuves visuelles](docs/audits/catalogue-2026-12-06/ANATOMIE-V2.md)
+Avant la livraison V2.1, le short anthracite est opaque et les muscles secondaires sont coloriés en kaki `#97A28D`. La fiche **Floor Tuck L-Sit** (`EX480`, L-Sit groupé au sol) utilise le mannequin féminin validé par Ugo.
+
+La **V2.1 fusionnée le 7 décembre 2026 dans `ux-navigation-coach-v1`** applique le profil de l’illustration visible aux vues 3D et 2D et affiche le modèle féminin lorsque l’illustration est absente ou indisponible. Elle utilise l’orange `#FF6B19` et le cyan `#29B6E9` dans les cartes musculaires des fiches. Le short et la brassière restent opaques et portent un halo diffus pour les groupes recouverts. La correction des associations historiques relève de la V2.2, puis l’extension du catalogue et la qualification du coach de la V2.3. [Recette V2.1](docs/audits/mannequins-v2.1/README.md) · [Suivi #48](https://github.com/ugosansh6/ucoach-mobile/issues/48)
 
 ## Synthèse Mouvements — décision du 24 novembre 2026
 
@@ -227,3 +229,5 @@ Garder une seule description à jour, avec l'objectif et les critères d'accepta
 - prochaine action exacte si la tâche reste ouverte.
 
 En cas de changement de règle produit, actualiser également le contrat concerné dans le même chantier. Les échanges et anciens documents de reprise restent des archives, sans recréer un nouveau compte rendu à chaque session.
+
+La qualification du catalogue V2.2/V2.3 reste isolée dans la PR #60 : [bilan catalogue](docs/audits/catalogue-2026-12-06/BILAN-V2.md) et [référentiel anatomique](docs/audits/catalogue-2026-12-06/ANATOMIE-V2.md). Aucune activation des fiches ni migration Supabase n’est autorisée par la livraison visuelle V2.1. Les anciens rendus des preuves V2 ne sont pas la référence graphique actuelle.
