@@ -1,7 +1,7 @@
 import ExerciseName from './ExerciseName';
 import { exerciseDetailPrescription } from '../../utils/exerciseDetailPrescription';
 import ExerciseArtworkGallery from './ExerciseArtworkGallery';
-import { exerciseArtworkFrames } from '../../utils/exerciseArtwork';
+import { exerciseArtworkFrames, exerciseArtworkCharacter } from '../../utils/exerciseArtwork';
 import ExerciseDetailText from './ExerciseDetailText';
 import { normalizeExerciseDetailText } from '../../utils/exerciseDetailText';
 import { useEffect, useState } from 'react';
@@ -27,7 +27,7 @@ export default function ExerciseDetail({ visible=true, embedded=false, exercise,
   const [viewer,setViewer]=useState(null);
   const id=exercise?.id;
   const frames=exerciseArtworkFrames(id,exerciseImageUri(exercise));
-  const character=id==='EX480'?'female':'male';
+  const character=exerciseArtworkCharacter(frames);
   const frameKey=JSON.stringify([id,frames.map(frame=>frame.uri)]);
   const enlarged=visible&&viewer?.key===frameKey&&frames.length>0;
   useEffect(()=>{setViewer(null);},[frameKey,visible]);

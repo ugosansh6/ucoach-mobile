@@ -5,7 +5,7 @@ const rows=[{id:'one',name:'Élévation',bodyRegion:'Upper',movementPattern:'pus
 assert.equal(f.filterExerciseCatalogue(rows,{search:'elevation'}).length,1);assert.equal(f.filterExerciseCatalogue(rows,{region:'Lower'})[0].id,'two');
 assert.equal(f.filterExerciseCatalogue(rows,{family:'push_vertical',focus:'Strength'})[0].id,'one');assert.equal(f.filterExerciseCatalogue(rows,{favoritesOnly:true},['two'])[0].id,'two');
 const artworkSource=fs.readFileSync('src/utils/exerciseArtwork.js','utf8').replaceAll('export const ','const ').replaceAll('export function ','function ');
-const artwork=new Function(artworkSource+'\nreturn {EXERCISE_ARTWORK,exerciseArtworkPath,exerciseArtworkFrames,playerExerciseArtworkFrames};')();
+const artwork=new Function(artworkSource+'\nreturn {EXERCISE_ARTWORK,UGEROD_FEMALE_ARTWORK,exerciseArtworkPath,exerciseArtworkFrames,exerciseArtworkCharacter,playerExerciseArtworkFrames};')();
 assert.equal(Object.keys(artwork.EXERCISE_ARTWORK).length,210);
 assert.equal(Object.keys(artwork.EXERCISE_ARTWORK).filter(id=>id.startsWith('RTN_')).length,24);
 for(const [id,value] of Object.entries(artwork.EXERCISE_ARTWORK)){assert.match(value,/^images\/[a-z0-9-]+\/(?:start|end|mid|hold)\.webp$/);assert.ok(artwork.exerciseArtworkPath(id).endsWith(value));}
@@ -26,6 +26,36 @@ assert.equal(artwork.exerciseArtworkFrames('EX587').length,0);
 assert.equal(artwork.exerciseArtworkFrames('constructor').length,0);
 assert.deepEqual(artwork.exerciseArtworkFrames('EX009','https://example.com/owned.webp'),[{key:'position',label:'Position',uri:'https://example.com/owned.webp'}]);
 console.log('PASS ordered artwork positions, exact IDs, position-only variants and explicit image precedence');
+
+const ownIds=Object.keys(artwork.UGEROD_FEMALE_ARTWORK);
+assert.equal(ownIds.length,48);
+assert.equal(ownIds.filter(id=>id.startsWith('RTN_')).length,8);
+assert.equal(ownIds.filter(id=>Object.hasOwn(artwork.EXERCISE_ARTWORK,id)).length,0);
+let ownCount=0;
+for(const id of ownIds){
+ const frames=artwork.exerciseArtworkFrames(id,artwork.exerciseArtworkPath(id));
+ assert.equal(artwork.exerciseArtworkCharacter(frames),'female',id);
+ assert.deepEqual(frames,artwork.playerExerciseArtworkFrames({exerciseId:id}),id);
+ assert.equal(artwork.exerciseArtworkPath(id),frames[0].uri,id);
+ for(const frame of frames){
+  const path=decodeURIComponent(frame.uri.split('/aa06e4cb048de840d11c67f0079907a50683208b/')[1]);
+  assert.ok(path.startsWith('assets/exercices/'),id);
+  assert.ok(fs.existsSync(path),path);
+  assert.equal(frame.character,'female',id);
+  ownCount++;
+ }
+}
+assert.equal(ownCount,57);
+assert.deepEqual(artwork.exerciseArtworkFrames('EX422').map(f=>f.key),['start','end']);
+assert.deepEqual(artwork.exerciseArtworkFrames('EX559').map(f=>f.key),['start','mid','end']);
+assert.equal(artwork.exerciseArtworkFrames('EX480').length,1);
+assert.equal(artwork.exerciseArtworkCharacter(artwork.exerciseArtworkFrames('EX009')),'male');
+assert.equal(artwork.exerciseArtworkCharacter([]),'female');
+assert.equal(artwork.exerciseArtworkFrames('EX480','https://example.com/owned.webp')[0].uri,'https://example.com/owned.webp');
+assert.equal(artwork.exerciseArtworkCharacter(artwork.exerciseArtworkFrames('EX480','https://example.com/owned.webp')),'female');
+assert.equal(artwork.playerExerciseArtworkFrames({exercise_id:null,id:'EX480'}).length,0);
+console.log('PASS UGEROD female artwork: 48 exact IDs, 57 existing assets, ordered positions and matching muscle map');
+
 
 // Session instance IDs, routine snapshots, and replacements must select the exact movement.
 const playerFrames=artwork.playerExerciseArtworkFrames;
