@@ -26,10 +26,15 @@ with cases(label, density, intent, readiness) as (
   from pg_temp.qa_catalogue_c2_input i cross join cases c where skip is null
 ), checked as (
   select *, case
+    when prescription_type in ('time','time_hold','isometric') and 'time'=any(tracking_modes)
+      and not ('reps'=any(tracking_modes))
+      and (not (dose ?& array['duration_seconds_min','duration_seconds_max']) or dose ?| array['reps_min','distance_meters_min'])
+      then 'Prescription en durée attendue'
     when 'reps'=any(tracking_modes) and not (dose?'reps_min' and dose?'reps_max') then 'Répétitions manquantes'
     when tracking_modes @> array['time'] and not (tracking_modes && array['reps','distance'])
       and not (dose?'duration_seconds_min' and dose?'duration_seconds_max') then 'Chronomètre manquant'
-    when 'distance'=any(tracking_modes) and not (dose?'distance_meters_min' and dose?'distance_meters_max') then 'Distance manquante'
+    when 'distance'=any(tracking_modes) and prescription_type not in ('time','time_hold','isometric')
+      and not (dose?'distance_meters_min' and dose?'distance_meters_max') then 'Distance manquante'
     when side='Unilateral' and dose?'reps_min' and dose->>'reps_semantics' is distinct from 'per_side' then 'Répétitions par côté à traiter'
     when side='Unilateral' and dose?'duration_seconds_min' and dose->>'duration_semantics' is distinct from 'per_side' then 'Durée par côté à traiter'
     when dose->>'load_kg' is not null then 'Charge numérique sans évidence'

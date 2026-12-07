@@ -1,35 +1,45 @@
--- Historical corrections for review. Keep out of the automatic migration path.
-do $catalogue_extension$
+-- Qualification only. Keep the exact preflight for each reviewed movement.
+do $catalogue_anatomy$
 declare
-  grip constant jsonb := '[
-    {"exercise_id":"EX301","priority":"secondary"},
-    {"exercise_id":"EX583","priority":"secondary"},
-    {"exercise_id":"EX584","priority":"primary"},
-    {"exercise_id":"EX585","priority":"primary"}
+  changes constant jsonb := '[
+    {"exercise_id":"EX301","before":{"M13":"primary","M08":"secondary","M10":"secondary"},"after":{"M17":"primary","M13":"primary","M10":"secondary"}},
+    {"exercise_id":"EX507","before":{"M10":"primary","M03":"secondary","M08":"secondary"},"after":{"M06":"primary","M08":"primary","M03":"secondary","M10":"secondary","M09":"secondary"}},
+    {"exercise_id":"EX508","before":{"M13":"primary","M08":"secondary","M10":"secondary"},"after":{"M06":"primary","M10":"secondary","M09":"secondary"}},
+    {"exercise_id":"EX529","before":{"M10":"primary","M11":"secondary"},"after":{"M12":"primary","M08":"primary","M07":"secondary"}},
+    {"exercise_id":"EX576","before":{"M10":"primary","M08":"secondary"},"after":{"M17":"primary","M13":"primary","M10":"secondary"}},
+    {"exercise_id":"EX583","before":{"M02":"primary","M04":"secondary","M10":"secondary","M13":"secondary"},"after":{"M17":"primary","M02":"primary","M13":"secondary","M10":"secondary"}},
+    {"exercise_id":"EX584","before":{"M02":"secondary","M13":"secondary"},"after":{"M17":"primary","M02":"secondary","M13":"secondary"}},
+    {"exercise_id":"EX585","before":{"M02":"secondary","M13":"secondary"},"after":{"M17":"primary","M02":"secondary","M13":"secondary"}},
+    {"exercise_id":"GYM021","before":{"M02":"primary","M04":"secondary"},"after":{"M04":"primary","M17":"primary"}},
+    {"exercise_id":"GYM023","before":{"M03":"primary","M05":"secondary"},"after":{"M05":"primary"}},
+    {"exercise_id":"GYM024","before":{"M06":"primary","M08":"secondary"},"after":{"M08":"primary"}},
+    {"exercise_id":"GYM025","before":{"M06":"primary","M08":"secondary"},"after":{"M18":"primary"}}
   ]';
+  movement record;
+  observed jsonb;
 begin
-  if (select count(*) from public.exercises where id in ('EX301','EX583','EX584','EX585','GYM025')) <> 5
-    or (select count(*) from public.muscles where id in ('M17','M18')) <> 2 then
-    raise exception 'Références attendues pour la correction anatomique';
-  end if;
+  for movement in select * from jsonb_to_recordset(changes) as r(exercise_id text, before jsonb, after jsonb)
+  loop
+    if not exists (select 1 from public.exercises where id=movement.exercise_id)
+      or exists (select 1 from jsonb_object_keys(movement.after) as target(muscle_id)
+                 where not exists (select 1 from public.muscles m where m.id=target.muscle_id)) then
+      raise exception 'Référence anatomique introuvable pour %', movement.exercise_id;
+    end if;
+    select coalesce(jsonb_object_agg(em.muscle_id,em.priority),'{}'::jsonb) into observed
+    from public.exercise_muscles em where em.exercise_id=movement.exercise_id;
+    if observed=movement.after then
+      continue;
+    end if;
+    if observed is distinct from movement.before then
+      raise exception 'Associations DEV différentes du relevé initial pour %', movement.exercise_id;
+    end if;
 
-  if exists (
-    select 1 from jsonb_to_recordset(grip) as p(exercise_id text, priority text)
-    join public.exercise_muscles em on em.exercise_id = p.exercise_id and em.muscle_id = 'M17'
-    where em.priority is distinct from p.priority
-  ) then
-    raise exception 'Association de préhension différente déjà présente';
-  end if;
-  insert into public.exercise_muscles (exercise_id,muscle_id,priority)
-  select exercise_id,'M17',priority from jsonb_to_recordset(grip) as p(exercise_id text, priority text)
-  on conflict (exercise_id,muscle_id) do nothing;
+    delete from public.exercise_muscles em
+    where em.exercise_id=movement.exercise_id and not (movement.after ? em.muscle_id);
 
-  -- The seated hip adduction machine targets the adductors as its main group.
-  if exists (select 1 from public.exercise_muscles where exercise_id='GYM025' and muscle_id='M06' and priority='primary')
-    and not exists (select 1 from public.exercise_muscles where exercise_id='GYM025' and muscle_id='M18') then
-    update public.exercise_muscles set muscle_id='M18' where exercise_id='GYM025' and muscle_id='M06' and priority='primary';
-  elsif not exists (select 1 from public.exercise_muscles where exercise_id='GYM025' and muscle_id='M18' and priority='primary')
-    or exists (select 1 from public.exercise_muscles where exercise_id='GYM025' and muscle_id='M06' and priority='primary') then
-    raise exception 'Association historique GYM025 différente du relevé DEV';
-  end if;
-end $catalogue_extension$;
+    insert into public.exercise_muscles (exercise_id,muscle_id,priority)
+    select movement.exercise_id,target.key,target.value from jsonb_each_text(movement.after) target
+    on conflict (exercise_id,muscle_id) do update set priority=excluded.priority
+    where exercise_muscles.priority is distinct from excluded.priority;
+  end loop;
+end $catalogue_anatomy$;

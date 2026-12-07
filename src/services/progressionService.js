@@ -84,6 +84,13 @@ function getMovementValue(progress) {
   const modes = Array.isArray(current?.tracking_modes)
     ? current.tracking_modes
     : [];
+  const repScope = current.reps_semantics === 'per_side' ? ' / côté' : '';
+  const timeScope = current.duration_semantics === 'per_side' ? ' / côté' : '';
+
+  if (modes.includes('assistance') && current.assistance_kg != null) {
+    const reps = current.reps_completed != null ? ` · ${Math.round(current.reps_completed)} REPS${repScope}` : '';
+    return `${round(Number(current.assistance_kg), 1)} KG D’ASSISTANCE${reps}`;
+  }
 
   if (
     modes.includes('load') &&
@@ -91,7 +98,7 @@ function getMovementValue(progress) {
   ) {
     const reps =
       current.reps_completed != null
-        ? ` × ${Math.round(current.reps_completed)}`
+        ? ` × ${Math.round(current.reps_completed)}${repScope}`
         : '';
 
     return `${round(Number(current.weight_kg), 1)} KG${reps}`;
@@ -101,7 +108,7 @@ function getMovementValue(progress) {
     modes.includes('reps') &&
     current.reps_completed != null
   ) {
-    return `${Math.round(current.reps_completed)} REPS`;
+    return `${Math.round(current.reps_completed)} REPS${repScope}`;
   }
 
   if (
@@ -115,7 +122,7 @@ function getMovementValue(progress) {
     modes.includes('time') &&
     current.duration_seconds != null
   ) {
-    return `${Math.round(current.duration_seconds)} S`;
+    return `${Math.round(current.duration_seconds)} S${timeScope}`;
   }
 
   return null;

@@ -9,21 +9,55 @@ const directory = path.resolve(process.argv[2] || '.');
 const origin = 'http://127.0.0.1:3116/';
 const views = { face: 0, dos: Math.PI, profil: Math.PI / 2, 'trois-quarts': .52 };
 const regions = ['M17', 'M18', 'M19'];
+const extended = process.argv.includes('--v2');
+const surface = ['M01', 'M02', 'M03', 'M04', 'M05', 'M06', 'M07', 'M08', 'M09', 'M10', 'M11', 'M12', 'M13', ...regions];
+const posterior = new Set(['M02', 'M05', 'M07', 'M08', 'M09', 'M12', 'M13']);
 // Interior points of the rendered masks at the review camera's three-quarter view.
 const models = [
   { name: 'male', viewer: 'viewer.html', triangles: 27490, points: [[343, 267], [245, 385], [309, 486]] },
   { name: 'female', viewer: 'viewer-female.html', triangles: 39114, points: [[339, 296], [232, 437], [298, 477]] },
 ];
 
-async function pose(page, { azimuth, theme, primary, secondary, mode = 'visualization' }) {
-  const frames = await page.evaluate(({ azimuth, theme, primary, secondary, mode }) => {
+async function pose(page, { azimuth, ...state }) {
+  const frames = await page.evaluate(({ azimuth, state }) => {
     const viewer = window.BodyMapViewer;
     const count = viewer.metrics().frames;
-    viewer.configure({ theme, primary, secondary, mode });
+    viewer.configure({ mode: 'visualization', clothOnly: false, primaryColor: '#FF6B19', ...state });
     viewer.frame({ azimuth, pitch: .036, zoom: 1.105, targetY: .865 });
     return count;
-  }, { azimuth, theme, primary, secondary, mode });
+  }, { azimuth, state });
   await page.waitForFunction(count => window.BodyMapViewer.metrics().frames > count, frames);
+}
+
+async function reviewMusclesV2(page, model) {
+  const capture = async (label, azimuth, primary, secondary, theme = 'dark', extra = {}) => {
+    await pose(page, { azimuth, theme, primary, secondary, ...extra });
+    await page.screenshot({ path: path.join(directory, `${model.name}-${label}.png`) });
+  };
+  for (const id of surface) {
+    const azimuth = posterior.has(id) ? Math.PI : id === 'M11' ? .64 : id === 'M18' ? .52 : 0;
+    await capture(`v2-${id}`, azimuth, [id], []);
+  }
+  const scenarios = [
+    ['fessiers', views.dos, ['M08'], []],
+    ['fessiers-et-ischios', Math.PI - .52, ['M08'], ['M07']],
+    ['ischios', Math.PI, [], ['M07']],
+    ['quadriceps-et-adducteurs', views.face, ['M06'], ['M18']],
+    ['adducteurs', views.profil, [], ['M18']],
+    ['pectoraux', views['trois-quarts'], ['M01'], []],
+    ['mixte', views['trois-quarts'], ['M01', 'M08', 'M06'], ['M05', 'M07', 'M18']],
+  ];
+  for (const theme of ['dark', 'light']) {
+    for (const [label, azimuth, primary, secondary] of scenarios) {
+      await capture(`halo-${theme}-${label}`, azimuth, primary, secondary, theme);
+    }
+  }
+  for (const [view, azimuth] of [['face', 0], ['dos', Math.PI]]) {
+    await capture(`cloth-${view}-neutre`, azimuth, [], []);
+    for (const id of ['M01', 'M02', 'M06', 'M07', 'M08', 'M13', 'M18']) {
+      await capture(`cloth-${view}-${id}`, azimuth, [id], [], 'dark', { clothOnly: true, primaryColor: '#FFFFFF' });
+    }
+  }
 }
 
 async function review(page, model) {
@@ -58,6 +92,7 @@ async function review(page, model) {
     assert.deepEqual(await page.evaluate(() => window.pickedMuscles), regions);
     console.log(model.name, theme, regions.join(' '), 'rotation sans sélection');
   }
+  if (extended) await reviewMusclesV2(page, model);
 }
 
 async function run() {

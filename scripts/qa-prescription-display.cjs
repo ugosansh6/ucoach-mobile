@@ -154,6 +154,7 @@ for(const [dose,expected] of loadExamples){
 for(const [scope,label] of [['per_implement','kg / haltère'],['total_external','kg au total'],['single_implement','kg'],[undefined,'kg']])assert.equal(loadPresentation.prescriptionLoadUnit(scope),label);
 const skillPlayerLoadSource=fs.readFileSync('src/components/workout/ComposerSkillPlayer.js','utf8');
 assert.ok(skillPlayerLoadSource.includes('prescriptionLoadUnit(unit?.exercise?.prescriptionJson?.load_scope)'));
-assert.ok(skillPlayerLoadSource.includes('placeholder={`Charge (${loadUnit}) · facultatif`}'));
+assert.ok(skillPlayerLoadSource.includes('`Charge (${loadUnit}) · facultatif`'));
+assert.ok(skillPlayerLoadSource.includes("'Poids d’assistance (kg)'"));
 require('@babel/parser').parse(skillPlayerLoadSource,{sourceType:'module',plugins:['jsx']});
 console.log('PASS #48 explicit load scope, 11 detailed and 11 compact displays, 4 input units; no numeric load inferred');

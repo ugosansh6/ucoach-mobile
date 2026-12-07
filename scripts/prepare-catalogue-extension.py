@@ -89,19 +89,35 @@ def prepare(workbook_path):
 
     reconciled = read_csv(REVIEW / 'rapprochement.csv')
     require([int(row['numero']) for row in reconciled] == list(range(1, 113)), 'Le rapprochement doit couvrir les 112 lignes dans l’ordre.')
+    decisions_v2 = read_csv(REVIEW / 'rapprochement-v2.csv')
+    anatomy_v2 = {
+        row['id']: row for row in read_csv(REVIEW / 'audit-anatomique-v2.csv')
+        if row['id'].startswith('CAND-')
+    }
+    require(len(decisions_v2) == len(anatomy_v2) == 112, 'Le dossier V2 doit couvrir les 112 candidats.')
     media = media_index(REVIEW / 'medias.csv')
     candidates = []
     by_priority = defaultdict(Counter)
-    for fiche, mapping, source, decision in zip(fiches, mappings, sources, reconciled, strict=True):
+    for fiche, mapping, source, decision, release in zip(fiches, mappings, sources, reconciled, decisions_v2, strict=True):
         number, slug, label, priority = fiche['N°'], fiche['ID source GitHub'], fiche['Nom affiché FR'], fiche['Priorité']
         require((number, slug, label) == (mapping['N°'], mapping['ID source'], mapping['Nom affiché FR']) == (source['N°'], source['ID source'], source['Nom proposé FR']), f'Identité divergente entre onglets, ligne {number}.')
         require((str(number), slug, label, priority, fiche['Décision proposée']) == tuple(decision[key] for key in ('numero', 'source', 'nom', 'priorite', 'decision_audit')), f'Identité divergente dans le rapprochement, ligne {number}.')
         orientation = decision['orientation']
         require(orientation in ORIENTATIONS and decision['motif'], f'Orientation invalide, ligne {number}.')
         require(orientation == 'créer' or decision['reference'], f'Référence de rapprochement requise, ligne {number}.')
+        require((int(release['numero']), release['source'], release['exercice']) == (number, slug, label), f'Identité divergente dans la décision V2, ligne {number}.')
+        anatomy = anatomy_v2.get(f'CAND-{number:03}')
+        require(anatomy and anatomy['exercice'] == label, f'Anatomie V2 absente, ligne {number}.')
+        principal = anatomy['principaux_proposes'].split()
+        secondary = anatomy['secondaires_proposes'].split()
+        require(not set(principal) & set(secondary) and all(re.fullmatch(r'M(?:0[1-9]|1\d)', code) for code in principal + secondary),
+                f'Association V2 ambiguë, ligne {number}.')
         by_priority[priority][orientation] += 1
         candidates.append({
             'rapprochement': decision,
+            'integration_v2': release,
+            'anatomie_v2': {'principaux': principal, 'secondaires': secondary, 'nature': anatomy['nature'],
+                            'justification': anatomy['justification'], 'confiance': anatomy['confiance']},
             'fiche_proposee': fiche,
             'mapping_a_valider': mapping,
             'medias_controles': review_frames(source, media[number]),

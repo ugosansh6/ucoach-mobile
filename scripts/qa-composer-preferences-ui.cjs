@@ -173,7 +173,7 @@ assert.deepEqual(premiumExerciseSteps('Maintiens une cadence régulière.').map(
 assert.deepEqual(premiumExerciseSteps('1. Place les pieds.\\n2. Descends puis remonte.').map(x=>x.text),['Place les pieds.','Descends puis remonte.']);
 const {exerciseDetailMuscles}=load('src/utils/exerciseDetailMuscles.js');
 const actualMuscles=exerciseDetailMuscles([{id:'M10',priority:'primary'},{id:'M14',priority:'secondary'}],'#FF6B19');
-assert.deepEqual(actualMuscles.colorsByMuscle,{M10:'#FF6B19'});assert.deepEqual(actualMuscles.unmapped,['Psoas']);assert.equal(actualMuscles.secondary[0].id,'M14');
+assert.deepEqual(actualMuscles.colorsByMuscle,{M10:'#FF6B19'});assert.deepEqual(actualMuscles.unmapped,['Psoas / fléchisseurs de hanche']);assert.equal(actualMuscles.secondary[0].id,'M14');
 for(const theme of Object.values(ugerodThemes)){
  const html=renderToStaticMarkup(React.createElement(Detail,{exercise:{id:'EX523',name:'Sit-up',instructions:situpInstructions,equipmentNames:[]},context:'player',doseLabel:situpDose,colors:theme.colors,onClose(){}}));
  for(const t of ['Tours','Effort','Repos','>01<','>02<','>03<'])assert.ok(html.includes(t),t);

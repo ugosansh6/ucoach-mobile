@@ -5,7 +5,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Pressable, Text, TextInput, View } from 'react-native';
 import { useUgerodTheme } from '../../contexts/UgerodThemeContext';
 import { fontFamilies } from '../../constants/typography';
-import { skillElapsed, skillExecutionUnits, skillExecutionUpdates, confirmedSeriesLoad } from '../../utils/composerSkillExecution';
+import { skillElapsed, skillExecutionUnits, skillExecutionUpdates, confirmedSeriesLoad, usesMachineAssistance } from '../../utils/composerSkillExecution';
 import { prescriptionLoadUnit } from '../../utils/composerPresentation';
 import { prescriptionScopeSuffix } from '../../utils/prescriptionDisplay';
 
@@ -18,6 +18,9 @@ export default function ComposerSkillPlayer({ exercises, runtime, onRuntimeChang
   const state = { index: 0, results: {}, elapsedSeconds: 0, runningSince: null, restUntil: null, ...(runtime ?? {}) };
   const unit = plan.units[state.index ?? 0];
   const loadUnit = prescriptionLoadUnit(unit?.exercise?.prescriptionJson?.load_scope);
+  const tracking = unit?.exercise.trackingModes ?? unit?.exercise.prescriptionJson?.tracking_modes ?? [];
+  const machineAssist = usesMachineAssistance(unit?.exercise);
+  const optionalDistance = Boolean(unit?.seconds && tracking.includes('distance'));
   const confirmation = useRef(null);
   const completion = useRef(false);
   const elapsed = unit?.seconds ? Math.min(unit.seconds, skillElapsed(state, now)) : skillElapsed(state, now);
@@ -41,11 +44,14 @@ export default function ComposerSkillPlayer({ exercises, runtime, onRuntimeChang
     const parse = (value) => value == null || String(value).trim() === '' ? null : Number(String(value).replace(',', '.'));
     const actual = parse(state.actual ?? (unit.reps || unit.distance || unit.count || (unit.test ? '' : Math.floor(Math.min(unit.seconds ?? Infinity, skillElapsed(state))))));
     const load = parse(state.load);
-    if (actual == null || !Number.isFinite(actual) || actual <= 0 || ((unit.count || unit.reps) && !Number.isInteger(actual)) || (load != null && (!Number.isFinite(load) || load < 0))) {
+    const measuredDistance = optionalDistance ? parse(state.measuredDistance) : null;
+    if (actual == null || !Number.isFinite(actual) || actual <= 0 || ((unit.count || unit.reps) && !Number.isInteger(actual))
+      || (load != null && (!Number.isFinite(load) || load < 0))
+      || (measuredDistance != null && (!Number.isFinite(measuredDistance) || measuredDistance < 0))) {
       Alert.alert('Résultat manquant', 'Indique le réalisé avant de confirmer.'); return;
     }
     const row = { reps: unit.reps ? actual : null, duration_seconds: unit.seconds ? actual : null,
-      distance_meters: unit.distance ? actual : null, ...confirmedSeriesLoad(unit, load), rest_shortened_before_set: state.restShortened === true,
+      distance_meters: unit.distance ? actual : measuredDistance, ...confirmedSeriesLoad(unit, load), rest_shortened_before_set: state.restShortened === true,
       ...(unit.count?{count_actual:actual,count_unit:unit.countUnit}:{}),
       ...(unit.tempoDown||unit.tempoPause?{tempo:[unit.tempoDown?'descente '+unit.tempoDown+' s':null,unit.tempoPause?'pause '+unit.tempoPause+' s':null].filter(Boolean).join(' · ')}:{}),
       ...(unit.test ? { score: actual, test_metric: unit.metric } : {}) };
@@ -58,7 +64,7 @@ export default function ComposerSkillPlayer({ exercises, runtime, onRuntimeChang
     const restSeconds=!nextUnit?0:(blockType==='warmup'||nextUnit.sessionExerciseId===unit.sessionExerciseId)
       ? Math.max(0,Number(unit.restSeconds)||0)
       : Math.max(0,Number(unit.exercise?.prescriptionJson?.rest_between_exercises_seconds)||0);
-    const next = { index, results, round: plan.units[index]?.setIndex ?? unit.setIndex, elapsedSeconds: 0, runningSince: null, actual: null, load: '', restShortened: false,
+    const next = { index, results, round: plan.units[index]?.setIndex ?? unit.setIndex, elapsedSeconds: 0, runningSince: null, actual: null, load: '', measuredDistance: '', restShortened: false,
       restUntil: restSeconds > 0 ? Date.now() + restSeconds * 1000 : null };
     onRuntimeChange(next);
     if (index >= plan.units.length) finish(results, true);
@@ -100,7 +106,15 @@ export default function ComposerSkillPlayer({ exercises, runtime, onRuntimeChang
       </> : null}
       <Text style={text}>Réalisé{unit.reps ? ' · répétitions' : unit.seconds ? ' · secondes' : unit.distance ? ' · mètres' : unit.count ? ' · '+unit.countUnit : ' · score'}</Text>
       <TextInput accessibilityLabel="Résultat de la série" keyboardType="decimal-pad" value={String(state.actual ?? (unit.reps || unit.distance || unit.count || (unit.test ? '' : Math.floor(elapsed))))} onChangeText={(actual) => change({ actual })} style={{ ...text, borderColor: colors.border, borderWidth: 1, padding: 12, borderRadius: 10 }} editable={executionEnabled} />
-      {(unit.exercise.trackingModes ?? unit.exercise.prescriptionJson?.tracking_modes ?? []).includes('load') ? <TextInput accessibilityLabel={`Charge facultative (${loadUnit})`} placeholder={`Charge (${loadUnit}) · facultatif`} placeholderTextColor={colors.textSecondary} keyboardType="decimal-pad" value={state.load ?? ''} onChangeText={(load) => change({ load })} editable={executionEnabled} style={{ ...text, padding: 12, borderColor: colors.border, borderWidth: 1, borderRadius: 10 }} /> : null}
+      {machineAssist || tracking.includes('load') ? <TextInput
+        accessibilityLabel={machineAssist ? 'Poids d’assistance facultatif (kg)' : `Charge facultative (${loadUnit})`}
+        placeholder={machineAssist ? 'Poids d’assistance (kg)' : `Charge (${loadUnit}) · facultatif`}
+        placeholderTextColor={colors.textSecondary} keyboardType="decimal-pad" value={state.load ?? ''} onChangeText={(load) => change({ load })} editable={executionEnabled}
+        style={{ ...text, padding: 12, borderColor: colors.border, borderWidth: 1, borderRadius: 10 }} /> : null}
+      {optionalDistance ? <TextInput accessibilityLabel="Distance facultative (m)" placeholder="Distance mesurée (m) · facultative"
+        placeholderTextColor={colors.textSecondary} keyboardType="decimal-pad" value={state.measuredDistance ?? ''}
+        onChangeText={(value) => change({ measuredDistance: value })} editable={executionEnabled}
+        style={{ ...text, padding: 12, borderColor: colors.border, borderWidth: 1, borderRadius: 10 }} /> : null}
       {button(unit.paired ? 'Confirmer ce côté' : 'Confirmer la série réalisée', confirm, !executionEnabled)}
     </>}
     <Pressable onPress={() => setDetails(!details)}><Text style={{ ...text, color: colors.accent }}>{details ? 'Masquer les consignes' : 'Voir les consignes'}</Text></Pressable>

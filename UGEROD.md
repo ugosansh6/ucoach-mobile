@@ -30,9 +30,7 @@ Le mode bilingue est le défaut : sur chaque carte ou bloc représentant un exer
 
 Sur demande d’Ugo, le mannequin debout s’affiche par défaut dans **Muscles sollicités** sur toutes les fiches du catalogue. Il reprend les associations du catalogue. On peut pivoter, zoomer et examiner le corps sans coloration. Le dessin 2D sert de repli si la 3D est indisponible. Le mannequin utilise une finition gris très clair et un rendu plus détaillé quand la caméra est immobile.
 
-Le short anthracite opaque délimite la coloration aux surfaces visibles. Les muscles recouverts figurent dans la liste des muscles sollicités. Le kaki des muscles secondaires est `#97A28D`.
-
-La fiche **Floor Tuck L-Sit** (`EX480`, L-Sit groupé au sol) utilise le mannequin féminin validé par Ugo. La visionneuse charge sa version debout et le repli 2D reprend les vues de face et de dos de ce modèle. Les couleurs et la liste suivent les associations musculaires du catalogue.
+Décision du 7 décembre 2026, en qualification. L’illustration visible détermine le mannequin et son repli dans toute la bibliothèque. En l’absence de visuel disponible, le mannequin féminin sert de valeur par défaut. Les 16 zones visibles suivent le référentiel V2. Les sollicitations principales sont orange `#FF6B19` et les secondaires cyan `#29B6E9`. Le short et la brassière restent opaques et portent un halo diffus pour les groupes recouverts. [Référentiel V2 et preuves visuelles](docs/audits/catalogue-2026-12-06/ANATOMIE-V2.md)
 
 ## Synthèse Mouvements — décision du 24 novembre 2026
 

@@ -11,9 +11,10 @@ export function preparationExecutionForBlock(blockKey, exercises) {
 export function usesSequentialStrengthExecution(exercises, runtime, drafts, restRuntime) {
   if (Number.isInteger(runtime?.index)) return true;
   if (restRuntime?.until || Object.values(drafts ?? {}).some((draft) => draft.sets?.some((set) => set.done))) return false;
-  return exercises.some(({ prescriptionJson }) => {
-    const p = prescriptionJson ?? {};
-    return p.composer_series_version==='COMPOSER_FREE_SERIES_V1' || p.authored_dose != null ||
+  return exercises.some(exercise => {
+    const p = exercise.prescriptionJson ?? {};
+    return usesMachineAssistance(exercise) ||
+      p.composer_series_version==='COMPOSER_FREE_SERIES_V1' || p.authored_dose != null ||
       p.reps_semantics === 'per_side' || p.duration_semantics === 'per_side' || p.distance_semantics === 'per_side' ||
       ['alternating', 'single_side', 'alternate_sets', 'successive'].includes(p.execution_side_mode) ||
       positive(p.execution_target_duration_seconds ?? p.duration_seconds ?? p.duration_seconds_min) ||
@@ -21,8 +22,13 @@ export function usesSequentialStrengthExecution(exercises, runtime, drafts, rest
       positive(p.execution_target_count) || p.test_score_required === true;
   });
 }
+export function usesMachineAssistance(exercise) {
+  return (exercise?.trackingModes ?? exercise?.prescriptionJson?.tracking_modes ?? []).includes('assistance');
+}
+
 // Preserve the unit actually shown when a series load is confirmed.
 export function confirmedSeriesLoad(unit, load) {
+  if (usesMachineAssistance(unit?.exercise)) return { assistance_kg: load };
   const scope=unit?.exercise?.prescriptionJson?.load_scope;
   return {load_kg:load,...(typeof load==='number'&&Number.isFinite(load)&&load>=0&&['per_implement','single_implement','total_external'].includes(scope)?{load_scope:scope}:{})};
 }
@@ -84,10 +90,13 @@ export function skillExecutionUpdates(exercises, units, results, protocolFinishe
     const testMetric = exercise.prescriptionJson?.test_metric;
     const testScores = rows.map((row) => row.score).filter((score) => Number.isFinite(score) && score > 0);
     const testScore = complete && exercise.prescriptionJson?.test_score_required && testScores.length === rows.length ? Math.max(...testScores) : null;
+    const timedDistance = (exercise.trackingModes ?? exercise.prescriptionJson?.tracking_modes ?? []).includes('distance')
+      && rows.some(r => r.duration_seconds != null);
     return [exercise.sessionExerciseId, { status, userExecutionStatus: status,
       repsCompleted: rows.some((r) => r.reps != null) ? rows.reduce((n, r) => n + (r.reps ?? 0), 0) : null,
       durationSeconds: rows.some((r) => r.duration_seconds != null) ? rows.reduce((n, r) => n + (r.duration_seconds ?? 0), 0) : null,
-      distanceMeters: rows.some((r) => r.distance_meters != null) ? rows.reduce((n, r) => n + (r.distance_meters ?? 0), 0) : null,
+      distanceMeters: rows.some(r => r.distance_meters != null) && (!timedDistance || rows.every(r => r.distance_meters != null))
+        ? rows.reduce((n, r) => n + (r.distance_meters ?? 0), 0) : null,
       performanceActualJson: { ...(exercise.performanceActualJson ?? {}), [blockType === 'skill' ? 'skill_sets' : ['warmup', 'unlock'].includes(blockType) ? 'warmup_sets' : 'gym_sets']: rows,
         protocol_completed: complete, source: 'composer_skill_player_v1',
         ...(testScore != null ? { skill_test_contract: 'skill-contract-v2', skill_objective_type: 'TEST',

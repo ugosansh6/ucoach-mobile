@@ -2,6 +2,7 @@ import { Color, DataTexture, NearestFilter, RGFormat, Vector4 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mannequin, muscleMask } from 'virtual:assets';
 import { isSurfaceMuscle, LAST_MUSCLE_SURFACE_SLOT } from '../../../../utils/exerciseDetailMuscles';
+import { attachGarmentTint } from './garmentTint';
 
 const SKIN_COLOR = '#D7D9DB';
 
@@ -85,6 +86,7 @@ export async function loadSurface() {
     throw gltf.reason ?? maskResult.reason ?? new Error('Maillage manquant');
   }
   const palette = Array.from({ length: LAST_MUSCLE_SURFACE_SLOT + 1 }, () => new Vector4(0, 0, 0, 0));
+  const garmentPalette = palette.map(() => new Vector4(0, 0, 0, 0));
   const skin = meshes.find((mesh) => mesh.material.name === 'Gris mat');
   for (const mesh of meshes) {
     mesh.geometry.computeBoundingSphere();
@@ -93,6 +95,7 @@ export async function loadSurface() {
     skin.material.color.set(SKIN_COLOR);
     attachPalette(skin.material, mask.texture, palette);
   }
+  attachGarmentTint(meshes, garmentPalette);
 
   return {
     model,
@@ -108,6 +111,10 @@ export async function loadSurface() {
       apply(config.secondary, config.secondaryColor);
       apply(config.primary, config.primaryColor);
       apply(config.selected, config.primaryColor);
+      for (const [slot, tint] of garmentPalette.entries()) tint.copy(palette[slot]);
+      if (__BODY_MAP_REVIEW__ && config.clothOnly) {
+        for (const tint of palette) tint.set(0, 0, 0, 0);
+      }
     },
     pick(hit) {
       if (!hit?.uv || hit.object !== skin) return null;

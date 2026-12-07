@@ -210,7 +210,7 @@ assert.deepEqual(prep.map(u=>u.sessionExerciseId+u.setIndex),['a1','b1','a2','b2
 async function verifySeriesConfirmation(){
  const source=require('node:fs').readFileSync('src/components/workout/ComposerSkillPlayer.js','utf8');
  const handlers=source.slice(source.indexOf('  function confirm()'),source.indexOf('  const box ='));
- const make=new Function('unit','state','plan','confirmedSeriesLoad',`
+ const make=new Function('unit','state','plan','confirmedSeriesLoad','optionalDistance',`
  const executionEnabled=true,confirmation={current:null},completion={current:false},exercises=[],blockType='strength';
  const skillElapsed=()=>43;
  let writes=[],alerts=0,finishes=0,release;
@@ -219,7 +219,8 @@ async function verifySeriesConfirmation(){
  `+handlers+`
  return {confirm,finish,state:()=>({writes,alerts,finishes}),release:()=>release?.()};
  `);
- const makeWithLoad=(unit,state,plan)=>make(unit,state,plan,api.confirmedSeriesLoad);
+ const makeWithLoad=(unit,state,plan)=>make(unit,state,plan,api.confirmedSeriesLoad,
+   Boolean(unit.seconds && unit.exercise?.trackingModes?.includes('distance')));
  const timed={key:'hold:1:left',seconds:20,setIndex:1,restSeconds:0};
  const x=makeWithLoad(timed,{index:0,results:{}},{units:[timed]});
  x.confirm();x.confirm();await x.finish({},true);
@@ -246,9 +247,35 @@ async function verifySeriesConfirmation(){
  const noLoad=makeWithLoad(loaded,{index:0,results:{}},{units:[loaded,second]});noLoad.confirm();
  assert.equal(noLoad.state().writes[0].results[loaded.key].load_kg,null);
  assert.equal(noLoad.state().writes[0].results[loaded.key].load_scope,undefined);
+ const assisted={...first,exercise:{trackingModes:['reps','assistance']}};
+ const machine=makeWithLoad(assisted,{index:0,results:{},load:'0'},{units:[assisted,second]});
+ machine.confirm();
+ assert.equal(machine.state().writes[0].results[assisted.key].assistance_kg,0);
+ assert.equal(machine.state().writes[0].results[assisted.key].load_kg,undefined);
+ const cardio={...timed,exercise:{trackingModes:['time','distance']}};
+ for (const [value,expected] of [['',null],['21,5',21.5]]) {
+   const run=makeWithLoad(cardio,{index:0,results:{},measuredDistance:value},{units:[cardio,second]});
+   run.confirm();
+   assert.equal(run.state().writes[0].results[cardio.key].duration_seconds,20);
+   assert.equal(run.state().writes[0].results[cardio.key].distance_meters,expected);
+ }
  console.log('PASS duplicate set confirmation, bounded automatic hold, explicit partial result, integer reps/count and recovery lock');
 }
 verifySeriesConfirmation().catch(e=>{console.error(e);process.exitCode=1;});
+
+for (const [metric,target,sum] of [['duration_seconds',30,180],['reps',6,36]]) {
+ const scope=metric==='reps'?'reps_semantics':'duration_semantics';
+ const e={sessionExerciseId:'catalogue-side',name:'Côtés de recette',
+   prescriptionJson:{sets:3,[metric]:target,[scope]:'per_side',execution_side_mode:'successive'}};
+ const units=api.skillExecutionUnits([e]);
+ assert.deepEqual(units.map(unit=>unit.side),['left','right','left','right','left','right']);
+ const results=Object.fromEntries(units.map(unit=>[unit.key,{[metric]:target}]));
+ const actual=api.skillExecutionUpdates([e],units,results,true,'strength')['catalogue-side'];
+ assert.equal(actual[metric==='reps'?'repsCompleted':'durationSeconds'],sum);
+ assert.equal(actual.performanceActualJson.gym_sets.length,6);
+ const legacy=api.skillExecutionUnits([{...e,prescriptionJson:{sets:3,[metric]:target}}]);
+ assert.equal(legacy.length,3);
+}
 
 const distanceExercise={sessionExerciseId:'distance-instance',name:'Distance',prescriptionJson:{sets:3,execution_target_distance_meters:20,distance_semantics:'per_side',rest_between_sides_seconds:5,rest_between_sets_seconds:30}};
 const distanceUnits=api.skillExecutionUnits([distanceExercise]);
