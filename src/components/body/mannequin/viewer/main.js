@@ -6,13 +6,13 @@ import {
 import { createOrbit } from './orbit';
 import { loadSurface } from './surface';
 import { BODY_MAP_CHANNEL } from '../messages';
-import { SECONDARY_MUSCLE_COLOR } from '../../../../utils/exerciseDetailMuscles';
+import { PRIMARY_MUSCLE_COLOR, SECONDARY_MUSCLE_COLOR } from '../../../../utils/exerciseDetailMuscles';
 
 const DETAIL_DELAY = 160;
 const mount = document.getElementById('viewport');
 const startedAt = performance.now();
 let config = {
-  primary: [], secondary: [], selected: [], primaryColor: '#FF6B19', secondaryColor: SECONDARY_MUSCLE_COLOR,
+  primary: [], secondary: [], selected: [], primaryColor: PRIMARY_MUSCLE_COLOR, secondaryColor: SECONDARY_MUSCLE_COLOR,
   mode: 'visualization', rotation: true, zoom: true, paused: false, theme: 'dark',
 };
 let handle = null;
