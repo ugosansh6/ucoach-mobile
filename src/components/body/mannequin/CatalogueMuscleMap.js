@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { fontFamilies } from '../../../constants/typography';
-import { SECONDARY_MUSCLE_COLOR } from '../../../utils/exerciseDetailMuscles';
+import { PRIMARY_MUSCLE_COLOR, SECONDARY_MUSCLE_COLOR } from '../../../utils/exerciseDetailMuscles';
 import ViewerHost from './ViewerHost';
 
 const cameraActions = [
@@ -49,13 +49,13 @@ function MuscleMap({ character, primary, secondary, hasSurfaceMuscles, fallback,
       state: {
         primary: showColors ? primary.map(({ id }) => id) : [],
         secondary: showColors ? secondary.map(({ id }) => id) : [],
-        primaryColor: colors.secondaryAccent,
+        primaryColor: PRIMARY_MUSCLE_COLOR,
         secondaryColor: SECONDARY_MUSCLE_COLOR,
         paused: !active,
         theme: isDark ? 'dark' : 'light',
       },
     });
-  }, [phase, showColors, primary, secondary, colors.secondaryAccent, active, isDark]);
+  }, [phase, showColors, primary, secondary, active, isDark]);
 
   if (unavailable) return <View style={styles.root}>
     <Text accessibilityLiveRegion="polite" style={[styles.hint, { color: colors.textSecondary }]}>

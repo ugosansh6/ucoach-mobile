@@ -29,7 +29,7 @@ function load(file){
     if(id.endsWith('services/exerciseService'))return {getExerciseMuscles:async()=>[]};
     if(id==='@expo/vector-icons')return {Ionicons:()=>React.createElement('span',{'aria-hidden':true})};
     if(id.endsWith('AthleticMuscleMap'))return {default:()=>React.createElement('span',{'data-unchanged-silhouette':true}),__esModule:true};
-    if(id.endsWith('FemaleMuscleMap'))return {default:()=>React.createElement('span',{'data-female-silhouette':true}),__esModule:true};
+    if(id.endsWith('MannequinMuscleMap'))return {default:({character})=>React.createElement('span',{['data-'+character+'-silhouette']:true}),__esModule:true};
     if(id.startsWith('.'))return load(path.resolve(path.dirname(filename),id+'.js'));
     return require(id);
   };
@@ -74,7 +74,7 @@ for(const theme of Object.values(ugerodThemes)){
  const mixed=renderToStaticMarkup(React.createElement(Overview.ComposerMovementTabs,{blocks:[{type:'STRENGTH',label:'Musculation',minutes:20},{type:'WOD',label:'WOD',minutes:15}],selectedIndex:1,colors}));
  assert.match(mixed,/WOD/);assert.match(mixed,/aria-selected="true"/);
  const detail=renderToStaticMarkup(React.createElement(Detail,{exercise:{id:'EX321',name:'Band Row',description:'Tirage',instructions:'1. Fixe l’élastique.\n2. Tire.',tips:'Contrôle',equipmentNames:['Élastiques']},context:'player',doseLabel:'5 séries × 5 reps · repos 75 s',index:0,count:4,colors,editable:true,onReplace(){},onRemove(){},onClose(){},onNext(){}}));
- assert.match(detail,/Band Row/);assert.ok(detail.includes("Tirage horizontal avec élastique"));assert.match(detail,/Séries/);assert.match(detail,/Répétitions/);assert.match(detail,/75 s/);assert.match(detail,/Repos/);assert.ok(detail.indexOf('Consignes')<detail.indexOf('Muscles sollicités')&&detail.indexOf('Muscles sollicités')<detail.indexOf('Matériel'));assert.match(detail,/Face/);assert.match(detail,/Dos/);assert.ok(detail.includes('>01<'));assert.match(detail,/Fixe l’élastique/);assert.match(detail,/Élastiques/);assert.match(detail,/Remplacer/);assert.match(detail,/Retirer/);assert.match(detail,/Démonstration de Band Row · Départ/);assert.match(detail,/Galerie des illustrations/);assert.match(detail,/Agrandir : Band Row · Départ/);assert.match(detail,/Agrandir : Band Row · Arrivée/);assert.match(detail,/Afficher la position : Départ/);assert.match(detail,/Afficher la position : Arrivée/);assert.doesNotMatch(detail,/Afficher la position : Intermédiaire/);assert.doesNotMatch(detail,/Visuel non disponible/);assert.doesNotMatch(detail,/Commencer l’exercice/);
+ assert.match(detail,/Band Row/);assert.ok(detail.includes("Tirage horizontal avec élastique"));assert.match(detail,/Séries/);assert.match(detail,/Répétitions/);assert.match(detail,/75 s/);assert.match(detail,/Repos/);assert.ok(detail.indexOf('Consignes')<detail.indexOf('Muscles sollicités')&&detail.indexOf('Muscles sollicités')<detail.indexOf('Matériel'));assert.doesNotMatch(detail,/data-unchanged-silhouette/);assert.ok(detail.includes('>01<'));assert.match(detail,/Fixe l’élastique/);assert.match(detail,/Élastiques/);assert.match(detail,/Remplacer/);assert.match(detail,/Retirer/);assert.match(detail,/Démonstration de Band Row · Départ/);assert.match(detail,/Galerie des illustrations/);assert.match(detail,/Agrandir : Band Row · Départ/);assert.match(detail,/Agrandir : Band Row · Arrivée/);assert.match(detail,/Afficher la position : Départ/);assert.match(detail,/Afficher la position : Arrivée/);assert.doesNotMatch(detail,/Afficher la position : Intermédiaire/);assert.doesNotMatch(detail,/Visuel non disponible/);assert.doesNotMatch(detail,/Commencer l’exercice/);
  const readonly=renderToStaticMarkup(React.createElement(Detail,{exercise:{id:'cardio',name:'Cardio'},colors,onClose(){}}));assert.doesNotMatch(readonly,/Remplacer|Retirer/);assert.match(readonly,/Visuel non disponible/);assert.doesNotMatch(readonly,/Démonstration de Cardio/);assert.doesNotMatch(readonly,/Agrandir :|Afficher la position :/);
  const three=renderToStaticMarkup(React.createElement(Detail,{exercise:{id:'EX146',name:'Burpee'},colors,onClose(){}}));
  assert.match(three,/Agrandir : Burpee · Départ/);assert.match(three,/Agrandir : Burpee · Intermédiaire/);assert.match(three,/Agrandir : Burpee · Arrivée/);assert.match(three,/Afficher la position : Intermédiaire/);
@@ -82,22 +82,20 @@ for(const theme of Object.values(ugerodThemes)){
  assert.match(hold,/Démonstration de Planche haute/);assert.match(hold,/Agrandir : Planche haute · Position/);assert.doesNotMatch(hold,/Afficher la position :/);
  const catalogueMap=({character,fallback})=>React.createElement('div',{'data-catalogue-model':character},fallback);
  const floorTuck=renderToStaticMarkup(React.createElement(Detail,{exercise:{id:'EX480',name:'Floor Tuck L-Sit'},colors,MuscleMap:catalogueMap}));
- assert.match(floorTuck,/data-catalogue-model="female"/);
- assert.equal((floorTuck.match(/data-female-silhouette/g)||[]).length,2);
+ assert.match(floorTuck,/Démonstration de Floor Tuck L-Sit/);
+ assert.doesNotMatch(floorTuck,/data-catalogue-model|data-(?:male|female)-silhouette/);
  const floorLSit=renderToStaticMarkup(React.createElement(Detail,{exercise:{id:'EX091',name:'Floor L-Sit'},colors,MuscleMap:catalogueMap}));
- assert.match(floorLSit,/data-catalogue-model="female"/);
- assert.equal((floorLSit.match(/data-female-silhouette/g)||[]).length,2);
- const legacyMale=renderToStaticMarkup(React.createElement(Detail,{exercise:{id:'EX321',name:'Band Row'},colors,MuscleMap:catalogueMap}));
- assert.match(legacyMale,/data-catalogue-model="male"/);
- assert.doesNotMatch(legacyMale,/data-female-silhouette/);
- assert.equal((legacyMale.match(/data-unchanged-silhouette/g)||[]).length,2);
+ assert.match(floorLSit,/Démonstration de Floor L-Sit/);
+ assert.doesNotMatch(floorLSit,/data-catalogue-model|data-(?:male|female)-silhouette/);
+ const imagePending=renderToStaticMarkup(React.createElement(Detail,{exercise:{id:'EX009',name:'Push-Up'},colors,MuscleMap:catalogueMap}));
+ assert.match(imagePending,/Démonstration de Push-Up/);
+ assert.doesNotMatch(imagePending,/data-catalogue-model|data-(?:male|female)-silhouette/);
  const missing=renderToStaticMarkup(React.createElement(Detail,{exercise:{id:'EX583',name:'Monkey Bars'},colors,MuscleMap:catalogueMap}));
  assert.match(missing,/data-catalogue-model="female"/);
  assert.equal((missing.match(/data-female-silhouette/g)||[]).length,2);
  assert.match(missing,/Visuel non disponible/);
  const hipSwitch=renderToStaticMarkup(React.createElement(Detail,{exercise:{id:'EX422',name:'90\/90 Hip Switch'},colors,MuscleMap:catalogueMap}));
- assert.match(hipSwitch,/data-catalogue-model="female"/);
- assert.equal((hipSwitch.match(/data-female-silhouette/g)||[]).length,2);
+ assert.doesNotMatch(hipSwitch,/data-catalogue-model|data-(?:male|female)-silhouette/);
  assert.match(hipSwitch,/Afficher la position : Départ/);
  assert.match(hipSwitch,/Afficher la position : Arrivée/);
 }
@@ -175,7 +173,7 @@ assert.deepEqual(premiumExerciseSteps('Maintiens une cadence régulière.').map(
 assert.deepEqual(premiumExerciseSteps('1. Place les pieds.\\n2. Descends puis remonte.').map(x=>x.text),['Place les pieds.','Descends puis remonte.']);
 const {exerciseDetailMuscles}=load('src/utils/exerciseDetailMuscles.js');
 const actualMuscles=exerciseDetailMuscles([{id:'M10',priority:'primary'},{id:'M14',priority:'secondary'}],'#FF6B19');
-assert.deepEqual(actualMuscles.colorsByMuscle,{M10:'#FF6B19'});assert.deepEqual(actualMuscles.unmapped,['Psoas']);assert.equal(actualMuscles.secondary[0].id,'M14');
+assert.deepEqual(actualMuscles.colorsByMuscle,{M10:'#FF6B19'});assert.deepEqual(actualMuscles.unmapped,['Psoas / fléchisseurs de hanche']);assert.equal(actualMuscles.secondary[0].id,'M14');
 for(const theme of Object.values(ugerodThemes)){
  const html=renderToStaticMarkup(React.createElement(Detail,{exercise:{id:'EX523',name:'Sit-up',instructions:situpInstructions,equipmentNames:[]},context:'player',doseLabel:situpDose,colors:theme.colors,onClose(){}}));
  for(const t of ['Tours','Effort','Repos','>01<','>02<','>03<'])assert.ok(html.includes(t),t);

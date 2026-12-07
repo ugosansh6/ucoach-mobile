@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { fontFamilies } from '../../constants/typography';
 
 // A paged, horizontally scrollable sequence of still illustrations, not a video.
 // The same component is used in the exercise card and its enlarged viewer.
-export default function ExerciseArtworkGallery({frames, name, colors, expanded=false, initialIndex=0, onOpen, maxHeight=340}) {
+export default function ExerciseArtworkGallery({frames, name, colors, expanded=false, initialIndex=0, onOpen, onVisibleFrameChange, maxHeight=340}) {
   const windowSize=useWindowDimensions();
   const fallbackWidth=Math.max(1,expanded?windowSize.width:Math.min(788,windowSize.width-32));
   const [size,setSize]=useState(null);
@@ -14,7 +14,12 @@ export default function ExerciseArtworkGallery({frames, name, colors, expanded=f
   const first=Math.max(0,Math.min(frames.length-1,initialIndex));
   const [index,setIndex]=useState(first);
   const active=useRef(first), scroll=useRef(null), alignedWidth=useRef(0);
-  const [failures,setFailures]=useState({});
+  const [availability,setAvailability]=useState({});
+  const {uri:visibleUri,character:visibleCharacter}=frames[index]??{};
+  const visibleAvailability=visibleUri?(availability[visibleUri]??'pending'):'unavailable';
+  useLayoutEffect(()=>{
+    onVisibleFrameChange?.({uri:visibleUri,character:visibleCharacter,availability:visibleAvailability});
+  },[visibleUri,visibleCharacter,visibleAvailability,onVisibleFrameChange]);
   const safeIndex=i=>Math.max(0,Math.min(frames.length-1,i));
   function updateIndex(i){const next=safeIndex(i);active.current=next;setIndex(next);}
   function align(){
@@ -34,8 +39,9 @@ export default function ExerciseArtworkGallery({frames, name, colors, expanded=f
   }
   function goTo(i){
     const next=safeIndex(i);
-    updateIndex(next);
-    scroll.current?.scrollTo({x:next*width,y:0,animated:true});
+    // Let onScroll report the visible page as the animation moves between frames.
+    if(scroll.current)scroll.current.scrollTo({x:next*width,y:0,animated:true});
+    else updateIndex(next);
   }
   const muted=expanded?'#d4d7da':colors.textSecondary;
   const foreground=expanded?'#fff':colors.text;
@@ -48,9 +54,12 @@ export default function ExerciseArtworkGallery({frames, name, colors, expanded=f
         onScroll={onScroll} onMomentumScrollEnd={onScroll} scrollEventThrottle={16}
         style={{flex:1}} accessibilityLabel="Galerie des illustrations">
         {frames.map((frame,i)=><View key={frame.key} style={{width,height,overflow:'hidden'}}>
-          {failures[frame.uri]?<View style={styles.placeholder}><Ionicons name="image-outline" size={34} color={muted}/><Text style={{color:muted,fontSize:12}}>Visuel non disponible</Text><Pressable accessibilityRole="button" onPress={()=>setFailures(v=>({...v,[frame.uri]:false}))} style={styles.retry}><Text style={{color:foreground,fontSize:13}}>Réessayer</Text></Pressable></View>
+          {availability[frame.uri]==='unavailable'?<View style={styles.placeholder}><Ionicons name="image-outline" size={34} color={muted}/><Text style={{color:muted,fontSize:12}}>Visuel non disponible</Text><Pressable accessibilityRole="button" onPress={()=>setAvailability(v=>({...v,[frame.uri]:'pending'}))} style={styles.retry}><Text style={{color:foreground,fontSize:13}}>Réessayer</Text></Pressable></View>
           :<Pressable disabled={expanded} accessibilityRole={expanded?undefined:'button'} accessibilityLabel={expanded?undefined:'Agrandir : '+name+' · '+frame.label} onPress={()=>onOpen?.(i)} style={styles.slide}>
-            <Image source={{uri:frame.uri}} resizeMode="contain" style={styles.image} onError={()=>setFailures(v=>({...v,[frame.uri]:true}))} accessibilityLabel={'Démonstration de '+name+(frames.length>1?' · '+frame.label:'')}/>
+            <Image source={{uri:frame.uri}} resizeMode="contain" style={styles.image}
+              onLoad={()=>setAvailability(v=>({...v,[frame.uri]:'ready'}))}
+              onError={()=>setAvailability(v=>({...v,[frame.uri]:'unavailable'}))}
+              accessibilityLabel={'Démonstration de '+name+(frames.length>1?' · '+frame.label:'')}/>
             {!expanded?<View pointerEvents="none" style={styles.enlarge}><Ionicons name="expand-outline" size={18} color="#fff"/></View>:null}
           </Pressable>}
         </View>)}
