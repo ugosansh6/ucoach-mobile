@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { fontFamilies } from '../../../constants/typography';
-import { SECONDARY_MUSCLE_COLOR } from '../../../utils/exerciseDetailMuscles';
+import { PRIMARY_MUSCLE_COLOR, SECONDARY_MUSCLE_COLOR } from '../../../utils/exerciseDetailMuscles';
 import ViewerHost from './ViewerHost';
 
 const cameraActions = [
@@ -17,7 +17,7 @@ export default function CatalogueMuscleMap({ character = 'male', ...props }) {
   return <MuscleMap key={model} character={model} {...props} />;
 }
 
-function MuscleMap({ character, primary, secondary, hasSurfaceMuscles, fallback, colors, isDark }) {
+function MuscleMap({ character, primary, secondary, hasSurfaceMuscles, fallback, colors, isDark, onMusclePress }) {
   const [phase, setPhase] = useState(initialPhase);
   const [showColors, setShowColors] = useState(true);
   const [active, setActive] = useState(() => !AppState.currentState || AppState.currentState === 'active');
@@ -26,11 +26,12 @@ function MuscleMap({ character, primary, secondary, hasSurfaceMuscles, fallback,
   const ready = phase === 'ready';
   const unavailable = phase === 'unavailable';
 
-  const onEvent = useCallback(({ type }) => {
+  const onEvent = useCallback(({ type, id }) => {
     if (type === 'loading') setPhase((previous) => previous === 'waiting' ? 'loading' : previous);
     if (type === 'ready') setPhase((previous) => previous === 'unavailable' ? previous : 'ready');
     if (type === 'failure') setPhase('unavailable');
-  }, []);
+    if (type === 'musclePress') onMusclePress?.(id);
+  }, [onMusclePress]);
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => setActive(state === 'active'));
@@ -49,13 +50,14 @@ function MuscleMap({ character, primary, secondary, hasSurfaceMuscles, fallback,
       state: {
         primary: showColors ? primary.map(({ id }) => id) : [],
         secondary: showColors ? secondary.map(({ id }) => id) : [],
-        primaryColor: colors.secondaryAccent,
+        primaryColor: PRIMARY_MUSCLE_COLOR,
         secondaryColor: SECONDARY_MUSCLE_COLOR,
+        mode: onMusclePress ? 'selection' : 'visualization',
         paused: !active,
         theme: isDark ? 'dark' : 'light',
       },
     });
-  }, [phase, showColors, primary, secondary, colors.secondaryAccent, active, isDark]);
+  }, [phase, showColors, primary, secondary, active, isDark, onMusclePress]);
 
   if (unavailable) return <View style={styles.root}>
     <Text accessibilityLiveRegion="polite" style={[styles.hint, { color: colors.textSecondary }]}>
@@ -64,6 +66,7 @@ function MuscleMap({ character, primary, secondary, hasSurfaceMuscles, fallback,
     {fallback}
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel="Réessayer la 3D"
       onPress={() => setPhase(initialPhase)}
       style={[styles.button, { borderColor: colors.border }]}
     >

@@ -1294,14 +1294,6 @@ export function exerciseArtworkFrames(id, existing = null) {
   return frames.map(key=>({key,label:FRAME_LABELS[key],uri:SOURCE+'images/'+sourceId+'/'+key+'.webp'}));
 }
 
-// The muscle map follows the actual displayed media, not the athlete profile.
-// Legacy audited external media are male; unknown/no media defaults to female.
-export function exerciseArtworkCharacter(frames = []) {
-  const frame = frames[0];
-  if (frame?.character === 'female' || frame?.character === 'male') return frame.character;
-  return typeof frame?.uri === 'string' && frame.uri.startsWith(SOURCE) ? 'male' : 'female';
-}
-
 // Player rows may be session instances or routine snapshots. Never match by name.
 // A private exercise has no public identity. Occurrence replacements carry their
 // current exerciseId even if other fields still describe the original row.
