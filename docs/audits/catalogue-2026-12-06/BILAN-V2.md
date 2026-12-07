@@ -34,7 +34,7 @@ Les onze anciens blocages ont chacun une décision de rapprochement. Le Tibialis
 
 Les deux GLB gardent 658 328 et 980 000 octets, avec respectivement 27 490 et 39 114 triangles affichés. Les textures d’atlas restent inchangées. Le halo ajoute 36 904 et 90 608 octets de poids géométriques en mémoire pour les deux modèles. Les douze calques PNG des replis totalisent 34 120 octets. Le cyan remplace le kaki sur la carte musculaire et sa légende. La planche inclut le tibial antérieur, les adducteurs et les avant-bras sur chacun des mannequins. Les contrôles Chromium ont couvert les deux thèmes, le repli 2D et le raycasting sur ces trois nouvelles zones. [Référentiel, captures et impacts](ANATOMIE-V2.md) · [Procédure iPhone](RECETTE-IPHONE.md)
 
-Les 38 scripts de la CI Web et le contrôle de silhouette Composer passent localement. Les exports Expo Web et iOS ont réussi. L’export iOS vérifie la compilation et les assets embarqués. La mesure de fluidité sur appareil Apple physique reste à effectuer.
+Les 38 scripts de la CI Web et le contrôle de silhouette Composer passent localement. Les exports Expo Web et iOS ont réussi. Lors du dernier contrôle Chromium en rendu logiciel, à largeur de téléphone, l’affichage du premier rendu a pris environ 1 166 ms pour le modèle masculin et 705 ms pour le féminin. La taille des GLB et le nombre de triangles restent identiques. Ce passage ponctuel ne mesure pas une variation de performance stable ni une fréquence sur iPhone. La mesure de fluidité sur appareil Apple physique reste à effectuer. [Captures de la recette Web](recette-web-v2.webp) · [Mesures Chromium](mesures-web-v2.json)
 
 ## Réserves de validation
 

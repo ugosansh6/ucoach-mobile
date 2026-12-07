@@ -1,5 +1,7 @@
 # Extension du catalogue UGEROD, recette du 6 décembre 2026
 
+La phase V2 est documentée dans le [bilan du 7 décembre](BILAN-V2.md), l’[audit anatomique](ANATOMIE-V2.md), le [cahier iPhone](RECETTE-IPHONE.md) et la [revue préalable des requêtes SQL](SQL-REVUE.md).
+
 Les résultats de la qualification suivante, menée sous transaction annulée sur DEV avec les trois groupes anatomiques, sont consignés dans le [rapport GO / NO GO](RECETTE.md). Le document ci-dessous conserve le rapprochement initial et la recette de correspondance des personnages.
 
 Le rapprochement porte sur les 112 lignes du classeur validé. DEV compte 360 exercices, 42 mouvements dans Mes routines, 53 entrées de matériel et les groupes M01 à M16. La cible de 470 exercices figurant dans l’audit était indicative. Les recouvrements et les variantes précisent désormais le périmètre à publier. [Cahier des charges](../UGEROD_2026-12-06_PROMPT_EXTENSION_CATALOGUE.md) · [Classeur original](../UGEROD_Audit_Extension_Catalogue_2026-12-06.xlsx) · [Contrôle DEV en lecture seule](../../../supabase/qa/catalogue_extension_20261206_preflight_readonly.sql)
