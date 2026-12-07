@@ -30,9 +30,9 @@ Le mode bilingue est le défaut : sur chaque carte ou bloc représentant un exer
 
 Sur demande d’Ugo, le mannequin debout s’affiche par défaut dans **Muscles sollicités** sur toutes les fiches du catalogue. Il reprend les associations du catalogue. On peut pivoter, zoomer et examiner le corps sans coloration. Le dessin 2D sert de repli si la 3D est indisponible. Le mannequin utilise une finition gris très clair et un rendu plus détaillé quand la caméra est immobile.
 
-Le short anthracite opaque délimite la coloration aux surfaces visibles. Les muscles recouverts figurent dans la liste des muscles sollicités. Le kaki des muscles secondaires est `#97A28D`.
+Dans la version publiée prise comme référence, le short anthracite est opaque et les muscles secondaires sont coloriés en kaki `#97A28D`. La fiche **Floor Tuck L-Sit** (`EX480`, L-Sit groupé au sol) utilise le mannequin féminin validé par Ugo.
 
-La fiche **Floor Tuck L-Sit** (`EX480`, L-Sit groupé au sol) utilise le mannequin féminin validé par Ugo. La visionneuse charge sa version debout et le repli 2D reprend les vues de face et de dos de ce modèle. Les couleurs et la liste suivent les associations musculaires du catalogue.
+La **V2.1 en qualification isolée** applique le profil de l’illustration visible aux vues 3D et 2D et affiche le modèle féminin lorsque l’illustration est absente ou indisponible. Elle utilise l’orange `#FF6B19` et le cyan `#29B6E9` dans les cartes musculaires des fiches. Le short et la brassière restent opaques et portent un halo diffus pour les groupes recouverts. La correction des associations historiques relève de la V2.2, puis l’extension du catalogue et la qualification du coach de la V2.3. [Recette V2.1](docs/audits/mannequins-v2.1/README.md) · [Suivi #48](https://github.com/ugosansh6/ucoach-mobile/issues/48)
 
 ## Synthèse Mouvements — décision du 24 novembre 2026
 

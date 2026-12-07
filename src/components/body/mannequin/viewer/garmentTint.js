@@ -20,11 +20,12 @@ function prepareWeights({ geometry, name }) {
     const back = smoothstep(-depth, -.04, .66);
     if (name === 'Short') {
       // Broad areas on the fabric, independent of the skin's muscle boundaries.
+      const medialThigh = smoothstep(x, .18, .34) * (1 - smoothstep(x, .47, .70));
       weights.set([
         .56 * front * falloff(y - .38, .32) * falloff(x - .61, .38),
         .56 * back * falloff(y - .25, .26) * falloff(x - .56, .42),
         .76 * back * falloff(y - .61 + .10 * x, .27) * falloff(x - .48, .57),
-        .64 * falloff(x - .33, .24) * falloff(y - .30, .23) * falloff(depth - .18, .86),
+        .71 * medialThigh * falloff(y - .31, .23) * falloff(depth - .18, .86),
       ], i * 4);
     } else {
       top.set([
@@ -61,17 +62,24 @@ export function attachGarmentTint(meshes, palette) {
         varying vec4 vClothWeights;
         varying vec3 vClothTopWeights;
         ${shader.fragmentShader}
-      `.replace('#include <color_fragment>', `
-        #include <color_fragment>
-        vec4 halo = clothPalette[0] * vClothWeights.x
-          + clothPalette[1] * vClothWeights.y + clothPalette[2] * vClothWeights.z
-          + clothPalette[3] * vClothWeights.w + clothPalette[4] * vClothTopWeights.x
-          + clothPalette[5] * vClothTopWeights.y + clothPalette[6] * vClothTopWeights.z;
+      `.replace('#include <opaque_fragment>', `
+        // Sharpen the balance between adjacent hues without hardening the outer edges.
+        vec4 shortWeights = vClothWeights * vClothWeights;
+        vec3 topWeights = vClothTopWeights * vClothTopWeights;
+        vec4 halo = clothPalette[0] * shortWeights.x
+          + clothPalette[1] * shortWeights.y + clothPalette[2] * shortWeights.z
+          + clothPalette[3] * shortWeights.w + clothPalette[4] * topWeights.x
+          + clothPalette[5] * topWeights.y + clothPalette[6] * topWeights.z;
         if (halo.a > 0.0) {
           vec3 tone = halo.rgb / halo.a;
-          vec3 dyed = diffuseColor.rgb * (0.50 + 3.25 * tone) + 0.019 * tone;
-          diffuseColor.rgb = mix(diffuseColor.rgb, dyed, min(halo.a, 0.72));
+          // Lift the hue after lighting so it reads on black, while the
+          // fabric luminance still modulates folds and stitching.
+          float fabricLight = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722));
+          vec3 dyed = tone * (0.44 + 4.5 * fabricLight) + outgoingLight * 0.32;
+          float blend = 0.78 * smoothstep(0.045, 0.75, sqrt(halo.a));
+          outgoingLight = mix(outgoingLight, dyed, blend);
         }
+        #include <opaque_fragment>
       `);
     };
   }

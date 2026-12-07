@@ -115,6 +115,9 @@ export async function loadSurface() {
       if (__BODY_MAP_REVIEW__ && config.clothOnly) {
         for (const tint of palette) tint.set(0, 0, 0, 0);
       }
+      if (__BODY_MAP_REVIEW__ && config.skinOnly) {
+        for (const tint of garmentPalette) tint.set(0, 0, 0, 0);
+      }
     },
     pick(hit) {
       if (!hit?.uv || hit.object !== skin) return null;

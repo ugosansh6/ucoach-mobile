@@ -36,11 +36,14 @@ def rebuild(captures):
                 delta = (colored - neutral).mean(axis=-1)
                 name = f'{model}-{side}-{group}.png'
                 path = layer_dir / name
-                if np.count_nonzero(delta > 9) < 70:
+                if np.count_nonzero(delta > 9) < 40:
                     path.unlink(missing_ok=True)
                     continue
                 rgba = np.full((*delta.shape, 4), 255, dtype=np.uint8)
-                rgba[:, :, 3] = np.rint(np.clip((delta - 3) * 2.45, 0, 76)).astype(np.uint8)
+                # Reproduce the white halo's contribution over the same neutral
+                # fabric. A transparent layer keeps the folds in the raster base.
+                opacity = (delta - 1.5) / np.maximum(255 - neutral.mean(axis=-1), 1)
+                rgba[:, :, 3] = np.rint(np.clip(opacity, 0, .8) * 255).astype(np.uint8)
                 Image.fromarray(rgba).save(path, optimize=True)
                 imports.append(f"      {group}: require('./garment-fallbacks/{name}'),")
             imports.append('    },')

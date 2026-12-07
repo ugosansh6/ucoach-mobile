@@ -43,7 +43,11 @@ function dispose() {
   disposed = true;
   handle?.dispose();
   window.removeEventListener('message', onMessage);
-  window.removeEventListener('pagehide', dispose);
+  window.removeEventListener('pagehide', onPageHide);
+}
+
+function onPageHide(event) {
+  if (!event.persisted) dispose();
 }
 
 function fail() {
@@ -53,7 +57,7 @@ function fail() {
 }
 
 window.addEventListener('message', onMessage);
-window.addEventListener('pagehide', dispose);
+window.addEventListener('pagehide', onPageHide);
 window.BodyMapViewer = {
   configure,
   command: (action) => handle?.command(action),
@@ -231,6 +235,7 @@ async function start() {
   const observer = new ResizeObserver(invalidate);
   observer.observe(mount);
   document.addEventListener('visibilitychange', invalidate);
+  window.addEventListener('pageshow', invalidate);
   canvas.addEventListener('webglcontextlost', fail);
   renderer.debug.onShaderError = (gl, program, vertex, fragment) => {
     console.error('Mannequin 3D', gl.getProgramInfoLog(program), gl.getShaderInfoLog(vertex), gl.getShaderInfoLog(fragment));
@@ -263,6 +268,7 @@ async function start() {
       clearTimeout(detailTimer);
       observer.disconnect();
       document.removeEventListener('visibilitychange', invalidate);
+      window.removeEventListener('pageshow', invalidate);
       canvas.removeEventListener('webglcontextlost', fail);
       orbit.dispose();
       surface?.dispose();

@@ -1,0 +1,5 @@
+[
+  {"id":"EX009","name":"Pompes classiques","primary":["M01"],"secondary":["M03","M05"]},
+  {"id":"EX480","name":"L-Sit groupé au sol","primary":["M10","M14"],"secondary":["M03","M05"]},
+  {"id":"EXQ2119","name":"Relevés de pointes","primary":["M19"],"secondary":[]}
+]

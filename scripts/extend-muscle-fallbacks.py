@@ -14,6 +14,7 @@ from scipy.ndimage import label
 ASSETS = Path(__file__).resolve().parents[1] / 'assets' / 'body-map'
 GRID = (320, 394)
 SIDES = {'front': 'face', 'back': 'dos'}
+UPDATED_GROUPS = ('M06', 'M12', 'M17', 'M18')
 
 
 def pixels(file):
@@ -42,7 +43,7 @@ def path_from_mask(mask):
 def new_paths(captures, model, view):
     baseline = pixels(captures / f'{model}-{view}-neutre.png')
     paths = {}
-    for muscle in ('M17', 'M18', 'M19'):
+    for muscle in UPDATED_GROUPS:
         tinted = pixels(captures / f'{model}-{view}-{muscle}.png')
         # A warm difference isolates the skin tint from the cloth and shadows.
         mask = ((tinted[:, :, 0] - tinted[:, :, 2] > 28)
@@ -53,25 +54,18 @@ def new_paths(captures, model, view):
     return paths
 
 
-def run(captures, male_legacy):
+def run(captures):
     for model in ('male', 'female'):
         folder = ASSETS if model == 'male' else ASSETS / 'female'
         output = folder / 'fallback-paths.json'
-        if model == 'female':
-            paths = json.loads(output.read_text(encoding='utf-8'))
-        else:
-            paths = {}
+        paths = json.loads(output.read_text(encoding='utf-8'))
         for side, view in SIDES.items():
-            if model == 'male':
-                with Image.open(male_legacy / f'male-{view}-mask.png') as image:
-                    atlas = np.asarray(image.convert('RGB'))
-                paths[side] = {}
-                for muscle in range(1, 14):
-                    path = path_from_mask((atlas[:, :, 0] == muscle * 17) & (atlas[:, :, 1] > 28))
-                    if path:
-                        paths[side][f'M{muscle:02}'] = path
-            previous = {key: value for key, value in paths[side].items() if key not in ('M17', 'M18', 'M19')}
-            paths[side] = {**previous, **new_paths(captures, model, view)}
+            projected = new_paths(captures, model, view)
+            for muscle in UPDATED_GROUPS:
+                if muscle in projected:
+                    paths[side][muscle] = projected[muscle]
+                else:
+                    paths[side].pop(muscle, None)
             print(model, side, ','.join(paths[side]))
         output.write_text(json.dumps(paths, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
 
@@ -79,6 +73,5 @@ def run(captures, male_legacy):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('captures', type=Path)
-    parser.add_argument('male_legacy', type=Path, help='Dossier des masques masculins du POC c7f60df.')
     args = parser.parse_args()
-    run(args.captures, args.male_legacy)
+    run(args.captures)
