@@ -214,9 +214,345 @@ export const EXERCISE_ARTWORK = Object.freeze({
   "RTN_WRIST_EXTENSOR_STRETCH": "images/wrist-extensor-stretch/hold.webp",
   "RTN_WRIST_FLEXOR_STRETCH": "images/wrist-flexor-stretch/hold.webp"
 });
+// Original UGEROD artwork, approved by the Product Owner (#48).
+// Pin the asset commit so later file moves cannot change existing illustrations.
+const UGEROD_SOURCE = 'https://raw.githubusercontent.com/ugosansh6/ucoach-mobile/aa06e4cb048de840d11c67f0079907a50683208b/';
+export const UGEROD_FEMALE_ARTWORK = Object.freeze({
+  "EX091": [
+    {
+      "key": "hold",
+      "path": "assets/exercices/EX091/EX091_hold.webp"
+    }
+  ],
+  "EX111": [
+    {
+      "key": "start",
+      "path": "assets/exercices/EX111 American KB Swing/EX111_start.webp"
+    },
+    {
+      "key": "end",
+      "path": "assets/exercices/EX111 American KB Swing/EX111_end.webp"
+    }
+  ],
+  "EX112": [
+    {
+      "key": "start",
+      "path": "assets/exercices/EX112 Good Morning Band/EX112_start.webp"
+    },
+    {
+      "key": "end",
+      "path": "assets/exercices/EX112 Good Morning Band/EX112_end.webp"
+    }
+  ],
+  "EX164": [
+    {
+      "key": "hold",
+      "path": "assets/exercices/EX164/EX164_hold.webp"
+    }
+  ],
+  "EX201": [
+    {
+      "key": "representative",
+      "path": "assets/exercices/EX201/EX201_representative.webp"
+    }
+  ],
+  "EX303": [
+    {
+      "key": "representative",
+      "path": "assets/exercices/EX303/EX303_representative.webp"
+    }
+  ],
+  "EX312": [
+    {
+      "key": "representative",
+      "path": "assets/exercices/EX312/EX312_representative.webp"
+    }
+  ],
+  "EX313": [
+    {
+      "key": "representative",
+      "path": "assets/exercices/EX313/EX313_representative.webp"
+    }
+  ],
+  "EX314": [
+    {
+      "key": "representative",
+      "path": "assets/exercices/EX314/EX314_representative.webp"
+    }
+  ],
+  "EX422": [
+    {
+      "key": "start",
+      "path": "assets/exercices/EX422/EX422start.png"
+    },
+    {
+      "key": "end",
+      "path": "assets/exercices/EX422/EX422end.png"
+    }
+  ],
+  "EX429": [
+    {
+      "key": "start",
+      "path": "assets/exercices/EX429 Bascule de hanches au mur/EX429_start.webp"
+    },
+    {
+      "key": "end",
+      "path": "assets/exercices/EX429 Bascule de hanches au mur/EX429_end.webp"
+    }
+  ],
+  "EX451": [
+    {
+      "key": "hold",
+      "path": "assets/exercices/EX451/EX451_hold.webp"
+    }
+  ],
+  "EX473": [
+    {
+      "key": "hold",
+      "path": "assets/exercices/EX473/EX473_hold.webp"
+    }
+  ],
+  "EX474": [
+    {
+      "key": "hold",
+      "path": "assets/exercices/EX474/EX474_hold.webp"
+    }
+  ],
+  "EX480": [
+    {
+      "key": "hold",
+      "path": "assets/exercices/EX480/EX480.jpg"
+    }
+  ],
+  "EX481": [
+    {
+      "key": "hold",
+      "path": "assets/exercices/EX481/EX481_hold.webp"
+    }
+  ],
+  "EX505": [
+    {
+      "key": "hold",
+      "path": "assets/exercices/EX505/EX505_hold.webp"
+    }
+  ],
+  "EX507": [
+    {
+      "key": "representative",
+      "path": "assets/exercices/EX507 Sled Push/EX507_representative.webp"
+    }
+  ],
+  "EX508": [
+    {
+      "key": "representative",
+      "path": "assets/exercices/EX508 Backward Sled Drag/EX508_representative.webp"
+    }
+  ],
+  "EX509": [
+    {
+      "key": "representative",
+      "path": "assets/exercices/EX509 Sandbag Bear Hug Carry/EX509_representative.webp"
+    }
+  ],
+  "EX511": [
+    {
+      "key": "representative",
+      "path": "assets/exercices/EX511 Battle Rope Alternating Waves/EX511_representative.webp"
+    }
+  ],
+  "EX516": [
+    {
+      "key": "representative",
+      "path": "assets/exercices/EX516 Marche lestée/EX516_representative.webp"
+    }
+  ],
+  "EX519": [
+    {
+      "key": "representative",
+      "path": "assets/exercices/EX519 Foam Roll mollets/EX519_representative.webp"
+    }
+  ],
+  "EX551": [
+    {
+      "key": "hold",
+      "path": "assets/exercices/EX551/EX551_hold.webp"
+    }
+  ],
+  "EX559": [
+    {
+      "key": "start",
+      "path": "assets/exercices/EX559 KB High Pull/EX559_start.webp"
+    },
+    {
+      "key": "mid",
+      "path": "assets/exercices/EX559 KB High Pull/EX559_mid.webp"
+    },
+    {
+      "key": "end",
+      "path": "assets/exercices/EX559 KB High Pull/EX559_end.webp"
+    }
+  ],
+  "EX564": [
+    {
+      "key": "hold",
+      "path": "assets/exercices/EX564/EX564_hold.webp"
+    }
+  ],
+  "EX565": [
+    {
+      "key": "hold",
+      "path": "assets/exercices/EX565/EX565_hold.webp"
+    }
+  ],
+  "EX566": [
+    {
+      "key": "hold",
+      "path": "assets/exercices/EX566/EX566_hold.webp"
+    }
+  ],
+  "EX567": [
+    {
+      "key": "hold",
+      "path": "assets/exercices/EX567/EX567_hold.webp"
+    }
+  ],
+  "EX568": [
+    {
+      "key": "hold",
+      "path": "assets/exercices/EX568/EX568_hold.webp"
+    }
+  ],
+  "EX569": [
+    {
+      "key": "hold",
+      "path": "assets/exercices/EX569/EX569_hold.webp"
+    }
+  ],
+  "EX570": [
+    {
+      "key": "hold",
+      "path": "assets/exercices/EX570/EX570_hold.webp"
+    }
+  ],
+  "EX571": [
+    {
+      "key": "hold",
+      "path": "assets/exercices/EX571/EX571_hold.webp"
+    }
+  ],
+  "EX572": [
+    {
+      "key": "hold",
+      "path": "assets/exercices/EX572/EX572_hold.webp"
+    }
+  ],
+  "EX574": [
+    {
+      "key": "representative",
+      "path": "assets/exercices/EX574 Sled Pull/EX574_representative.webp"
+    }
+  ],
+  "EX576": [
+    {
+      "key": "representative",
+      "path": "assets/exercices/EX576 Farmer Carry kettlebells/EX576_representative.webp"
+    }
+  ],
+  "EX578": [
+    {
+      "key": "start",
+      "path": "assets/exercices/EX578 DB Swing/EX578_start.webp"
+    },
+    {
+      "key": "end",
+      "path": "assets/exercices/EX578 DB Swing/EX578_end.webp"
+    }
+  ],
+  "EX584": [
+    {
+      "key": "hold",
+      "path": "assets/exercices/EX584/EX584_hold.webp"
+    }
+  ],
+  "EX_L02": [
+    {
+      "key": "start",
+      "path": "assets/exercices/EX_L02 Single Leg Romanian Deadlift au poids du corps/EX_L02_start.webp"
+    },
+    {
+      "key": "end",
+      "path": "assets/exercices/EX_L02 Single Leg Romanian Deadlift au poids du corps/EX_L02_end.webp"
+    }
+  ],
+  "GYM014": [
+    {
+      "key": "start",
+      "path": "assets/exercices/GYM014 Machine Leg Curl/GYM014_start.webp"
+    },
+    {
+      "key": "end",
+      "path": "assets/exercices/GYM014 Machine Leg Curl/GYM014_end.webp"
+    }
+  ],
+  "RTN_BRISK_WALKING": [
+    {
+      "key": "representative",
+      "path": "assets/exercices/RTN_BRISK_WALKING Marche rapide/RTN_BRISK_WALKING_representative.webp"
+    }
+  ],
+  "RTN_COPENHAGEN_SHORT": [
+    {
+      "key": "hold",
+      "path": "assets/exercices/RTN_COPENHAGEN_SHORT Gainage Copenhagen, genou sur banc/RTN_COPENHAGEN_SHORT_hold.webp"
+    }
+  ],
+  "RTN_LONG_LEVER_PLANK": [
+    {
+      "key": "hold",
+      "path": "assets/exercices/RTN_LONG_LEVER_PLANK Planche à levier long/RTN_LONG_LEVER_PLANK_hold.webp"
+    }
+  ],
+  "RTN_QUAD_SET": [
+    {
+      "key": "hold",
+      "path": "assets/exercices/RTN_QUAD_SET Contraction statique du quadriceps/RTN_QUAD_SET_hold.webp"
+    }
+  ],
+  "RTN_SOLEUS_STRETCH": [
+    {
+      "key": "hold",
+      "path": "assets/exercices/RTN_SOLEUS_STRETCH Étirement du soléaire, genou fléchi/RTN_SOLEUS_STRETCH_hold.webp"
+    }
+  ],
+  "RTN_SPHINX_STRETCH": [
+    {
+      "key": "hold",
+      "path": "assets/exercices/RTN_SPHINX_STRETCH Position du sphinx/RTN_SPHINX_STRETCH_hold.webp"
+    }
+  ],
+  "RTN_SUPINE_HAMSTRING_STRETCH": [
+    {
+      "key": "hold",
+      "path": "assets/exercices/RTN_SUPINE_HAMSTRING_STRETCH Étirement des ischio-jambiers allongé/RTN_SUPINE_HAMSTRING_STRETCH_hold.webp"
+    }
+  ],
+  "RTN_SUPPORTED_SINGLE_LEG_BALANCE": [
+    {
+      "key": "hold",
+      "path": "assets/exercices/RTN_SUPPORTED_SINGLE_LEG_BALANCE Équilibre sur une jambe avec appui/RTN_SUPPORTED_SINGLE_LEG_BALANCE_hold.webp"
+    }
+  ]
+});
+const ugerodUri = path => UGEROD_SOURCE + path.split('/').map(encodeURIComponent).join('/');
+function ugerodFrames(id) {
+  return typeof id==='string' && Object.hasOwn(UGEROD_FEMALE_ARTWORK,id) ? UGEROD_FEMALE_ARTWORK[id] : null;
+}
+
 export function exerciseArtworkPath(id, existing = null) {
   // Preserve explicit, valid catalogue images if supplied in the future.
   if (typeof existing === 'string' && /^https:\/\//i.test(existing)) return existing;
+  const own = ugerodFrames(id);
+  if (own) return ugerodUri(own[0].path);
   return typeof id === 'string' && Object.hasOwn(EXERCISE_ARTWORK,id) ? SOURCE + EXERCISE_ARTWORK[id] : null;
 }
 
@@ -944,11 +1280,13 @@ const SOURCE_FRAMES = Object.freeze({
 // Position-only mappings: holds, eccentric variants and partial Turkish Get-Up.
 // A related source's full movement must not replace the prescribed variant.
 const POSITION_ONLY = new Set(["EX_C03","EX412","EX430","EX450","EX470","EX562","RTN_HIGH_PLANK","EX458","EX471","EX479"]);
-const FRAME_LABELS = {start:'Départ',mid:'Intermédiaire',end:'Arrivée',hold:'Position'};
+const FRAME_LABELS = {start:'Départ',mid:'Intermédiaire',end:'Arrivée',hold:'Position',representative:'Position'};
 export function exerciseArtworkFrames(id, existing = null) {
   const mapped = exerciseArtworkPath(id);
   const effective = exerciseArtworkPath(id,existing);
   if (!effective) return [];
+  const own = ugerodFrames(id);
+  if (own && effective === mapped) return own.map(({key,path})=>({key,label:FRAME_LABELS[key],uri:ugerodUri(path),character:'female'}));
   if (!mapped || effective !== mapped || POSITION_ONLY.has(id)) return [{key:'position',label:'Position',uri:effective}];
   const sourceId = EXERCISE_ARTWORK[id].split('/')[1];
   const frames = SOURCE_FRAMES[sourceId];

@@ -82,14 +82,22 @@ for(const theme of Object.values(ugerodThemes)){
  assert.match(hold,/Démonstration de Planche haute/);assert.match(hold,/Agrandir : Planche haute · Position/);assert.doesNotMatch(hold,/Afficher la position :/);
  const catalogueMap=({character,fallback})=>React.createElement('div',{'data-catalogue-model':character},fallback);
  const floorTuck=renderToStaticMarkup(React.createElement(Detail,{exercise:{id:'EX480',name:'Floor Tuck L-Sit'},colors,MuscleMap:catalogueMap}));
- assert.match(floorTuck,/data-catalogue-model="female"/);
- assert.equal((floorTuck.match(/data-female-silhouette/g)||[]).length,2);
+ assert.match(floorTuck,/Démonstration de Floor Tuck L-Sit/);
+ assert.doesNotMatch(floorTuck,/data-catalogue-model|data-(?:male|female)-silhouette/);
  const floorLSit=renderToStaticMarkup(React.createElement(Detail,{exercise:{id:'EX091',name:'Floor L-Sit'},colors,MuscleMap:catalogueMap}));
- assert.match(floorLSit,/data-catalogue-model="female"/);
- assert.match(floorLSit,/data-female-silhouette/);
+ assert.match(floorLSit,/Démonstration de Floor L-Sit/);
+ assert.doesNotMatch(floorLSit,/data-catalogue-model|data-(?:male|female)-silhouette/);
  const imagePending=renderToStaticMarkup(React.createElement(Detail,{exercise:{id:'EX009',name:'Push-Up'},colors,MuscleMap:catalogueMap}));
  assert.match(imagePending,/Démonstration de Push-Up/);
  assert.doesNotMatch(imagePending,/data-catalogue-model|data-(?:male|female)-silhouette/);
+ const missing=renderToStaticMarkup(React.createElement(Detail,{exercise:{id:'EX583',name:'Monkey Bars'},colors,MuscleMap:catalogueMap}));
+ assert.match(missing,/data-catalogue-model="female"/);
+ assert.equal((missing.match(/data-female-silhouette/g)||[]).length,2);
+ assert.match(missing,/Visuel non disponible/);
+ const hipSwitch=renderToStaticMarkup(React.createElement(Detail,{exercise:{id:'EX422',name:'90\/90 Hip Switch'},colors,MuscleMap:catalogueMap}));
+ assert.doesNotMatch(hipSwitch,/data-catalogue-model|data-(?:male|female)-silhouette/);
+ assert.match(hipSwitch,/Afficher la position : Départ/);
+ assert.match(hipSwitch,/Afficher la position : Arrivée/);
 }
 console.log('PASS compact movement header, solo/mixed tabs, reusable exercise detail in both themes (SSR, not device)');
 

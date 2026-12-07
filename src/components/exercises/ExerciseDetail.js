@@ -28,7 +28,7 @@ export default function ExerciseDetail({ visible=true, embedded=false, exercise,
   const [artwork,setArtwork]=useState(null);
   const id=exercise?.id;
   const frames=exerciseArtworkFrames(id,exerciseImageUri(exercise));
-  const frameKey=JSON.stringify([id,frames.map(frame=>frame.uri)]);
+  const frameKey=JSON.stringify([id,frames.map(frame=>[frame.uri,frame.character])]);
   const onVisibleFrameChange=useCallback(frame=>setArtwork({key:frameKey,...frame}),[frameKey]);
   const visibleArtwork=artwork?.key===frameKey?artwork:{uri:frames[0]?.uri,availability:'pending'};
   const character=exerciseArtworkCharacter(visibleArtwork);

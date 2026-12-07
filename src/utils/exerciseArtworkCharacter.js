@@ -1,8 +1,8 @@
 import verifiedArtwork from './exerciseArtworkCharacters.json';
 
-export function exerciseArtworkCharacter({ uri, availability }, characters = verifiedArtwork) {
+export function exerciseArtworkCharacter({ uri, character, availability }, characters = verifiedArtwork) {
   if (!uri || availability === 'unavailable') return 'female';
   if (availability !== 'ready') return null;
-  const character = characters[uri];
-  return character === 'male' || character === 'female' ? character : null;
+  const verified = character ?? characters[uri];
+  return verified === 'male' || verified === 'female' ? verified : null;
 }

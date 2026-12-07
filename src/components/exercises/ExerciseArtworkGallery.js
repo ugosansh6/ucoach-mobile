@@ -15,11 +15,11 @@ export default function ExerciseArtworkGallery({frames, name, colors, expanded=f
   const [index,setIndex]=useState(first);
   const active=useRef(first), scroll=useRef(null), alignedWidth=useRef(0);
   const [availability,setAvailability]=useState({});
-  const visibleUri=frames[index]?.uri;
+  const {uri:visibleUri,character:visibleCharacter}=frames[index]??{};
   const visibleAvailability=visibleUri?(availability[visibleUri]??'pending'):'unavailable';
   useLayoutEffect(()=>{
-    onVisibleFrameChange?.({uri:visibleUri,availability:visibleAvailability});
-  },[visibleUri,visibleAvailability,onVisibleFrameChange]);
+    onVisibleFrameChange?.({uri:visibleUri,character:visibleCharacter,availability:visibleAvailability});
+  },[visibleUri,visibleCharacter,visibleAvailability,onVisibleFrameChange]);
   const safeIndex=i=>Math.max(0,Math.min(frames.length-1,i));
   function updateIndex(i){const next=safeIndex(i);active.current=next;setIndex(next);}
   function align(){
