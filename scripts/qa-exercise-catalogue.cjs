@@ -85,10 +85,29 @@ for(const file of ["app/workout/session-focused-core.js","app/workout/session-ar
 const playerArtworkSource=fs.readFileSync('src/components/exercises/PlayerExerciseArtwork.js','utf8');assert.match(playerArtworkSource,/if \(!frames.length\) return null/);assert.match(playerArtworkSource,/expanded initialIndex=\{viewer\}/);assert.match(playerArtworkSource,/onOpen=\{setViewer\}/);require('@babel/parser').parse(playerArtworkSource,{sourceType:'module',plugins:['jsx']});
 console.log('PASS player catalogue identity, occurrence replacement, private/unknown guard and player wiring');
 const source=fs.readFileSync('src/services/exerciseService.js','utf8').replace(/import[\s\S]*?from\s+['"][^'"]+['"];\s*/g,'').replaceAll('export const ','const ').replaceAll('export async function ','async function ');
-const calls=[];const data={exercise_muscles:[{muscle_id:'M02',priority:'primary'}],exercises:[{id:'one',name:'Real exercise',body_region:'Upper'}],exercise_equipment:[{exercise_id:'one',equipment_id:'E01'}],equipment:[{id:'E01',name:'Haltère'}],user_exercise_preferences:[{exercise_id:'one',preference_state:'FAVORI'}]};
-const supabase={from(table){let id=null;return {select(){return this},order(){return this},range(){return this},in(){return this},eq(k,v){calls.push([table,k,v]);if(k==='id')id=v;return this},maybeSingle(){return Promise.resolve((data[table]??[]).find(e=>e.id===id)??null)},then(resolve){resolve(data[table]??[])}}},rpc:async(name,args)=>{assert.equal(name,'set_user_exercise_preference_v1');assert.equal(args.p_user_id,'athlete');calls.push([name,args.p_preference_state]);return {status:'SAVED',preference_state:args.p_preference_state}}};
+const calls=[];const data={exercise_muscles:[{exercise_id:'one',muscle_id:'M02',priority:'primary'}],exercises:[{id:'one',name:'Real exercise',body_region:'Upper'}],exercise_equipment:[{exercise_id:'one',equipment_id:'E01'}],equipment:[{id:'E01',name:'Haltère'}],user_exercise_preferences:[{exercise_id:'one',preference_state:'FAVORI'}]};
+let profileRpcReady=false;
+const supabase={from(table){let id=null;return {select(){return this},order(){return this},range(){return this},in(){return this},eq(k,v){calls.push([table,k,v]);if(k==='id')id=v;return this},maybeSingle(){return Promise.resolve((data[table]??[]).find(e=>e.id===id)??null)},then(resolve){resolve(data[table]??[])}}},rpc:async(name,args)=>{
+ if(name==='catalogue_exercise_back_links_v22'){
+  if(!profileRpcReady)throw Object.assign(new Error('RPC absente'),{code:'PGRST202'});
+  assert.deepEqual(args,{p_exercise_ids:['one']});
+  return [];
+ }
+ if(name==='catalogue_exercise_muscles_v22'){
+  if(!profileRpcReady)throw Object.assign(new Error('RPC absente'),{code:'PGRST202'});
+  assert.deepEqual(args,{p_exercise_id:'RTN_TEST',p_routine:true});
+  return [{muscle_id:'M19',priority:'primary'}];
+ }
+ assert.equal(name,'set_user_exercise_preference_v1');assert.equal(args.p_user_id,'athlete');calls.push([name,args.p_preference_state]);return {status:'SAVED',preference_state:args.p_preference_state};
+}};
 const api=new Function('supabase','getAuthenticatedUserWithRetry','runSupabaseRequestWithAuthRetry','exerciseArtworkPath',source+'\nreturn {getExercises,getExerciseById,getExerciseFavorites,setExerciseFavorite,getExerciseMuscles};')(supabase,async()=>({id:'athlete'}),fn=>fn(),artwork.exerciseArtworkPath);
-(async()=>{const result=await api.getExercises();assert.equal(result.length,1);assert.equal(result[0].name,'Real exercise');assert.deepEqual(result[0].equipmentNames,['Haltère']);assert.equal(result[0].sets,undefined);assert.equal(await api.getExerciseById('missing'),null,'No silent Air Squat fallback');assert.deepEqual(await api.getExerciseFavorites(),['one']);assert.deepEqual(await api.getExerciseMuscles('one'),[{id:'M02',priority:'primary'}]);assert.ok(calls.some(c=>c[0]==='exercise_muscles'&&c[1]==='exercise_id'&&c[2]==='one'));assert.equal(await api.setExerciseFavorite('one',true),true);assert.equal(await api.setExerciseFavorite('one',false),false);assert.ok(calls.some(c=>c[0]==='user_exercise_preferences'&&c[1]==='user_id'&&c[2]==='athlete'));console.log('PASS real catalogue adapter, exact detail ID, no fake dosage, authenticated shared favorites and guided filters');})().catch(e=>{console.error(e);process.exitCode=1});
+(async()=>{const result=await api.getExercises();assert.equal(result.length,1);assert.equal(result[0].name,'Real exercise');assert.deepEqual(result[0].equipmentNames,['Haltère']);assert.equal(result[0].sets,undefined);assert.equal(await api.getExerciseById('missing'),null,'No silent Air Squat fallback');assert.deepEqual(await api.getExerciseFavorites(),['one']);assert.deepEqual(await api.getExerciseMuscles('one'),[{id:'M02',priority:'primary'}]);assert.ok(calls.some(c=>c[0]==='exercise_muscles'&&c[1]==='exercise_id'&&c[2]==='one'));
+  assert.deepEqual(await api.getExerciseMuscles('RTN_TEST',{routine:true}),[]);
+  assert.equal((await api.getExercises({pickerMetadata:true}))[0].isBack,true);
+  profileRpcReady=true;
+  assert.deepEqual(await api.getExerciseMuscles('RTN_TEST',{routine:true}),[{id:'M19',priority:'primary'}]);
+  assert.equal((await api.getExercises({pickerMetadata:true}))[0].isBack,false);
+  assert.equal(await api.setExerciseFavorite('one',true),true);assert.equal(await api.setExerciseFavorite('one',false),false);assert.ok(calls.some(c=>c[0]==='user_exercise_preferences'&&c[1]==='user_id'&&c[2]==='athlete'));console.log('PASS real catalogue adapter, exact detail ID, no fake dosage, authenticated shared favorites and guided filters');})().catch(e=>{console.error(e);process.exitCode=1});
 
 const pickerSrc=fs.readFileSync('src/utils/composerPickerPresentation.js','utf8').replaceAll('export const ','const ').replaceAll('export function ','function ');
 const picker=new Function(pickerSrc+'\nreturn {pickerType,filterPickerRows,pickerEquipmentMatches,pickerEquipmentFacetMatches,pickerEquipmentOptions,pickerAddableEquipment,pickerAddSessionEquipment};')();

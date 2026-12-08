@@ -17,6 +17,12 @@
     if (url.hostname !== 'ugerod-tests.invalid') return fetchAsset(input, config);
     const method = config?.method ?? (input instanceof Request ? input.method : 'GET');
     let rows = [];
+    if (method === 'POST' && url.pathname === '/rest/v1/rpc/catalogue_exercise_muscles_v22') {
+      const { p_exercise_id } = JSON.parse(config.body);
+      const sample = fixtures.get(p_exercise_id);
+      rows = ['primary', 'secondary'].flatMap(priority => (sample?.[priority] ?? []).map(muscle_id => ({ muscle_id, priority })));
+      return Promise.resolve(new Response(JSON.stringify(rows), { headers: { 'Content-Type': 'application/json' } }));
+    }
     if (method === 'GET' && url.pathname === '/auth/v1/user') rows = user;
     if (method === 'GET' && url.pathname === '/rest/v1/exercise_muscles') {
       const sample = fixtures.get(url.searchParams.get('exercise_id')?.slice(3));

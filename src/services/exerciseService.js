@@ -4,13 +4,27 @@ import { getAuthenticatedUserWithRetry, runSupabaseRequestWithAuthRetry } from '
 
 export const TRACKING_TYPES = { BODYWEIGHT:'bodyweight', LOAD:'load', REPS:'reps', TIME:'time', DISTANCE:'distance' };
 const FIELDS = 'id,name,display_name,body_region,exercise_type,movement_pattern,training_focus,description,instructions,tips,image_path,difficulty,exercise_family,tracking_modes';
+const catalogueRpcMissing = (error) => ['PGRST202', '42883'].includes(error?.code);
+
+async function getBackLinks(exerciseIds) {
+  try {
+    return await runSupabaseRequestWithAuthRetry(() => supabase.rpc('catalogue_exercise_back_links_v22', {
+      p_exercise_ids: exerciseIds,
+    }));
+  } catch (error) {
+    if (!catalogueRpcMissing(error)) throw error;
+    return runSupabaseRequestWithAuthRetry(() => supabase.from('exercise_muscles').select('exercise_id,muscle_id,priority')
+      .in('exercise_id',exerciseIds).in('muscle_id',['M02','M12','M13']).eq('priority','primary'));
+  }
+}
+
 async function enrich(rows, pickerMetadata=false, routineMetadata=false) {
   if (!rows?.length) return [];
   const ids=rows.map((e)=>e.id);
   const [links, equipment, backLinks] = await Promise.all([
     runSupabaseRequestWithAuthRetry(()=>supabase.from('exercise_equipment').select('exercise_id,equipment_id').in('exercise_id',ids)),
     runSupabaseRequestWithAuthRetry(()=>supabase.from('equipment').select('id,name')),
-    pickerMetadata?runSupabaseRequestWithAuthRetry(()=>supabase.from('exercise_muscles').select('exercise_id,muscle_id,priority').in('exercise_id',ids).in('muscle_id',['M02','M12','M13']).eq('priority','primary')):Promise.resolve([]),
+    pickerMetadata?getBackLinks(ids):Promise.resolve([]),
   ]);
   const names=new Map((equipment??[]).map((e)=>[String(e.id),e.name]));
   return rows.map((e)=>({ id:e.id, name:e.display_name||e.name, bodyRegion:e.body_region, originalName:e.name, exerciseType:e.exercise_type,
@@ -56,10 +70,20 @@ export async function setExerciseFavorite(exerciseId, favorite) {
 }
 
 // Read-only detail metadata, independent from selection and prescription engines.
-export async function getExerciseMuscles(exerciseId) {
+export async function getExerciseMuscles(exerciseId, { routine = false } = {}) {
   if (!exerciseId) return [];
   await getAuthenticatedUserWithRetry();
-  const rows = await runSupabaseRequestWithAuthRetry(() => supabase.from('exercise_muscles')
-    .select('muscle_id,priority').eq('exercise_id',exerciseId));
+  let rows;
+  try {
+    rows = await runSupabaseRequestWithAuthRetry(() => supabase.rpc('catalogue_exercise_muscles_v22', {
+      p_exercise_id: exerciseId,
+      p_routine: routine,
+    }));
+  } catch (error) {
+    if (!catalogueRpcMissing(error)) throw error;
+    if (routine) return [];
+    rows = await runSupabaseRequestWithAuthRetry(() => supabase.from('exercise_muscles')
+      .select('muscle_id,priority').eq('exercise_id',exerciseId));
+  }
   return (rows ?? []).map(row => ({ id: row.muscle_id, priority: row.priority }));
 }
