@@ -32,8 +32,9 @@ where policy_key='c4-final-default';
 set local role authenticated;
 do $v22_on$
 begin
-  if (select count(*) from catalogue_v22.profiles)<>400
-     or exists(select 1 from catalogue_v22.profiles where id in ('EX555','EX574'))
+  if (select count(*) from catalogue_v22.profiles)<>401
+     or exists(select 1 from catalogue_v22.profiles where id='EX555')
+     or not exists(select 1 from public.catalogue_exercise_muscles_v22('EX574') where muscle_id='M02' and priority='primary')
      or not exists(select 1 from public.catalogue_exercise_muscles_v22('EX585') where muscle_id='M17' and priority='primary') then
     raise exception 'La lecture qualifiée ne respecte pas les autorisations';
   end if;

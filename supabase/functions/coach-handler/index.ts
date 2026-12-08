@@ -6,6 +6,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 declare const Deno: { env: { get(name: string): string | undefined } };
 
 const VERSION = "coach-handler-v20-environment-coaching-decisions";
+const qualificationTiming = Deno.env.get("UGEROD_QUALIFICATION_TIMING") === "local";
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -32,6 +33,17 @@ type Payload = {
 };
 
 serve(async (req: Request) => {
+  const timings = qualificationTiming ? new Map<string, number>() : null;
+  const started = timings ? performance.now() : 0;
+  const json = (body: unknown, status = 200) => {
+    const response = jsonResponse(body, status);
+    if (timings) {
+      timings.set("edge", performance.now() - started);
+      response.headers.set("Server-Timing", [...timings].map(([key, ms]) => `${key};dur=${ms.toFixed(2)}`).join(", "));
+      response.headers.set("Access-Control-Expose-Headers", "Server-Timing");
+    }
+    return response;
+  };
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
@@ -42,7 +54,10 @@ serve(async (req: Request) => {
     if (!auth) return json({ error: "Missing Authorization header" }, 401);
     if (!url || !anon) throw new Error("Missing Supabase environment variables.");
 
-    const supabase = createClient(url, anon, { global: { headers: { Authorization: auth } } });
+    const supabase = createClient(url, anon, { global: {
+      headers: { Authorization: auth },
+      ...(timings ? { fetch: qualificationFetch(timings) } : {}),
+    } });
     const { data: authData, error: authError } = await supabase.auth.getUser();
     if (authError || !authData.user) return json({ error: "Unauthorized" }, 401);
 
@@ -504,4 +519,17 @@ function getMaxComplexity(experience: string, readinessScore: number) {
 function normalize(value: string) { return String(value ?? "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
 function unique(values: any[]) { return Array.from(new Set(values.map((v) => String(v).trim()).filter(Boolean))); }
 function clampInt(value: number, min: number, max: number) { return Math.min(max, Math.max(min, Math.round(value))); }
-function json(body: unknown, status = 200) { return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } }); }
+function jsonResponse(body: unknown, status: number) { return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } }); }
+
+function qualificationFetch(timings: Map<string, number>): typeof fetch {
+  return async (input, init) => {
+    const url = input instanceof Request ? input.url : String(input);
+    if (!/\/rpc\/d_generate_adaptive_session_v[23](?:\?|$)/.test(url)) return fetch(input, init);
+    const started = performance.now();
+    const response = await fetch(input, init);
+    timings.set("generation_rpc", performance.now() - started);
+    const duration = /(?:^|,)\s*transaction;\s*dur=([0-9.]+)(?:[,;\s]|$)/.exec(response.headers.get("Server-Timing") ?? "");
+    if (duration && Number.isFinite(Number(duration[1]))) timings.set("postgres_transaction", Number(duration[1]));
+    return response;
+  };
+}

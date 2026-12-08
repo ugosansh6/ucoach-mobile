@@ -2,6 +2,8 @@
 
 Branche `qualification/catalogue-20261206`, PR #60. Référence `1ae059d022fea0c128f897b5390026491e8a94b1`. Relevé du 8 décembre 2026.
 
+Le bilan de stabilisation documente la suite de ce relevé, dont la levée de la réserve EX574, la diversité Full Body et les nouveaux temps Maison. [Stabilisation V2.2](V22-STABILISATION.md)
+
 ## Référentiel
 
 Les propositions du Product Council fournissent 402 profils et 1 253 associations. Le chargement prépare 360 profils sportifs et 42 profils de routines dans des références distinctes. Les groupes M17, M18 et M19 font partie de la recette. [Propositions fonctionnelles](v22-profils-musculaires-proposes.csv)

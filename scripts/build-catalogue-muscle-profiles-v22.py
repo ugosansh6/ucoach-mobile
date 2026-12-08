@@ -59,7 +59,7 @@ def compile_profiles():
 
     if Counter(row['referentiel'] for row in rows) != {'sport': 360, 'routine': 42}:
         raise ValueError('Le périmètre des exercices a changé')
-    if {p['id'] for p in profiles if p['review_status'] == 'BLOCKED_EXPLICIT'} != {'EX555', 'EX574'}:
+    if {p['id'] for p in profiles if p['review_status'] == 'BLOCKED_EXPLICIT'} != {'EX555'}:
         raise ValueError('Les réserves d’exécution ont changé')
     return profiles, associations
 

@@ -22,7 +22,7 @@ begin
     raise exception 'Le chargement des propositions est incomplet';
   end if;
   if (select array_agg(id order by id) from catalogue_v22.profiles where review_status='BLOCKED_EXPLICIT')
-    <> array['EX555','EX574'] then raise exception 'Les deux réserves d’exécution doivent être conservées'; end if;
+    is distinct from array['EX555'] then raise exception 'La réserve d’exécution du J-Hook doit être conservée'; end if;
   if exists(select 1 from public.catalogue_exercise_muscles_v22('RTN_HIGH_PLANK',true)) then
     raise exception 'Une routine non activée est exposée';
   end if;
@@ -88,9 +88,21 @@ begin
     (select muscle_id,priority from public.catalogue_exercise_muscles_v22('EX555')
      except select muscle_id::text,priority::text from public.exercise_muscles where exercise_id='EX555')
     union all
-    (select muscle_id,priority from public.catalogue_exercise_muscles_v22('EX574')
-     except select muscle_id::text,priority::text from public.exercise_muscles where exercise_id='EX574')
-  ) then raise exception 'Les exécutions réservées ont quitté leur état actif'; end if;
+    (select muscle_id::text,priority::text from public.exercise_muscles where exercise_id='EX555'
+     except select muscle_id,priority from public.catalogue_exercise_muscles_v22('EX555'))
+  ) then raise exception 'Le J-Hook ne conserve plus ses associations historiques'; end if;
+
+  select array_agg(muscle_id order by muscle_id) into local_ids
+  from catalogue_v22.exposure_links('EX574',statement_timestamp()) where priority='primary';
+  select target_ids into targets from catalogue_v22.report_target('EX574',statement_timestamp());
+  if local_ids is distinct from array['M02','M13','M17']
+     or targets is distinct from array['M02','M13','M17']
+     or exists(select 1 from public.catalogue_exercise_muscles_v22('EX574') where muscle_id='M08')
+     or not exists(select 1 from public.catalogue_exercise_muscles_v22('EX574') where muscle_id='M10' and priority='secondary')
+     or public.exercise_equipment_compatible('EX574','[]') is not false
+     or public.exercise_equipment_compatible('EX574','[{"equipment_id":"E24","quantity":1}]') is not true then
+    raise exception 'Le profil du tirage manuel ne correspond pas à l’exécution confirmée';
+  end if;
 
   if (select count(*) from public.exercises) <> (select sport from catalogue_before)
      or (select count(*) from public.routine_catalogue_exercises) <> (select routines from catalogue_before)
