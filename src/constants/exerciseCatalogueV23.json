@@ -1,0 +1,1685 @@
+{
+  "EX601": {
+    "names": {
+      "fr": "Tractions australiennes",
+      "en": "Inverted Row",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/inverted-row/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/inverted-row/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX602": {
+    "names": {
+      "fr": "Tractions australiennes pieds surélevés",
+      "en": "Feet Elevated Inverted Row",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/feet-elevated-inverted-row/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/feet-elevated-inverted-row/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX603": {
+    "names": {
+      "fr": "Pompes pieds surélevés",
+      "en": "Feet-Elevated Push-Up",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/decline-push-up/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/decline-push-up/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX604": {
+    "names": {
+      "fr": "Tractions prise neutre",
+      "en": "Neutral Grip Pull Up",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/neutral-grip-pull-up/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/neutral-grip-pull-up/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX605": {
+    "names": {
+      "fr": "Chaise contre un mur",
+      "en": "Wall Sit",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "hold",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/wall-sit/hold.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX606": {
+    "names": {
+      "fr": "Nordic Hamstring Curl",
+      "en": "Nordic Hamstring Curl",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/nordic-hamstring-curl/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/nordic-hamstring-curl/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX607": {
+    "names": {
+      "fr": "Reverse Nordic",
+      "en": "Reverse Nordic Curl",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/reverse-nordic/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "mid",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/reverse-nordic/mid.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/reverse-nordic/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX608": {
+    "names": {
+      "fr": "Leg Curl glissé au sol",
+      "en": "Sliding Hamstring Curl",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/sliding-hamstring-curl/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/sliding-hamstring-curl/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX609": {
+    "names": {
+      "fr": "Step-Down",
+      "en": "Step Down",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/step-down/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/step-down/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX610": {
+    "names": {
+      "fr": "Extensions de mollets sur marche",
+      "en": "Calf Raises",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/calf-raises/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/calf-raises/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX611": {
+    "names": {
+      "fr": "Extension de mollet sur une jambe sur marche",
+      "en": "Single Leg Calf Raise",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/single-leg-calf-raise/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/single-leg-calf-raise/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX612": {
+    "names": {
+      "fr": "Tibialis Raise au mur",
+      "en": "Wall Tibialis Raise",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/wall-tibialis-raise/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/wall-tibialis-raise/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX613": {
+    "names": {
+      "fr": "Copenhagen Plank",
+      "en": "Copenhagen Plank",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "hold",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/copenhagen-plank/hold.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX614": {
+    "names": {
+      "fr": "Dragon Flag",
+      "en": "Dragon Flag",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "representative",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/dragon-flag/start.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX615": {
+    "names": {
+      "fr": "Développé poitrine élastique",
+      "en": "Band Chest Press",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/band-chest-press/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/band-chest-press/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX616": {
+    "names": {
+      "fr": "Squat élastique",
+      "en": "Band Squat",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/band-squat/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/band-squat/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX617": {
+    "names": {
+      "fr": "Deadlift élastique",
+      "en": "Band Deadlift",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/band-deadlift/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/band-deadlift/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX618": {
+    "names": {
+      "fr": "Curl biceps élastique",
+      "en": "Band Bicep Curl",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/band-bicep-curl/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/band-bicep-curl/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX619": {
+    "names": {
+      "fr": "Extension triceps élastique",
+      "en": "Band Tricep Pushdown",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/band-tricep-pushdown/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/band-tricep-pushdown/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX620": {
+    "names": {
+      "fr": "Élévations latérales élastique",
+      "en": "Band Lateral Raise",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/band-lateral-raise/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/band-lateral-raise/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX621": {
+    "names": {
+      "fr": "Leg Curl allongé élastique",
+      "en": "Band Lying Leg Curl",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/band-lying-leg-curl/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/band-lying-leg-curl/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX622": {
+    "names": {
+      "fr": "Leg Extension élastique",
+      "en": "Band Leg Extension",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/band-leg-extension/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/band-leg-extension/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX623": {
+    "names": {
+      "fr": "Extension de hanche élastique",
+      "en": "Loop Band Glute Kickback",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/band-glute-kickback/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/band-glute-kickback/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX624": {
+    "names": {
+      "fr": "Tractions assistées machine",
+      "en": "Machine-Assisted Pull-Up",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/assisted-pull-up/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/assisted-pull-up/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX625": {
+    "names": {
+      "fr": "Dips assistés machine",
+      "en": "Machine-Assisted Dip",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/assisted-dip-machine/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/assisted-dip-machine/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX626": {
+    "names": {
+      "fr": "Développé incliné barre",
+      "en": "Incline Bench Press",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/incline-bench-press/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/incline-bench-press/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX627": {
+    "names": {
+      "fr": "Développé couché prise serrée",
+      "en": "Close Grip Bench Press",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/close-grip-bench-press/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/close-grip-bench-press/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX628": {
+    "names": {
+      "fr": "Rowing haltère poitrine en appui",
+      "en": "Single-Arm Chest-Supported Dumbbell Row",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/ugosansh6/ucoach-mobile/47f1f3319213febcc62c20adca28465d91a59816/assets/exercices/chest-supported-dumbbell-row/start.png",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/ugosansh6/ucoach-mobile/47f1f3319213febcc62c20adca28465d91a59816/assets/exercices/chest-supported-dumbbell-row/end.png",
+        "character": "male"
+      }
+    ]
+  },
+  "EX629": {
+    "names": {
+      "fr": "Deadlift Trap Bar",
+      "en": "Trap Bar Deadlift",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/trap-bar-deadlift/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/trap-bar-deadlift/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX630": {
+    "names": {
+      "fr": "Tirage vertical bras tendus",
+      "en": "Straight Arm Pulldown",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/straight-arm-pulldown/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/straight-arm-pulldown/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX631": {
+    "names": {
+      "fr": "Reverse Pec Deck",
+      "en": "Reverse Pec Deck",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/reverse-pec-deck/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/reverse-pec-deck/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX632": {
+    "names": {
+      "fr": "Landmine Press",
+      "en": "Landmine Press",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/landmine-press/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/landmine-press/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX633": {
+    "names": {
+      "fr": "Leg Curl assis",
+      "en": "Seated Leg Curl",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": []
+  },
+  "EX634": {
+    "names": {
+      "fr": "Élévations latérales poulie",
+      "en": "Cable Lateral Raise",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/ugosansh6/ucoach-mobile/47f1f3319213febcc62c20adca28465d91a59816/assets/exercices/cable-lateral-raise/start.png",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/ugosansh6/ucoach-mobile/47f1f3319213febcc62c20adca28465d91a59816/assets/exercices/cable-lateral-raise/end.png",
+        "character": "male"
+      }
+    ]
+  },
+  "RTN_COBRA_STRETCH": {
+    "names": {
+      "fr": "Posture du cobra",
+      "en": "Cobra Stretch",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "hold",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/cobra-stretch/hold.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX635": {
+    "names": {
+      "fr": "Balancements de jambe",
+      "en": "Leg Swings",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/leg-swings/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/leg-swings/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX636": {
+    "names": {
+      "fr": "Passages d'élastique au-dessus de la tête",
+      "en": "Band Shoulder Pass-Through",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/band-dislocates/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/band-dislocates/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "RTN_STANDING_HAMSTRING_STRETCH": {
+    "names": {
+      "fr": "Étirement ischio-jambiers debout",
+      "en": "Standing Hamstring Stretch",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "hold",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/standing-hamstring-stretch/hold.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "RTN_THORACIC_EXTENSIONS": {
+    "names": {
+      "fr": "Extensions thoraciques au rouleau",
+      "en": "Thoracic Extension on Foam Roller",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/thoracic-extensions/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/thoracic-extensions/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "RTN_NINETY_NINETY_HIP_STRETCH": {
+    "names": {
+      "fr": "Étirement hanches 90/90 statique",
+      "en": "90/90 Hip Stretch",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "hold",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/ninety-ninety-hip-stretch/hold.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX637": {
+    "names": {
+      "fr": "Plank Jack",
+      "en": "Plank Jack",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/plank-jack/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/plank-jack/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX638": {
+    "names": {
+      "fr": "Saut groupé",
+      "en": "Tuck Jump",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/tuck-jump/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/tuck-jump/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX639": {
+    "names": {
+      "fr": "Marche du crabe",
+      "en": "Crab Walk",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/ugosansh6/ucoach-mobile/47f1f3319213febcc62c20adca28465d91a59816/assets/exercices/crab-walk/start.png",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/ugosansh6/ucoach-mobile/47f1f3319213febcc62c20adca28465d91a59816/assets/exercices/crab-walk/end.png",
+        "character": "male"
+      }
+    ]
+  },
+  "EX640": {
+    "names": {
+      "fr": "Inchworm",
+      "en": "Inchworm",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/inchworm/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/inchworm/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX641": {
+    "names": {
+      "fr": "Pompes claquées",
+      "en": "Clap Push Up",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/clap-push-up/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/clap-push-up/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX642": {
+    "names": {
+      "fr": "Lancer poitrine medball",
+      "en": "Medicine Ball Chest Pass",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/ugosansh6/ucoach-mobile/47f1f3319213febcc62c20adca28465d91a59816/assets/exercices/medicine-ball-chest-pass/start.png",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/ugosansh6/ucoach-mobile/47f1f3319213febcc62c20adca28465d91a59816/assets/exercices/medicine-ball-chest-pass/end.png",
+        "character": "male"
+      }
+    ]
+  },
+  "EX643": {
+    "names": {
+      "fr": "Battle Rope vagues simultanées",
+      "en": "Battle Rope Double Waves",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/battle-rope-double-waves/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/battle-rope-double-waves/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX644": {
+    "names": {
+      "fr": "Marche inclinée sur tapis",
+      "en": "Treadmill Incline Walk",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "hold",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/treadmill-incline-walk/hold.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX645": {
+    "names": {
+      "fr": "Montée d'escaliers machine",
+      "en": "Stair Climber",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "hold",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/stair-climber/hold.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX646": {
+    "names": {
+      "fr": "Vélo elliptique",
+      "en": "Elliptical",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "representative",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/elliptical/start.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX647": {
+    "names": {
+      "fr": "Écartés haltères",
+      "en": "Dumbbell Fly",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/dumbbell-fly/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/dumbbell-fly/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX648": {
+    "names": {
+      "fr": "Écartés inclinés haltères",
+      "en": "Incline Dumbbell Fly",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/incline-dumbbell-fly/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/incline-dumbbell-fly/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX649": {
+    "names": {
+      "fr": "Pendlay Row",
+      "en": "Pendlay Row",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/pendlay-row/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/pendlay-row/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX650": {
+    "names": {
+      "fr": "T-Bar Row",
+      "en": "T Bar Row",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/t-bar-row/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/t-bar-row/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX651": {
+    "names": {
+      "fr": "Développé Arnold haltères",
+      "en": "Arnold Press",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/arnold-press/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/arnold-press/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX652": {
+    "names": {
+      "fr": "Élévations en Y à la poulie",
+      "en": "Dual Low-Pulley Y Raise",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/cable-y-raise/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/cable-y-raise/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX653": {
+    "names": {
+      "fr": "Curl biceps incliné haltères",
+      "en": "Incline Dumbbell Curl",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/incline-dumbbell-curl/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/incline-dumbbell-curl/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX654": {
+    "names": {
+      "fr": "Curl barre au pupitre",
+      "en": "Barbell Preacher Curl",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/preacher-curl/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/preacher-curl/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX655": {
+    "names": {
+      "fr": "Extension triceps à la barre sur banc",
+      "en": "Lying Barbell Triceps Extension",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/skull-crushers/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/skull-crushers/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX656": {
+    "names": {
+      "fr": "Extension triceps haltère au-dessus de la tête",
+      "en": "Overhead Dumbbell Triceps Extension",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/overhead-triceps-extension/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/overhead-triceps-extension/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX657": {
+    "names": {
+      "fr": "Deadlift sumo",
+      "en": "Sumo Deadlift",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/sumo-deadlift/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/sumo-deadlift/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX658": {
+    "names": {
+      "fr": "Kettlebell Windmill",
+      "en": "Kettlebell Windmill",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/kettlebell-windmill/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/kettlebell-windmill/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX659": {
+    "names": {
+      "fr": "Rowing kettlebell",
+      "en": "Kettlebell Row",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/kettlebell-row/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/kettlebell-row/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX660": {
+    "names": {
+      "fr": "Fentes Goblet kettlebell",
+      "en": "Kettlebell Goblet Lunge",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/kettlebell-goblet-lunge/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/kettlebell-goblet-lunge/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX661": {
+    "names": {
+      "fr": "Développé poitrine TRX",
+      "en": "Suspension Chest Press",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/suspension-chest-press/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/suspension-chest-press/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX662": {
+    "names": {
+      "fr": "Curl biceps TRX",
+      "en": "Suspension Biceps Curl",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/suspension-biceps-curl/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/suspension-biceps-curl/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX663": {
+    "names": {
+      "fr": "Extension triceps TRX",
+      "en": "Suspension Triceps Extension",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/suspension-triceps-extension/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/suspension-triceps-extension/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX664": {
+    "names": {
+      "fr": "Woodchop poulie",
+      "en": "Cable Woodchopper",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/cable-woodchopper/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/cable-woodchopper/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX665": {
+    "names": {
+      "fr": "Rotation Landmine",
+      "en": "Landmine Rotation",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/landmine-rotation/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/landmine-rotation/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX666": {
+    "names": {
+      "fr": "Gainage latéral avec élévation de jambe",
+      "en": "Side Plank Leg Raise",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/side-plank-leg-raise/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/side-plank-leg-raise/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX667": {
+    "names": {
+      "fr": "Maintien de disques en pince",
+      "en": "Plate Pinch Hold",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "hold",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/plate-pinch-hold/hold.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX668": {
+    "names": {
+      "fr": "Rotation interne épaule élastique",
+      "en": "Band Internal Rotation",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/band-internal-rotation/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/band-internal-rotation/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX669": {
+    "names": {
+      "fr": "Pull-Through poulie",
+      "en": "Cable Pull Through",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/cable-pull-through/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/cable-pull-through/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX670": {
+    "names": {
+      "fr": "Pompes en déficit",
+      "en": "Deficit Push-Up",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/deficit-push-up/start.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX671": {
+    "names": {
+      "fr": "Front Rack Carry haltères",
+      "en": "Dumbbell Front Rack Carry",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/dumbbell-front-rack-carry/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/dumbbell-front-rack-carry/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX672": {
+    "names": {
+      "fr": "Shrugs haltères",
+      "en": "Dumbbell Shrug",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/dumbbell-shrug/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/dumbbell-shrug/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX673": {
+    "names": {
+      "fr": "Step-up haltères",
+      "en": "Double Dumbbell Step-Up",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": []
+  },
+  "EX674": {
+    "names": {
+      "fr": "Abduction de hanche à quatre pattes",
+      "en": "Fire Hydrants",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/fire-hydrants/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/fire-hydrants/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "RTN_FOAM_ROLLING_UPPER_BACK": {
+    "names": {
+      "fr": "Auto-massage haut du dos au rouleau",
+      "en": "Upper-Back Foam Rolling",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "hold",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/foam-rolling-upper-back/hold.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX675": {
+    "names": {
+      "fr": "Glute-Ham Raise",
+      "en": "Glute Ham Raise",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/glute-ham-raise/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/glute-ham-raise/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX676": {
+    "names": {
+      "fr": "Good Morning barre",
+      "en": "Good Morning",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/good-morning/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/good-morning/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX677": {
+    "names": {
+      "fr": "Romanian Deadlift kettlebell",
+      "en": "Single-Kettlebell Romanian Deadlift",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/kettlebell-romanian-deadlift/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/kettlebell-romanian-deadlift/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX678": {
+    "names": {
+      "fr": "Step-up latéral",
+      "en": "Lateral Step Up",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/lateral-step-up/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/lateral-step-up/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX679": {
+    "names": {
+      "fr": "Pallof Press poulie",
+      "en": "Cable Pallof Press",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/pallof-press/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/pallof-press/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX680": {
+    "names": {
+      "fr": "Rowing poulie unilatéral",
+      "en": "Standing Single-Arm Cable Row",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/single-arm-cable-row/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/single-arm-cable-row/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX681": {
+    "names": {
+      "fr": "Développé strict unilatéral haltère",
+      "en": "Single-Arm Dumbbell Overhead Press",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/single-arm-overhead-press/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/single-arm-overhead-press/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX682": {
+    "names": {
+      "fr": "Presse à cuisses unilatérale",
+      "en": "Single Leg Leg Press",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/single-leg-leg-press/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/single-leg-leg-press/end.webp",
+        "character": "male"
+      }
+    ]
+  },
+  "EX683": {
+    "names": {
+      "fr": "Squat assisté TRX",
+      "en": "Suspension Assisted Squat",
+      "priority": "fr",
+      "aliases": []
+    },
+    "frames": [
+      {
+        "key": "start",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/suspension-assisted-squat/start.webp",
+        "character": "male"
+      },
+      {
+        "key": "end",
+        "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/suspension-assisted-squat/end.webp",
+        "character": "male"
+      }
+    ]
+  }
+}

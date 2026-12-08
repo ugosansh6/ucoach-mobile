@@ -137,7 +137,7 @@ assert.equal(c.initialRoutineStep(fixedDedicated).remaining,20);
 assert.equal(c.initialRoutineStep(fixedDedicated).side,'left');
 assert.equal(c.routineKnownSeconds(fixedDedicated),240);
 const currentIds=new Set([...Object.values(ROUTINE_CATALOGUE_IDS).flat(),...Object.keys(profiles).filter(id=>id.startsWith('RTN_'))]);
-assert.equal(currentIds.size,223);
+assert.equal(currentIds.size,228);
 assert.deepEqual([...currentIds].sort(),Object.keys(profiles).sort());
 for(const [id,profile] of Object.entries(profiles)){
  assert.ok(profile.units.length && profile.units.every(mode=>['TIME','REPS','DISTANCE','COUNT'].includes(mode)),id);
@@ -259,7 +259,7 @@ assert.ok(presentation.includes('onPick({row,reason});onAdd(row)'));assert.ok(pr
 assert.ok(presentation.indexOf('<RoutineSuggestions draft=')<presentation.indexOf('<Button title="Catalogue"'));
 assert.ok(!presentation.slice(presentation.indexOf('function RoutineSuggestions('),presentation.indexOf('export function RoutineEditor(')).includes('RoutineSegments'));
 const nameSource=fs.readFileSync('src/utils/exerciseNames.js','utf8');
-const {exerciseSearchMatches,resolveExerciseNames}=new Function('catalogue',nameSource.replace(/^import .*$/m,'').replace(/export /g,'')+';return {exerciseSearchMatches,resolveExerciseNames};')({});
+const {exerciseSearchMatches,resolveExerciseNames}=new Function('catalogue','qualification',nameSource.replace(/^import .*$/gm,'').replace(/export /g,'')+';return {exerciseSearchMatches,resolveExerciseNames};')({},{});
 const bilingual={...dedicated,nameEntry:{fr:'Exercice de genou',en:'Knee movement',priority:'fr',aliases:['Flexion de test']}};
 assert.deepEqual(resolveExerciseNames(bilingual,'en',{detail:true}),{primary:'Knee movement',secondary:'Exercice de genou'});
 assert.ok(exerciseSearchMatches(bilingual,'flexion de test'));

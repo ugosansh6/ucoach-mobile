@@ -4,8 +4,9 @@ const f=new Function(src+'\nreturn {filterExerciseCatalogue,exerciseRegionLabel}
 const rows=[{id:'one',name:'Élévation',bodyRegion:'Upper',movementPattern:'push_vertical',trainingFocus:'Strength',equipmentNames:['Haltères']},{id:'two',name:'Squat',bodyRegion:'Lower',movementPattern:'squat',trainingFocus:'Strength',equipmentNames:[]}];
 assert.equal(f.filterExerciseCatalogue(rows,{search:'elevation'}).length,1);assert.equal(f.filterExerciseCatalogue(rows,{region:'Lower'})[0].id,'two');
 assert.equal(f.filterExerciseCatalogue(rows,{family:'push_vertical',focus:'Strength'})[0].id,'one');assert.equal(f.filterExerciseCatalogue(rows,{favoritesOnly:true},['two'])[0].id,'two');
-const artworkSource=fs.readFileSync('src/utils/exerciseArtwork.js','utf8').replaceAll('export const ','const ').replaceAll('export function ','function ');
-const artwork=new Function(artworkSource+'\nreturn {EXERCISE_ARTWORK,UGEROD_FEMALE_ARTWORK,exerciseArtworkPath,exerciseArtworkFrames,playerExerciseArtworkFrames};')();
+const catalogueV23=require('../src/constants/exerciseCatalogueV23.json');
+const artworkSource=fs.readFileSync('src/utils/exerciseArtwork.js','utf8').replace(/^import .*$/gm,'').replaceAll('export const ','const ').replaceAll('export function ','function ');
+const artwork=new Function('catalogueV23',artworkSource+'\nreturn {EXERCISE_ARTWORK,UGEROD_FEMALE_ARTWORK,exerciseArtworkPath,exerciseArtworkFrames,playerExerciseArtworkFrames};')(catalogueV23);
 assert.equal(Object.keys(artwork.EXERCISE_ARTWORK).length,210);
 assert.equal(Object.keys(artwork.EXERCISE_ARTWORK).filter(id=>id.startsWith('RTN_')).length,24);
 for(const [id,value] of Object.entries(artwork.EXERCISE_ARTWORK)){assert.match(value,/^images\/[a-z0-9-]+\/(?:start|end|mid|hold)\.webp$/);assert.ok(artwork.exerciseArtworkPath(id).endsWith(value));}
@@ -71,7 +72,6 @@ assert.equal(character({...artwork.exerciseArtworkFrames('EX480','https://exampl
 assert.equal(artwork.playerExerciseArtworkFrames({exercise_id:null,id:'EX480'}).length,0);
 console.log('PASS UGEROD female artwork: 48 exact IDs, 57 existing assets, ordered positions and matching muscle map');
 
-
 // Session instance IDs, routine snapshots, and replacements must select the exact movement.
 const playerFrames=artwork.playerExerciseArtworkFrames;
 assert.deepEqual(playerFrames({id:'session-instance',exerciseId:'EX009'}),artwork.exerciseArtworkFrames('EX009'));
@@ -84,6 +84,38 @@ assert.deepEqual(playerFrames({name:'Pompes'}),[]);
 for(const file of ["app/workout/session-focused-core.js","app/workout/session-arena-core.js","app/workout/environment-session-core.js","src/components/workout/ComposerSkillPlayer.js","src/components/workout/WodProtocolPlayerV3.js","src/components/workout/WodProtocolPlayer.js","src/components/routines/RoutinePresentation.js"]){const body=fs.readFileSync(file,'utf8');assert.match(body,/<PlayerExerciseArtwork\b/,file);require('@babel/parser').parse(body,{sourceType:'module',plugins:['jsx']});}
 const playerArtworkSource=fs.readFileSync('src/components/exercises/PlayerExerciseArtwork.js','utf8');assert.match(playerArtworkSource,/if \(!frames.length\) return null/);assert.match(playerArtworkSource,/expanded initialIndex=\{viewer\}/);assert.match(playerArtworkSource,/onOpen=\{setViewer\}/);require('@babel/parser').parse(playerArtworkSource,{sourceType:'module',plugins:['jsx']});
 console.log('PASS player catalogue identity, occurrence replacement, private/unknown guard and player wiring');
+// Council-approved files and reviewed poses enter through the same resolver.
+const v23Bundle=require('../supabase/qualification/catalogue-v23.json');
+const approvedV23=v23Bundle.media_audit.filter(row=>row.state==='approved');
+assert.equal(approvedV23.length,8);
+assert.equal(Object.keys(catalogueV23).length,88);
+assert.equal(Object.values(catalogueV23).flatMap(entry=>entry.frames).length,161);
+for(const media of approvedV23){
+ const buffer=fs.readFileSync(media.git_path);
+ const hash=require('node:crypto').createHash('sha1').update(`blob ${buffer.length}\0`).update(buffer).digest('hex');
+ assert.equal(buffer.length,media.octets,media.git_path);
+ assert.equal(hash,media.git_blob_sha1,media.git_path);
+ const frames=artwork.exerciseArtworkFrames(media.catalogue_id);
+ assert.deepEqual(frames.map(frame=>frame.key),['start','end']);
+ const selected=frames.find(frame=>frame.key===media.position);
+ assert.equal(selected.uri,media.uri);
+ assert.equal(character({...selected,availability:'ready'}),'male');
+ assert.equal(character({...selected,availability:'unavailable'}),'female');
+}
+for(const entry of v23Bundle.items){
+ const frames=artwork.exerciseArtworkFrames(entry.id);
+ assert.deepEqual(frames.map(({key,uri,character})=>({key,uri,character})),entry.media,entry.id);
+ assert.deepEqual(artwork.playerExerciseArtworkFrames({exerciseId:entry.id}),frames,entry.id);
+ assert.ok(frames.every(frame=>character({...frame,availability:'ready'})===frame.character),entry.id);
+}
+for(const row of v23Bundle.media_audit.filter(r=>['withheld','superseded'].includes(r.state))){
+ assert.ok(artwork.exerciseArtworkFrames(row.catalogue_id).every(frame=>frame.uri!==row.uri),row.uri);
+}
+const legCurl=v23Bundle.items.find(entry=>entry.number===35);
+assert.deepEqual(artwork.exerciseArtworkFrames(legCurl.id),[]);
+assert.equal(character({availability:'unavailable'}),'female');
+console.log('PASS V2.3 exact IDs, eight Git blobs, approved positions, and male/female fallback');
+
 const source=fs.readFileSync('src/services/exerciseService.js','utf8').replace(/import[\s\S]*?from\s+['"][^'"]+['"];\s*/g,'').replaceAll('export const ','const ').replaceAll('export async function ','async function ');
 const calls=[];const data={exercise_muscles:[{exercise_id:'one',muscle_id:'M02',priority:'primary'}],exercises:[{id:'one',name:'Real exercise',body_region:'Upper'}],exercise_equipment:[{exercise_id:'one',equipment_id:'E01'}],equipment:[{id:'E01',name:'Haltère'}],user_exercise_preferences:[{exercise_id:'one',preference_state:'FAVORI'}]};
 let profileRpcReady=false;

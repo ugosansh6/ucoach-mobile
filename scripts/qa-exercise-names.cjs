@@ -2,8 +2,13 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),parser=require(
 const catalogue=require('../src/constants/exerciseNamesV6.json');
 assert.equal(Object.keys(catalogue).length,360);
 assert.ok(Object.values(catalogue).every(e=>e.fr&&e.en&&['fr','en'].includes(e.priority)));
-const source=fs.readFileSync('src/utils/exerciseNames.js','utf8').replace(/^import .*?;\s*/,'').replace(/export /g,'');
-const {resolveExerciseNames,exerciseSearchMatches,normalizeExerciseNameMode,matchingExerciseNameIds,exerciseNameText}=new Function('catalogue',source+';return {resolveExerciseNames,exerciseSearchMatches,normalizeExerciseNameMode,matchingExerciseNameIds,exerciseNameText};')(catalogue);
+const qualification=require('../src/constants/exerciseCatalogueV23.json');
+const source=fs.readFileSync('src/utils/exerciseNames.js','utf8').replace(/^import .*$/gm,'').replace(/export /g,'');
+const {resolveExerciseNames,exerciseSearchMatches,normalizeExerciseNameMode,matchingExerciseNameIds,exerciseNameText}=new Function('catalogue','qualification',source+';return {resolveExerciseNames,exerciseSearchMatches,normalizeExerciseNameMode,matchingExerciseNameIds,exerciseNameText};')(catalogue,qualification);
+const curlId=Object.keys(qualification).find(id=>qualification[id].names.en==='Seated Leg Curl');
+assert.ok(curlId);
+assert.ok(matchingExerciseNameIds('seated leg curl').includes(curlId));
+assert.equal(resolveExerciseNames(curlId,'fr').primary,'Leg Curl assis');
 assert.deepEqual(resolveExerciseNames({id:'EX081',name:'Old name'}),{primary:'Dead Bug',secondary:'Extensions croisées sur le dos'});
 assert.ok(exerciseSearchMatches({id:'EX081'},'Extension bras et jambe opposés sur le dos'));
 assert.equal(resolveExerciseNames({id:'EX081'},'fr').primary,'Extensions croisées sur le dos');

@@ -73,6 +73,8 @@ from (values
 ) as settings(n,label,env,level,focus,region,minutes,readiness,intent,zones,inventory,format,surface)
 where :'only_environment' in ('',env) and (n<=8 or :'home_matrix'::boolean);
 
+-- Additional V2.3 scenario marker.
+
 insert into auth.users(id,instance_id,aud,role,email,created_at,updated_at)
 select profile_id,'00000000-0000-0000-0000-000000000000','authenticated','authenticated',label || '@example.invalid',now(),now()
 from pg_temp.bench_cases;

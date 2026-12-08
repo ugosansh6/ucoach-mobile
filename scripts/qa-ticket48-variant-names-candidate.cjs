@@ -41,8 +41,8 @@ const candidates={
     ]
   }
 };
-const source=fs.readFileSync('src/utils/exerciseNames.js','utf8').replace(/^import .*?;\s*/,'').replace(/export /g,'');
-const build=c=>new Function('catalogue',source+';return {resolveExerciseNames,matchingExerciseNameIds};')(c);
+const source=fs.readFileSync('src/utils/exerciseNames.js','utf8').replace(/^import .*$/gm,'').replace(/export /g,'');
+const build=c=>new Function('catalogue','qualification',source+';return {resolveExerciseNames,matchingExerciseNameIds};')(c,{});
 const legacy=Object.fromEntries(Object.entries(catalogue).filter(([id])=>!candidates[id]));
 const old=build(legacy),next=build(catalogue);
 let checks=0;
