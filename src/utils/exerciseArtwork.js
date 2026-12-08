@@ -541,9 +541,177 @@ export const UGEROD_FEMALE_ARTWORK = Object.freeze({
       "key": "hold",
       "path": "assets/exercices/RTN_SUPPORTED_SINGLE_LEG_BALANCE Équilibre sur une jambe avec appui/RTN_SUPPORTED_SINGLE_LEG_BALANCE_hold.webp"
     }
+  ],
+  "EX427": [
+    {
+      "key": "start",
+      "path": "assets/exercices/EX427 Squat to Stand/EX427_start.webp",
+      "revision": "47f1f3319213febcc62c20adca28465d91a59816"
+    },
+    {
+      "key": "end",
+      "path": "assets/exercices/EX427 Squat to Stand/EX427_end.webp",
+      "revision": "47f1f3319213febcc62c20adca28465d91a59816"
+    }
+  ],
+  "EX428": [
+    {
+      "key": "start",
+      "path": "assets/exercices/EX428 Assisted Lateral Squat Shift/EX428_start.webp",
+      "revision": "47f1f3319213febcc62c20adca28465d91a59816"
+    },
+    {
+      "key": "end",
+      "path": "assets/exercices/EX428 Assisted Lateral Squat Shift/EX428_end.webp",
+      "revision": "47f1f3319213febcc62c20adca28465d91a59816"
+    }
+  ],
+  "EX432": [
+    {
+      "key": "start",
+      "path": "assets/exercices/EX432 Mini-Band Lateral Walk/EX432_start.webp",
+      "revision": "47f1f3319213febcc62c20adca28465d91a59816"
+    },
+    {
+      "key": "end",
+      "path": "assets/exercices/EX432 Mini-Band Lateral Walk/EX432_end.webp",
+      "revision": "47f1f3319213febcc62c20adca28465d91a59816"
+    }
+  ],
+  "EX478": [
+    {
+      "key": "start",
+      "path": "assets/exercices/EX478 Pistol Squat assisté support/EX478_start.webp",
+      "revision": "47f1f3319213febcc62c20adca28465d91a59816"
+    },
+    {
+      "key": "end",
+      "path": "assets/exercices/EX478 Pistol Squat assisté support/EX478_end.webp",
+      "revision": "47f1f3319213febcc62c20adca28465d91a59816"
+    }
+  ],
+  "EX479": [
+    {
+      "key": "start",
+      "path": "assets/exercices/EX479 Pistol Squat négatif contrôlé/EX479_start.webp",
+      "revision": "47f1f3319213febcc62c20adca28465d91a59816"
+    },
+    {
+      "key": "end",
+      "path": "assets/exercices/EX479 Pistol Squat négatif contrôlé/EX479_end.webp",
+      "revision": "47f1f3319213febcc62c20adca28465d91a59816"
+    }
+  ],
+  "EX510": [
+    {
+      "key": "start",
+      "path": "assets/exercices/EX510 Sandbag Front Squat/EX510_start.webp",
+      "revision": "47f1f3319213febcc62c20adca28465d91a59816"
+    },
+    {
+      "key": "end",
+      "path": "assets/exercices/EX510 Sandbag Front Squat/EX510_end.webp",
+      "revision": "47f1f3319213febcc62c20adca28465d91a59816"
+    }
+  ],
+  "EX518": [
+    {
+      "key": "start",
+      "path": "assets/exercices/EX518 Step-up sur marche — préparation/EX518_start.webp",
+      "revision": "47f1f3319213febcc62c20adca28465d91a59816"
+    },
+    {
+      "key": "end",
+      "path": "assets/exercices/EX518 Step-up sur marche — préparation/EX518_end.webp",
+      "revision": "47f1f3319213febcc62c20adca28465d91a59816"
+    }
+  ],
+  "EX541": [
+    {
+      "key": "start",
+      "path": "assets/exercices/EX541 Bulgarian Split Squat haltères/EX541_start.webp",
+      "revision": "47f1f3319213febcc62c20adca28465d91a59816"
+    },
+    {
+      "key": "end",
+      "path": "assets/exercices/EX541 Bulgarian Split Squat haltères/EX541_end.webp",
+      "revision": "47f1f3319213febcc62c20adca28465d91a59816"
+    }
+  ],
+  "EX573": [
+    {
+      "key": "start",
+      "path": "assets/exercices/EX573 Pistol Squat to Box/EX573_start.webp",
+      "revision": "47f1f3319213febcc62c20adca28465d91a59816"
+    },
+    {
+      "key": "end",
+      "path": "assets/exercices/EX573 Pistol Squat to Box/EX573_end.webp",
+      "revision": "47f1f3319213febcc62c20adca28465d91a59816"
+    }
+  ],
+  "EX577": [
+    {
+      "key": "start",
+      "path": "assets/exercices/EX577 Sandbag Walking Lunge/EX577_start.webp",
+      "revision": "47f1f3319213febcc62c20adca28465d91a59816"
+    },
+    {
+      "key": "end",
+      "path": "assets/exercices/EX577 Sandbag Walking Lunge/EX577_end.webp",
+      "revision": "47f1f3319213febcc62c20adca28465d91a59816"
+    }
+  ],
+  "GYM017": [
+    {
+      "key": "start",
+      "path": "assets/exercices/GYM017 Machine Hack Squat/GYM017_start.webp",
+      "revision": "47f1f3319213febcc62c20adca28465d91a59816"
+    },
+    {
+      "key": "end",
+      "path": "assets/exercices/GYM017 Machine Hack Squat/GYM017_end.webp",
+      "revision": "47f1f3319213febcc62c20adca28465d91a59816"
+    }
+  ],
+  "GYM024": [
+    {
+      "key": "start",
+      "path": "assets/exercices/GYM024 Machine Hip Abduction/GYM024_start.webp",
+      "revision": "47f1f3319213febcc62c20adca28465d91a59816"
+    },
+    {
+      "key": "end",
+      "path": "assets/exercices/GYM024 Machine Hip Abduction/GYM024_end.webp",
+      "revision": "47f1f3319213febcc62c20adca28465d91a59816"
+    }
+  ],
+  "GYM025": [
+    {
+      "key": "start",
+      "path": "assets/exercices/GYM025 Machine Hip Adduction/GYM025_start.webp",
+      "revision": "47f1f3319213febcc62c20adca28465d91a59816"
+    },
+    {
+      "key": "end",
+      "path": "assets/exercices/GYM025 Machine Hip Adduction/GYM025_end.webp",
+      "revision": "47f1f3319213febcc62c20adca28465d91a59816"
+    }
+  ],
+  "GYM026": [
+    {
+      "key": "start",
+      "path": "assets/exercices/GYM026 Smith Machine Squat/GYM026_start.webp",
+      "revision": "47f1f3319213febcc62c20adca28465d91a59816"
+    },
+    {
+      "key": "end",
+      "path": "assets/exercices/GYM026 Smith Machine Squat/GYM026_end.webp",
+      "revision": "47f1f3319213febcc62c20adca28465d91a59816"
+    }
   ]
 });
-const ugerodUri = path => UGEROD_SOURCE + path.split('/').map(encodeURIComponent).join('/');
+const ugerodUri = ({path,revision}) => (revision ? `https://raw.githubusercontent.com/ugosansh6/ucoach-mobile/${revision}/` : UGEROD_SOURCE) + path.split('/').map(encodeURIComponent).join('/');
 function ugerodFrames(id) {
   return typeof id==='string' && Object.hasOwn(UGEROD_FEMALE_ARTWORK,id) ? UGEROD_FEMALE_ARTWORK[id] : null;
 }
@@ -552,7 +720,7 @@ export function exerciseArtworkPath(id, existing = null) {
   // Preserve explicit, valid catalogue images if supplied in the future.
   if (typeof existing === 'string' && /^https:\/\//i.test(existing)) return existing;
   const own = ugerodFrames(id);
-  if (own) return ugerodUri(own[0].path);
+  if (own) return ugerodUri(own[0]);
   return typeof id === 'string' && Object.hasOwn(EXERCISE_ARTWORK,id) ? SOURCE + EXERCISE_ARTWORK[id] : null;
 }
 
@@ -1286,7 +1454,7 @@ export function exerciseArtworkFrames(id, existing = null) {
   const effective = exerciseArtworkPath(id,existing);
   if (!effective) return [];
   const own = ugerodFrames(id);
-  if (own && effective === mapped) return own.map(({key,path})=>({key,label:FRAME_LABELS[key],uri:ugerodUri(path),character:'female'}));
+  if (own && effective === mapped) return own.map(frame=>({key:frame.key,label:FRAME_LABELS[frame.key],uri:ugerodUri(frame),character:'female'}));
   if (!mapped || effective !== mapped || POSITION_ONLY.has(id)) return [{key:'position',label:'Position',uri:effective}];
   const sourceId = EXERCISE_ARTWORK[id].split('/')[1];
   const frames = SOURCE_FRAMES[sourceId];
