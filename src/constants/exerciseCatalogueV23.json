@@ -671,7 +671,8 @@
         "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/cobra-stretch/hold.webp",
         "character": "male"
       }
-    ]
+    ],
+    "tips": "Ne force pas l'extension. Utilise le sphinx si cette amplitude est inconfortable."
   },
   "EX635": {
     "names": {
@@ -726,7 +727,8 @@
         "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/standing-hamstring-stretch/hold.webp",
         "character": "male"
       }
-    ]
+    ],
+    "tips": "Garde le dos neutre et ne rebondis pas."
   },
   "RTN_THORACIC_EXTENSIONS": {
     "names": {
@@ -746,7 +748,8 @@
         "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/thoracic-extensions/end.webp",
         "character": "male"
       }
-    ]
+    ],
+    "tips": "Déplace le rouleau sur le haut du dos, pas sous la nuque ou les lombaires."
   },
   "RTN_NINETY_NINETY_HIP_STRETCH": {
     "names": {
@@ -761,7 +764,8 @@
         "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/ninety-ninety-hip-stretch/hold.webp",
         "character": "male"
       }
-    ]
+    ],
+    "tips": "Utilise les mains comme appui si nécessaire et ne force pas les genoux."
   },
   "EX637": {
     "names": {
@@ -1500,7 +1504,8 @@
         "uri": "https://raw.githubusercontent.com/hitmanrepo/open-exercise-illustrations/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/foam-rolling-upper-back/hold.webp",
         "character": "male"
       }
-    ]
+    ],
+    "tips": "Évite la nuque, les lombaires et les zones douloureuses. Ne force pas la pression."
   },
   "EX675": {
     "names": {

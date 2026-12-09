@@ -1,10 +1,28 @@
 const fs=require('node:fs'),assert=require('node:assert/strict');
 const src=fs.readFileSync('src/utils/exerciseCatalogue.js','utf8').replaceAll('export const ','const ').replaceAll('export function ','function ');
-const f=new Function(src+'\nreturn {filterExerciseCatalogue,exerciseRegionLabel};')();
+const f=new Function(src+'\nreturn {filterExerciseCatalogue,exerciseRegionLabel,exerciseMovementLabel,describeExerciseEquipment};')();
 const rows=[{id:'one',name:'Élévation',bodyRegion:'Upper',movementPattern:'push_vertical',trainingFocus:'Strength',equipmentNames:['Haltères']},{id:'two',name:'Squat',bodyRegion:'Lower',movementPattern:'squat',trainingFocus:'Strength',equipmentNames:[]}];
 assert.equal(f.filterExerciseCatalogue(rows,{search:'elevation'}).length,1);assert.equal(f.filterExerciseCatalogue(rows,{region:'Lower'})[0].id,'two');
 assert.equal(f.filterExerciseCatalogue(rows,{family:'push_vertical',focus:'Strength'})[0].id,'one');assert.equal(f.filterExerciseCatalogue(rows,{favoritesOnly:true},['two'])[0].id,'two');
 const catalogueV23=require('../src/constants/exerciseCatalogueV23.json');
+const backRows=[{id:'upper-back',bodyRegion:'Upper',isBack:true},{id:'upper-push',bodyRegion:'Upper',isBack:false},{id:'dedicated-back',bodyRegion:'Back'}];
+assert.deepEqual(f.filterExerciseCatalogue(backRows,{region:'Back'}).map(e=>e.id),['upper-back','dedicated-back']);
+assert.deepEqual(f.filterExerciseCatalogue(backRows,{region:'Upper'}).map(e=>e.id),['upper-back','upper-push']);
+assert.deepEqual(f.filterExerciseCatalogue(backRows,{search:'dos'}).map(e=>e.id),['upper-back','dedicated-back']);
+assert.equal(f.exerciseMovementLabel('Ankle Dorsiflexion'),'Flexion dorsale de cheville');
+assert.equal(f.exerciseMovementLabel('Grip Isometric'),'Préhension isométrique');
+assert.equal(f.exerciseMovementLabel('Scapular Elevation'),'Élévation des omoplates');
+const gearNames=[{id:'E03',name:'Haltères'},{id:'E10',name:'Box'},{id:'E11',name:'Step'},{id:'E21',name:'Banc'},{id:'E01',name:'Tapis'}];
+const makeRequirement=(option_group,equipment_id,min_quantity=1,is_optional=false)=>({option_group,equipment_id,min_quantity,is_optional});
+const stepContract=f.describeExerciseEquipment([makeRequirement(1,'E03',2),makeRequirement(1,'E10'),makeRequirement(2,'E03',2),makeRequirement(2,'E11'),makeRequirement(3,'E01',1,true)],gearNames,[{equipment_id:'E03',symmetric_load:true,expected_implement_count:2}]);
+assert.equal(stepContract.required.length,2);
+assert.ok(stepContract.required.every(g=>g.items.some(i=>i.id==='E03'&&i.quantity===2&&i.symmetric)));
+assert.equal(stepContract.optional[0].id,'E01');
+assert.equal(f.describeExerciseEquipment([makeRequirement(1,'E01',1,true)],gearNames).required.length,0);
+assert.equal(f.describeExerciseEquipment([],gearNames),null);
+assert.equal(f.describeExerciseEquipment([makeRequirement(1,'UNKNOWN')],gearNames),null);
+assert.equal(f.describeExerciseEquipment([makeRequirement(1,'E03',0)],gearNames),null);
+console.log('PASS library back filter and translations, required equipment alternatives, quantities, optional groups and unknown data');
 const artworkSource=fs.readFileSync('src/utils/exerciseArtwork.js','utf8').replace(/^import .*$/gm,'').replaceAll('export const ','const ').replaceAll('export function ','function ');
 const artwork=new Function('catalogueV23',artworkSource+'\nreturn {EXERCISE_ARTWORK,UGEROD_FEMALE_ARTWORK,exerciseArtworkPath,exerciseArtworkFrames,playerExerciseArtworkFrames};')(catalogueV23);
 assert.equal(Object.keys(artwork.EXERCISE_ARTWORK).length,210);
@@ -93,6 +111,21 @@ console.log('PASS player catalogue identity, occurrence replacement, private/unk
 // Council-approved files and reviewed poses enter through the same resolver.
 const v23Bundle=require('../supabase/qualification/catalogue-v23.json');
 const approvedV23=v23Bundle.media_audit.filter(row=>row.state==='approved');
+for(const row of v23Bundle.items.filter(row=>row.kind==='routine')){
+ assert.equal(catalogueV23[row.id].tips,row.tips,row.id);
+}
+const libraryUI=fs.readFileSync('app/(tabs)/library.js','utf8');
+assert.match(libraryUI,/getExercises\(\{pickerMetadata:true\}\)/);
+assert.match(libraryUI,/getDedicatedRoutineCatalogue\(\{manual:false\}\)/);
+assert.match(libraryUI,/getRoutineExerciseFavorites\(\)/);
+assert.match(libraryUI,/setRoutineExerciseFavorite\(id,next,routineOwner\)/);
+const routineService=fs.readFileSync('src/services/routineCatalogueService.js','utf8');
+assert.match(routineService,/getDedicatedRoutineCatalogue\(\{ manual: true \}\)/);
+assert.match(routineService,/tips: Object.hasOwn\(catalogueV23,row.id\)/);
+const detailRoute=fs.readFileSync('app/exercise/[exerciseId].js','utf8');
+assert.match(detailRoute,/getRoutineExerciseById\(id\)/);
+assert.match(detailRoute,/setRoutineExerciseFavorite\(exercise.id,next,routineOwner\)/);
+console.log('PASS separate routine consultation, preserved manual picker, exact precaution text and favorite routing');
 assert.equal(approvedV23.length,8);
 assert.equal(Object.keys(catalogueV23).length,88);
 assert.equal(Object.values(catalogueV23).flatMap(entry=>entry.frames).length,161);
@@ -126,6 +159,8 @@ const source=fs.readFileSync('src/services/exerciseService.js','utf8').replace(/
 const calls=[];const data={exercise_muscles:[{exercise_id:'one',muscle_id:'M02',priority:'primary'}],exercises:[{id:'one',name:'Real exercise',body_region:'Upper'}],exercise_equipment:[{exercise_id:'one',equipment_id:'E01'}],equipment:[{id:'E01',name:'Haltère'}],user_exercise_preferences:[{exercise_id:'one',preference_state:'FAVORI'}]};
 data.exercise_library_v23=data.exercises;
 data.exercise_manual_v23=[];
+data.exercise_equipment_requirements_v2=[{option_group:1,equipment_id:'E01',min_quantity:2,is_optional:false}];
+data.exercise_load_semantics=[{equipment_id:'E01',expected_implement_count:2,symmetric_load:true}];
 let profileRpcReady=false;
 const supabase={from(table){let id=null;return {select(){return this},order(){return this},range(){return this},in(){return this},eq(k,v){calls.push([table,k,v]);if(k==='id')id=v;return this},maybeSingle(){return Promise.resolve((data[table]??[]).find(e=>e.id===id)??null)},then(resolve){resolve(data[table]??[])}}},rpc:async(name,args)=>{
  if(name==='catalogue_exercise_back_links_v22'){
@@ -142,8 +177,12 @@ const supabase={from(table){let id=null;return {select(){return this},order(){re
 }};
 const authority=fs.readFileSync('src/services/catalogueVisibility.js','utf8').replace(/^export /gm,'');
 const readCatalogueSurface=new Function(authority+';return readCatalogueSurface;')();
-const api=new Function('supabase','getAuthenticatedUserWithRetry','runSupabaseRequestWithAuthRetry','exerciseArtworkPath',source+'\n'+authority+'\nreturn {getExercises,getExerciseById,getExercisesByIds,getExerciseFavorites,setExerciseFavorite,getExerciseMuscles};')(supabase,async()=>({id:'athlete'}),fn=>fn(),artwork.exerciseArtworkPath);
+const api=new Function('supabase','getAuthenticatedUserWithRetry','runSupabaseRequestWithAuthRetry','exerciseArtworkPath',source+'\n'+authority+'\nreturn {getExercises,getExerciseById,getExercisesByIds,getExerciseFavorites,setExerciseFavorite,getExerciseMuscles,getExerciseEquipmentDetail};')(supabase,async()=>({id:'athlete'}),fn=>fn(),artwork.exerciseArtworkPath);
 (async()=>{const result=await api.getExercises();assert.equal(result.length,1);assert.equal(result[0].name,'Real exercise');assert.deepEqual(result[0].equipmentNames,['Haltère']);assert.equal(result[0].sets,undefined);assert.equal(await api.getExerciseById('missing'),null,'No silent Air Squat fallback');assert.deepEqual(await api.getExerciseFavorites(),['one']);assert.deepEqual(await api.getExerciseMuscles('one'),[{id:'M02',priority:'primary'}]);assert.ok(calls.some(c=>c[0]==='exercise_muscles'&&c[1]==='exercise_id'&&c[2]==='one'));
+  const equipmentDetail=await api.getExerciseEquipmentDetail('one');
+  assert.equal(equipmentDetail.requirements[0].min_quantity,2);
+  assert.equal(equipmentDetail.equipment[0].name,'Haltère');
+  assert.equal(equipmentDetail.loadSemantics[0].symmetric_load,true);
   assert.deepEqual(await api.getExerciseMuscles('RTN_TEST',{routine:true}),[]);
   assert.deepEqual(await api.getExercises({manual:true}),[]);
   assert.deepEqual((await api.getExercisesByIds(['one'])).map(row=>row.id),['one']);

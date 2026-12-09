@@ -11,9 +11,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import { fontFamilies } from '../../constants/typography';
 import MannequinMuscleMap from '../body/mannequin/MannequinMuscleMap';
-import { getExerciseMuscles } from '../../services/exerciseService';
+import { getExerciseMuscles, getExerciseEquipmentDetail } from '../../services/exerciseService';
 import { isDedicatedRoutineExerciseId } from '../../services/routineCatalogue';
-import { exerciseRegionLabel, exerciseImageUri } from '../../utils/exerciseCatalogue';
+import { exerciseRegionLabel, exerciseImageUri, describeExerciseEquipment } from '../../utils/exerciseCatalogue';
 
 import { MUSCLE_NAMES, PRIMARY_MUSCLE_COLOR, SECONDARY_MUSCLE_COLOR, exerciseDetailMuscles } from '../../utils/exerciseDetailMuscles';
 
@@ -24,6 +24,7 @@ export default function ExerciseDetail({ visible=true, embedded=false, exercise,
   closeLabel='Retour à la séance', onSelect, selectLabel='Ajouter à la séance', selectDisabled=false, selectHint=null, favorite=false, onToggleFavorite, MuscleMap }) {
   const styles=makeStyles(colors);
   const [muscleResult,setMuscleResult]=useState(null),[retry,setRetry]=useState(0);
+  const [equipmentResult,setEquipmentResult]=useState(null),[equipmentRetry,setEquipmentRetry]=useState(0);
   const [favoriteBusy,setFavoriteBusy]=useState(false),[favoriteError,setFavoriteError]=useState(false);
   const [viewer,setViewer]=useState(null);
   const [artwork,setArtwork]=useState(null);
@@ -52,6 +53,16 @@ export default function ExerciseDetail({ visible=true, embedded=false, exercise,
       .catch(()=>{if(active)setMuscleResult({key:muscleKey,state:'error'});});
     return ()=>{active=false;};
   },[id,routine,hasMuscleQuery,muscleKey]);
+  const equipmentKey=JSON.stringify([id,routine,equipmentRetry]);
+  const hasEquipmentQuery=Boolean(id&&!routine&&visible);
+  useEffect(()=>{
+    if(!hasEquipmentQuery)return;
+    let active=true;
+    getExerciseEquipmentDetail(id).then(data=>{
+      if(active)setEquipmentResult({key:equipmentKey,state:'ready',data});
+    }).catch(()=>{if(active)setEquipmentResult({key:equipmentKey,state:'error'});});
+    return ()=>{active=false;};
+  },[id,hasEquipmentQuery,equipmentKey]);
   if(!exercise)return null;
   const {primary,secondary,colorsByMuscle,unmapped}=exerciseDetailMuscles(hasMuscleQuery?currentMuscles?.rows:[]);
   const description=normalizeExerciseDetailText(exercise.description);
@@ -61,6 +72,16 @@ export default function ExerciseDetail({ visible=true, embedded=false, exercise,
   const prescription=exerciseDetailPrescription(doseLabel,context);
   const equipment=Array.isArray(exercise.equipmentNames)?exercise.equipmentNames.filter(Boolean):null;
   const equipmentRows=equipment===null?[]:equipment.length?equipment:['Poids du corps'];
+  const currentEquipment=equipmentResult?.key===equipmentKey?equipmentResult:null;
+  const equipmentData=currentEquipment?.data;
+  const equipmentContract=equipmentData?describeExerciseEquipment(equipmentData.requirements,equipmentData.equipment,equipmentData.loadSemantics):null;
+  const renderEquipmentItem=(item,key)=><View key={key} style={styles.equipmentRow}>
+    <View style={styles.equipmentIcon}><Ionicons name="barbell-outline" size={23} color={colors.text}/></View>
+    <View style={{flex:1,gap:3}}><Text style={styles.strong}>{item.quantity>1?item.quantity+' × ':''}{item.name}</Text>
+      {item.optional?<Text style={styles.muted}>Facultatif</Text>:null}
+      {item.symmetric?<Text style={styles.muted}>Charges identiques</Text>:null}
+    </View>
+  </View>;
   const flatMap=<View style={styles.maps} pointerEvents="none">
     <View style={styles.mapColumn}><View style={styles.map}><MannequinMuscleMap character={character} side="front" colorsByMuscle={colorsByMuscle} isDark={isDark}/></View><Text style={styles.muted}>Face</Text></View>
     <View style={styles.mapColumn}><View style={styles.map}><MannequinMuscleMap character={character} side="back" colorsByMuscle={colorsByMuscle} isDark={isDark}/></View><Text style={styles.muted}>Dos</Text></View>
@@ -118,11 +139,27 @@ export default function ExerciseDetail({ visible=true, embedded=false, exercise,
         </View>
         <View style={styles.dividedSection}>
           <Text style={styles.sectionTitle}>Matériel</Text>
-          {equipmentRows.map((item,i)=><View key={i} style={styles.equipmentRow}>
-            <View style={styles.equipmentIcon}><Ionicons name={item==='Poids du corps'?'body-outline':'barbell-outline'} size={23} color={colors.text}/></View>
-            <View style={{flex:1,gap:3}}><Text style={styles.strong}>{item}</Text>{item==='Poids du corps'?<Text style={styles.muted}>Aucun équipement nécessaire</Text>:null}</View>
-          </View>)}
-          {equipment===null?<Text style={styles.muted}>Matériel non renseigné</Text>:null}
+          {hasEquipmentQuery&&!currentEquipment?<ActivityIndicator accessibilityLabel="Chargement du détail matériel" color={colors.accent}/>:null}
+          {currentEquipment?.state==='error'?<Pressable onPress={()=>setEquipmentRetry(v=>v+1)}><Text style={styles.link}>Détail matériel indisponible · Réessayer</Text></Pressable>:null}
+          {hasEquipmentQuery&&!currentEquipment?null:equipmentContract?<>
+            {equipmentContract.required.length>1?<Text style={styles.muted}>Choisis une combinaison complète parmi les alternatives.</Text>:null}
+            {!equipmentContract.required.length?<Text style={styles.muted}>Aucun équipement obligatoire</Text>:null}
+            {equipmentContract.required.map((group,i)=><View key={group.key} style={{gap:8}}>
+              {equipmentContract.required.length>1?<Text style={styles.strong}>{i===0?'Option 1':'OU · Option '+(i+1)}</Text>:null}
+              {group.items.map(item=>renderEquipmentItem(item,item.id))}
+            </View>)}
+            {equipmentContract.optional.length?<View style={{gap:8}}>
+              <Text style={styles.muted}>Matériel facultatif</Text>
+              {equipmentContract.optional.map((item,i)=>renderEquipmentItem(item,item.id+'-'+i))}
+            </View>:null}
+          </>:<>
+            {equipmentRows.map((item,i)=><View key={i} style={styles.equipmentRow}>
+              <View style={styles.equipmentIcon}><Ionicons name={item==='Poids du corps'?'body-outline':'barbell-outline'} size={23} color={colors.text}/></View>
+              <View style={{flex:1,gap:3}}><Text style={styles.strong}>{item}</Text>{item==='Poids du corps'?<Text style={styles.muted}>Aucun équipement nécessaire</Text>:exercise.equipmentOptional===true?<Text style={styles.muted}>Facultatif</Text>:null}</View>
+            </View>)}
+            {equipment===null?<Text style={styles.muted}>Matériel non renseigné</Text>:null}
+            {currentEquipment?.state==='ready'&&equipmentData&&!equipmentContract?<Text style={styles.muted}>Quantités et alternatives non renseignées.</Text>:null}
+          </>}
           {exercise.missingEquipment?.length?<Text style={styles.muted}>Matériel manquant : {exercise.missingEquipment.join(' · ')}</Text>:null}
         </View>
         {(onPrevious||onNext)?<View style={styles.navigation}>

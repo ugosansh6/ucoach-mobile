@@ -60,14 +60,14 @@ export async function getExerciseById(exerciseId) {
   const row=await runSupabaseRequestWithAuthRetry(()=>supabase.from('exercises').select(FIELDS).eq('id',exerciseId).maybeSingle());
   return row ? (await enrich([row]))[0] : null;
 }
-export async function getExercisesByIds(exerciseIds) {
+export async function getExercisesByIds(exerciseIds, {pickerMetadata=false}={}) {
   if (!exerciseIds.length) return [];
   await getAuthenticatedUserWithRetry();
   const result = [];
   for (let start=0; start<exerciseIds.length; start+=100) {
     const rows = await runSupabaseRequestWithAuthRetry(() => supabase.from('exercises')
       .select(FIELDS).in('id', exerciseIds.slice(start,start+100)));
-    result.push(...await enrich(rows));
+    result.push(...await enrich(rows,pickerMetadata));
   }
   return result;
 }
@@ -104,4 +104,25 @@ export async function getExerciseMuscles(exerciseId, { routine = false } = {}) {
       .select('muscle_id,priority').eq('exercise_id',exerciseId));
   }
   return (rows ?? []).map(row => ({ id: row.muscle_id, priority: row.priority }));
+}
+
+// Consultation only. Use the complete requirement groups, not the flat
+// exercise_equipment facet or the equipment selector's active catalogue.
+export async function getExerciseEquipmentDetail(exerciseId) {
+  if(!exerciseId)return null;
+  await getAuthenticatedUserWithRetry();
+  try {
+    const requirements=await runSupabaseRequestWithAuthRetry(()=>supabase.from('exercise_equipment_requirements_v2')
+      .select('option_group,equipment_id,min_quantity,is_optional').eq('exercise_id',exerciseId));
+    if(!requirements?.length)return null;
+    const ids=[...new Set(requirements.map(row=>row.equipment_id))];
+    const [equipment,loadSemantics]=await Promise.all([
+      runSupabaseRequestWithAuthRetry(()=>supabase.from('equipment').select('id,name').in('id',ids)),
+      runSupabaseRequestWithAuthRetry(()=>supabase.from('exercise_load_semantics').select('equipment_id,expected_implement_count,symmetric_load').eq('exercise_id',exerciseId)),
+    ]);
+    return {requirements,equipment,loadSemantics};
+  } catch(error) {
+    if(['PGRST205','42P01'].includes(error?.code))return null;
+    throw error;
+  }
 }

@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import catalogueV23 from '../constants/exerciseCatalogueV23.json';
 import { exerciseArtworkPath } from '../utils/exerciseArtwork';
 import { getAuthenticatedUserWithRetry, runSupabaseRequestWithAuthRetry } from '../lib/supabaseAuthRetry';
 import { getExerciseById, getExerciseFavorites, getExercises } from './exerciseService';
@@ -27,6 +28,7 @@ function toPickerRow(row) {
     imagePath: exerciseArtworkPath(row.id),
     description: row.description,
     instructions: row.instructions,
+    tips: Object.hasOwn(catalogueV23,row.id)?catalogueV23[row.id].tips:undefined,
     equipmentIds: row.equipment_id ? [row.equipment_id] : [],
     equipmentOptions: row.equipment_id ? [{ id: row.equipment_id, name: equipmentName }] : [],
     equipmentNames: [row.equipment_note || equipmentName].filter(Boolean),

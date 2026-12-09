@@ -484,6 +484,7 @@ def compile_bundle(files, verify_assets):
         app[item['id']] = {
             'names': {'fr': fields['name_fr'], 'en': fields['name_en'], 'priority': 'fr', 'aliases': []},
             'frames': frames,
+            **({'tips': fields['tips']} if routine else {}),
         }
     coach_counts = Counter(x['sport']['coach_mode'] for x in items if x['kind'] == 'sport')
     require(coach_counts | {'ROUTINE_SEULE': 5} == controls['coach_status'], 'Statuts coach inattendus')
