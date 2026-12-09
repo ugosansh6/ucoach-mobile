@@ -68,6 +68,7 @@ const ADJUSTABLE_LOAD_CAPABLE_IDS = new Set([
 const QUANTITY_RELEVANT_IDS = new Set([
   'E03', // Haltères
   'E04', // Kettlebell
+  'E10', 'E11', 'E20', 'E82', 'E89',
 ]);
 
 const RESISTANCE_EQUIPMENT_ID = 'E05';
@@ -899,18 +900,11 @@ export default function ProfileEquipmentScreen() {
         const savedRows = await replaceUserEquipmentInventory(payload);
         setDraftInventory((savedRows ?? []).map(normalizeLoadedRow));
       } else {
-        const equipmentIds = Array.from(
-          new Set(draftInventory.map((row) => row.equipment_id).filter(Boolean))
-        );
-        const savedIds = await replaceUserEnvironmentEquipmentPreset(
+        const savedRows = await replaceUserEnvironmentEquipmentPreset(
           activeEnvironment,
-          equipmentIds
+          draftInventory
         );
-        setDraftInventory(
-          (savedIds ?? []).map((equipmentId) =>
-            normalizeLoadedRow(createInventoryRow(equipmentId, 'non_load'))
-          )
-        );
+        setDraftInventory((savedRows ?? []).map(normalizeLoadedRow));
       }
 
       setSaved(true);
@@ -1478,6 +1472,20 @@ export default function ProfileEquipmentScreen() {
                           />
                         )}
                       </Pressable>
+
+                      {!hasConfiguration && selected && rows[0] && (quantityRelevant || Number(rows[0].quantity) > 1) ? (
+                        <View style={styles.configurationArea}>
+                          <Text style={styles.fieldLabel}>QUANTITÉ UTILISABLE</Text>
+                          <EquipmentQuantityControl
+                            row={rows[0]}
+                            onMinus={() => incrementQuantity(rows[0]._localKey, -1)}
+                            onPlus={() => incrementQuantity(rows[0]._localKey, 1)}
+                            styles={styles}
+                            colors={colors}
+                            compact
+                          />
+                        </View>
+                      ) : null}
 
                       {selected &&
                         hasConfiguration &&

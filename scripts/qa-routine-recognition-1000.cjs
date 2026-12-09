@@ -26,7 +26,7 @@ const frozen = readCorpus('figement.json');
 for (const [filename,digest] of Object.entries(frozen.hashes)) {
   assert.equal(sha(path.join(corpusDir,filename)),digest,'Attendu figé modifié : '+filename);
 }
-const git=args=>execFileSync('git',args,{cwd:root,encoding:'utf8'}).trim();
+const git=args=>execFileSync('git',args,{cwd:root,encoding:'utf8',stdio:['ignore','pipe','inherit']}).trim();
 const engineRevision=options.revision?git(['rev-parse',options.revision]):frozen.engineRevision;
 if(options.revision){
   assert.equal(git(['diff','--name-only',engineRevision,'--','src','app']),'','Révision des services différente de la révision demandée');
@@ -47,8 +47,9 @@ for (const [group,quota] of Object.entries(frozen.volumes)) assert.equal(corpus.
 function fromSnapshot(table) {
   const sources={
     exercises:raw.sport,routine_catalogue_exercises:raw.dedicated,
+    exercise_manual_v23:raw.sport,routine_manual_v23:raw.dedicated,
     exercise_equipment:raw.links,exercise_muscles:raw.back,equipment:raw.equipment,
-    equipment_catalog_v2:raw.equipmentView,
+    equipment_catalog_v23:raw.equipmentView,
   };
   assert.ok(Object.hasOwn(sources,table),'Lecture inattendue : '+table);
   let rows=sources[table].slice();
@@ -62,7 +63,10 @@ function fromSnapshot(table) {
   };
 }
 const load = sourceLoader({
-  'src/lib/supabase.js':{supabase:{from:fromSnapshot}},
+  'src/lib/supabase.js':{supabase:{from:fromSnapshot,rpc:async (name)=>{
+    assert.equal(name,'catalogue_exercise_back_links_v22');
+    return {error:{code:'PGRST202'}};
+  }}},
   'src/lib/supabaseAuthRetry.js':{
     getAuthenticatedUserWithRetry:async()=>({id:'local-qa-lecture-seule'}),
     runSupabaseRequestWithAuthRetry:async request=>{

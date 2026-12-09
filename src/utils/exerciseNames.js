@@ -1,4 +1,5 @@
 import catalogue from '../constants/exerciseNamesV6.json';
+import qualification from '../constants/exerciseCatalogueV23.json';
 
 // Presentation-only. Never change identity, stored names, prescriptions or engine inputs.
 // The V6 decision sheet refines the TRX and ball variants; unresolved gesture distinctions remain provisional.
@@ -11,14 +12,19 @@ const refinements = {
 export const normalizeExerciseSearch = value => String(value ?? '').normalize('NFD')
   .replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 export const normalizeExerciseNameMode = mode => ['fr','en','bilingual'].includes(mode) ? mode : 'bilingual';
+
+function catalogueName(id) {
+  if (Object.hasOwn(catalogue, id)) return { ...catalogue[id], ...refinements[id] };
+  return Object.hasOwn(qualification, id) ? qualification[id].names : null;
+}
+
 export function exerciseNameEntry(exercise) {
   if (!exercise) return null;
-  if (typeof exercise === 'string') return Object.prototype.hasOwnProperty.call(catalogue,exercise) ? {...catalogue[exercise],...refinements[exercise]} : null;
+  if (typeof exercise === 'string') return catalogueName(exercise);
   if (exercise.routineOnly && exercise.nameEntry) return exercise.nameEntry;
   // Personal routines carry exercise_id:null; never infer a catalogue identity from a free-text label.
   const id = Object.prototype.hasOwnProperty.call(exercise,'exercise_id') ? exercise.exercise_id : exercise.exerciseId ?? exercise.id;
-  if (!id || !Object.prototype.hasOwnProperty.call(catalogue,String(id))) return null;
-  return {...catalogue[id],...refinements[id]};
+  return id ? catalogueName(String(id)) : null;
 }
 export function resolveExerciseNames(exercise, mode='bilingual', { fallback, detail=false, bilingualPrimary }={}) {
   const entry=exerciseNameEntry(exercise);
@@ -51,7 +57,7 @@ export function exerciseNameSearchAliases(exercise) {
 // Compute matches against the full editorial catalogue before applying server eligibility.
 export function matchingExerciseNameIds(query) {
   if (!normalizeExerciseSearch(query)) return [];
-  return Object.keys(catalogue).filter(id=>exerciseSearchMatches(id,query));
+  return [...Object.keys(catalogue), ...Object.keys(qualification)].filter(id => exerciseSearchMatches(id, query));
 }
 
 

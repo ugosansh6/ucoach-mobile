@@ -1,0 +1,1856 @@
+[
+  {
+    "env": "HOME",
+    "phase": "anatomie",
+    "generations": 8,
+    "pretes": 8,
+    "extraction_vide": 0,
+    "exercices": 76,
+    "exercices_hors_preparation": 44,
+    "poussees_horizontales_hors_preparation": 4,
+    "variantes_retenues": 0,
+    "materiel_incompatible": 0,
+    "preuves": [
+      {
+        "cas": 1,
+        "plan": {
+          "reason": null,
+          "status": "READY",
+          "exercises": [
+            {
+              "id": "EX421",
+              "block": "unlock",
+              "family": "Mobility",
+              "pattern": "Mobility",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX430",
+              "block": "unlock",
+              "family": "Hinge",
+              "pattern": "Hinge",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX523",
+              "block": "tabata",
+              "family": "Core",
+              "pattern": "Core",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX315",
+              "block": "tabata",
+              "family": "Core",
+              "pattern": "Anti-Rotation",
+              "equipment_ok": true
+            },
+            {
+              "id": "EXW021",
+              "block": "warmup",
+              "family": "Squat",
+              "pattern": "Squat",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX006",
+              "block": "warmup",
+              "family": "Push",
+              "pattern": "Push Horizontal",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX478",
+              "block": "skill",
+              "family": "Squat",
+              "pattern": "Squat",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX009",
+              "block": "wod",
+              "family": "Push",
+              "pattern": "Push Horizontal",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX033",
+              "block": "wod",
+              "family": "Squat",
+              "pattern": "Squat",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX406",
+              "block": "wod",
+              "family": "Pull",
+              "pattern": "Pull Horizontal",
+              "equipment_ok": true
+            }
+          ]
+        }
+      },
+      {
+        "cas": 2,
+        "plan": {
+          "reason": null,
+          "status": "READY",
+          "exercises": [
+            {
+              "id": "EX421",
+              "block": "unlock",
+              "family": "Mobility",
+              "pattern": "Mobility",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX430",
+              "block": "unlock",
+              "family": "Hinge",
+              "pattern": "Hinge",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX523",
+              "block": "tabata",
+              "family": "Core",
+              "pattern": "Core",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX315",
+              "block": "tabata",
+              "family": "Core",
+              "pattern": "Anti-Rotation",
+              "equipment_ok": true
+            },
+            {
+              "id": "EXW021",
+              "block": "warmup",
+              "family": "Squat",
+              "pattern": "Squat",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX442",
+              "block": "warmup",
+              "family": "Locomotion",
+              "pattern": "Locomotion",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX478",
+              "block": "skill",
+              "family": "Squat",
+              "pattern": "Squat",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX314",
+              "block": "wod",
+              "family": "Locomotion",
+              "pattern": "Locomotion",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX144",
+              "block": "wod",
+              "family": "Conditioning",
+              "pattern": "Conditioning",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX406",
+              "block": "wod",
+              "family": "Pull",
+              "pattern": "Pull Horizontal",
+              "equipment_ok": true
+            }
+          ]
+        }
+      },
+      {
+        "cas": 3,
+        "plan": {
+          "reason": null,
+          "status": "READY",
+          "exercises": [
+            {
+              "id": "EX421",
+              "block": "unlock",
+              "family": "Mobility",
+              "pattern": "Mobility",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX430",
+              "block": "unlock",
+              "family": "Hinge",
+              "pattern": "Hinge",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX523",
+              "block": "tabata",
+              "family": "Core",
+              "pattern": "Core",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX315",
+              "block": "tabata",
+              "family": "Core",
+              "pattern": "Anti-Rotation",
+              "equipment_ok": true
+            },
+            {
+              "id": "EXW022",
+              "block": "warmup",
+              "family": "Jump",
+              "pattern": "Jump",
+              "equipment_ok": true
+            },
+            {
+              "id": "EXW001",
+              "block": "warmup",
+              "family": "Conditioning",
+              "pattern": "Conditioning",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX450",
+              "block": "wod",
+              "family": "Push",
+              "pattern": "Push Vertical",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX144",
+              "block": "wod",
+              "family": "Conditioning",
+              "pattern": "Conditioning",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX419",
+              "block": "wod",
+              "family": "Jump",
+              "pattern": "Jump",
+              "equipment_ok": true
+            }
+          ]
+        }
+      },
+      {
+        "cas": 4,
+        "plan": {
+          "reason": null,
+          "status": "READY",
+          "exercises": [
+            {
+              "id": "EX421",
+              "block": "unlock",
+              "family": "Mobility",
+              "pattern": "Mobility",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX430",
+              "block": "unlock",
+              "family": "Hinge",
+              "pattern": "Hinge",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX523",
+              "block": "tabata",
+              "family": "Core",
+              "pattern": "Core",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX315",
+              "block": "tabata",
+              "family": "Core",
+              "pattern": "Anti-Rotation",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX429",
+              "block": "warmup",
+              "family": "Hinge",
+              "pattern": "Hinge",
+              "equipment_ok": true
+            },
+            {
+              "id": "EXW002",
+              "block": "warmup",
+              "family": "Conditioning",
+              "pattern": "Conditioning",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX401",
+              "block": "wod",
+              "family": "Hinge",
+              "pattern": "Hinge",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX148",
+              "block": "wod",
+              "family": "Conditioning",
+              "pattern": "Conditioning",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX454",
+              "block": "wod",
+              "family": "Push",
+              "pattern": "Push Horizontal",
+              "equipment_ok": true
+            }
+          ]
+        }
+      },
+      {
+        "cas": 5,
+        "plan": {
+          "reason": null,
+          "status": "READY",
+          "exercises": [
+            {
+              "id": "EX421",
+              "block": "unlock",
+              "family": "Mobility",
+              "pattern": "Mobility",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX430",
+              "block": "unlock",
+              "family": "Hinge",
+              "pattern": "Hinge",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX523",
+              "block": "tabata",
+              "family": "Core",
+              "pattern": "Core",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX315",
+              "block": "tabata",
+              "family": "Core",
+              "pattern": "Anti-Rotation",
+              "equipment_ok": true
+            },
+            {
+              "id": "EXW021",
+              "block": "warmup",
+              "family": "Squat",
+              "pattern": "Squat",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX442",
+              "block": "warmup",
+              "family": "Locomotion",
+              "pattern": "Locomotion",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX478",
+              "block": "skill",
+              "family": "Squat",
+              "pattern": "Squat",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX314",
+              "block": "wod",
+              "family": "Locomotion",
+              "pattern": "Locomotion",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX144",
+              "block": "wod",
+              "family": "Conditioning",
+              "pattern": "Conditioning",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX406",
+              "block": "wod",
+              "family": "Pull",
+              "pattern": "Pull Horizontal",
+              "equipment_ok": true
+            }
+          ]
+        }
+      },
+      {
+        "cas": 6,
+        "plan": {
+          "reason": null,
+          "status": "READY",
+          "exercises": [
+            {
+              "id": "EX421",
+              "block": "unlock",
+              "family": "Mobility",
+              "pattern": "Mobility",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX430",
+              "block": "unlock",
+              "family": "Hinge",
+              "pattern": "Hinge",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX523",
+              "block": "tabata",
+              "family": "Core",
+              "pattern": "Core",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX315",
+              "block": "tabata",
+              "family": "Core",
+              "pattern": "Anti-Rotation",
+              "equipment_ok": true
+            },
+            {
+              "id": "EXW022",
+              "block": "warmup",
+              "family": "Jump",
+              "pattern": "Jump",
+              "equipment_ok": true
+            },
+            {
+              "id": "EXW001",
+              "block": "warmup",
+              "family": "Conditioning",
+              "pattern": "Conditioning",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX450",
+              "block": "wod",
+              "family": "Push",
+              "pattern": "Push Vertical",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX144",
+              "block": "wod",
+              "family": "Conditioning",
+              "pattern": "Conditioning",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX419",
+              "block": "wod",
+              "family": "Jump",
+              "pattern": "Jump",
+              "equipment_ok": true
+            }
+          ]
+        }
+      },
+      {
+        "cas": 7,
+        "plan": {
+          "reason": null,
+          "status": "READY",
+          "exercises": [
+            {
+              "id": "EX421",
+              "block": "unlock",
+              "family": "Mobility",
+              "pattern": "Mobility",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX430",
+              "block": "unlock",
+              "family": "Hinge",
+              "pattern": "Hinge",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX523",
+              "block": "tabata",
+              "family": "Core",
+              "pattern": "Core",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX315",
+              "block": "tabata",
+              "family": "Core",
+              "pattern": "Anti-Rotation",
+              "equipment_ok": true
+            },
+            {
+              "id": "EXW021",
+              "block": "warmup",
+              "family": "Squat",
+              "pattern": "Squat",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX006",
+              "block": "warmup",
+              "family": "Push",
+              "pattern": "Push Horizontal",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX478",
+              "block": "skill",
+              "family": "Squat",
+              "pattern": "Squat",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX009",
+              "block": "wod",
+              "family": "Push",
+              "pattern": "Push Horizontal",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX033",
+              "block": "wod",
+              "family": "Squat",
+              "pattern": "Squat",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX406",
+              "block": "wod",
+              "family": "Pull",
+              "pattern": "Pull Horizontal",
+              "equipment_ok": true
+            }
+          ]
+        }
+      },
+      {
+        "cas": 8,
+        "plan": {
+          "reason": null,
+          "status": "READY",
+          "exercises": [
+            {
+              "id": "EX421",
+              "block": "unlock",
+              "family": "Mobility",
+              "pattern": "Mobility",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX430",
+              "block": "unlock",
+              "family": "Hinge",
+              "pattern": "Hinge",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX523",
+              "block": "tabata",
+              "family": "Core",
+              "pattern": "Core",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX315",
+              "block": "tabata",
+              "family": "Core",
+              "pattern": "Anti-Rotation",
+              "equipment_ok": true
+            },
+            {
+              "id": "EXW021",
+              "block": "warmup",
+              "family": "Squat",
+              "pattern": "Squat",
+              "equipment_ok": true
+            },
+            {
+              "id": "EXW006",
+              "block": "warmup",
+              "family": "Push",
+              "pattern": "Push Vertical",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX478",
+              "block": "skill",
+              "family": "Squat",
+              "pattern": "Squat",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX454",
+              "block": "wod",
+              "family": "Push",
+              "pattern": "Push Horizontal",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX148",
+              "block": "wod",
+              "family": "Conditioning",
+              "pattern": "Conditioning",
+              "equipment_ok": true
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "env": "HOME",
+    "phase": "reference",
+    "generations": 8,
+    "pretes": 8,
+    "extraction_vide": 0,
+    "exercices": 76,
+    "exercices_hors_preparation": 44,
+    "poussees_horizontales_hors_preparation": 4,
+    "variantes_retenues": 0,
+    "materiel_incompatible": 0,
+    "preuves": [
+      {
+        "cas": 1,
+        "plan": {
+          "reason": null,
+          "status": "READY",
+          "exercises": [
+            {
+              "id": "EX421",
+              "block": "unlock",
+              "family": "Mobility",
+              "pattern": "Mobility",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX430",
+              "block": "unlock",
+              "family": "Hinge",
+              "pattern": "Hinge",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX523",
+              "block": "tabata",
+              "family": "Core",
+              "pattern": "Core",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX315",
+              "block": "tabata",
+              "family": "Core",
+              "pattern": "Anti-Rotation",
+              "equipment_ok": true
+            },
+            {
+              "id": "EXW021",
+              "block": "warmup",
+              "family": "Squat",
+              "pattern": "Squat",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX006",
+              "block": "warmup",
+              "family": "Push",
+              "pattern": "Push Horizontal",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX478",
+              "block": "skill",
+              "family": "Squat",
+              "pattern": "Squat",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX009",
+              "block": "wod",
+              "family": "Push",
+              "pattern": "Push Horizontal",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX033",
+              "block": "wod",
+              "family": "Squat",
+              "pattern": "Squat",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX406",
+              "block": "wod",
+              "family": "Pull",
+              "pattern": "Pull Horizontal",
+              "equipment_ok": true
+            }
+          ]
+        }
+      },
+      {
+        "cas": 2,
+        "plan": {
+          "reason": null,
+          "status": "READY",
+          "exercises": [
+            {
+              "id": "EX421",
+              "block": "unlock",
+              "family": "Mobility",
+              "pattern": "Mobility",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX430",
+              "block": "unlock",
+              "family": "Hinge",
+              "pattern": "Hinge",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX523",
+              "block": "tabata",
+              "family": "Core",
+              "pattern": "Core",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX315",
+              "block": "tabata",
+              "family": "Core",
+              "pattern": "Anti-Rotation",
+              "equipment_ok": true
+            },
+            {
+              "id": "EXW021",
+              "block": "warmup",
+              "family": "Squat",
+              "pattern": "Squat",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX442",
+              "block": "warmup",
+              "family": "Locomotion",
+              "pattern": "Locomotion",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX478",
+              "block": "skill",
+              "family": "Squat",
+              "pattern": "Squat",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX314",
+              "block": "wod",
+              "family": "Locomotion",
+              "pattern": "Locomotion",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX144",
+              "block": "wod",
+              "family": "Conditioning",
+              "pattern": "Conditioning",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX406",
+              "block": "wod",
+              "family": "Pull",
+              "pattern": "Pull Horizontal",
+              "equipment_ok": true
+            }
+          ]
+        }
+      },
+      {
+        "cas": 3,
+        "plan": {
+          "reason": null,
+          "status": "READY",
+          "exercises": [
+            {
+              "id": "EX421",
+              "block": "unlock",
+              "family": "Mobility",
+              "pattern": "Mobility",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX430",
+              "block": "unlock",
+              "family": "Hinge",
+              "pattern": "Hinge",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX523",
+              "block": "tabata",
+              "family": "Core",
+              "pattern": "Core",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX315",
+              "block": "tabata",
+              "family": "Core",
+              "pattern": "Anti-Rotation",
+              "equipment_ok": true
+            },
+            {
+              "id": "EXW022",
+              "block": "warmup",
+              "family": "Jump",
+              "pattern": "Jump",
+              "equipment_ok": true
+            },
+            {
+              "id": "EXW001",
+              "block": "warmup",
+              "family": "Conditioning",
+              "pattern": "Conditioning",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX450",
+              "block": "wod",
+              "family": "Push",
+              "pattern": "Push Vertical",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX144",
+              "block": "wod",
+              "family": "Conditioning",
+              "pattern": "Conditioning",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX419",
+              "block": "wod",
+              "family": "Jump",
+              "pattern": "Jump",
+              "equipment_ok": true
+            }
+          ]
+        }
+      },
+      {
+        "cas": 4,
+        "plan": {
+          "reason": null,
+          "status": "READY",
+          "exercises": [
+            {
+              "id": "EX421",
+              "block": "unlock",
+              "family": "Mobility",
+              "pattern": "Mobility",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX430",
+              "block": "unlock",
+              "family": "Hinge",
+              "pattern": "Hinge",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX523",
+              "block": "tabata",
+              "family": "Core",
+              "pattern": "Core",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX315",
+              "block": "tabata",
+              "family": "Core",
+              "pattern": "Anti-Rotation",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX429",
+              "block": "warmup",
+              "family": "Hinge",
+              "pattern": "Hinge",
+              "equipment_ok": true
+            },
+            {
+              "id": "EXW002",
+              "block": "warmup",
+              "family": "Conditioning",
+              "pattern": "Conditioning",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX401",
+              "block": "wod",
+              "family": "Hinge",
+              "pattern": "Hinge",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX148",
+              "block": "wod",
+              "family": "Conditioning",
+              "pattern": "Conditioning",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX454",
+              "block": "wod",
+              "family": "Push",
+              "pattern": "Push Horizontal",
+              "equipment_ok": true
+            }
+          ]
+        }
+      },
+      {
+        "cas": 5,
+        "plan": {
+          "reason": null,
+          "status": "READY",
+          "exercises": [
+            {
+              "id": "EX421",
+              "block": "unlock",
+              "family": "Mobility",
+              "pattern": "Mobility",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX430",
+              "block": "unlock",
+              "family": "Hinge",
+              "pattern": "Hinge",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX523",
+              "block": "tabata",
+              "family": "Core",
+              "pattern": "Core",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX315",
+              "block": "tabata",
+              "family": "Core",
+              "pattern": "Anti-Rotation",
+              "equipment_ok": true
+            },
+            {
+              "id": "EXW021",
+              "block": "warmup",
+              "family": "Squat",
+              "pattern": "Squat",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX442",
+              "block": "warmup",
+              "family": "Locomotion",
+              "pattern": "Locomotion",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX478",
+              "block": "skill",
+              "family": "Squat",
+              "pattern": "Squat",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX314",
+              "block": "wod",
+              "family": "Locomotion",
+              "pattern": "Locomotion",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX144",
+              "block": "wod",
+              "family": "Conditioning",
+              "pattern": "Conditioning",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX406",
+              "block": "wod",
+              "family": "Pull",
+              "pattern": "Pull Horizontal",
+              "equipment_ok": true
+            }
+          ]
+        }
+      },
+      {
+        "cas": 6,
+        "plan": {
+          "reason": null,
+          "status": "READY",
+          "exercises": [
+            {
+              "id": "EX421",
+              "block": "unlock",
+              "family": "Mobility",
+              "pattern": "Mobility",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX430",
+              "block": "unlock",
+              "family": "Hinge",
+              "pattern": "Hinge",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX523",
+              "block": "tabata",
+              "family": "Core",
+              "pattern": "Core",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX315",
+              "block": "tabata",
+              "family": "Core",
+              "pattern": "Anti-Rotation",
+              "equipment_ok": true
+            },
+            {
+              "id": "EXW022",
+              "block": "warmup",
+              "family": "Jump",
+              "pattern": "Jump",
+              "equipment_ok": true
+            },
+            {
+              "id": "EXW001",
+              "block": "warmup",
+              "family": "Conditioning",
+              "pattern": "Conditioning",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX450",
+              "block": "wod",
+              "family": "Push",
+              "pattern": "Push Vertical",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX144",
+              "block": "wod",
+              "family": "Conditioning",
+              "pattern": "Conditioning",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX419",
+              "block": "wod",
+              "family": "Jump",
+              "pattern": "Jump",
+              "equipment_ok": true
+            }
+          ]
+        }
+      },
+      {
+        "cas": 7,
+        "plan": {
+          "reason": null,
+          "status": "READY",
+          "exercises": [
+            {
+              "id": "EX421",
+              "block": "unlock",
+              "family": "Mobility",
+              "pattern": "Mobility",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX430",
+              "block": "unlock",
+              "family": "Hinge",
+              "pattern": "Hinge",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX523",
+              "block": "tabata",
+              "family": "Core",
+              "pattern": "Core",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX315",
+              "block": "tabata",
+              "family": "Core",
+              "pattern": "Anti-Rotation",
+              "equipment_ok": true
+            },
+            {
+              "id": "EXW021",
+              "block": "warmup",
+              "family": "Squat",
+              "pattern": "Squat",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX006",
+              "block": "warmup",
+              "family": "Push",
+              "pattern": "Push Horizontal",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX478",
+              "block": "skill",
+              "family": "Squat",
+              "pattern": "Squat",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX009",
+              "block": "wod",
+              "family": "Push",
+              "pattern": "Push Horizontal",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX033",
+              "block": "wod",
+              "family": "Squat",
+              "pattern": "Squat",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX406",
+              "block": "wod",
+              "family": "Pull",
+              "pattern": "Pull Horizontal",
+              "equipment_ok": true
+            }
+          ]
+        }
+      },
+      {
+        "cas": 8,
+        "plan": {
+          "reason": null,
+          "status": "READY",
+          "exercises": [
+            {
+              "id": "EX421",
+              "block": "unlock",
+              "family": "Mobility",
+              "pattern": "Mobility",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX430",
+              "block": "unlock",
+              "family": "Hinge",
+              "pattern": "Hinge",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX523",
+              "block": "tabata",
+              "family": "Core",
+              "pattern": "Core",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX315",
+              "block": "tabata",
+              "family": "Core",
+              "pattern": "Anti-Rotation",
+              "equipment_ok": true
+            },
+            {
+              "id": "EXW021",
+              "block": "warmup",
+              "family": "Squat",
+              "pattern": "Squat",
+              "equipment_ok": true
+            },
+            {
+              "id": "EXW006",
+              "block": "warmup",
+              "family": "Push",
+              "pattern": "Push Vertical",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX478",
+              "block": "skill",
+              "family": "Squat",
+              "pattern": "Squat",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX454",
+              "block": "wod",
+              "family": "Push",
+              "pattern": "Push Horizontal",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX148",
+              "block": "wod",
+              "family": "Conditioning",
+              "pattern": "Conditioning",
+              "equipment_ok": true
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "env": "HOME",
+    "phase": "variantes",
+    "generations": 8,
+    "pretes": 8,
+    "extraction_vide": 0,
+    "exercices": 76,
+    "exercices_hors_preparation": 44,
+    "poussees_horizontales_hors_preparation": 4,
+    "variantes_retenues": 0,
+    "materiel_incompatible": 0,
+    "preuves": [
+      {
+        "cas": 1,
+        "plan": {
+          "reason": null,
+          "status": "READY",
+          "exercises": [
+            {
+              "id": "EX421",
+              "block": "unlock",
+              "family": "Mobility",
+              "pattern": "Mobility",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX430",
+              "block": "unlock",
+              "family": "Hinge",
+              "pattern": "Hinge",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX523",
+              "block": "tabata",
+              "family": "Core",
+              "pattern": "Core",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX315",
+              "block": "tabata",
+              "family": "Core",
+              "pattern": "Anti-Rotation",
+              "equipment_ok": true
+            },
+            {
+              "id": "EXW021",
+              "block": "warmup",
+              "family": "Squat",
+              "pattern": "Squat",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX006",
+              "block": "warmup",
+              "family": "Push",
+              "pattern": "Push Horizontal",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX478",
+              "block": "skill",
+              "family": "Squat",
+              "pattern": "Squat",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX009",
+              "block": "wod",
+              "family": "Push",
+              "pattern": "Push Horizontal",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX033",
+              "block": "wod",
+              "family": "Squat",
+              "pattern": "Squat",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX406",
+              "block": "wod",
+              "family": "Pull",
+              "pattern": "Pull Horizontal",
+              "equipment_ok": true
+            }
+          ]
+        }
+      },
+      {
+        "cas": 2,
+        "plan": {
+          "reason": null,
+          "status": "READY",
+          "exercises": [
+            {
+              "id": "EX421",
+              "block": "unlock",
+              "family": "Mobility",
+              "pattern": "Mobility",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX430",
+              "block": "unlock",
+              "family": "Hinge",
+              "pattern": "Hinge",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX523",
+              "block": "tabata",
+              "family": "Core",
+              "pattern": "Core",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX315",
+              "block": "tabata",
+              "family": "Core",
+              "pattern": "Anti-Rotation",
+              "equipment_ok": true
+            },
+            {
+              "id": "EXW021",
+              "block": "warmup",
+              "family": "Squat",
+              "pattern": "Squat",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX442",
+              "block": "warmup",
+              "family": "Locomotion",
+              "pattern": "Locomotion",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX478",
+              "block": "skill",
+              "family": "Squat",
+              "pattern": "Squat",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX314",
+              "block": "wod",
+              "family": "Locomotion",
+              "pattern": "Locomotion",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX144",
+              "block": "wod",
+              "family": "Conditioning",
+              "pattern": "Conditioning",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX406",
+              "block": "wod",
+              "family": "Pull",
+              "pattern": "Pull Horizontal",
+              "equipment_ok": true
+            }
+          ]
+        }
+      },
+      {
+        "cas": 3,
+        "plan": {
+          "reason": null,
+          "status": "READY",
+          "exercises": [
+            {
+              "id": "EX421",
+              "block": "unlock",
+              "family": "Mobility",
+              "pattern": "Mobility",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX430",
+              "block": "unlock",
+              "family": "Hinge",
+              "pattern": "Hinge",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX523",
+              "block": "tabata",
+              "family": "Core",
+              "pattern": "Core",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX315",
+              "block": "tabata",
+              "family": "Core",
+              "pattern": "Anti-Rotation",
+              "equipment_ok": true
+            },
+            {
+              "id": "EXW022",
+              "block": "warmup",
+              "family": "Jump",
+              "pattern": "Jump",
+              "equipment_ok": true
+            },
+            {
+              "id": "EXW001",
+              "block": "warmup",
+              "family": "Conditioning",
+              "pattern": "Conditioning",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX450",
+              "block": "wod",
+              "family": "Push",
+              "pattern": "Push Vertical",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX144",
+              "block": "wod",
+              "family": "Conditioning",
+              "pattern": "Conditioning",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX419",
+              "block": "wod",
+              "family": "Jump",
+              "pattern": "Jump",
+              "equipment_ok": true
+            }
+          ]
+        }
+      },
+      {
+        "cas": 4,
+        "plan": {
+          "reason": null,
+          "status": "READY",
+          "exercises": [
+            {
+              "id": "EX421",
+              "block": "unlock",
+              "family": "Mobility",
+              "pattern": "Mobility",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX430",
+              "block": "unlock",
+              "family": "Hinge",
+              "pattern": "Hinge",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX523",
+              "block": "tabata",
+              "family": "Core",
+              "pattern": "Core",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX315",
+              "block": "tabata",
+              "family": "Core",
+              "pattern": "Anti-Rotation",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX429",
+              "block": "warmup",
+              "family": "Hinge",
+              "pattern": "Hinge",
+              "equipment_ok": true
+            },
+            {
+              "id": "EXW002",
+              "block": "warmup",
+              "family": "Conditioning",
+              "pattern": "Conditioning",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX401",
+              "block": "wod",
+              "family": "Hinge",
+              "pattern": "Hinge",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX148",
+              "block": "wod",
+              "family": "Conditioning",
+              "pattern": "Conditioning",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX454",
+              "block": "wod",
+              "family": "Push",
+              "pattern": "Push Horizontal",
+              "equipment_ok": true
+            }
+          ]
+        }
+      },
+      {
+        "cas": 5,
+        "plan": {
+          "reason": null,
+          "status": "READY",
+          "exercises": [
+            {
+              "id": "EX421",
+              "block": "unlock",
+              "family": "Mobility",
+              "pattern": "Mobility",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX430",
+              "block": "unlock",
+              "family": "Hinge",
+              "pattern": "Hinge",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX523",
+              "block": "tabata",
+              "family": "Core",
+              "pattern": "Core",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX315",
+              "block": "tabata",
+              "family": "Core",
+              "pattern": "Anti-Rotation",
+              "equipment_ok": true
+            },
+            {
+              "id": "EXW021",
+              "block": "warmup",
+              "family": "Squat",
+              "pattern": "Squat",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX442",
+              "block": "warmup",
+              "family": "Locomotion",
+              "pattern": "Locomotion",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX478",
+              "block": "skill",
+              "family": "Squat",
+              "pattern": "Squat",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX314",
+              "block": "wod",
+              "family": "Locomotion",
+              "pattern": "Locomotion",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX144",
+              "block": "wod",
+              "family": "Conditioning",
+              "pattern": "Conditioning",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX406",
+              "block": "wod",
+              "family": "Pull",
+              "pattern": "Pull Horizontal",
+              "equipment_ok": true
+            }
+          ]
+        }
+      },
+      {
+        "cas": 6,
+        "plan": {
+          "reason": null,
+          "status": "READY",
+          "exercises": [
+            {
+              "id": "EX421",
+              "block": "unlock",
+              "family": "Mobility",
+              "pattern": "Mobility",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX430",
+              "block": "unlock",
+              "family": "Hinge",
+              "pattern": "Hinge",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX523",
+              "block": "tabata",
+              "family": "Core",
+              "pattern": "Core",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX315",
+              "block": "tabata",
+              "family": "Core",
+              "pattern": "Anti-Rotation",
+              "equipment_ok": true
+            },
+            {
+              "id": "EXW022",
+              "block": "warmup",
+              "family": "Jump",
+              "pattern": "Jump",
+              "equipment_ok": true
+            },
+            {
+              "id": "EXW001",
+              "block": "warmup",
+              "family": "Conditioning",
+              "pattern": "Conditioning",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX450",
+              "block": "wod",
+              "family": "Push",
+              "pattern": "Push Vertical",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX144",
+              "block": "wod",
+              "family": "Conditioning",
+              "pattern": "Conditioning",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX419",
+              "block": "wod",
+              "family": "Jump",
+              "pattern": "Jump",
+              "equipment_ok": true
+            }
+          ]
+        }
+      },
+      {
+        "cas": 7,
+        "plan": {
+          "reason": null,
+          "status": "READY",
+          "exercises": [
+            {
+              "id": "EX421",
+              "block": "unlock",
+              "family": "Mobility",
+              "pattern": "Mobility",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX430",
+              "block": "unlock",
+              "family": "Hinge",
+              "pattern": "Hinge",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX523",
+              "block": "tabata",
+              "family": "Core",
+              "pattern": "Core",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX315",
+              "block": "tabata",
+              "family": "Core",
+              "pattern": "Anti-Rotation",
+              "equipment_ok": true
+            },
+            {
+              "id": "EXW021",
+              "block": "warmup",
+              "family": "Squat",
+              "pattern": "Squat",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX006",
+              "block": "warmup",
+              "family": "Push",
+              "pattern": "Push Horizontal",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX478",
+              "block": "skill",
+              "family": "Squat",
+              "pattern": "Squat",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX009",
+              "block": "wod",
+              "family": "Push",
+              "pattern": "Push Horizontal",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX033",
+              "block": "wod",
+              "family": "Squat",
+              "pattern": "Squat",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX406",
+              "block": "wod",
+              "family": "Pull",
+              "pattern": "Pull Horizontal",
+              "equipment_ok": true
+            }
+          ]
+        }
+      },
+      {
+        "cas": 8,
+        "plan": {
+          "reason": null,
+          "status": "READY",
+          "exercises": [
+            {
+              "id": "EX421",
+              "block": "unlock",
+              "family": "Mobility",
+              "pattern": "Mobility",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX430",
+              "block": "unlock",
+              "family": "Hinge",
+              "pattern": "Hinge",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX523",
+              "block": "tabata",
+              "family": "Core",
+              "pattern": "Core",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX315",
+              "block": "tabata",
+              "family": "Core",
+              "pattern": "Anti-Rotation",
+              "equipment_ok": true
+            },
+            {
+              "id": "EXW021",
+              "block": "warmup",
+              "family": "Squat",
+              "pattern": "Squat",
+              "equipment_ok": true
+            },
+            {
+              "id": "EXW006",
+              "block": "warmup",
+              "family": "Push",
+              "pattern": "Push Vertical",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX478",
+              "block": "skill",
+              "family": "Squat",
+              "pattern": "Squat",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX454",
+              "block": "wod",
+              "family": "Push",
+              "pattern": "Push Horizontal",
+              "equipment_ok": true
+            },
+            {
+              "id": "EX148",
+              "block": "wod",
+              "family": "Conditioning",
+              "pattern": "Conditioning",
+              "equipment_ok": true
+            }
+          ]
+        }
+      }
+    ]
+  }
+]

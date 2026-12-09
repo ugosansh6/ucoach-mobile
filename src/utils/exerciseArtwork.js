@@ -1,3 +1,5 @@
+import catalogueV23 from '../constants/exerciseCatalogueV23.json';
+
 // Open Exercise Illustrations, CC0 1.0; audited candidates only (#48).
 // Pinned source: 2786aefa4b36a08faeca8114e0d1eb0af3ef6732. These are static positions, not animations.
 // A = candidate for DEV visual review, not a coach-certified movement.
@@ -716,9 +718,15 @@ function ugerodFrames(id) {
   return typeof id==='string' && Object.hasOwn(UGEROD_FEMALE_ARTWORK,id) ? UGEROD_FEMALE_ARTWORK[id] : null;
 }
 
+function qualificationFrames(id) {
+  return typeof id === 'string' && Object.hasOwn(catalogueV23, id) ? catalogueV23[id].frames : [];
+}
+
 export function exerciseArtworkPath(id, existing = null) {
   // Preserve explicit, valid catalogue images if supplied in the future.
   if (typeof existing === 'string' && /^https:\/\//i.test(existing)) return existing;
+  const [qualificationFrame] = qualificationFrames(id);
+  if (qualificationFrame) return qualificationFrame.uri;
   const own = ugerodFrames(id);
   if (own) return ugerodUri(own[0]);
   return typeof id === 'string' && Object.hasOwn(EXERCISE_ARTWORK,id) ? SOURCE + EXERCISE_ARTWORK[id] : null;
@@ -1453,6 +1461,10 @@ export function exerciseArtworkFrames(id, existing = null) {
   const mapped = exerciseArtworkPath(id);
   const effective = exerciseArtworkPath(id,existing);
   if (!effective) return [];
+  const qualification = qualificationFrames(id);
+  if (qualification.length && effective === mapped) {
+    return qualification.map(frame => ({ ...frame, label: FRAME_LABELS[frame.key] }));
+  }
   const own = ugerodFrames(id);
   if (own && effective === mapped) return own.map(frame=>({key:frame.key,label:FRAME_LABELS[frame.key],uri:ugerodUri(frame),character:'female'}));
   if (!mapped || effective !== mapped || POSITION_ONLY.has(id)) return [{key:'position',label:'Position',uri:effective}];

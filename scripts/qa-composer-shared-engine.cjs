@@ -31,7 +31,7 @@ check('strength count is owned by backend, not a duration threshold',()=>{
  assert.match(service,/week_composer_strength_autopick_v2/);
  assert.match(service,/week_composer_strength_authority_v2/);
  assert.match(service,/if \(blockType === 'STRENGTH'\) \{\s*\/\/ Eight is the existing Composer draft/);
- assert.match(ui,/proposal\.selected_exercises\.map/);
+ assert.match(ui,/defaults\.STRENGTH\s*=\s*\(proposal\?\.selected_exercises\s*\?\?\s*\[\]\)\.map\(\(item\)\s*=>\s*item\.id\)/);
  assert.match(ui,/getComposerStrengthAutoPick\(/);
  assert.match(ui,/getComposerStrengthAssessment\(/);
 });
@@ -41,9 +41,11 @@ check('live environment-aware duration semantics',()=>{
  assert.match(service,/p_environment_code: environmentCode/);
 });
 check('failed or stale preview blocks persistence before week item mutation',()=>{
- const gate = ui.indexOf('JSON.stringify(buildCurrentDraft()) !== previewSignature');
- const sideEffect = ui.indexOf('let planItemId = selectedItem?.planItemId');
- assert.ok(gate>=0 && sideEffect>gate);
+ const saveHandler = ui.slice(ui.indexOf('async function addToWeek('), ui.indexOf('  if (loading) {', ui.indexOf('async function addToWeek(')));
+ const gate = saveHandler.indexOf('JSON.stringify(buildCurrentDraft()) !== previewSignature');
+ for(const effect of ['await saveComposerDraft(', 'await createAndSaveComposer(']) {
+   assert.ok(gate>=0 && saveHandler.indexOf(effect)>gate, effect);
+ }
  assert.match(ui,/previewSignature !== JSON.stringify\(buildCurrentDraft\(\)\)/);
  assert.match(preview,/NEEDS_RECOMPOSITION/);
 });

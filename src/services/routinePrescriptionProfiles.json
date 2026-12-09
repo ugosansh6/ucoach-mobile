@@ -221,5 +221,10 @@
   "RTN_SUPPORTED_CALF_RAISE": {"units":["REPS"],"side":"none","tags":[]},
   "RTN_SUPPORTED_SINGLE_LEG_BALANCE": {"units":["TIME"],"side":"one","hold":true,"interval":true,"tags":[]},
   "RTN_WRIST_EXTENSOR_STRETCH": {"units":["TIME"],"side":"one","hold":true,"tags":["MOBILITY:static"]},
-  "RTN_WRIST_FLEXOR_STRETCH": {"units":["TIME"],"side":"one","hold":true,"tags":["MOBILITY:static"]}
+  "RTN_WRIST_FLEXOR_STRETCH": {"units":["TIME"],"side":"one","hold":true,"tags":["MOBILITY:static"]},
+  "RTN_COBRA_STRETCH": {"units":["TIME"],"side":"none","hold":true,"tags":["MOBILITY:static"]},
+  "RTN_STANDING_HAMSTRING_STRETCH": {"units":["TIME"],"side":"one","hold":true,"tags":["MOBILITY:static"]},
+  "RTN_THORACIC_EXTENSIONS": {"units":["REPS"],"side":"none","tags":["MOBILITY:dynamic"]},
+  "RTN_NINETY_NINETY_HIP_STRETCH": {"units":["TIME"],"side":"one","hold":true,"tags":["MOBILITY:static"]},
+  "RTN_FOAM_ROLLING_UPPER_BACK": {"units":["TIME"],"side":"none","tags":["MOBILITY:rolling"]}
 }

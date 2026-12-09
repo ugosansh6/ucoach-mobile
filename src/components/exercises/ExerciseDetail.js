@@ -12,6 +12,7 @@ import { StatusBar } from 'expo-status-bar';
 import { fontFamilies } from '../../constants/typography';
 import MannequinMuscleMap from '../body/mannequin/MannequinMuscleMap';
 import { getExerciseMuscles } from '../../services/exerciseService';
+import { isDedicatedRoutineExerciseId } from '../../services/routineCatalogue';
 import { exerciseRegionLabel, exerciseImageUri } from '../../utils/exerciseCatalogue';
 
 import { MUSCLE_NAMES, PRIMARY_MUSCLE_COLOR, SECONDARY_MUSCLE_COLOR, exerciseDetailMuscles } from '../../utils/exerciseDetailMuscles';
@@ -27,8 +28,9 @@ export default function ExerciseDetail({ visible=true, embedded=false, exercise,
   const [viewer,setViewer]=useState(null);
   const [artwork,setArtwork]=useState(null);
   const id=exercise?.id;
-  const muscleKey=JSON.stringify([id,retry]);
-  const hasMuscleQuery=Boolean(id&&!exercise?.routineOnly);
+  const routine=Boolean(exercise?.routineOnly);
+  const muscleKey=JSON.stringify([id,routine,retry]);
+  const hasMuscleQuery=Boolean(id&&(!routine||isDedicatedRoutineExerciseId(id)));
   const currentMuscles=muscleResult?.key===muscleKey?muscleResult:null;
   const muscleState=hasMuscleQuery?(currentMuscles?.state??'loading'):'ready';
   const frames=exerciseArtworkFrames(id,exerciseImageUri(exercise));
@@ -46,10 +48,10 @@ export default function ExerciseDetail({ visible=true, embedded=false, exercise,
   useEffect(()=>{
     if(!hasMuscleQuery)return;
     let active=true;
-    getExerciseMuscles(id).then(rows=>{if(active)setMuscleResult({key:muscleKey,state:'ready',rows});})
+    getExerciseMuscles(id,{routine}).then(rows=>{if(active)setMuscleResult({key:muscleKey,state:'ready',rows});})
       .catch(()=>{if(active)setMuscleResult({key:muscleKey,state:'error'});});
     return ()=>{active=false;};
-  },[id,hasMuscleQuery,muscleKey]);
+  },[id,routine,hasMuscleQuery,muscleKey]);
   if(!exercise)return null;
   const {primary,secondary,colorsByMuscle,unmapped}=exerciseDetailMuscles(hasMuscleQuery?currentMuscles?.rows:[]);
   const description=normalizeExerciseDetailText(exercise.description);

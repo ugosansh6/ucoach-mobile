@@ -1,0 +1,341 @@
+{
+  "calendar_date": "2026-12-08",
+  "reference_commit": "7406d867b9d096845d984a4846cddc1d89040e76",
+  "postgres": "17.12 (Debian 17.12-0+deb13u1)",
+  "work_mem": "2184kB",
+  "equal_selected_payloads": {
+    "jit_only": 18,
+    "final_home": 18
+  },
+  "phases": {
+    "v22_reference": {
+      "generation_count": 18,
+      "ready_and_compatible": 18,
+      "warm_summary": [
+        {
+          "ready": 12,
+          "max_ms": 19175.15,
+          "p95_ms": 19085.76,
+          "samples": 12,
+          "anomalies": 0,
+          "median_ms": 13805.01,
+          "environment": "HOME"
+        }
+      ],
+      "calls": {
+        "c2_candidate_pool_v2": 135,
+        "c4_shared_composition_repair_pool_v1": 66
+      },
+      "samples_ms": {
+        "maison-complet": [
+          14370.83,
+          14159.53,
+          14014.93
+        ],
+        "maison-complet-barre": [
+          19148.59,
+          19175.15,
+          19012.63
+        ],
+        "maison-complet-court": [
+          9023.29,
+          9547.56,
+          9488.68
+        ],
+        "maison-complet-genou": [
+          10150.86,
+          9715.34,
+          10013.92
+        ],
+        "maison-complet-historique": [
+          13548.05,
+          14024.83,
+          14014.81
+        ],
+        "maison-haut": [
+          13851.96,
+          13262.51,
+          13595.21
+        ]
+      }
+    },
+    "jit_only": {
+      "generation_count": 18,
+      "ready_and_compatible": 18,
+      "warm_summary": [
+        {
+          "ready": 12,
+          "max_ms": 4097.39,
+          "p95_ms": 4087.28,
+          "samples": 12,
+          "anomalies": 0,
+          "median_ms": 2316.05,
+          "environment": "HOME"
+        }
+      ],
+      "calls": {
+        "c2_candidate_pool_v2": 135,
+        "c4_shared_composition_repair_pool_v1": 66
+      },
+      "samples_ms": {
+        "maison-complet": [
+          3510.39,
+          2635.17,
+          2513.25
+        ],
+        "maison-complet-barre": [
+          4048.47,
+          4079.01,
+          4097.39
+        ],
+        "maison-complet-court": [
+          1744.25,
+          1843.36,
+          1760.39
+        ],
+        "maison-complet-genou": [
+          2190.4,
+          2162.4,
+          2113.67
+        ],
+        "maison-complet-historique": [
+          2440.01,
+          2451.39,
+          2608.04
+        ],
+        "maison-haut": [
+          2345.72,
+          2180.7,
+          2143.92
+        ]
+      }
+    },
+    "family_and_profile_update": {
+      "generation_count": 18,
+      "ready_and_compatible": 18,
+      "warm_summary": [
+        {
+          "ready": 12,
+          "max_ms": 4564.19,
+          "p95_ms": 4368.61,
+          "samples": 12,
+          "anomalies": 0,
+          "median_ms": 2513.86,
+          "environment": "HOME"
+        }
+      ],
+      "calls": {
+        "c2_candidate_pool_v2": 126,
+        "c4_shared_composition_repair_pool_v1": 57
+      },
+      "samples_ms": {
+        "maison-complet": [
+          3244.06,
+          2686.84,
+          2708.22
+        ],
+        "maison-complet-barre": [
+          4404.99,
+          4208.59,
+          4564.19
+        ],
+        "maison-complet-court": [
+          2141.97,
+          2176.22,
+          2139.93
+        ],
+        "maison-complet-genou": [
+          2287.76,
+          2398.38,
+          2154.89
+        ],
+        "maison-complet-historique": [
+          3017.51,
+          2731.9,
+          2541.95
+        ],
+        "maison-haut": [
+          2205.59,
+          2485.76,
+          2148.09
+        ]
+      }
+    },
+    "final_home": {
+      "generation_count": 18,
+      "ready_and_compatible": 18,
+      "warm_summary": [
+        {
+          "ready": 12,
+          "max_ms": 4114.72,
+          "p95_ms": 3964.44,
+          "samples": 12,
+          "anomalies": 0,
+          "median_ms": 2355.5,
+          "environment": "HOME"
+        }
+      ],
+      "calls": {
+        "c2_candidate_pool_v2": 99,
+        "c4_shared_composition_repair_pool_v1": 30
+      },
+      "samples_ms": {
+        "maison-complet": [
+          3345.09,
+          2548.18,
+          2574.7
+        ],
+        "maison-complet-barre": [
+          4014.9,
+          3841.49,
+          4114.72
+        ],
+        "maison-complet-court": [
+          2020.69,
+          2076.87,
+          2036.54
+        ],
+        "maison-complet-genou": [
+          2118.56,
+          2164.5,
+          2145.24
+        ],
+        "maison-complet-historique": [
+          2496.48,
+          2412.87,
+          2588.23
+        ],
+        "maison-haut": [
+          2495.1,
+          2298.12,
+          2287.42
+        ]
+      }
+    },
+    "home_edge_limits": {
+      "generation_count": 12,
+      "ready_and_compatible": 12,
+      "warm_summary": [
+        {
+          "ready": 6,
+          "max_ms": 4146.59,
+          "p95_ms": 3923.09,
+          "samples": 6,
+          "anomalies": 0,
+          "median_ms": 2482.51,
+          "environment": "HOME"
+        }
+      ],
+      "calls": {
+        "c2_candidate_pool_v2": 66,
+        "c4_shared_composition_repair_pool_v1": 20
+      },
+      "samples_ms": {
+        "maison-complet": [
+          3041.93,
+          2165.43
+        ],
+        "maison-complet-barre": [
+          4088.73,
+          4146.59
+        ],
+        "maison-complet-court": [
+          1702.72,
+          1756.74
+        ],
+        "maison-complet-genou": [
+          2274.95,
+          2167.31
+        ],
+        "maison-complet-historique": [
+          3306.93,
+          3252.57
+        ],
+        "maison-haut": [
+          2906.85,
+          2797.71
+        ]
+      }
+    },
+    "all_environments": {
+      "generation_count": 16,
+      "ready_and_compatible": 16,
+      "warm_summary": [
+        {
+          "ready": 2,
+          "max_ms": 2314.68,
+          "p95_ms": 2242.79,
+          "samples": 2,
+          "anomalies": 0,
+          "median_ms": 1595.76,
+          "environment": "BOX"
+        },
+        {
+          "ready": 2,
+          "max_ms": 1682.49,
+          "p95_ms": 1637.83,
+          "samples": 2,
+          "anomalies": 0,
+          "median_ms": 1235.9,
+          "environment": "GYM"
+        },
+        {
+          "ready": 2,
+          "max_ms": 2524.27,
+          "p95_ms": 2508.18,
+          "samples": 2,
+          "anomalies": 0,
+          "median_ms": 2363.38,
+          "environment": "HOME"
+        },
+        {
+          "ready": 2,
+          "max_ms": 590.08,
+          "p95_ms": 586.48,
+          "samples": 2,
+          "anomalies": 0,
+          "median_ms": 554.08,
+          "environment": "OUTDOOR"
+        }
+      ],
+      "calls": {
+        "c2_candidate_pool_v2": 56,
+        "c4_shared_composition_repair_pool_v1": 18
+      },
+      "samples_ms": {
+        "box-complet": [
+          2334.09,
+          2314.68
+        ],
+        "box-jambes": [
+          909.96,
+          876.83
+        ],
+        "exterieur-endurance": [
+          640.05,
+          590.08
+        ],
+        "exterieur-reprise": [
+          575.5,
+          518.08
+        ],
+        "maison-complet": [
+          2993.9,
+          2524.27
+        ],
+        "maison-haut": [
+          2411.35,
+          2202.48
+        ],
+        "salle-complet": [
+          1778.8,
+          1682.49
+        ],
+        "salle-haut": [
+          850.81,
+          789.3
+        ]
+      }
+    }
+  }
+}

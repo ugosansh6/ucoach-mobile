@@ -7,7 +7,7 @@ import { ActivityIndicator, FlatList, Pressable, SafeAreaView, Text, TextInput, 
 import { Ionicons } from '@expo/vector-icons';
 import { useUgerodTheme } from '../../src/contexts/UgerodThemeContext';
 import { fontFamilies } from '../../src/constants/typography';
-import { getExercises, getExerciseFavorites, setExerciseFavorite } from '../../src/services/exerciseService';
+import { getExercises, getExercisesByIds, getExerciseFavorites, setExerciseFavorite } from '../../src/services/exerciseService';
 import { exerciseRegionLabel, exerciseMovementLabel, filterExerciseCatalogue } from '../../src/utils/exerciseCatalogue';
 import ExerciseArtwork from '../../src/components/exercises/ExerciseArtwork';
 import ExerciseCatalogueControls from '../../src/components/exercises/ExerciseCatalogueControls';
@@ -20,12 +20,17 @@ export default function LibraryScreen(){
 function ExerciseLibraryScreen() {
   const { colors }=useUgerodTheme();
   const [rows,setRows]=useState([]),[favorites,setFavorites]=useState([]),[filters,setFilters]=useState({search:'',favoritesOnly:false});
+  const [archivedFavorites,setArchivedFavorites]=useState([]);
   const [expanded,setExpanded]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState(''),[retry,setRetry]=useState(0),[busy,setBusy]=useState(null);
   useFocusEffect(useCallback(()=>{let active=true;setLoading(true);setError('');
-    Promise.all([getExercises(),getExerciseFavorites()]).then(([catalogue,ids])=>{if(active){setRows(catalogue);setFavorites(ids)}}).catch(()=>{if(active)setError('Impossible de charger les exercices. Réessaie.');}).finally(()=>{if(active)setLoading(false)});
+    Promise.all([getExercises(),getExerciseFavorites()]).then(async ([catalogue,ids])=>{
+      const visibleIds = new Set(catalogue.map(row => row.id));
+      const archived = await getExercisesByIds(ids.filter(id => !visibleIds.has(id)));
+      if(active){setRows(catalogue);setFavorites(ids);setArchivedFavorites(archived)}
+    }).catch(()=>{if(active)setError('Impossible de charger les exercices. Réessaie.');}).finally(()=>{if(active)setLoading(false)});
     return ()=>{active=false};
   },[retry]));
-  const visible=useMemo(()=>filterExerciseCatalogue(rows,filters,favorites,exerciseSearchMatches),[rows,filters,favorites]);
+  const visible=useMemo(()=>filterExerciseCatalogue(filters.favoritesOnly?[...rows,...archivedFavorites]:rows,filters,favorites,exerciseSearchMatches),[rows,archivedFavorites,filters,favorites]);
   async function toggle(id){if(busy)return;setBusy(id);setError('');try{const selected=await setExerciseFavorite(id,!favorites.includes(id));setFavorites(ids=>selected?[...new Set([...ids,id])]:ids.filter(x=>x!==id));}catch{setError('Le favori n’a pas été enregistré. Réessaie.');}finally{setBusy(null)}}
   const text={color:colors.text,fontFamily:fontFamilies.regular,fontSize:14};
   return <SafeAreaView style={{flex:1,backgroundColor:colors.background}}>

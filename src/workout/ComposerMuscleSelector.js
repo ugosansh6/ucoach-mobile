@@ -1,27 +1,17 @@
 
 /**
- * UGEROD Composer: an interactive intention map, NOT a physiological/fatigue heatmap.
- * Existing muscle IDs M01..M14. Visual palette: orange = primary target,
- * khaki = complementary target, gray = not targeted.
+ * The interactive intention map represents the selected training regions.
  * Anatomy paths are kept in a reusable SVG surface; selection logic stays here.
  */
 import React, { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import AthleticMuscleMap from '../components/body/AthleticMuscleMap';
 import { normalizeComposerRegions, toggleComposerRegion } from '../utils/composerPreferences';
+import { MUSCLE_NAMES, PRIMARY_MUSCLE_COLOR, SECONDARY_MUSCLE_COLOR } from '../utils/exerciseDetailMuscles';
 
-const ORANGE = '#FF6B19';
-// Light secondary khaki, distinct from gray without competing with orange.
-const KHAKI = '#A7B19F';
 const GRAY = '#E4E7E2';
 const STROKE = '#ABB5AA';
 
-export const MUSCLE_NAMES = {
-  M01: 'Pectoraux', M02: 'Grands dorsaux', M03: 'Épaules', M04: 'Biceps',
-  M05: 'Triceps', M06: 'Quadriceps', M07: 'Ischio-jambiers',
-  M08: 'Fessiers', M09: 'Mollets', M10: 'Grands droits',
-  M11: 'Obliques', M12: 'Lombaires', M13: 'Trapèzes',
-};
 export const COMPOSER_TARGETS = [
   { value: null, label: 'UGEROD choisit' },
   { value: 'Upper', label: 'Haut du corps' },
@@ -54,10 +44,10 @@ export default function ComposerMuscleSelector({
   const colorsByMuscle = useMemo(() => {
     const mapped = {};
     for (const region of selectedRegions) {
-      (INTENT_MUSCLES[region]?.secondary ?? []).forEach((id) => { mapped[id] = KHAKI; });
+      (INTENT_MUSCLES[region]?.secondary ?? []).forEach((id) => { mapped[id] = SECONDARY_MUSCLE_COLOR; });
     }
     for (const region of selectedRegions) {
-      (INTENT_MUSCLES[region]?.primary ?? []).forEach((id) => { mapped[id] = ORANGE; });
+      (INTENT_MUSCLES[region]?.primary ?? []).forEach((id) => { mapped[id] = PRIMARY_MUSCLE_COLOR; });
     }
     return mapped;
   }, [JSON.stringify(selectedRegions)]);
@@ -135,8 +125,8 @@ export default function ComposerMuscleSelector({
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 10, alignItems: 'center' }}>
         {[
-          [ORANGE, 'Principal'],
-          [KHAKI, 'Secondaire'],
+          [PRIMARY_MUSCLE_COLOR, 'Principal'],
+          [SECONDARY_MUSCLE_COLOR, 'Secondaire'],
           [GRAY, 'Non ciblé'],
         ].map(([color, label]) => (
           <View key={label} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>

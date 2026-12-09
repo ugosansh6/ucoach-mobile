@@ -14,7 +14,7 @@ const movementCatalogue=raw.dedicated.map(row=>({
 })));
 const equipmentCalls=[];
 const table={
-  equipment_catalog_v2:raw.equipmentView,
+  equipment_catalog_v23:raw.equipmentView,
   equipment:raw.equipment,
 };
 const from=name=>{
@@ -39,11 +39,11 @@ const {analyzePersonalRoutineExercise}=load('services/personalRoutineExerciseAna
 const {getEquipmentCatalog,getPersonalRoutineEquipmentCatalog}=load('services/equipmentService.js');
 async function run(){
   assert.equal((await getEquipmentCatalog()).length,52);
-  assert.deepEqual(equipmentCalls,['equipment_catalog_v2']);
+  assert.deepEqual(equipmentCalls,['equipment_catalog_v23']);
   const equipment=await getPersonalRoutineEquipmentCatalog();
   assert.equal(equipment.length,53);
   assert.equal(equipment.filter(item=>item.id==='E00').length,1);
-  assert.deepEqual(equipmentCalls,['equipment_catalog_v2','equipment_catalog_v2','equipment']);
+  assert.deepEqual(equipmentCalls,['equipment_catalog_v23','equipment_catalog_v23','equipment']);
   const analyze=(text,category='PHYSIO',mechanic='SETS_REPS',catalogue=movementCatalogue)=>
     analyzePersonalRoutineExercise(text,{category,mechanic,catalogue,equipment});
   const inputs=lines('corpus.jsonl');

@@ -1,0 +1,66 @@
+{
+  "exerciseDetail": [
+    "male image",
+    "female image",
+    "no image",
+    "same-model 2D fallback"
+  ],
+  "runtime": [
+    "3×6 each side = 36",
+    "3×30s each side = 180",
+    "60 and 50 kg assistance",
+    "90s with and without distance"
+  ],
+  "renderer": [
+    {
+      "frames": 2,
+      "view": {
+        "azimuth": 0.3,
+        "pitch": 0.09,
+        "zoom": 1
+      },
+      "loadMs": 453.40000000037253,
+      "firstFrameMs": 1165.800000000745,
+      "renderTimes": [
+        550.5,
+        1.099999999627471
+      ],
+      "frameTimes": [
+        838.714,
+        1422.1
+      ],
+      "drawCalls": 5,
+      "triangles": 27490,
+      "contextLost": false,
+      "size": [
+        445,
+        403
+      ]
+    },
+    {
+      "frames": 2,
+      "view": {
+        "azimuth": 0.3,
+        "pitch": 0.09,
+        "zoom": 1
+      },
+      "loadMs": 157.39999999850988,
+      "firstFrameMs": 704.9000000003725,
+      "renderTimes": [
+        411.90000000037253,
+        1
+      ],
+      "frameTimes": [
+        478.5,
+        928.4
+      ],
+      "drawCalls": 7,
+      "triangles": 39114,
+      "contextLost": false,
+      "size": [
+        445,
+        403
+      ]
+    }
+  ]
+}

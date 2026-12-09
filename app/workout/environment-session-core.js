@@ -2,7 +2,7 @@ import PlayerExerciseArtwork from '../../src/components/exercises/PlayerExercise
 import ExerciseDetailText from '../../src/components/exercises/ExerciseDetailText';
 import ExerciseName from '../../src/components/exercises/ExerciseName';
 import { restoreRunningClock, supportsPlayerCheckpoint } from '../../src/utils/composerPlayerProgress';
-import { preparationExecutionForBlock, usesSequentialStrengthExecution } from '../../src/utils/composerSkillExecution';
+import { preparationExecutionForBlock, usesSequentialStrengthExecution, usesMachineAssistance, confirmedSeriesLoad, machineAssistanceLabel, measuredMachineAssistance } from '../../src/utils/composerSkillExecution';
 import PreparationBlockPlayer from '../../src/components/workout/PreparationBlockPlayer';
 import { deriveWodExerciseStatuses, protocolExercisePatch } from '../../src/services/wodRuntimeStatus';
 import { router } from 'expo-router';
@@ -304,7 +304,9 @@ function initialSetDrafts(exercises, block) {
         ? String(existing.find((row) => row.reps != null).reps) : defaultReps,
       sets: Array.from({ length: setCount }, (_, index) => {
         const row = existing?.find?.((value) => Number(value.set_index) === index + 1);
-        return { setIndex: index + 1, load: row?.load_kg != null ? String(row.load_kg) : '',
+        const weight = usesMachineAssistance(exercise) ? row?.assistance_kg : row?.load_kg;
+        return { setIndex: index + 1, load: weight != null ? String(weight) : '',
+          restShortenedBeforeSet: row?.rest_shortened_before_set === true,
           done: row?.status === 'completed' || row?.completed === true };
       }),
     };
@@ -617,7 +619,8 @@ function StrengthBlock({
       [key]: {
         ...(current[key] ?? { reps: '', sets: [] }),
         sets: (current[key]?.sets ?? []).map((row, index) =>
-          index === setIndex ? { ...row, done: !row.done, reps: row.done ? null : optionalNumber(current[key]?.reps) } : row
+          index === setIndex ? { ...row, done: !row.done, reps: row.done ? null : optionalNumber(current[key]?.reps),
+            restShortenedBeforeSet: !row.done && restRuntime?.sessionExerciseId === key && restRuntime?.shortened === true } : row
         ),
       },
     }));
@@ -661,6 +664,8 @@ function StrengthBlock({
         const draft = drafts[key] ?? { reps: '', sets: [] };
         const rows = draft.sets ?? [];
         const loadEnabled = usesLoad(exercise);
+        const machineAssist = usesMachineAssistance(exercise);
+        const assistanceTarget = machineAssist ? machineAssistanceLabel(exercise.prescriptionJson?.assistance_kg) : null;
         const repsEnabled = usesReps(exercise);
         const isActive = activeKey === key;
         const isRefused = statusValue(exercise) === 'not_completed';
@@ -682,6 +687,7 @@ function StrengthBlock({
                 <Text style={gymStyles.exerciseSummary}>
                   {rows.length || '—'} {seriesLabel}
                   {repsEnabled ? ` · ${draft.reps || '—'} reps` : ''}
+                  {assistanceTarget ? ` · ${assistanceTarget}` : ''}
                 </Text>
               </View>
 
@@ -838,19 +844,20 @@ function StrengthBlock({
                           {repsEnabled ? `${draft.reps || '—'} reps` : 'À réaliser'}
                         </Text>
 
-                        {loadEnabled ? (
+                        {loadEnabled || machineAssist ? (
                           <View style={gymStyles.loadInputWrap}>
                             <TextInput
                               value={row.load}
                               editable={executionEnabled}
                               onChangeText={(value) => updateSetLoad(exercise, index, value)}
+                              accessibilityLabel={machineAssist ? 'Poids d’assistance facultatif (kg)' : 'Charge (kg)'}
                               placeholder="—"
                               placeholderTextColor={themeColors.textMuted}
                               keyboardType="decimal-pad"
                               selectTextOnFocus
                               style={gymStyles.loadInput}
                             />
-                            <Text style={gymStyles.inputSuffix}>kg</Text>
+                            <Text style={gymStyles.inputSuffix}>{machineAssist ? 'kg d’assistance' : 'kg'}</Text>
                           </View>
                         ) : null}
                       </View>
@@ -2448,6 +2455,13 @@ export default function EnvironmentSessionCore({
       }
 
       const completedRows = rows.filter((row) => row.done);
+      const machineAssist = usesMachineAssistance(exercise);
+
+      if (machineAssist && completedRows.some((row) => row.load.trim()
+        && (optionalNumber(row.load) == null || optionalNumber(row.load) < 0))) {
+        Alert.alert('Assistance invalide', 'Indique le contrepoids utilisé, en kg. La valeur peut être de 0 kg.');
+        return;
+      }
 
       if (!partial && completedRows.length !== rows.length) {
         Alert.alert(
@@ -2461,7 +2475,8 @@ export default function EnvironmentSessionCore({
         set_index: row.setIndex,
         status: 'completed',
         reps: row.reps ?? reps,
-        load_kg: row.load.trim() ? numberOr(row.load.replace(',', '.'), null) : null,
+        ...confirmedSeriesLoad({ exercise }, optionalNumber(row.load)),
+        ...(machineAssist && row.restShortenedBeforeSet ? { rest_shortened_before_set: true } : {}),
         rpe: null,
       }));
 
@@ -2469,9 +2484,13 @@ export default function EnvironmentSessionCore({
       updates[key] = {
         status: completionStatus,
         userExecutionStatus: completionStatus,
+        ...(machineAssist && repsEnabled && completedRows.length
+          ? { repsCompleted: gymSets.reduce((total, row) => total + row.reps, 0) }
+          : {}),
         performanceActualJson: {
           ...(exercise.performanceActualJson ?? {}),
           gym_sets: gymSets,
+          ...(machineAssist ? { assistance_kg: null, ...measuredMachineAssistance(gymSets) } : {}),
           source: 'ugerod_gym_player',
           protocol_completed: completedRows.length === rows.length,
         },

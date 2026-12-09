@@ -7,7 +7,9 @@ const {readComposerPreferences} = new Function(preferencesSource.replaceAll('exp
   .replaceAll('export function ', 'function ') + '\nreturn {readComposerPreferences};')();
 const service = fs.readFileSync('src/services/composerService.js','utf8')
   .replace(/import[\s\S]*?from\s+['"][^'"]+['"];\s*/g,'')
-  .replaceAll('export async function ','async function ').replaceAll('export function ','function ');
+  .replaceAll('export async function ','async function ').replaceAll('export function ','function ')
+  + '\n' + fs.readFileSync('src/services/catalogueVisibility.js','utf8').replace(/^export /gm,'');
+const exerciseTable = (table) => ['exercises','exercise_manual_v23','exercise_coach_v23'].includes(table);
 const rows = [
   {id:'upper',name:'Push',display_name:'Push',body_region:'Upper',training_focus:'Strength',selection_weight:10},
   {id:'lower',name:'Squat',display_name:'Squat',body_region:'Lower',training_focus:'Strength',selection_weight:10},
@@ -16,9 +18,9 @@ const rows = [
 const calls=[];
 let rpcReply=()=>({status:'READY',exercises:[]});
 function query(table){
-  const result = table==='exercises' ? rows : [];
+  const result = exerciseTable(table) ? rows : [];
   return {select(){return this;},order(){return this;},limit(){return this;},
-    eq(){return this;},contains(){return this;},in(){return this;},range(){return this;},
+    eq(){return this;},or(){return this;},contains(){return this;},in(){return this;},range(){return this;},
     then(resolve){resolve({data:result,error:null});}};
 }
 function compatibilityFixture(args){return Object.fromEntries(args.p_exercise_ids.map(id=>[id,{equipment_ok:true,environment_ok:true,equipment_ids:[],equipment_groups:[]}]));}
@@ -54,9 +56,9 @@ async function main(){
     selection_weight:1,home_friendly:true,usable_for:i%2?['Skill']:['STRENGTH']}));
   const roleFilters=[];
   const catalogueSupabase={async rpc(name,args){assert.equal(name,'week_composer_exercise_compatibility_v1');assert.ok(args.p_exercise_ids.length<=500);return {data:compatibilityFixture(args)};},from(table){let from=0,to=999;return {
-    select(){return this;},order(){return this;},eq(){return this;},in(){return this;},limit(){return this;},
+    select(){return this;},order(){return this;},eq(){return this;},or(){return this;},in(){return this;},limit(){return this;},
     contains(column,value){roleFilters.push({column,value});return this;},
-    range(a,b){from=a;to=b;return this;},then(resolve){resolve({data:table==='exercises'?catalogueRows.slice(from,to+1):[],error:null});}};}};
+    range(a,b){from=a;to=b;return this;},then(resolve){resolve({data:exerciseTable(table)?catalogueRows.slice(from,to+1):[],error:null});}};}};
   const commonApi=new Function('supabase','getAuthenticatedUserWithRetry','runSupabaseRequestWithAuthRetry','readComposerPreferences',
     service+';return {getComposerExerciseCandidates};')(catalogueSupabase,async()=>({id:'synthetic'}),async fn=>(await fn()).data,readComposerPreferences);
   const skillCatalogue=await commonApi.getComposerExerciseCandidates({...base,limit:3});
@@ -77,7 +79,7 @@ async function main(){
     contains(...args){queryCalls.push(['contains',...args]);return this;},
     limit(...args){queryCalls.push(['limit',...args]);return this;},
     range(a,b){from=a;to=b;return this;},then(resolve){
-      const data=table==='exercises'?[{id:'no-bar',name:'Pull-up',home_friendly:false,body_region:'Upper'}]
+      const data=exerciseTable(table)?[{id:'no-bar',name:'Pull-up',home_friendly:false,body_region:'Upper'}]
         :table==='exercise_equipment'?[{exercise_id:'no-bar',equipment_id:'E01'}]
         :table==='equipment_catalog_v2'?[{id:'E01',name:'Barre'}]:[];
       resolve({data:data.slice(from,to+1),error:null});}};}};
