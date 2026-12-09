@@ -1,6 +1,7 @@
 import ExerciseName from '../../src/components/exercises/ExerciseName';
 import { useExerciseNamePreference } from '../../src/contexts/ExerciseNameContext';
 import { exerciseNameText } from '../../src/utils/exerciseNames';
+import { machineAssistanceLabel } from '../../src/utils/composerSkillExecution';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -263,7 +264,11 @@ function exercisePerformanceItems(workout, completion) {
     let value = null;
     let meta = null;
 
-    if (load != null && load > 0) {
+    const assistance = machineAssistanceLabel(actual.assistance_kg);
+    if (assistance) {
+      value = assistance;
+      meta = reps != null && reps > 0 ? `${Math.round(reps)} REPS` : block;
+    } else if (load != null && load > 0) {
       value = `${compactNumber(load)} KG`;
       meta = reps != null && reps > 0 ? `${Math.round(reps)} REPS` : block;
     } else if (reps != null && reps > 0) {

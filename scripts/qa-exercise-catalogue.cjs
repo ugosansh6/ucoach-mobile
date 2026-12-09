@@ -118,6 +118,8 @@ console.log('PASS V2.3 exact IDs, eight Git blobs, approved positions, and male/
 
 const source=fs.readFileSync('src/services/exerciseService.js','utf8').replace(/import[\s\S]*?from\s+['"][^'"]+['"];\s*/g,'').replaceAll('export const ','const ').replaceAll('export async function ','async function ');
 const calls=[];const data={exercise_muscles:[{exercise_id:'one',muscle_id:'M02',priority:'primary'}],exercises:[{id:'one',name:'Real exercise',body_region:'Upper'}],exercise_equipment:[{exercise_id:'one',equipment_id:'E01'}],equipment:[{id:'E01',name:'Haltère'}],user_exercise_preferences:[{exercise_id:'one',preference_state:'FAVORI'}]};
+data.exercise_library_v23=data.exercises;
+data.exercise_manual_v23=[];
 let profileRpcReady=false;
 const supabase={from(table){let id=null;return {select(){return this},order(){return this},range(){return this},in(){return this},eq(k,v){calls.push([table,k,v]);if(k==='id')id=v;return this},maybeSingle(){return Promise.resolve((data[table]??[]).find(e=>e.id===id)??null)},then(resolve){resolve(data[table]??[])}}},rpc:async(name,args)=>{
  if(name==='catalogue_exercise_back_links_v22'){
@@ -132,9 +134,25 @@ const supabase={from(table){let id=null;return {select(){return this},order(){re
  }
  assert.equal(name,'set_user_exercise_preference_v1');assert.equal(args.p_user_id,'athlete');calls.push([name,args.p_preference_state]);return {status:'SAVED',preference_state:args.p_preference_state};
 }};
-const api=new Function('supabase','getAuthenticatedUserWithRetry','runSupabaseRequestWithAuthRetry','exerciseArtworkPath',source+'\nreturn {getExercises,getExerciseById,getExerciseFavorites,setExerciseFavorite,getExerciseMuscles};')(supabase,async()=>({id:'athlete'}),fn=>fn(),artwork.exerciseArtworkPath);
+const authority=fs.readFileSync('src/services/catalogueVisibility.js','utf8').replace(/^export /gm,'');
+const readCatalogueSurface=new Function(authority+';return readCatalogueSurface;')();
+const api=new Function('supabase','getAuthenticatedUserWithRetry','runSupabaseRequestWithAuthRetry','exerciseArtworkPath',source+'\n'+authority+'\nreturn {getExercises,getExerciseById,getExercisesByIds,getExerciseFavorites,setExerciseFavorite,getExerciseMuscles};')(supabase,async()=>({id:'athlete'}),fn=>fn(),artwork.exerciseArtworkPath);
 (async()=>{const result=await api.getExercises();assert.equal(result.length,1);assert.equal(result[0].name,'Real exercise');assert.deepEqual(result[0].equipmentNames,['Haltère']);assert.equal(result[0].sets,undefined);assert.equal(await api.getExerciseById('missing'),null,'No silent Air Squat fallback');assert.deepEqual(await api.getExerciseFavorites(),['one']);assert.deepEqual(await api.getExerciseMuscles('one'),[{id:'M02',priority:'primary'}]);assert.ok(calls.some(c=>c[0]==='exercise_muscles'&&c[1]==='exercise_id'&&c[2]==='one'));
   assert.deepEqual(await api.getExerciseMuscles('RTN_TEST',{routine:true}),[]);
+  assert.deepEqual(await api.getExercises({manual:true}),[]);
+  assert.deepEqual((await api.getExercisesByIds(['one'])).map(row=>row.id),['one']);
+  const guardedReads=[];
+  const guarded=await readCatalogueSurface('exercise_library_v23','exercises',async (table,qualified,column)=>{
+    guardedReads.push([table,qualified,column]);
+    if (table==='exercise_library_v23') throw {code:'PGRST205'};
+    return column==='library_visible' ? ['visible'] : ['visible','withdrawn'];
+  },'library_visible');
+  assert.deepEqual(guarded,['visible']);
+  assert.deepEqual(guardedReads,[['exercise_library_v23',true,undefined],['exercises',true,'library_visible']]);
+  await assert.rejects(readCatalogueSurface('exercise_library_v23','exercises',async table=>{
+    assert.equal(table,'exercise_library_v23');
+    throw Object.assign(new Error('Permission denied'),{code:'42501'});
+  },'library_visible'),{code:'42501'});
   assert.equal((await api.getExercises({pickerMetadata:true}))[0].isBack,true);
   profileRpcReady=true;
   assert.deepEqual(await api.getExerciseMuscles('RTN_TEST',{routine:true}),[{id:'M19',priority:'primary'}]);

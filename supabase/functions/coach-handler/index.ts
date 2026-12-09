@@ -79,10 +79,14 @@ serve(async (req: Request) => {
     const experience = normalizeExperience(profile?.experience);
     const maxComplexity = getMaxComplexity(experience, readinessScore);
 
-    const { data: inventory, error: inventoryError } = await supabase.rpc(
-      "resolve_user_equipment_inventory",
-      { p_user_id: userId, p_selected_names: equipment, p_policy_key: "c4-final-default" },
-    );
+    const inventoryArgs = { p_user_id: userId, p_selected_names: equipment, p_policy_key: "c4-final-default" };
+    let inventoryResult = await supabase.rpc("resolve_user_equipment_inventory", {
+      ...inventoryArgs, p_environment_code: environmentCode,
+    });
+    if (["PGRST202", "42883"].includes(inventoryResult.error?.code ?? "")) {
+      inventoryResult = await supabase.rpc("resolve_user_equipment_inventory", inventoryArgs);
+    }
+    const { data: inventory, error: inventoryError } = inventoryResult;
     if (inventoryError) throw new Error(inventoryError.message);
 
     if (environmentCode === "GYM" || environmentCode === "OUTDOOR") {

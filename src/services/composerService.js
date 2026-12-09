@@ -5,6 +5,7 @@ import {
 } from '../lib/supabaseAuthRetry';
 import { readComposerPreferences } from '../utils/composerPreferences';
 import { composerFreeSelectionActive, composerFreeSeriesPreviewExercise } from '../utils/composerFreeSelection';
+import { readCatalogueSurface } from './catalogueVisibility';
 
 const ENGINE_POLICY = 'c4-final-default';
 
@@ -112,31 +113,26 @@ export async function getComposerExerciseCandidates({
   }
   const role = BLOCK_ROLE[blockType] ?? 'WOD';
   const commonTrainingCatalogue = manualCatalogue || ['SKILL', 'STRENGTH'].includes(blockType);
-  let query = supabase
-    .from('exercises')
-    .select('id,name,display_name,description,instructions,tips,image_path,exercise_type,difficulty,technical_complexity,movement_pattern,exercise_family,body_region,training_focus,equipment_requirement,selection_weight,usable_for,home_friendly,prescription_type,tabata_eligible,warmup_eligible,warmup_role,wod_role')
-    .order('selection_weight', { ascending: false })
-    .order('id', { ascending: true });
-  if (!commonTrainingCatalogue && !completeAutomaticCatalogue) query = query.limit(targetRegion === 'Back' ? 160 : 80);
-
-  if (blockType === 'WARMUP') query = query.eq('warmup_eligible', true);
-  else if (blockType === 'TABATA') query = query.eq('tabata_eligible', true);
-  else if (!commonTrainingCatalogue) query = query.contains('usable_for', [role]);
-
-  if (!manualCatalogue && String(environmentCode).toUpperCase() === 'HOME') {
-    query = query.eq('home_friendly', true);
-  }
-
-  let exercises;
-  if (commonTrainingCatalogue || completeAutomaticCatalogue) {
-    // Both training contracts explore the same complete catalogue. The shared
-    // authorities still own eligibility and prescription validation.
-    exercises = await readCompleteComposerCatalogue(query);
-  } else {
-    const { data, error } = await query;
-    if (error) throw error;
-    exercises = data;
-  }
+  let exercises=await readCatalogueSurface(manualCatalogue?'exercise_manual_v23':'exercise_coach_v23',
+    'exercises',async (table,qualified,visibilityColumn)=>{
+      let query=supabase.from(table)
+        .select('id,name,display_name,description,instructions,tips,image_path,exercise_type,difficulty,technical_complexity,movement_pattern,exercise_family,body_region,training_focus,equipment_requirement,selection_weight,usable_for,home_friendly,prescription_type,tabata_eligible,warmup_eligible,warmup_role,wod_role')
+        .order('selection_weight', { ascending: false })
+        .order('id', { ascending: true });
+      if (visibilityColumn) query=query.eq(visibilityColumn,true);
+      if (!commonTrainingCatalogue && !completeAutomaticCatalogue) query = query.limit(targetRegion === 'Back' ? 160 : 80);
+      if (blockType==='WARMUP') query=query.eq('warmup_eligible',true);
+      else if (blockType==='TABATA') query=query.eq('tabata_eligible',true);
+      else if (!commonTrainingCatalogue) query=query.contains('usable_for',[role]);
+      else if (!manualCatalogue && qualified) {
+        query=query.or(`catalogue_v23_managed.eq.false,usable_for.cs.{${role}}`);
+      }
+      if (!manualCatalogue && String(environmentCode).toUpperCase()==='HOME') query=query.eq('home_friendly',true);
+      if (commonTrainingCatalogue || completeAutomaticCatalogue) return readCompleteComposerCatalogue(query);
+      const {data,error}=await query;
+      if (error) throw error;
+      return data;
+    },manualCatalogue?'manual_selectable':'coach_selectable');
   if (!manualCatalogue && outdoorGym && environmentCode === 'OUTDOOR' && blockType === 'SKILL') {
     await getAuthenticatedUserWithRetry();
     const ids = await runSupabaseRequestWithAuthRetry(() => supabase.rpc('week_composer_outdoor_gym_catalog_v1'));

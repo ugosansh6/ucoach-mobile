@@ -5,7 +5,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Pressable, Text, TextInput, View } from 'react-native';
 import { useUgerodTheme } from '../../contexts/UgerodThemeContext';
 import { fontFamilies } from '../../constants/typography';
-import { skillElapsed, skillExecutionUnits, skillExecutionUpdates, confirmedSeriesLoad, usesMachineAssistance } from '../../utils/composerSkillExecution';
+import { skillElapsed, skillExecutionUnits, skillExecutionUpdates, confirmedSeriesLoad, usesMachineAssistance, machineAssistanceLabel } from '../../utils/composerSkillExecution';
 import { prescriptionLoadUnit } from '../../utils/composerPresentation';
 import { prescriptionScopeSuffix } from '../../utils/prescriptionDisplay';
 
@@ -20,6 +20,7 @@ export default function ComposerSkillPlayer({ exercises, runtime, onRuntimeChang
   const loadUnit = prescriptionLoadUnit(unit?.exercise?.prescriptionJson?.load_scope);
   const tracking = unit?.exercise.trackingModes ?? unit?.exercise.prescriptionJson?.tracking_modes ?? [];
   const machineAssist = usesMachineAssistance(unit?.exercise);
+  const assistanceTarget = machineAssist ? machineAssistanceLabel(unit?.exercise?.prescriptionJson?.assistance_kg) : null;
   const optionalDistance = Boolean(unit?.seconds && tracking.includes('distance'));
   const confirmation = useRef(null);
   const completion = useRef(false);
@@ -96,6 +97,7 @@ export default function ComposerSkillPlayer({ exercises, runtime, onRuntimeChang
     {unit.instruction?<Text style={text}>{unit.instruction}</Text>:null}
     {unit.tempoDown||unit.tempoPause?<Text style={text}>{unit.tempoDown?'Descente '+unit.tempoDown+' s. ':''}{unit.tempoPause?'Pause '+unit.tempoPause+' s.':''}</Text>:null}
     {unit.rangeMin!=null?<Text style={text}>Fourchette : {unit.rangeMin}–{unit.rangeMax}</Text>:null}
+    {assistanceTarget ? <Text style={text}>Repère pour cette séance · {assistanceTarget}</Text> : null}
     {resting ? <>
       <Text style={{ ...text, fontSize: 32 }}>Repos · {Math.ceil((state.restUntil - now) / 1000)} s</Text>
       {button('Écourter le repos', () => change({ restUntil: null, restShortened: true }), !executionEnabled)}

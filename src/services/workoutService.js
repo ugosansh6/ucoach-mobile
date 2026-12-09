@@ -2,6 +2,7 @@ import { explicitScopedWork, hasSideMention, prescriptionScopeSuffix, executionM
 import { supabase } from '../lib/supabase';
 import { getCurrentPrimaryGoal } from './goalsService';
 import { composerSessionPreferences } from '../utils/composerPreferences';
+import { machineAssistanceLabel } from '../utils/composerSkillExecution';
 import { hydrateComposerPlayerProgress, supportsPlayerCheckpoint } from '../utils/composerPlayerProgress';
 import { loadComposerPlayerProgress, flushComposerPlayerProgress } from './composerPlayerProgressService';
 
@@ -605,6 +606,12 @@ function formatMechanicAwarePrescription(prescription = {}) {
 }
 
 function formatPrescription(exercise) {
+  const description = formatPrescriptionDose(exercise);
+  const assistance = machineAssistanceLabel(readPrescriptionObject(exercise).assistance_kg);
+  return assistance ? `${description} · ${assistance}` : description;
+}
+
+function formatPrescriptionDose(exercise) {
   const prescription =
     readPrescriptionObject(exercise);
 

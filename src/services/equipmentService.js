@@ -3,55 +3,34 @@ import {
   getAuthenticatedUserWithRetry,
   runSupabaseRequestWithAuthRetry,
 } from '../lib/supabaseAuthRetry';
+import { isMissingCatalogueColumn, isMissingCatalogueRpc, readCatalogueSurface } from './catalogueVisibility';
 
 async function getAuthenticatedUser() {
   return getAuthenticatedUserWithRetry();
 }
 
 export async function getEquipmentCatalog() {
-  const {
-    data: categorizedData,
-    error: categorizedError,
-  } = await supabase
-    .from('equipment_catalog_v2')
-    .select(
-      'id, name, category, description, locations, exercise_count'
-    )
-    .order('name', { ascending: true });
+  const read = async (table) => {
+    const categorized = table !== 'equipment';
+    const { data, error } = await supabase.from(table)
+      .select(categorized ? 'id, name, category, description, locations, exercise_count' : 'id, name, category, description')
+      .order(categorized ? 'name' : 'id', { ascending: true });
+    if (error) throw error;
+    return data ?? [];
+  };
+  const data = await readCatalogueSurface('equipment_catalog_v23', 'equipment_catalog_v2', async (table) => {
+    if (table !== 'equipment_catalog_v2') return read(table);
+    const rows = await readCatalogueSurface(table, 'equipment', read);
+    const { data: legacy, error } = await supabase.from('equipment').select('id').eq('catalogue_v23_managed', false);
+    if (error && !isMissingCatalogueColumn(error)) throw error;
+    if (error) return rows;
+    const safeIds = new Set((legacy ?? []).map(item => item.id));
+    return rows.filter(item => safeIds.has(item.id));
+  });
 
-  if (!categorizedError) {
-    return (categorizedData ?? [])
-      .filter(
-        (item) =>
-          item.id === 'E00' ||
-          item.exercise_count === null ||
-          item.exercise_count === undefined ||
-          Number(item.exercise_count) > 0
-      )
-      .map((item) => ({
-        ...item,
-        locations: Array.isArray(item.locations)
-          ? item.locations
-          : [],
-      }));
-  }
-
-  /*
-   * Compatibilité temporaire avec un environnement plus ancien
-   * qui n'aurait pas encore reçu equipment_catalog_v2.
-   */
-  const { data, error } = await supabase
-    .from('equipment')
-    .select('id, name, category, description')
-    .order('id', { ascending: true });
-
-  if (error) {
-    throw categorizedError ?? error;
-  }
-
-  return (data ?? []).map((item) => ({
+  return data.filter(item => item.id === 'E00' || item.exercise_count == null || Number(item.exercise_count) > 0).map((item) => ({
     ...item,
-    locations: [],
+    locations: Array.isArray(item.locations) ? item.locations : [],
   }));
 }
 
@@ -97,42 +76,47 @@ export async function getUserEnvironmentEquipmentPreset(environmentCode = 'HOME'
   }
 
   const user = await getAuthenticatedUser();
-  const data = await runSupabaseRequestWithAuthRetry(() =>
+  const read = (columns) => runSupabaseRequestWithAuthRetry(() =>
     supabase
       .from('user_environment_equipment_presets')
-      .select('equipment_id, created_at, updated_at')
+      .select(columns)
       .eq('user_id', user.id)
       .eq('environment_code', environment)
       .order('equipment_id', { ascending: true })
   );
+  const columns = 'equipment_id, created_at, updated_at';
+  const data = await read(`${columns}, quantity`).catch(error => {
+    if (!isMissingCatalogueColumn(error)) throw error;
+    return read(columns);
+  });
 
   return (data ?? []).map((row) => ({
     ...row,
     inventory_mode: 'non_load',
-    quantity: 1,
+    quantity: row.quantity ?? 1,
     active: true,
   }));
 }
 
-export async function replaceUserEnvironmentEquipmentPreset(environmentCode, equipmentIds) {
+export async function replaceUserEnvironmentEquipmentPreset(environmentCode, rows) {
   await getAuthenticatedUser();
   const environment = normalizeEnvironmentCode(environmentCode);
-  const ids = Array.from(
-    new Set(
-      (Array.isArray(equipmentIds) ? equipmentIds : [])
-        .map((value) => String(value ?? '').trim())
-        .filter((value) => value && value !== 'E00')
-    )
-  );
-
-  const data = await runSupabaseRequestWithAuthRetry(() =>
-    supabase.rpc('replace_user_environment_equipment_preset', {
-      p_environment_code: environment,
-      p_equipment_ids: ids,
-    })
-  );
-
-  return Array.isArray(data) ? data : [];
+  const items = rows.filter(row => row?.equipment_id && row.equipment_id !== 'E00')
+    .map(row => ({ equipment_id: row.equipment_id, quantity: row.quantity ?? 1 }));
+  try {
+    return await runSupabaseRequestWithAuthRetry(() => supabase.rpc('replace_user_environment_equipment_preset_v23', {
+      p_environment_code: environment, p_items: items,
+    }));
+  } catch (error) {
+    if (!isMissingCatalogueRpc(error)) throw error;
+    if (items.some(row => row.quantity !== 1)) {
+      throw new Error('Cet environnement ne peut pas encore enregistrer les quantités.');
+    }
+    const ids = await runSupabaseRequestWithAuthRetry(() => supabase.rpc('replace_user_environment_equipment_preset', {
+      p_environment_code: environment, p_equipment_ids: items.map(row => row.equipment_id),
+    }));
+    return (ids ?? []).map(equipment_id => ({ equipment_id, quantity: 1 }));
+  }
 }
 
 function normalizeInventoryRow(row) {

@@ -3,6 +3,7 @@ import { exerciseArtworkPath } from '../utils/exerciseArtwork';
 import { getAuthenticatedUserWithRetry, runSupabaseRequestWithAuthRetry } from '../lib/supabaseAuthRetry';
 import { getExerciseById, getExerciseFavorites, getExercises } from './exerciseService';
 import { isDedicatedRoutineExerciseId } from './routineCatalogue';
+import { readCatalogueSurface } from './catalogueVisibility';
 
 const fields = 'id,name_fr,name_en,aliases,categories,body_region,area,family,difficulty,description,instructions,equipment_id,equipment_optional,equipment_note,tracking_modes,movement_side,variant_of,equipment(name)';
 
@@ -36,16 +37,19 @@ function toPickerRow(row) {
   };
 }
 
-export async function getDedicatedRoutineCatalogue() {
-  const rows = await runSupabaseRequestWithAuthRetry(() =>
-    supabase.from('routine_catalogue_exercises').select(fields).order('id'));
+export async function getDedicatedRoutineCatalogue({ manual = false } = {}) {
+  const rows = await readCatalogueSurface(manual ? 'routine_manual_v23' : 'routine_library_v23',
+    'routine_catalogue_exercises', (table, qualified, visibilityColumn) => runSupabaseRequestWithAuthRetry(() => {
+      const query = supabase.from(table).select(fields).order('id');
+      return visibilityColumn ? query.eq(visibilityColumn, true) : query;
+    }), manual ? 'manual_selectable' : 'library_visible');
   return (rows ?? []).map(toPickerRow);
 }
 
 export async function getRoutineCatalogue() {
   const [shared, dedicated] = await Promise.all([
-    getExercises({ pickerMetadata: true, routineMetadata: true }),
-    getDedicatedRoutineCatalogue(),
+    getExercises({ pickerMetadata: true, routineMetadata: true, manual: true }),
+    getDedicatedRoutineCatalogue({ manual: true }),
   ]);
   return [...shared, ...dedicated].sort((a, b) => a.name.localeCompare(b.name, 'fr'));
 }

@@ -26,6 +26,17 @@ export function usesMachineAssistance(exercise) {
   return (exercise?.trackingModes ?? exercise?.prescriptionJson?.tracking_modes ?? []).includes('assistance');
 }
 
+export function machineAssistanceLabel(value) {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0
+    ? `${value.toLocaleString('fr-FR')} kg d’assistance` : null;
+}
+
+export function measuredMachineAssistance(series) {
+  const assistance = series[0]?.assistance_kg;
+  return machineAssistanceLabel(assistance) && series.every(row => row.assistance_kg === assistance)
+    ? { assistance_kg: assistance } : {};
+}
+
 // Preserve the unit actually shown when a series load is confirmed.
 export function confirmedSeriesLoad(unit, load) {
   if (usesMachineAssistance(unit?.exercise)) return { assistance_kg: load };
@@ -99,6 +110,7 @@ export function skillExecutionUpdates(exercises, units, results, protocolFinishe
         ? rows.reduce((n, r) => n + (r.distance_meters ?? 0), 0) : null,
       performanceActualJson: { ...(exercise.performanceActualJson ?? {}), [blockType === 'skill' ? 'skill_sets' : ['warmup', 'unlock'].includes(blockType) ? 'warmup_sets' : 'gym_sets']: rows,
         protocol_completed: complete, source: 'composer_skill_player_v1',
+        ...(usesMachineAssistance(exercise) ? { assistance_kg: null, ...measuredMachineAssistance(rows) } : {}),
         ...(testScore != null ? { skill_test_contract: 'skill-contract-v2', skill_objective_type: 'TEST',
           skill_test_metric: testMetric, skill_test_score: testScore, skill_test_unit: exercise.prescriptionJson?.test_score_unit } : {}) },
     }];

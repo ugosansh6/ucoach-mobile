@@ -15,6 +15,7 @@ DOSE_CONTRACT = SQL / 'qualification/20261207110542_catalogue_durees_par_cote_et
 BUNDLE = SQL / 'qualification/catalogue-v23.json'
 BENCHMARK = SQL / 'qa/catalogue_v22_benchmark_local.sql'
 QA = SQL / 'qa/catalogue_v23_local.sql'
+STABILIZATION = sorted((SQL / 'qualification').glob('2026120909*_catalogue_v23_*.sql'))
 
 # This includes published and historical catalogue tables, the V2.2 reference,
 # and representative user tables. There are no real user rows in the fixture.
@@ -41,9 +42,32 @@ select jsonb_object_agg(name, fingerprint) from (
   union all select 'synthetic_profiles',count(*)::text from public.profiles
   union all select 'synthetic_auth',count(*)::text from auth.users
   union all select 'sessions',count(*)::text from public.workout_sessions
+  union all select 'session_exercises',count(*)::text from public.workout_session_exercises
   union all select 'exercise_logs',count(*)::text from public.exercise_logs
   union all select 'favorites',count(*)::text from public.exercise_favorites
+  union all select 'preferences',count(*)::text from public.user_exercise_preferences
+  union all select 'inventory',md5(coalesce(string_agg(to_jsonb(p)::text,E'\n' order by p.user_id,p.environment_code,p.equipment_id),''))
+    from public.user_environment_equipment_presets p
+  union all select 'drafts',count(*)::text from public.user_session_drafts
+  union all select 'sequences',md5(coalesce(string_agg(to_jsonb(s)::text,E'\n' order by s.schemaname,s.sequencename),''))
+    from pg_catalog.pg_sequences s where s.schemaname in ('public','auth','ugerod_private')
+  union all select 'v23_authority',coalesce(to_regnamespace('catalogue_v23')::text,'absent')||coalesce(to_regclass('public.exercise_library_v23')::text,'absent')
 ) sub;
+"""
+
+# A normal nextval survives ROLLBACK. A transactional RESTART gives this single
+# local connection its own sequence state for the lifetime of the test.
+LOCAL_SEQUENCES = """
+do $sequences$
+declare s record;
+begin
+  for s in select * from pg_catalog.pg_sequences
+    where schemaname in ('public','auth','ugerod_private') order by schemaname,sequencename
+  loop
+    execute format('alter sequence %I.%I restart with %s',s.schemaname,s.sequencename,
+      coalesce(s.last_value+s.increment_by,s.start_value));
+  end loop;
+end $sequences$;
 """
 
 LOCAL_GUARD = """
@@ -76,7 +100,9 @@ def main():
     cli.add_argument('--socket', type=Path, required=True)
     cli.add_argument('--port', required=True, type=int)
     cli.add_argument('--psql', default='psql')
-    cli.add_argument('--mode', choices=('qa', 'baseline', 'closed', 'candidate'), default='qa')
+    cli.add_argument('--mode', choices=('qa', 'baseline', 'closed', 'candidate', 'stabilized', 'stabilized-control', 'stabilization-qa'), default='qa')
+    cli.add_argument('--targeted', action='store_true', help='Use the matched V2.3 selection cases for a paired benchmark.')
+    cli.add_argument('--runtime-definitions', type=Path, help='Supplement a reduced local fixture with the matching application RPC definitions.')
     cli.add_argument('--reps', type=int, default=3)
     cli.add_argument('--anchor', default='2026-12-08')
     cli.add_argument('--output', type=Path)
@@ -90,11 +116,20 @@ def main():
                '-v', 'native_home_limits=true', '-v', 'active_profiles=true', '-v', f'anchor_date={args.anchor}']
     if args.mode == 'qa':
         recipe = QA.read_text()
+    elif args.mode == 'stabilization-qa':
+        recipe = (SQL / 'qa/catalogue_v23_stabilisation_locale.sql').read_text()
+        recipe = recipe.replace('\\ir catalogue_v23_stabilisation_parcours_local.sql',
+                                (SQL / 'qa/catalogue_v23_stabilisation_parcours_local.sql').read_text())
     else:
         recipe = BENCHMARK.read_text().replace('\nbegin;\n', '\n', 1).removesuffix('rollback;\n')
         include_cases = '-- Additional V2.3 scenario marker.'
-        recipe = recipe.replace(include_cases, (SQL / 'qa/catalogue_v23_bench_cases_local.sql').read_text())
-    sql = 'begin;\n' + LOCAL_GUARD + FINGERPRINT_SQL
+        if args.targeted:
+            recipe = recipe.replace("where :'only_environment' in", "where false and :'only_environment' in")
+        scenarios = 'catalogue_v23_stabilisation_bench_local.sql' if args.targeted else 'catalogue_v23_bench_cases_local.sql'
+        recipe = recipe.replace(include_cases, (SQL / f'qa/{scenarios}').read_text())
+    sql = 'begin;\n' + LOCAL_GUARD + FINGERPRINT_SQL + LOCAL_SEQUENCES
+    if args.runtime_definitions:
+        sql += args.runtime_definitions.read_text() + '\n'
     if args.mode != 'baseline':
         sql += fixture_sql()
     if args.mode == 'candidate':
@@ -102,6 +137,12 @@ def main():
 update pg_temp.v23_items set coach_open=true where item->>'kind'='sport';
 select pg_temp.v23_project_coach();
 """
+    if args.mode in ('stabilized', 'stabilized-control', 'stabilization-qa'):
+        sql += ''.join(path.read_text() + '\n' for path in STABILIZATION)
+        sql += (SQL / 'qa/catalogue_v23_release_local.sql').read_text() + '\n'
+        if args.mode != 'stabilized-control':
+            sql += "update pg_temp.v23_items set coach_open=true where item->>'kind'='sport';\n"
+        sql += 'select pg_temp.v23_project_release();\n'
     results = execute(command, sql + recipe + '\nrollback;\n' + FINGERPRINT_SQL)
     before, evidence, after = results
     if before != after:
