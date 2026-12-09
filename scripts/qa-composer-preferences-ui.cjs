@@ -26,7 +26,7 @@ function load(file){
     if(id.endsWith('UgerodThemeContext'))return {useUgerodTheme:()=>({colors:exerciseNameColors})};
     if(id.startsWith('.')&&id.endsWith('.json'))return require(path.resolve(path.dirname(filename),id));
     if(id==='expo-status-bar')return {StatusBar:()=>null};
-    if(id.endsWith('services/exerciseService'))return {getExerciseMuscles:async()=>[]};
+    if(id.endsWith('services/exerciseService'))return {getExerciseMuscles:async()=>[],getExerciseEquipmentDetail:async()=>null};
     if(id==='@expo/vector-icons')return {Ionicons:()=>React.createElement('span',{'aria-hidden':true})};
     if(id.endsWith('AthleticMuscleMap'))return {default:()=>React.createElement('span',{'data-unchanged-silhouette':true}),__esModule:true};
     if(id.endsWith('MannequinMuscleMap'))return {default:({character})=>React.createElement('span',{['data-'+character+'-silhouette']:true}),__esModule:true};

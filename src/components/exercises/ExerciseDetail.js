@@ -141,7 +141,8 @@ export default function ExerciseDetail({ visible=true, embedded=false, exercise,
           <Text style={styles.sectionTitle}>Matériel</Text>
           {hasEquipmentQuery&&!currentEquipment?<ActivityIndicator accessibilityLabel="Chargement du détail matériel" color={colors.accent}/>:null}
           {currentEquipment?.state==='error'?<Pressable onPress={()=>setEquipmentRetry(v=>v+1)}><Text style={styles.link}>Détail matériel indisponible · Réessayer</Text></Pressable>:null}
-          {hasEquipmentQuery&&!currentEquipment?null:equipmentContract?<>
+          {!equipmentContract&&hasEquipmentQuery&&equipmentRows.length>0&&(!currentEquipment||currentEquipment.state==='error')?<Text style={styles.muted}>Matériel associé · détail des quantités et alternatives {currentEquipment?.state==='error'?'indisponible':'en cours de chargement'}</Text>:null}
+          {equipmentContract?<>
             {equipmentContract.required.length>1?<Text style={styles.muted}>Choisis une combinaison complète parmi les alternatives.</Text>:null}
             {!equipmentContract.required.length?<Text style={styles.muted}>Aucun équipement obligatoire</Text>:null}
             {equipmentContract.required.map((group,i)=><View key={group.key} style={{gap:8}}>
