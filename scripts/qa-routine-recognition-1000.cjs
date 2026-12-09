@@ -26,7 +26,7 @@ const frozen = readCorpus('figement.json');
 for (const [filename,digest] of Object.entries(frozen.hashes)) {
   assert.equal(sha(path.join(corpusDir,filename)),digest,'Attendu figé modifié : '+filename);
 }
-const git=args=>execFileSync('git',args,{cwd:root,encoding:'utf8'}).trim();
+const git=args=>execFileSync('git',args,{cwd:root,encoding:'utf8',stdio:['ignore','pipe','inherit']}).trim();
 const engineRevision=options.revision?git(['rev-parse',options.revision]):frozen.engineRevision;
 if(options.revision){
   assert.equal(git(['diff','--name-only',engineRevision,'--','src','app']),'','Révision des services différente de la révision demandée');
