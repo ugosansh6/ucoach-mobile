@@ -1,7 +1,7 @@
 # UGEROD — Expression de besoin
 ## Coach intelligent, personnalisation sportive et intelligence artificielle
 
-**Version :** 1.0 — 10 décembre 2026  
+**Version :** 1.1 — 10 décembre 2026 (addendum métier §23 ; V1.0 conservée)  
 **Statut :** Vision fonctionnelle consolidée, inscription validée par le Product Owner  
 **Ticket de référence :** [#55 — Coach intelligent](https://github.com/ugosansh6/ucoach-mobile/issues/55)  
 **Périmètre :** Évolutions futures du moteur sportif et de l'expérience utilisateur  
@@ -1198,3 +1198,84 @@ L'intégration future d'une couche IA permettra d'enrichir cette intelligence pa
 **L'ambition d'UGEROD est de proposer un Coach qui évolue avec son utilisateur, plutôt qu'un programme auquel l'utilisateur doit constamment s'adapter.**
 
 La priorité reste de terminer les développements engagés, de consolider l'application existante et de démontrer la qualité du moteur avant d'engager ces évolutions futures.
+
+
+---
+
+# 23. Doctrine de décision sportive — approfondissement métier
+
+**Addendum V1.1 — 10 décembre 2026.** Inscription validée par le Product Owner (« ok et bien on peut completer »). Cet addendum précise les §5, 7, 9, 10, 13, 14 et 19 ainsi que les volets E, H, I, J et K du #55. Il ne crée ni moteur parallèle, ni chantier supplémentaire, ni autorisation de développement. Les arbitrages précédents, la liberté de l'utilisateur, les protections C1–C4, la segmentation commerciale non figée et la priorité de finalisation du socle restent inchangés.
+
+**Source métier :** [Webinaire « Comment passer un cap en CrossFit sans s'entraîner toujours plus ? »](https://www.youtube.com/live/Ryn3l8ef_QM), transcription fournie par Ugo le 10/12/2026. Passages utiles : 10:29–13:42 (transfert force/haltérophilie), 21:44–29:32 (structure, stimulus et mesure), 30:54–37:14 (priorité, preuves, ajustement), 38:46–49:09 (dose, récupération et surcharge), 59:52–1:01:35 (adaptation après séance externe, stratégie WOD et chrono). Retour d'expérience et présentation commerciale, non validation scientifique. Les relations de transfert et méthodes devront être qualifiées par les sources et la revue sportive indépendante prévues au #55 §K.
+
+## 23.1. Exigences indispensables à la qualification du futur Coach
+
+Ces exigences complètent les contrats existants : « indispensable » signifie nécessaire à la qualité de la cible, pas à la livraison immédiate ni nécessairement à un développement nouveau. L'audit doit d'abord établir ce qui existe, son autorité réelle, ses consommateurs et les écarts démontrés.
+
+### A — Choisir une intervention pertinente, pas uniquement un point faible
+
+Distinguer aspiration, objectif, capacité cible, écart observé, hypothèse de facteur limitant, intervention et mesure de résultat. Un point faible n'est pas forcément prioritaire ; le mouvement cible n'est pas forcément le meilleur moyen de développer son prérequis. Le moteur doit exploiter les relations entre capacités, prérequis, exercices et transfert, avec contexte, provenance, confiance et limites. Réutiliser Skill Paths, Capability Model, Limiting Factor, Goal Gap, Opportunity et Sport Knowledge avant toute nouvelle structure. Ne pas confondre relation plausible et causalité démontrée ; une capacité inconnue n'est pas une faiblesse. Si les preuves sont insuffisantes, conserver une stratégie prudente ou demander une observation ciblée seulement si elle change la décision.
+
+Exemple : un Snatch limité par la force pourrait bénéficier de squats/tirages plutôt que d'un supplément de Snatch ; un Pistol pourrait être limité par la force unilatérale, l'équilibre ou la mobilité. Les interventions sont des hypothèses à qualifier, pas des équivalences automatiques entre exercices.
+
+### B — Donner une autorité effective aux priorités
+
+Distinguer développement, consolidation, maintien, récupération, évaluation et report temporaire des qualités secondaires, en réutilisant les intentions existantes (pas de nouvelle taxonomie imposée). La priorité doit influencer réellement la sélection, la fréquence d'exposition, la dose, l'ordre des blocs et l'allocation du temps. Lorsque temps ou récupération deviennent limitants, arbitrer le travail secondaire plutôt que réduire mécaniquement toutes les doses ; préserver les priorités compatibles avec la sécurité et le choix explicite de l'utilisateur. Maintenir les acquis selon une dose à qualifier, pas une pondération ou un quota universel.
+
+Une spécialisation forte peut être utile à un sportif bloqué sur un objectif précis ; la remise en forme, l'entretien et les objectifs généralistes peuvent nécessiter plusieurs qualités complémentaires simultanément. Ne pas imposer une priorité unique ou un cycle visible à tous. Respecter les programmes personnels et les séances choisies ; aucune réécriture silencieuse.
+
+### C — Choisir et conserver un levier de surcharge
+
+Pour chaque intervention pertinente, le Coach doit savoir ce qu'il cherche à faire évoluer, pourquoi, quelles preuves permettent la progression et quand maintenir, consolider, alléger ou changer de levier. Leviers possibles : charge, reps, séries, assistance, variante, amplitude, contrôle, tempo, durée, distance, allure, densité ou repos, selon stimulus et contexte. Préserver des références suffisamment comparables et éviter les modifications simultanées inutiles qui rendent l'interprétation impossible. Des changements coordonnés peuvent être nécessaires (ex. charge et reps lors d'une transition de phase) ; aucune règle « une variable exclusivement » ni hausse hebdomadaire automatique. Ne pas assimiler davantage de volume-charge, moins de repos ou un effort supérieur à une amélioration universelle. Raccorder aux prescriptions, capacités répétables, maîtrise et garde-fous existants (#57 et #55 E).
+
+### D — Évaluer l'intervention avant de changer de stratégie
+
+Avant de qualifier un plateau, examiner comparabilité, maturité/fraîcheur des preuves, assiduité, exposition spécifique, effort et dose, récupération, technique observable et transfert vers la cible. Une seule baisse, une absence ou une performance non comparable ne prouve pas une stagnation. Distinguer réponse insuffisante malgré travail adéquat, disponibilité insuffisante, stimulus insuffisant, fatigue et mesure insuffisante. Le bilan doit pouvoir justifier poursuite, consolidation, allègement, réallocation, recalibration ou changement de stratégie. Apprendre non seulement des performances, mais aussi de l'efficacité apparente de l'intervention, sans attribuer une causalité certaine à une corrélation. Conserver les preuves, hypothèses et raisons de transition ; utiliser le calendrier pour organiser les revues, pas pour garantir une progression ou imposer une transition.
+
+### E — Optimiser les ressources disponibles avant d'ajouter du volume
+
+Partir du planning réaliste et des séances externes réellement réalisées. Chercher à réorganiser les créneaux, intégrer le travail prioritaire dans les séances compatibles et ajuster les sollicitations secondaires avant de recommander un complément. Une augmentation de fréquence ou de volume reste possible si justifiée, acceptée, faisable et compatible avec la récupération ; le volume peut être un facteur limitant. Ne pas imposer de dette, d'activité quotidienne, de minimum de jours de repos fixe ni modifier le contenu d'un cours de Box imposé. Ma semaine reste facultative ; le Coach s'adapte aussi dans Aujourd'hui. Les actuals externes qualifiés alimentent le même historique et les mêmes décisions, sans double comptage ni déduction de stimulus à partir de la durée seule. Réutiliser Program Coach, Weekly Budget, Recovery State et Rolling Stimulus.
+
+### F — Distinguer stimulus, stratégie d'exécution et résultat
+
+Séparer mécanique/format, intention sportive, dose et effort attendus, stratégie d'exécution éventuelle, résultat brut, contexte et appréciation du stimulus obtenu. Un AMRAP n'est pas nécessairement un test maximal ; une séance technique ou de développement peut être pertinente avec un score inférieur. Le Player doit restituer l'intention utile sans complexifier l'exécution ; le debrief doit utiliser uniquement des preuves disponibles (ex. splits réellement mesurés). Ne pas qualifier une réussite technique, une intensité ou une régularité sans observation correspondante. Conserver les données brutes, les fenêtres de chronométrage contrôlées et les contrats de comparabilité. Auditer la transmission de Session Intent jusqu'à la prescription finale, au Player et à l'apprentissage, sans créer de mécanique concurrente.
+
+### G — Prendre en compte la qualité technique sans prétendre observer l'inobservable
+
+La progression peut inclure amplitude, contrôle, respect d'un standard, maîtrise et effort comparable, même sans hausse de charge ou de score. Distinguer auto-déclaration, feedback technique, observation mesurée et inconnu. Exploiter les micro-feedbacks Skill et les informations existantes ; une question supplémentaire n'est utile que si elle change une décision (nouvelle variante, difficulté, échec, progression). Aucune note technique inventée, aucune collecte systématique à chaque série, aucun diagnostic médical. La vidéo automatisée n'est pas un prérequis.
+
+## 23.2. Compléments à valeur potentielle, non bloquants
+
+| Sujet | Périmètre et conditions |
+|---|---|
+| Réponse individuelle aux méthodes | Étudier à long terme la réponse observée à différentes stratégies, doses et fréquences, avec preuves comparables et prise en compte des facteurs confondants. Pas de profil figé « volume » ou « intensité », pas d'expérimentation risquée ou de causalité déduite d'un seul cycle. |
+| Stratégie WOD personnalisée | Conseils de pacing, fractionnement et transitions à partir de capacités répétables, mécanique, effort attendu et fatigue ; un max de répétitions seul ne suffit pas. S'abstenir si données insuffisantes. Préserver liberté et invariants du Player ; aucun algorithme chiffré validé. |
+| Routines ciblées | Recommander les routines existantes de mobilité, gainage ou renforcement lorsqu'un besoin documenté et le contexte le justifient. Raccord futur #52 / #55, sans prescription de rééducation ni ajout automatique de charge. |
+| Pédagogie contextualisée | Expliquer brièvement ce qui est travaillé, pourquoi et comment constater le progrès. Réutiliser Progression, debrief, Pourquoi ? et futur Coach conversationnel ; pas de cursus imposé. |
+| Chronomètre autonome | Confort utilisateur à étudier ultérieurement, sans priorité nouvelle ni dépendance au Coach. |
+| Vidéo, sommeil, nutrition | Conserver les périmètres et arbitrages existants ; aucune activation ou extension immédiate à partir du webinaire. |
+
+## 23.3. Scénarios complémentaires de qualification
+
+Intégrer aux trajectoires 4/8/12 semaines déjà prévues, avec résultats indépendants des prescriptions. Ces cas illustrent les comportements attendus, non des seuils sportifs validés.
+
+| Scénario | Preuve attendue |
+|---|---|
+| Objectif technique, prérequis limitant confirmé ou seulement supposé | L'intervention distingue les deux cas, expose la raison et mesure à la fois le prérequis et le transfert vers l'objectif ; une information manquante ne devient pas un diagnostic certain. |
+| Sportif généraliste vs sportif bloqué sur un mouvement | Programmations différenciées ; pas de spécialisation forcée pour le premier, continuité suffisante pour le second. |
+| Disponibilité réduite de quatre à deux créneaux, puis séance externe imposée | Arbitrage explicable des priorités, entretien quand faisable, prise en compte du réalisé, aucun rattrapage forcé ; choix et contraintes respectés. |
+| Même mouvement avec objectif force vs capacité de répétition | Levier, référence, prescription et progression cohérents ; évolution conditionnée aux preuves et à la récupération, pas uniquement au calendrier. |
+| Plateau avec régularité faible vs plateau malgré exposition suffisante vs baisse avec fatigue | Actions différenciées et justifiées, aucune augmentation ou rotation automatique ; insuffisance de preuves explicite. |
+| Pré-requis amélioré sans progrès du mouvement cible | Le Coach examine le transfert et la spécificité avant de poursuivre ou changer d'intervention ; aucun succès proclamé sur le seul progrès indirect. |
+| WOD de développement/technique vs WOD de performance | Intention transmise au Player et à l'interprétation ; résultats bruts intacts et comparabilité qualifiée. |
+| Même charge/reps, qualité améliorée déclarée ou inconnue | Différencier preuve déclarée et absence de mesure ; aucune maîtrise ou qualité technique inventée. |
+
+## 23.4. Rattachement et limites de réalisation
+
+- #55 reste le suivi unique de ces exigences et de leur qualification, avec les phases 01–07 existantes. A/B/D/E relèvent principalement de la stratégie longitudinale (phase 04), C/G des prescriptions et de l'apprentissage (phases 01–02), la récupération de la phase 03, F de l'articulation stratégie–prescription–Player et de la recette ; raccords précis à confirmer lors de l'audit.
+- Réutiliser #48/#58 pour les connaissances et relations qualifiées, #57 pour les prescriptions, #43 pour Skill/feedback, #3 pour Player/historique, #33 pour budgets, #52 pour routines, #54 pour programmes et #38 pour recette. Aucun de ces tickets n'est rouvert ou repriorisé par l'addendum.
+- Avant GO : matrice existant / écart / autorité / preuve / action, référentiel sportif sourcé, revue indépendante, simulations et pilote prévus au #55. Une règle de coaching issue d'un témoignage ne devient pas une hard rule. Pas de seuil, nombre d'expositions, dose d'entretien, durée de cycle, pondération, tarif ou droit nouveau.
+- Ne pas reproduire le questionnaire obligatoire de 15 minutes, les cycles/deloads fixes, deux jours de repos imposés, une seule priorité obligatoire, l'activité quotidienne, la saisie RPE systématique, la formation obligatoire ni les programmes de réhabilitation.
+- Priorité inchangée : finaliser le catalogue et les parcours du socle, puis engager #55 uniquement sur GO explicite. L'IA demeure différée et ne constitue pas un prérequis à la qualité sportive.
+
+**Principe directeur :** identifier ce qui aurait le plus de valeur à développer maintenant, le travailler suffisamment longtemps, entretenir les acquis pertinents et vérifier si l'intervention fonctionne, dans le respect de la sécurité, des preuves et de la liberté de l'utilisateur.
