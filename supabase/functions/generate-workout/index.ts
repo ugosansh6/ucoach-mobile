@@ -201,7 +201,10 @@ serve(async (req: Request) => {
         .in("id", candidateEquipmentIds);
       if (candidateCatalogError) throw new Error(candidateCatalogError.message);
 
-      if (sessionEquipmentNames.length === 0) {
+      // An empty selection at a known venue is a session snapshot. Only old,
+      // unscoped sessions keep the personal-inventory fallback.
+      const legacyVenue = !session.planned_environment_code || session.planned_environment_code === "UNKNOWN";
+      if (sessionEquipmentNames.length === 0 && legacyVenue) {
         const { data: inventoryRows, error: inventoryError } = await admin
           .from("user_equipment_inventory")
           .select("equipment_id")

@@ -1,0 +1,316 @@
+{
+  "migration": "20261210171426_ticket48_v23_gym_side_scoped_timing",
+  "scope": "DEV",
+  "results": {
+    "ticket48_flow04_side_timing_candidate_rollback.sql": {
+      "cases": [
+        {
+          "to": "EX153",
+          "from": "EX609",
+          "status": "HOLD_PASS",
+          "generic": "NO_SAFE_SWAP",
+          "explicit": "NO_SAFE_SWAP",
+          "confirmation": "SWAP_CANDIDATE_CHANGED"
+        },
+        {
+          "to": "RTN_COPENHAGEN_SHORT",
+          "from": "EX613",
+          "status": "HOLD_PASS",
+          "generic": "NO_SAFE_SWAP",
+          "explicit": "NO_SAFE_SWAP",
+          "confirmation": "SWAP_CANDIDATE_CHANGED"
+        }
+      ],
+      "negative_count": 0
+    },
+    "ticket48_flow04_side_timing_regression_rollback.sql": {
+      "cases": [
+        {
+          "to": "EX062",
+          "from": "EX601",
+          "reps": 5,
+          "rest": 75,
+          "sets": 5,
+          "side": "total",
+          "scope": null,
+          "budget": 31,
+          "status": "PASS",
+          "seconds": 1425,
+          "source_side": "total",
+          "deload_refused": false,
+          "mastery_priority": null,
+          "missing_gear_refused": true
+        },
+        {
+          "to": "EX009",
+          "from": "EX603",
+          "reps": 5,
+          "rest": 75,
+          "sets": 5,
+          "side": "total",
+          "scope": null,
+          "budget": 32,
+          "status": "PASS",
+          "seconds": 1415,
+          "source_side": "total",
+          "deload_refused": false,
+          "mastery_priority": null,
+          "missing_gear_refused": false
+        },
+        {
+          "to": "EX071",
+          "from": "EX604",
+          "reps": 5,
+          "rest": 75,
+          "sets": 5,
+          "side": "total",
+          "scope": null,
+          "budget": 31,
+          "status": "PASS",
+          "seconds": 1425,
+          "source_side": "total",
+          "deload_refused": false,
+          "mastery_priority": null,
+          "missing_gear_refused": true
+        },
+        {
+          "to": "EX515",
+          "from": "EX615",
+          "reps": 5,
+          "rest": 75,
+          "sets": 5,
+          "side": "total",
+          "scope": null,
+          "budget": 31,
+          "status": "PASS",
+          "seconds": 1515,
+          "source_side": "total",
+          "deload_refused": false,
+          "mastery_priority": null,
+          "missing_gear_refused": true
+        },
+        {
+          "to": "EX071",
+          "from": "EX624",
+          "reps": 5,
+          "rest": 75,
+          "sets": 5,
+          "side": "total",
+          "scope": null,
+          "budget": 31,
+          "status": "PASS",
+          "seconds": 1425,
+          "source_side": "total",
+          "deload_refused": true,
+          "mastery_priority": false,
+          "missing_gear_refused": true
+        },
+        {
+          "to": "EX472",
+          "from": "EX625",
+          "reps": 5,
+          "rest": 75,
+          "sets": 5,
+          "side": "total",
+          "scope": null,
+          "budget": 31,
+          "status": "PASS",
+          "seconds": 1445,
+          "source_side": "total",
+          "deload_refused": true,
+          "mastery_priority": false,
+          "missing_gear_refused": true
+        },
+        {
+          "to": "EX131",
+          "from": "EX628",
+          "status": "HOLD_PASS",
+          "generic": "NO_SAFE_SWAP",
+          "explicit": "NO_SAFE_SWAP",
+          "confirmation": "SWAP_CANDIDATE_CHANGED"
+        },
+        {
+          "to": "GYM014",
+          "from": "EX633",
+          "reps": 5,
+          "rest": 75,
+          "sets": 5,
+          "side": "total",
+          "scope": null,
+          "budget": 32,
+          "status": "PASS",
+          "seconds": 1515,
+          "source_side": "total",
+          "deload_refused": false,
+          "mastery_priority": null,
+          "missing_gear_refused": true
+        },
+        {
+          "to": "EX131",
+          "from": "EX659",
+          "status": "HOLD_PASS",
+          "generic": "NO_SAFE_SWAP",
+          "explicit": "NO_SAFE_SWAP",
+          "confirmation": "SWAP_CANDIDATE_CHANGED"
+        },
+        {
+          "to": "EX009",
+          "from": "EX670",
+          "reps": 5,
+          "rest": 75,
+          "sets": 5,
+          "side": "total",
+          "scope": null,
+          "budget": 32,
+          "status": "PASS",
+          "seconds": 1415,
+          "source_side": "total",
+          "deload_refused": false,
+          "mastery_priority": null,
+          "missing_gear_refused": false
+        },
+        {
+          "to": "EX153",
+          "from": "EX673",
+          "status": "HOLD_PASS",
+          "generic": "NO_SAFE_SWAP",
+          "explicit": "NO_SAFE_SWAP",
+          "confirmation": "SWAP_CANDIDATE_CHANGED"
+        },
+        {
+          "to": "EX141",
+          "from": "EX679",
+          "reps": 8,
+          "rest": 75,
+          "sets": 5,
+          "side": "per_side",
+          "scope": null,
+          "budget": 35,
+          "status": "PASS",
+          "seconds": 1550,
+          "source_side": "per_side",
+          "deload_refused": false,
+          "mastery_priority": null,
+          "missing_gear_refused": true
+        },
+        {
+          "to": "EX033",
+          "from": "EX683",
+          "reps": 5,
+          "rest": 75,
+          "sets": 5,
+          "side": "total",
+          "scope": null,
+          "budget": 31,
+          "status": "PASS",
+          "seconds": 1415,
+          "source_side": "total",
+          "deload_refused": true,
+          "mastery_priority": false,
+          "missing_gear_refused": false
+        },
+        {
+          "to": "EX062",
+          "from": "EX602",
+          "status": "HOLD_PASS",
+          "generic": "NO_SAFE_SWAP",
+          "explicit": "NO_SAFE_SWAP",
+          "confirmation": "SWAP_CANDIDATE_CHANGED"
+        },
+        {
+          "to": "EX420",
+          "from": "EX606",
+          "status": "HOLD_PASS",
+          "generic": "NO_SAFE_SWAP",
+          "explicit": "NO_SAFE_SWAP",
+          "confirmation": "SWAP_CANDIDATE_CHANGED"
+        },
+        {
+          "to": "EX087",
+          "from": "EX614",
+          "status": "HOLD_PASS",
+          "generic": "NO_SAFE_SWAP",
+          "explicit": "NO_SAFE_SWAP",
+          "confirmation": "SWAP_CANDIDATE_CHANGED"
+        },
+        {
+          "to": "EX009",
+          "from": "EX641",
+          "status": "HOLD_PASS",
+          "generic": "NO_SAFE_SWAP",
+          "explicit": "NO_SAFE_SWAP",
+          "confirmation": "SWAP_CANDIDATE_CHANGED"
+        },
+        {
+          "to": "EX420",
+          "from": "EX675",
+          "status": "HOLD_PASS",
+          "generic": "NO_SAFE_SWAP",
+          "explicit": "NO_SAFE_SWAP",
+          "confirmation": "SWAP_CANDIDATE_CHANGED"
+        },
+        {
+          "to": "EX513",
+          "from": "EX680",
+          "status": "HOLD_PASS",
+          "generic": "NO_SAFE_SWAP",
+          "explicit": "NO_SAFE_SWAP",
+          "confirmation": "SWAP_CANDIDATE_CHANGED"
+        },
+        {
+          "to": "GYM012",
+          "from": "EX682",
+          "status": "HOLD_PASS",
+          "generic": "NO_SAFE_SWAP",
+          "explicit": "NO_SAFE_SWAP",
+          "confirmation": "SWAP_CANDIDATE_CHANGED"
+        }
+      ],
+      "negative_count": 10
+    }
+  },
+  "final": [
+    {
+      "library_sport": 443,
+      "library_routine": 47,
+      "coach": 360,
+      "manual_sport": 360,
+      "manual_routine": 42,
+      "fixtures": 0,
+      "relations": 356,
+      "relation_hash": "d7947461a650389db2daf6898b942254",
+      "v23_coach": 0,
+      "timing_hash": "1209602f74123dc3809f2d282b9ff022"
+    }
+  ],
+  "lints": [
+    {
+      "name": "rls_enabled_no_policy",
+      "level": "INFO"
+    },
+    {
+      "name": "function_search_path_mutable",
+      "level": "WARN"
+    },
+    {
+      "name": "extension_in_public",
+      "level": "WARN"
+    },
+    {
+      "name": "anon_security_definer_function_executable",
+      "level": "WARN"
+    },
+    {
+      "name": "authenticated_security_definer_function_executable",
+      "level": "WARN"
+    },
+    {
+      "name": "auth_leaked_password_protection",
+      "level": "WARN"
+    }
+  ],
+  "historical_preflight": {
+    "legacy_estimates_identical": 360,
+    "legacy_composer_cases_identical": 6
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "cases": [
+    {
+      "to": "EX071",
+      "from": "EX624",
+      "status": "PROBED",
+      "comparable": true,
+      "target_logs": 0,
+      "fixture_only": true,
+      "first_mastery": "MASTERY_CANDIDATE",
+      "assisted_first": {
+        "sets": 5,
+        "block_key": "strength",
+        "reps_per_set": 8,
+        "assistance_kg": 60
+      },
+      "first_priority": false,
+      "second_mastery": "MASTERED",
+      "assisted_second": {
+        "sets": 5,
+        "block_key": "strength",
+        "reps_per_set": 8,
+        "assistance_kg": 50
+      },
+      "second_priority": true,
+      "assistance_trend": "LESS_ASSISTANCE",
+      "validating_count": 2
+    },
+    {
+      "to": "EX472",
+      "from": "EX625",
+      "status": "PROBED",
+      "comparable": true,
+      "target_logs": 0,
+      "fixture_only": true,
+      "first_mastery": "MASTERY_CANDIDATE",
+      "assisted_first": {
+        "sets": 5,
+        "block_key": "strength",
+        "reps_per_set": 8,
+        "assistance_kg": 60
+      },
+      "first_priority": false,
+      "second_mastery": "MASTERED",
+      "assisted_second": {
+        "sets": 5,
+        "block_key": "strength",
+        "reps_per_set": 8,
+        "assistance_kg": 50
+      },
+      "second_priority": true,
+      "assistance_trend": "LESS_ASSISTANCE",
+      "validating_count": 2
+    },
+    {
+      "to": "EX033",
+      "from": "EX683",
+      "status": "PROBED",
+      "comparable": true,
+      "target_logs": 0,
+      "fixture_only": true,
+      "first_mastery": "MASTERY_CANDIDATE",
+      "assisted_first": null,
+      "first_priority": false,
+      "second_mastery": "MASTERED",
+      "assisted_second": null,
+      "second_priority": true,
+      "assistance_trend": null,
+      "validating_count": 2
+    }
+  ],
+  "negative_count": 0
+}

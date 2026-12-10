@@ -1,0 +1,93 @@
+{
+  "scope": "DEV",
+  "branch": "ux-navigation-coach-v1",
+  "branch_head": "b5e5aff302686226f1b2c7231ec60c90b05b3479",
+  "recovery_parent": "c77244bff75eabdb372fda3877228a009ccbd132",
+  "migrations": [
+    {
+      "path": "supabase/migrations/20261210102845_ticket48_routine_movement_instructions.sql",
+      "md5": "338d68733d37c6b4180a604baa7dfea9",
+      "exact": true
+    },
+    {
+      "path": "supabase/migrations/20261210102857_ticket48_flow01_runtime_environment_inventory.sql",
+      "md5": "9e5acb1d2f001f98c0766c94bba05b80",
+      "exact": true
+    },
+    {
+      "path": "supabase/migrations/20261210102908_ticket48_flow02_declared_catalogue_venues.sql",
+      "md5": "dac8a5adf72221edf659775bd382f380",
+      "exact": true
+    },
+    {
+      "path": "supabase/migrations/20261210102921_ticket48_flow02_runtime_physical_constraints.sql",
+      "md5": "8885052d3380a60aa548d1343291f4b3",
+      "exact": true
+    },
+    {
+      "path": "supabase/migrations/20261210114045_ticket48_routine_timed_instructions_wording.sql",
+      "md5": "fd20f00397041dd528ff2e6e3a4d1440",
+      "exact": true
+    },
+    {
+      "path": "supabase/migrations/20261210160443_ticket48_flow04_unqualified_swap_pairs_guard.sql",
+      "md5": "10ad9bcee6aec13a0489ce8703eb18d6",
+      "exact": true
+    },
+    {
+      "path": "supabase/migrations/20261210171426_ticket48_v23_gym_side_scoped_timing.sql",
+      "md5": "36251dd9d8309859f43e0452126963df",
+      "exact": true
+    }
+  ],
+  "edges": [
+    {
+      "slug": "coach-handler",
+      "version": 21,
+      "hash": "48b093ab339351398ce7a81399de10e80e3644e32d537bec465c3be2b797b0cc",
+      "jwt": true,
+      "exact": true
+    },
+    {
+      "slug": "generate-workout",
+      "version": 18,
+      "hash": "161c2d0f72b5f11a3cfe310e595bdf4cbb77f4a35a6fc0f7990eebbadc98d5de",
+      "jwt": true,
+      "exact": true
+    }
+  ],
+  "state": [
+    {
+      "library_sport": 443,
+      "library_routine": 47,
+      "coach": 360,
+      "manual_sport": 360,
+      "manual_routine": 42,
+      "fixtures": 0,
+      "relations": 356,
+      "relation_hash": "d7947461a650389db2daf6898b942254",
+      "v23_coach": 0
+    }
+  ],
+  "qualified_coach": {
+    "closed_pool_comparisons": 36,
+    "source_mastery_probes": 3,
+    "progression_reader_cases": 3,
+    "actual_skill_feedback_refused": 3,
+    "automatic_progressions_not_activated": [
+      "EX624→EX071",
+      "EX625→EX472",
+      "EX683→EX033"
+    ],
+    "positive_gym_swap_candidates": 10,
+    "reserved_guarded_pairs": 12
+  },
+  "limitations": [
+    "No local Codex frontend or exact test sources available; no branch update or Web publication.",
+    "No new graph links persisted. The three progressions are not automatically qualified: source mastery does not establish unassisted target ability; no new threshold adopted.",
+    "36 closed-pool comparisons cover one advanced synthetic profile, four environments, three roles and three progression intents, not a proof of every user context or full generation.",
+    "Source mastery observations are synthetic, two distinct admissible dates; not a physical Player test.",
+    "Web authenticated and physical iPhone acceptance pending.",
+    "No V2.3 release, no STAGING or PROD."
+  ]
+}

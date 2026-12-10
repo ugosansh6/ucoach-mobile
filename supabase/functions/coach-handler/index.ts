@@ -83,7 +83,8 @@ serve(async (req: Request) => {
     let inventoryResult = await supabase.rpc("resolve_user_equipment_inventory", {
       ...inventoryArgs, p_environment_code: environmentCode,
     });
-    if (["PGRST202", "42883"].includes(inventoryResult.error?.code ?? "")) {
+    if ((environmentCode === "HOME" || environmentCode === "UNKNOWN") &&
+      ["PGRST202", "42883"].includes(inventoryResult.error?.code ?? "")) {
       inventoryResult = await supabase.rpc("resolve_user_equipment_inventory", inventoryArgs);
     }
     const { data: inventory, error: inventoryError } = inventoryResult;

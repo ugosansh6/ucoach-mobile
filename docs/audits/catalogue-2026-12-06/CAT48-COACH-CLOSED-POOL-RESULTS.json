@@ -1,0 +1,290 @@
+[
+  {
+    "block": "Skill",
+    "equal": true,
+    "intent": "DELOAD",
+    "candidates": 100,
+    "environment": "BOX",
+    "v23_candidates": 0
+  },
+  {
+    "block": "Skill",
+    "equal": true,
+    "intent": "MAINTAIN",
+    "candidates": 100,
+    "environment": "BOX",
+    "v23_candidates": 0
+  },
+  {
+    "block": "Skill",
+    "equal": true,
+    "intent": "PROGRESS",
+    "candidates": 100,
+    "environment": "BOX",
+    "v23_candidates": 0
+  },
+  {
+    "block": "STRENGTH",
+    "equal": true,
+    "intent": "DELOAD",
+    "candidates": 100,
+    "environment": "BOX",
+    "v23_candidates": 0
+  },
+  {
+    "block": "STRENGTH",
+    "equal": true,
+    "intent": "MAINTAIN",
+    "candidates": 100,
+    "environment": "BOX",
+    "v23_candidates": 0
+  },
+  {
+    "block": "STRENGTH",
+    "equal": true,
+    "intent": "PROGRESS",
+    "candidates": 100,
+    "environment": "BOX",
+    "v23_candidates": 0
+  },
+  {
+    "block": "WOD",
+    "equal": true,
+    "intent": "DELOAD",
+    "candidates": 100,
+    "environment": "BOX",
+    "v23_candidates": 0
+  },
+  {
+    "block": "WOD",
+    "equal": true,
+    "intent": "MAINTAIN",
+    "candidates": 100,
+    "environment": "BOX",
+    "v23_candidates": 0
+  },
+  {
+    "block": "WOD",
+    "equal": true,
+    "intent": "PROGRESS",
+    "candidates": 100,
+    "environment": "BOX",
+    "v23_candidates": 0
+  },
+  {
+    "block": "Skill",
+    "equal": true,
+    "intent": "DELOAD",
+    "candidates": 100,
+    "environment": "GYM",
+    "v23_candidates": 0
+  },
+  {
+    "block": "Skill",
+    "equal": true,
+    "intent": "MAINTAIN",
+    "candidates": 100,
+    "environment": "GYM",
+    "v23_candidates": 0
+  },
+  {
+    "block": "Skill",
+    "equal": true,
+    "intent": "PROGRESS",
+    "candidates": 100,
+    "environment": "GYM",
+    "v23_candidates": 0
+  },
+  {
+    "block": "STRENGTH",
+    "equal": true,
+    "intent": "DELOAD",
+    "candidates": 100,
+    "environment": "GYM",
+    "v23_candidates": 0
+  },
+  {
+    "block": "STRENGTH",
+    "equal": true,
+    "intent": "MAINTAIN",
+    "candidates": 100,
+    "environment": "GYM",
+    "v23_candidates": 0
+  },
+  {
+    "block": "STRENGTH",
+    "equal": true,
+    "intent": "PROGRESS",
+    "candidates": 100,
+    "environment": "GYM",
+    "v23_candidates": 0
+  },
+  {
+    "block": "WOD",
+    "equal": true,
+    "intent": "DELOAD",
+    "candidates": 99,
+    "environment": "GYM",
+    "v23_candidates": 0
+  },
+  {
+    "block": "WOD",
+    "equal": true,
+    "intent": "MAINTAIN",
+    "candidates": 99,
+    "environment": "GYM",
+    "v23_candidates": 0
+  },
+  {
+    "block": "WOD",
+    "equal": true,
+    "intent": "PROGRESS",
+    "candidates": 99,
+    "environment": "GYM",
+    "v23_candidates": 0
+  },
+  {
+    "block": "Skill",
+    "equal": true,
+    "intent": "DELOAD",
+    "candidates": 100,
+    "environment": "HOME",
+    "v23_candidates": 0
+  },
+  {
+    "block": "Skill",
+    "equal": true,
+    "intent": "MAINTAIN",
+    "candidates": 100,
+    "environment": "HOME",
+    "v23_candidates": 0
+  },
+  {
+    "block": "Skill",
+    "equal": true,
+    "intent": "PROGRESS",
+    "candidates": 100,
+    "environment": "HOME",
+    "v23_candidates": 0
+  },
+  {
+    "block": "STRENGTH",
+    "equal": true,
+    "intent": "DELOAD",
+    "candidates": 100,
+    "environment": "HOME",
+    "v23_candidates": 0
+  },
+  {
+    "block": "STRENGTH",
+    "equal": true,
+    "intent": "MAINTAIN",
+    "candidates": 100,
+    "environment": "HOME",
+    "v23_candidates": 0
+  },
+  {
+    "block": "STRENGTH",
+    "equal": true,
+    "intent": "PROGRESS",
+    "candidates": 100,
+    "environment": "HOME",
+    "v23_candidates": 0
+  },
+  {
+    "block": "WOD",
+    "equal": true,
+    "intent": "DELOAD",
+    "candidates": 100,
+    "environment": "HOME",
+    "v23_candidates": 0
+  },
+  {
+    "block": "WOD",
+    "equal": true,
+    "intent": "MAINTAIN",
+    "candidates": 100,
+    "environment": "HOME",
+    "v23_candidates": 0
+  },
+  {
+    "block": "WOD",
+    "equal": true,
+    "intent": "PROGRESS",
+    "candidates": 100,
+    "environment": "HOME",
+    "v23_candidates": 0
+  },
+  {
+    "block": "Skill",
+    "equal": true,
+    "intent": "DELOAD",
+    "candidates": 100,
+    "environment": "OUTDOOR",
+    "v23_candidates": 0
+  },
+  {
+    "block": "Skill",
+    "equal": true,
+    "intent": "MAINTAIN",
+    "candidates": 100,
+    "environment": "OUTDOOR",
+    "v23_candidates": 0
+  },
+  {
+    "block": "Skill",
+    "equal": true,
+    "intent": "PROGRESS",
+    "candidates": 100,
+    "environment": "OUTDOOR",
+    "v23_candidates": 0
+  },
+  {
+    "block": "STRENGTH",
+    "equal": true,
+    "intent": "DELOAD",
+    "candidates": 67,
+    "environment": "OUTDOOR",
+    "v23_candidates": 0
+  },
+  {
+    "block": "STRENGTH",
+    "equal": true,
+    "intent": "MAINTAIN",
+    "candidates": 67,
+    "environment": "OUTDOOR",
+    "v23_candidates": 0
+  },
+  {
+    "block": "STRENGTH",
+    "equal": true,
+    "intent": "PROGRESS",
+    "candidates": 67,
+    "environment": "OUTDOOR",
+    "v23_candidates": 0
+  },
+  {
+    "block": "WOD",
+    "equal": true,
+    "intent": "DELOAD",
+    "candidates": 94,
+    "environment": "OUTDOOR",
+    "v23_candidates": 0
+  },
+  {
+    "block": "WOD",
+    "equal": true,
+    "intent": "MAINTAIN",
+    "candidates": 94,
+    "environment": "OUTDOOR",
+    "v23_candidates": 0
+  },
+  {
+    "block": "WOD",
+    "equal": true,
+    "intent": "PROGRESS",
+    "candidates": 94,
+    "environment": "OUTDOOR",
+    "v23_candidates": 0
+  }
+]
