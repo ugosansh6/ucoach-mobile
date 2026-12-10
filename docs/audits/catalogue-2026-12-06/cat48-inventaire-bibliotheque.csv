@@ -1,0 +1,491 @@
+id;catalogue;nom_fr;nom_en;consignes_dev;muscles_dev;positions;personnage_media;mannequin_si_affiche;fichiers_decodes
+EX001;sport_historique;Pompes au mur;Wall Push-up;oui;M01=primary | M03=secondary | M05=secondary;2;male;male;2
+EX003;sport_historique;Pompes inclinées;Incline Push-up;oui;M01=primary | M03=secondary | M05=secondary;2;male;male;2
+EX006;sport_historique;Pompes sur les genoux;Knee Push-up;oui;M01=primary | M03=secondary | M05=secondary;2;male;male;2
+EX009;sport_historique;Pompes classiques;Push-up;oui;M01=primary | M03=secondary | M05=secondary | M10=secondary;2;male;male;2
+EX013;sport_historique;Pompes diamant;Diamond Push-up;oui;M01=secondary | M03=secondary | M05=primary;2;male;male;2
+EX016;sport_historique;Pompes archer;Archer Push-up;oui;M01=primary | M03=secondary | M05=secondary | M10=secondary;2;male;male;2
+EX017;sport_historique;Pompes en V sur les genoux;Kneeling Pike Push-up;oui;M03=primary | M05=secondary | M13=secondary;0;;female;0
+EX020;sport_historique;Pompes en V;Pike Push-up;oui;M03=primary | M05=secondary | M13=secondary;2;male;male;2
+EX024;sport_historique;Dips sur banc;Bench Dip;oui;M01=secondary | M03=secondary | M05=primary;2;male;male;2
+EX027;sport_historique;Équilibre sur les mains au mur;Wall Handstand Hold;oui;M03=primary | M10=secondary | M13=secondary;1;male;male;1
+EX029;sport_historique;Montée en équilibre au mur;Wall Walk;oui;M03=primary | M10=secondary | M13=secondary;0;;female;0
+EX030;sport_historique;Squat sur box;Bodyweight Box Squat;oui;M06=primary | M08=primary | M10=secondary;2;male;male;2
+EX033;sport_historique;Squat au poids du corps;Air Squat;oui;M06=primary | M08=primary | M10=secondary;2;male;male;2
+EX037;sport_historique;Squat haltère contre la poitrine;Dumbbell Goblet Squat;oui;M06=primary | M08=primary | M10=secondary | M18=secondary;2;male;male;2
+EX040;sport_historique;Squat kettlebell à l’épaule;Kettlebell Front Squat;oui;M06=primary | M08=primary | M10=secondary | M18=secondary;0;;female;0
+EX043;sport_historique;Pistol Squat assisté au TRX;Assisted Pistol Squat;oui;M06=primary | M08=primary | M10=secondary;0;;female;0
+EX044;sport_historique;Pistol Squat;Pistol Squat;oui;M06=primary | M08=primary | M10=secondary;2;male;male;2
+EX045;sport_historique;Squat latéral profond;Cossack Squat;oui;M06=primary | M08=primary | M18=secondary;2;male;male;2
+EX048;sport_historique;Fentes statiques;Static Lunge;oui;M06=primary | M08=primary | M10=secondary;0;;female;0
+EX051;sport_historique;Fentes arrière alternées;Alternating Reverse Lunge;oui;M06=primary | M08=primary | M10=secondary;2;male;male;2
+EX054;sport_historique;Fentes avant alternées;Alternating Forward Lunge;oui;M06=primary | M08=primary | M10=secondary;0;;female;0
+EX057;sport_historique;Fentes bulgares;Bulgarian Split Squat;oui;M06=primary | M08=primary | M10=secondary;0;;female;0
+EX061;sport_historique;Fentes marchées haltères;Dumbbell Walking Lunge;oui;M06=primary | M08=primary | M10=secondary;0;;female;0
+EX062;sport_historique;Tirage TRX;TRX Row;oui;M02=primary | M04=secondary | M10=secondary | M13=primary | M17=secondary;2;male;male;2
+EX065;sport_historique;Suspension active;Active Hang;oui;M02=primary | M13=primary | M17=secondary;2;male;male;2
+EX067;sport_historique;Tractions assistées à l’élastique;Band-Assisted Pull-up;oui;M02=primary | M04=secondary | M17=secondary;0;;female;0
+EX070;sport_historique;Tractions excentriques;Negative Pull-up;oui;M02=primary | M04=secondary | M17=secondary;2;male;male;2
+EX071;sport_historique;Tractions strictes;Strict Pull-up;oui;M02=primary | M04=secondary | M17=secondary;2;male;male;2
+EX075;sport_historique;Tractions en supination;Chin-up;oui;M02=primary | M04=primary | M17=secondary;2;male;male;2
+EX079;sport_historique;Tractions poitrine-barre (C2B);Chest-to-Bar Pull-up (C2B);oui;M02=primary | M04=secondary | M17=secondary;0;;female;0
+EX080;sport_historique;Transition muscle-up;Muscle-up Transition;oui;M02=primary | M03=secondary | M04=secondary | M05=primary | M17=secondary;0;;female;0
+EX081;sport_historique;Extensions croisées sur le dos;Dead Bug;oui;M10=primary | M14=secondary;2;male;male;2
+EX084;sport_historique;Crunch groupé;Tuck Crunch;oui;M10=primary | M14=secondary;2;male;male;2
+EX087;sport_historique;Gainage sur le dos, épaules et jambes relevées;Hollow Hold;oui;M06=secondary | M10=primary | M14=secondary;1;male;male;1
+EX089;sport_historique;Balancements sur le dos, corps gainé;Hollow Rocks;oui;M06=secondary | M10=primary | M14=secondary;2;male;male;2
+EX090;sport_historique;Abdos en V;V-Ups;oui;M10=primary | M14=secondary;2;male;male;2
+EX091;sport_historique;L-Sit au sol;Floor L-Sit;oui;M03=secondary | M05=secondary | M06=secondary | M10=primary | M14=primary;1;female;female;1
+EX093;sport_historique;Planche sur les genoux;Knee Plank;oui;M03=secondary | M10=primary | M11=secondary;1;male;male;1
+EX095;sport_historique;Planche de gainage;Plank;oui;M03=secondary | M10=primary | M11=secondary;1;male;male;1
+EX097;sport_historique;Planche dynamique (Commandos);Up-Down Plank;oui;M03=secondary | M05=secondary | M10=primary | M11=secondary;2;male;male;2
+EX098;sport_historique;Planche latérale;Side Plank;oui;M03=secondary | M08=secondary | M10=secondary | M11=primary;1;male;male;1
+EX100;sport_historique;Rotations du buste assis avec haltère;Dumbbell Russian Twist;oui;M10=secondary | M11=primary;0;;female;0
+EX101;sport_historique;Extension bras et jambe opposés à quatre pattes;Bird Dog;oui;M03=secondary | M08=secondary | M10=primary | M12=primary;2;male;male;2
+EX104;sport_historique;Pont fessier;Glute Bridge;oui;M07=secondary | M08=primary;2;male;male;2
+EX107;sport_historique;Hip thrust haltère;Dumbbell Hip Thrust;oui;M07=secondary | M08=primary;2;male;male;2
+EX110;sport_historique;Swing russe kettlebell;Russian Kettlebell Swing;oui;M07=primary | M08=primary | M10=secondary | M12=secondary;2;male;male;2
+EX111;sport_historique;Swing américain kettlebell;American Kettlebell Swing;oui;M03=secondary | M07=primary | M08=primary | M10=secondary;2;female;female;2
+EX112;sport_historique;Good Morning avec élastique;Band Good Morning;oui;M07=primary | M08=primary | M12=secondary;2;female;female;2
+EX115;sport_historique;Soulevé de terre roumain haltères;Dumbbell Romanian Deadlift (RDL);oui;M07=primary | M08=primary | M12=secondary;2;male;male;2
+EX118;sport_historique;Développé épaules strict haltères;Dumbbell Strict Press;oui;M03=primary | M05=secondary | M13=secondary;2;male;male;2
+EX121;sport_historique;Push press haltères;Dumbbell Push Press;oui;M03=primary | M05=secondary | M06=primary | M08=secondary | M10=secondary;2;male;male;2
+EX122;sport_historique;Développé Arnold kettlebell;Kettlebell Arnold Press;oui;M03=primary | M05=secondary | M13=secondary;0;;female;0
+EX125;sport_historique;Arraché suspendu haltère;Dumbbell Hang Snatch;oui;M03=secondary | M06=primary | M08=primary | M13=secondary | M17=secondary;0;;female;0
+EX126;sport_historique;Épaulé suspendu haltères;Dumbbell Hang Clean;oui;M06=primary | M08=primary | M13=secondary | M17=secondary;0;;female;0
+EX127;sport_historique;Arraché kettlebell;Kettlebell Snatch;oui;M03=secondary | M06=primary | M08=primary | M13=secondary | M17=secondary;2;male;male;2
+EX128;sport_historique;Épaulé kettlebell;Kettlebell Clean;oui;M06=primary | M08=primary | M13=secondary | M17=secondary;2;male;male;2
+EX129;sport_historique;Devil press haltères;Dumbbell Devil Press;oui;M01=secondary | M03=secondary | M08=secondary | M16=primary;0;;female;0
+EX130;sport_historique;Thruster haltères;Dumbbell Thruster;oui;M03=primary | M05=secondary | M06=primary | M08=primary | M10=secondary;2;male;male;2
+EX131;sport_historique;Tirage bûcheron haltère;Single-Arm Dumbbell Row;oui;M02=primary | M04=secondary | M13=primary | M17=secondary;2;male;male;2
+EX134;sport_historique;Rowing haltères en planche;Dumbbell Renegade Row;oui;M02=primary | M04=secondary | M10=secondary | M11=primary | M13=primary | M17=secondary;2;male;male;2
+EX135;sport_historique;Écartés de bras avec élastique;Band Pull-Apart;oui;M03=primary | M13=primary;2;male;male;2
+EX138;sport_historique;Développé épaules avec élastique;Band Overhead Press;oui;M03=primary | M05=secondary | M13=secondary;2;male;male;2
+EX141;sport_historique;Pallof Press avec élastique;Band Pallof Press;oui;M10=secondary | M11=primary;2;male;male;2
+EX144;sport_historique;Sprawl;Sprawl;oui;M06=secondary | M08=secondary | M10=secondary | M16=primary;0;;female;0
+EX145;sport_historique;Burpee sans pompe;No-Push-up Burpee;oui;M06=secondary | M08=secondary | M10=secondary | M16=primary;0;;female;0
+EX146;sport_historique;Burpee classique;Burpee;oui;M01=secondary | M06=secondary | M08=secondary | M16=primary;3;male;male;3
+EX147;sport_historique;Burpee avec cible;Target Burpee;oui;M01=secondary | M06=secondary | M08=secondary | M16=primary;0;;female;0
+EX148;sport_historique;Sauts bras et jambes écartés;Jumping Jack;oui;M03=secondary | M08=secondary | M09=secondary | M16=primary;2;male;male;2
+EX149;sport_historique;Montées de genoux en planche;Mountain Climber;oui;M03=secondary | M10=secondary | M14=secondary | M16=primary;2;male;male;2
+EX150;sport_historique;Montées de genoux;High Knees;oui;M06=secondary | M09=secondary | M14=secondary | M16=primary;2;male;male;2
+EX151;sport_historique;Sauts du patineur;Skater Jumps;oui;M06=secondary | M08=secondary | M09=secondary | M16=primary;2;male;male;2
+EX152;sport_historique;Saut sur box;Box Jump;oui;M06=primary | M08=primary | M09=secondary;2;male;male;2
+EX153;sport_historique;Montée sur box;Box Step-up;oui;M06=primary | M08=primary;2;male;male;2
+EX155;sport_historique;Saut en longueur;Broad Jump;oui;M06=primary | M08=primary | M09=secondary;2;male;male;2
+EX156;sport_historique;Sauts simples à la corde;Single Under (SU);oui;M09=secondary | M16=primary | M17=secondary;2;male;male;2
+EX157;sport_historique;Doubles sauts à la corde;Double Under (DU);oui;M09=secondary | M16=primary | M17=secondary;0;;female;0
+EX158;sport_historique;Dos rond / dos creux;Cat Cow;oui;M10=secondary | M12=secondary | M15=primary;2;male;male;2
+EX159;sport_historique;Chien tête en bas;Downward Dog;oui;M03=secondary | M07=primary | M09=primary | M15=secondary;1;male;male;1
+EX160;sport_historique;Fente avec rotation du buste;World's Greatest Stretch;oui;M11=secondary | M14=primary | M15=secondary | M18=primary;0;;female;0
+EX161;sport_historique;Étirement quadriceps pied surélevé;Couch Stretch;oui;M06=primary | M14=primary | M15=secondary;0;;female;0
+EX162;sport_historique;Rotation du haut du dos à quatre pattes;Thread the Needle;oui;M11=secondary | M13=secondary | M15=primary;0;;female;0
+EX163;sport_historique;Étirement fessier en pigeon;Pigeon Pose;oui;M08=primary | M15=secondary;1;male;male;1
+EX164;sport_historique;Maintien en squat profond;Deep Squat Hold;oui;M09=secondary | M15=primary | M18=secondary;1;female;female;1
+EX166;sport_historique;Rotation du bassin sur le ventre;Scorpion Stretch;oui;M11=secondary | M14=secondary | M15=primary;0;;female;0
+EX201;sport_historique;Marche sur les mains;Handstand Walk;oui;M03=primary | M10=secondary | M13=secondary;1;female;female;1
+EX203;sport_historique;Handstand push-up strict au mur;Strict Wall Handstand Push-up (HSPU);oui;M03=primary | M05=secondary | M13=secondary;2;male;male;2
+EX301;sport_historique;Marche avec haltères;Dumbbell Farmer Carry;oui;M10=secondary | M11=secondary | M13=primary | M17=primary;2;male;male;2
+EX302;sport_historique;Marche avec haltère d’un côté;Dumbbell Suitcase Carry;oui;M10=secondary | M11=primary | M13=secondary | M17=primary;2;male;male;2
+EX303;sport_historique;Marche kettlebell devant l’épaule;Kettlebell Front Rack Carry;oui;M03=secondary | M10=primary | M11=primary | M13=secondary;1;female;female;1
+EX304;sport_historique;Marche haltère au-dessus de la tête;Dumbbell Overhead Carry;oui;M03=primary | M10=secondary | M13=secondary | M17=secondary;2;male;male;2
+EX305;sport_historique;Squat avec lancer de ballon;Wall Ball;oui;M03=secondary | M05=secondary | M06=primary | M08=primary;0;;female;0
+EX306;sport_historique;Lancer de medball au sol;Medball Slam;oui;M02=secondary | M03=secondary | M08=secondary | M10=primary;2;male;male;2
+EX307;sport_historique;Développé au sol haltères;Dumbbell Floor Press;oui;M01=primary | M03=secondary | M05=secondary;2;male;male;2
+EX308;sport_historique;Développé couché haltères;Dumbbell Bench Press;oui;M01=primary | M03=secondary | M05=secondary;2;male;male;2
+EX309;sport_historique;Soulevé de terre haltères;Dumbbell Deadlift;oui;M06=secondary | M07=primary | M08=primary | M12=secondary | M17=secondary;2;male;male;2
+EX310;sport_historique;Soulevé de terre kettlebell;Kettlebell Deadlift;oui;M06=secondary | M07=primary | M08=primary | M12=secondary | M17=secondary;2;male;male;2
+EX311;sport_historique;Marche de l'ours;Bear Crawl;oui;M03=primary | M06=secondary | M10=primary | M11=secondary;2;male;male;2
+EX312;sport_historique;Course en aller-retour;Shuttle Run;oui;M06=secondary | M08=secondary | M09=secondary | M16=primary;1;female;female;1
+EX313;sport_historique;Course;Running;oui;M06=secondary | M08=secondary | M09=secondary | M16=primary;1;female;female;1
+EX314;sport_historique;Pas chassés;Lateral Shuffle;oui;M06=secondary | M08=secondary | M16=primary | M18=secondary;1;female;female;1
+EX315;sport_historique;Touches d'épaules en planche;Shoulder Tap;oui;M03=secondary | M10=primary | M11=primary;2;male;male;2
+EX316;sport_historique;Crunch vélo;Bicycle Crunch;oui;M10=primary | M11=primary | M14=secondary;2;male;male;2
+EX317;sport_historique;Crunch inversé;Reverse Crunch;oui;M10=primary | M14=secondary;2;male;male;2
+EX318;sport_historique;Battements de jambes au sol;Flutter Kicks;oui;M06=secondary | M10=primary | M14=primary;2;male;male;2
+EX319;sport_historique;Touches de talons sur le dos;Heel Taps;oui;M10=secondary | M11=primary;2;male;male;2
+EX320;sport_historique;Planche latérale avec rotation;Side Plank Reach Through;oui;M03=secondary | M10=secondary | M11=primary;0;;female;0
+EX321;sport_historique;Tirage horizontal avec élastique;Band Row;oui;M02=primary | M04=secondary | M13=primary;2;male;male;2
+EX322;sport_historique;Tirage vers le visage à l’élastique;Band Face Pull;oui;M03=primary | M04=secondary | M13=primary;0;;female;0
+EX323;sport_historique;Flexions de cheville en fente;Ankle Rocks;oui;M09=primary | M15=secondary;2;male;male;2
+EX324;sport_historique;Cercles d'épaules contrôlés;Shoulder CARs;oui;M03=primary | M15=secondary;0;;female;0
+EX325;sport_historique;Développé haltère à un genou;Half-Kneeling Dumbbell Press;oui;M03=primary | M05=secondary | M10=secondary | M13=secondary;0;;female;0
+EX401;sport_historique;Good Morning sans charge;Bodyweight Good Morning;oui;M07=primary | M08=primary | M12=secondary;2;male;male;2
+EX402;sport_historique;Pont fessier sur une jambe;Single-Leg Glute Bridge;oui;M07=secondary | M08=primary | M10=secondary;2;male;male;2
+EX403;sport_historique;Pont fessier avec petits pas des talons;Hamstring Walkout;oui;M07=primary | M08=secondary | M10=secondary;2;male;male;2
+EX404;sport_historique;Pont fessier alterné;Glute Bridge March;oui;M07=secondary | M08=primary | M10=secondary;2;male;male;2
+EX405;sport_historique;Soulevé roumain unilatéral haltère;Single-Leg Dumbbell Romanian Deadlift (RDL);oui;M07=primary | M08=primary | M12=secondary;2;male;male;2
+EX406;sport_historique;Balayage des bras sur le ventre;Reverse Snow Angel;oui;M03=secondary | M13=primary;2;male;male;2
+EX407;sport_historique;Élévations des bras en W sur le ventre;Prone W Raise;oui;M03=secondary | M13=primary;2;male;male;2
+EX408;sport_historique;Rowing buste penché haltères;Dumbbell Bent-Over Row;oui;M02=primary | M04=secondary | M13=primary | M17=secondary;0;;female;0
+EX409;sport_historique;Oiseau haltères;Dumbbell Reverse Fly;oui;M03=primary | M13=secondary;2;male;male;2
+EX410;sport_historique;Tirage vers le visage au TRX;TRX Face Pull;oui;M03=primary | M04=secondary | M13=primary;0;;female;0
+EX411;sport_historique;Tractions scapulaires;Scapular Pull-up;oui;M02=primary | M13=primary | M17=secondary;2;male;male;2
+EX412;sport_historique;Suspension bras fléchis;Flexed-Arm Hang;oui;M02=primary | M04=primary | M13=secondary | M17=secondary;1;male;male;1
+EX413;sport_historique;Tirage des coudes sur le ventre;Prone Lat Pulldown;oui;M02=primary | M13=secondary;2;male;male;2
+EX414;sport_historique;Rotations du buste assis sans charge;Bodyweight Russian Twist;oui;M10=secondary | M11=primary;2;male;male;2
+EX415;sport_historique;Bascule du bassin en planche;Plank Hip Dip;oui;M03=secondary | M10=secondary | M11=primary;0;;female;0
+EX416;sport_historique;Rotation diagonale avec élastique;Band Wood Chop;oui;M03=secondary | M10=secondary | M11=primary;0;;female;0
+EX417;sport_historique;Pas latéraux anti-rotation à l’élastique;Band Anti-Rotation Walkout;oui;M03=secondary | M10=secondary | M11=primary;0;;female;0
+EX418;sport_historique;Montées de genoux croisées;Cross-Body Knee Drive;oui;M11=secondary | M14=secondary | M16=primary;2;male;male;2
+EX419;sport_historique;Squat sauté;Squat Jump;oui;M06=primary | M08=primary | M09=secondary;2;male;male;2
+EX420;sport_historique;Flexions de jambes au TRX;TRX Hamstring Curl;oui;M07=primary | M08=secondary | M10=secondary;2;male;male;2
+EX421;sport_historique;Flexions de cheville au mur;Ankle Dorsiflexion Rock;oui;M09=primary | M15=secondary;2;male;male;2
+EX422;sport_historique;Rotations de hanches assis à 90/90;90/90 Hip Switch;oui;M08=secondary | M15=primary | M18=secondary;2;female;female;2
+EX423;sport_historique;Étirement dynamique des adducteurs au sol;Adductor Rock Back;oui;M15=secondary | M18=primary;2;male;male;2
+EX424;sport_historique;Fente dynamique bras levé;Hip Flexor Rock + Reach;oui;M06=secondary | M14=primary | M15=secondary;0;;female;0
+EX425;sport_historique;Étirement dynamique des ischios;Hamstring Sweep;oui;M07=primary | M09=secondary | M15=secondary;0;;female;0
+EX426;sport_historique;Cercles de hanches debout;Standing Hip CARs;oui;M08=secondary | M14=secondary | M15=primary;0;;female;0
+EX427;sport_historique;Squat puis jambes tendues;Squat to Stand;oui;M06=primary | M08=primary | M15=secondary | M18=secondary;2;female;female;2
+EX428;sport_historique;Squat latéral assisté;Assisted Lateral Squat Shift;oui;M06=secondary | M08=secondary | M18=primary;2;female;female;2
+EX429;sport_historique;Recul des hanches vers le mur;Hip Hinge Wall Drill;oui;M07=primary | M08=primary | M12=secondary;2;female;female;2
+EX430;sport_historique;Pont fessier statique;Glute Bridge Iso Squeeze;oui;M07=secondary | M08=primary | M10=secondary;1;male;male;1
+EX431;sport_historique;Ouverture du genou allongé sur le côté;Clamshell;oui;M08=primary;2;male;male;2
+EX432;sport_historique;Pas latéraux avec mini-élastique;Mini-Band Lateral Walk;oui;M06=secondary | M08=primary;2;female;female;2
+EX433;sport_historique;Extensions bras-jambe avec respiration;Dead Bug Breathing;oui;M10=primary | M14=secondary;0;;female;0
+EX434;sport_historique;Extension bras et jambe opposés à quatre pattes (échauffement);Bird Dog Reach;oui;M03=secondary | M08=secondary | M10=primary | M12=primary;2;male;male;2
+EX435;sport_historique;Rotation du dos allongé;Thoracic Open Book;oui;M11=secondary | M13=secondary | M15=primary;0;;female;0
+EX436;sport_historique;Glissés de bras dos au mur, avant-bras devant;Scapular Wall Slide;oui;M03=primary | M13=primary | M15=secondary;0;;female;0
+EX437;sport_historique;Glissés de bras dos au mur;Wall Angel;oui;M03=primary | M13=primary | M15=secondary;0;;female;0
+EX438;sport_historique;Rotation externe d’épaule élastique;Band External Rotation;oui;M03=secondary | M15=primary;2;male;male;2
+EX439;sport_historique;Pompes scapulaires au mur;Scapular Wall Push;oui;M13=secondary | M15=primary;0;;female;0
+EX440;sport_historique;Élévations des bras en Y sur le ventre;Prone Y Raise;oui;M03=secondary | M13=primary;2;male;male;2
+EX441;sport_historique;Glissés d’avant-bras au mur avec poussée;Serratus Wall Slide;oui;M13=secondary | M15=primary;2;male;male;2
+EX442;sport_historique;Marche sur place;March in Place;oui;M06=secondary | M14=secondary | M16=primary;2;male;male;2
+EX443;sport_historique;Jumping Jack sans saut;Low-Impact Step Jack;oui;M03=secondary | M06=secondary | M08=secondary | M16=primary;3;male;male;3
+EX444;sport_historique;Cercles de bras;Arm Circles;oui;M03=primary | M15=secondary;3;male;male;3
+EX450;sport_historique;Maintien en V inversé;Pike Hold;oui;M03=primary | M10=secondary | M13=secondary;1;male;male;1
+EX451;sport_historique;Équilibre libre sur les mains;Freestanding Handstand Hold;oui;M03=primary | M10=secondary | M13=secondary;1;female;female;1
+EX452;sport_historique;Pas des pieds vers les mains en planche;Pike Walk-In;oui;M03=primary | M10=secondary | M13=secondary;0;;female;0
+EX453;sport_historique;Handstand push-up libre;Freestanding Handstand Push-up (HSPU);oui;M03=primary | M05=secondary | M13=secondary;0;;female;0
+EX454;sport_historique;Pompes à quatre pattes;Quadruped Push-up;oui;M01=primary | M03=secondary | M05=secondary;0;;female;0
+EX455;sport_historique;Pompes scapulaires sur genoux;Kneeling Scapular Push-up;oui;M13=secondary | M15=primary;0;;female;0
+EX456;sport_historique;Pompes en V pieds surélevés;Elevated Pike Push-up;oui;M03=primary | M05=secondary | M13=secondary;0;;female;0
+EX457;sport_historique;Handstand push-up partiel au mur;Partial Wall Handstand Push-up (HSPU);oui;M03=primary | M05=secondary | M13=secondary;0;;female;0
+EX458;sport_historique;Handstand push-up excentrique au mur;Negative Wall Handstand Push-up (HSPU);oui;M03=primary | M05=secondary | M13=secondary;1;male;male;1
+EX459;sport_historique;Handstand push-up kipping au mur;Kipping Wall Handstand Push-up (HSPU);oui;M03=primary | M05=secondary | M13=secondary;0;;female;0
+EX460;sport_historique;Transferts d’appui sur les mains au mur;Wall Handstand Weight Shift;oui;M03=primary | M10=secondary | M13=secondary;0;;female;0
+EX461;sport_historique;Décollage d’une main en équilibre au mur;Wall Handstand Hand Lift;oui;M03=primary | M10=secondary | M13=secondary;0;;female;0
+EX462;sport_historique;Touches d’épaules en handstand au mur;Wall Handstand Shoulder Tap;oui;M03=primary | M10=secondary | M13=secondary;0;;female;0
+EX463;sport_historique;Marche latérale sur les mains au mur;Wall Handstand Lateral Walk;oui;M03=primary | M10=secondary | M13=secondary;0;;female;0
+EX464;sport_historique;Équilibre sur les mains, pieds décollés du mur;Handstand Wall Float / Toe Pull;oui;M03=primary | M10=secondary | M13=secondary;0;;female;0
+EX465;sport_historique;Transferts d’appui sur les mains sans mur;Freestanding Handstand Weight Shift;oui;M03=primary | M10=secondary | M13=secondary;0;;female;0
+EX466;sport_historique;Premiers pas sur les mains;Handstand First Steps;oui;M03=primary | M10=secondary | M13=secondary;0;;female;0
+EX470;sport_historique;Maintien bras tendus sur barres parallèles;Parallel Bar Support Hold;oui;M03=primary | M05=primary | M10=secondary;1;male;male;1
+EX471;sport_historique;Dips excentriques barres parallèles;Negative Parallel Bar Dip;oui;M01=primary | M03=secondary | M05=primary;1;male;male;1
+EX472;sport_historique;Dips stricts barres parallèles;Strict Parallel Bar Dip;oui;M01=primary | M03=secondary | M05=primary;2;male;male;2
+EX473;sport_historique;L-Sit groupé sur parallettes;Parallette Tuck L-Sit;oui;M03=secondary | M05=secondary | M10=primary | M14=primary;1;female;female;1
+EX474;sport_historique;L-Sit une jambe sur parallettes;Parallette Single-Leg L-Sit;oui;M03=secondary | M05=secondary | M06=secondary | M10=primary | M14=primary;1;female;female;1
+EX475;sport_historique;L-Sit sur parallettes;Parallette L-Sit;oui;M03=secondary | M05=secondary | M06=secondary | M10=primary | M14=primary;1;male;male;1
+EX476;sport_historique;Sauts avec doubles tapes aux cuisses;Penguin Tap Double Under Drill;oui;M09=primary | M16=secondary;0;;female;0
+EX478;sport_historique;Pistol Squat avec appui manuel;Support-Assisted Pistol Squat;oui;M06=primary | M08=primary | M10=secondary;2;female;female;2
+EX479;sport_historique;Pistol squat excentrique;Negative Pistol Squat;oui;M06=primary | M08=primary | M10=secondary;2;female;female;2
+EX480;sport_historique;L-Sit groupé au sol;Floor Tuck L-Sit;oui;M03=secondary | M05=secondary | M10=primary | M14=primary;1;female;female;1
+EX481;sport_historique;L-Sit une jambe au sol;Floor Single-Leg L-Sit;oui;M03=secondary | M05=secondary | M06=secondary | M10=primary | M14=primary;1;female;female;1
+EX482;sport_historique;Relevés de genoux suspendus;Hanging Knee Raise;oui;M02=secondary | M10=primary | M14=primary | M17=secondary;2;male;male;2
+EX483;sport_historique;Relevés de jambes tendues en suspension;Hanging Leg Raise;oui;M02=secondary | M06=secondary | M10=primary | M14=primary | M17=secondary;2;male;male;2
+EX484;sport_historique;Genoux aux coudes en suspension;Knees-to-Elbows;oui;M02=secondary | M10=primary | M14=primary | M17=secondary;0;;female;0
+EX485;sport_historique;Pieds à la barre sans élan;Strict Toes-to-Bar (T2B);oui;M02=secondary | M06=secondary | M10=primary | M14=primary | M17=secondary;2;male;male;2
+EX486;sport_historique;Pieds à la barre avec élan;Kipping Toes-to-Bar (T2B);oui;M02=secondary | M06=secondary | M10=primary | M14=primary | M17=secondary;0;;female;0
+EX487;sport_historique;Soulevé de terre barre;Barbell Deadlift;oui;M06=secondary | M07=primary | M08=primary | M12=secondary | M17=secondary;2;male;male;2
+EX488;sport_historique;Soulevé de terre roumain barre;Barbell Romanian Deadlift (RDL);oui;M07=primary | M08=primary | M12=secondary;2;male;male;2
+EX489;sport_historique;Front squat barre;Barbell Front Squat;oui;M06=primary | M08=primary | M10=secondary | M18=secondary;2;male;male;2
+EX490;sport_historique;Push press barre;Barbell Push Press;oui;M03=primary | M05=secondary | M06=primary | M08=secondary | M10=secondary;2;male;male;2
+EX491;sport_historique;Jeté sans fente barre;Barbell Push Jerk;oui;M03=primary | M05=secondary | M06=primary | M08=secondary | M10=secondary;2;male;male;2
+EX492;sport_historique;Thruster barre;Barbell Thruster;oui;M03=primary | M05=secondary | M06=primary | M08=primary | M10=secondary;2;male;male;2
+EX493;sport_historique;Épaulé suspendu à la barre, réception haute;Barbell Hang Power Clean;oui;M06=primary | M08=primary | M13=secondary | M17=secondary;0;;female;0
+EX494;sport_historique;Épaulé barre, réception haute;Barbell Power Clean;oui;M06=primary | M08=primary | M13=secondary | M17=secondary;3;male;male;3
+EX495;sport_historique;Épaulé en squat barre;Barbell Squat Clean;oui;M06=primary | M08=primary | M13=secondary | M17=secondary;0;;female;0
+EX496;sport_historique;Tirage haut d'arraché barre;Barbell Snatch High Pull;oui;M03=secondary | M06=primary | M08=primary | M13=secondary | M17=secondary;0;;female;0
+EX497;sport_historique;Arraché suspendu à la barre, réception haute;Barbell Hang Power Snatch;oui;M03=secondary | M06=primary | M08=primary | M13=secondary | M17=secondary;0;;female;0
+EX498;sport_historique;Arraché barre, réception haute;Barbell Power Snatch;oui;M03=secondary | M06=primary | M08=primary | M13=secondary | M17=secondary;0;;female;0
+EX499;sport_historique;Arraché en squat barre;Barbell Squat Snatch;oui;M03=secondary | M06=primary | M08=primary | M13=secondary | M17=secondary;3;male;male;3
+EX500;sport_historique;Épaulé-jeté barre;Barbell Clean & Jerk;oui;M03=primary | M05=secondary | M06=primary | M08=primary | M13=secondary | M17=secondary;0;;female;0
+EX501;sport_historique;Rameur;Rowing Ergometer;oui;M02=secondary | M06=secondary | M08=secondary | M13=secondary | M16=primary;2;male;male;2
+EX502;sport_historique;Vélo;Stationary Bike;oui;M06=secondary | M08=secondary | M09=secondary | M16=primary;1;male;male;1
+EX503;sport_historique;Air Bike;Air Bike;oui;M03=secondary | M06=secondary | M08=secondary | M16=primary;1;male;male;1
+EX504;sport_historique;Tirage aux anneaux;Ring Row;oui;M02=primary | M04=secondary | M10=secondary | M13=primary | M17=secondary;0;;female;0
+EX505;sport_historique;Appui statique aux anneaux;Ring Support Hold;oui;M03=primary | M05=primary | M10=secondary;1;female;female;1
+EX506;sport_historique;SkiErg;SkiErg;oui;M02=secondary | M05=secondary | M10=secondary | M16=primary;2;male;male;2
+EX507;sport_historique;Poussée de traîneau;Sled Push;oui;M03=secondary | M06=primary | M08=primary | M09=secondary | M10=secondary;1;female;female;1
+EX508;sport_historique;Tirage de traîneau en reculant;Backward Sled Drag;oui;M06=primary | M09=secondary | M10=secondary;1;female;female;1
+EX509;sport_historique;Marche avec sac lesté contre la poitrine;Sandbag Bear Hug Carry;oui;M01=secondary | M04=secondary | M10=primary | M17=secondary;1;female;female;1
+EX510;sport_historique;Squat avec sac lesté contre la poitrine;Sandbag Front Squat;oui;M06=primary | M08=primary | M10=secondary | M18=secondary;2;female;female;2
+EX511;sport_historique;Vagues alternées à la corde ondulatoire;Battle Rope Alternating Waves;oui;M03=primary | M10=secondary | M16=secondary | M17=primary;1;female;female;1
+EX512;sport_historique;Course sur tapis;Treadmill Running;oui;M06=secondary | M08=secondary | M09=secondary | M16=primary;1;male;male;1
+EX513;sport_historique;Tirage poulie basse;Cable Row;oui;M02=primary | M04=secondary | M13=primary;2;male;male;2
+EX514;sport_historique;Tirage vertical poulie;Lat Pulldown;oui;M02=primary | M04=secondary;2;male;male;2
+EX515;sport_historique;Développé pectoraux à la poulie;Cable Chest Press;oui;M01=primary | M03=secondary | M05=secondary;2;male;male;2
+EX516;sport_historique;Marche avec gilet lesté;Weighted Vest Walk;oui;M06=secondary | M08=secondary | M09=secondary | M16=primary;1;female;female;1
+EX517;sport_historique;Montée sur marche;Step-up;oui;M06=primary | M08=primary;2;male;male;2
+EX518;sport_historique;Montée sur marche basse préparatoire;Low Step-up Prep;oui;M06=primary | M08=primary;2;female;female;2
+EX519;sport_historique;Automassage mollets au rouleau;Calf Foam Roll;oui;M09=primary | M15=secondary;1;female;female;1
+EX520;sport_historique;Automassage quadriceps au rouleau;Quadriceps Foam Roll;oui;M06=primary | M15=secondary;1;male;male;1
+EX521;sport_historique;Mobilité épaules à l'espalier;Wall Bar Shoulder Mobility;oui;M02=primary | M03=primary | M15=secondary;0;;female;0
+EX522;sport_historique;Lancer de slam ball au sol;Slam Ball;oui;M02=secondary | M03=secondary | M08=secondary | M10=primary;2;male;male;2
+EX523;sport_historique;Sit-up;Sit-up;oui;M10=primary | M14=secondary;2;male;male;2
+EX524;sport_historique;Crunch classique;Crunch;oui;M10=primary;2;male;male;2
+EX525;sport_historique;Relevés de jambes au sol;Lying Leg Raise;oui;M06=secondary | M10=primary | M14=primary;2;male;male;2
+EX526;sport_historique;Crunch mains vers les pieds;Toe Touch Crunch;oui;M10=primary | M14=secondary;2;male;male;2
+EX527;sport_historique;Crunch à la poulie;Cable Crunch;oui;M10=primary;2;male;male;2
+EX528;sport_historique;Roue abdominale;Ab Wheel Rollout;oui;M02=secondary | M03=secondary | M10=primary | M11=secondary;2;male;male;2
+EX529;sport_historique;Balancements en Superman;Arch Rock;oui;M07=secondary | M08=primary | M12=primary;0;;female;0
+EX530;sport_historique;Extensions lombaires sur banc;Back Extension;oui;M07=primary | M08=primary | M12=secondary;2;male;male;2
+EX531;sport_historique;Squat barre sur le dos;Barbell Back Squat;oui;M06=primary | M08=primary | M10=secondary | M18=secondary;2;male;male;2
+EX532;sport_historique;Développé épaules strict barre;Barbell Strict Press;oui;M03=primary | M05=secondary | M13=secondary;2;male;male;2
+EX533;sport_historique;Rowing buste penché barre;Barbell Bent-Over Row;oui;M02=primary | M04=secondary | M13=primary | M17=secondary;2;male;male;2
+EX534;sport_historique;Hip thrust barre;Barbell Hip Thrust;oui;M07=secondary | M08=primary;2;male;male;2
+EX535;sport_historique;Squat barre au-dessus de la tête;Barbell Overhead Squat;oui;M03=secondary | M06=primary | M08=primary | M10=secondary | M13=secondary;2;male;male;2
+EX536;sport_historique;Jeté en fente barre;Barbell Split Jerk;oui;M03=primary | M05=secondary | M06=primary | M08=secondary | M10=secondary;0;;female;0
+EX537;sport_historique;Snatch Balance;Snatch Balance;oui;M03=secondary | M06=primary | M08=primary | M10=secondary | M13=secondary;0;;female;0
+EX538;sport_historique;Épaulé medball;Medball Clean;oui;M06=primary | M08=primary | M10=secondary | M13=secondary;0;;female;0
+EX539;sport_historique;Fentes marchées sans charge;Bodyweight Walking Lunge;oui;M06=primary | M08=primary | M10=secondary;0;;female;0
+EX540;sport_historique;Squat kettlebell contre la poitrine;Kettlebell Goblet Squat;oui;M06=primary | M08=primary | M10=secondary | M18=secondary;2;male;male;2
+EX541;sport_historique;Fentes bulgares haltères;Dumbbell Bulgarian Split Squat;oui;M06=primary | M08=primary | M10=secondary;2;female;female;2
+EX542;sport_historique;Saut sur box avec franchissement;Box Jump Over;oui;M06=primary | M08=primary | M09=secondary;0;;female;0
+EX543;sport_historique;Burpee avec franchissement de box;Burpee Box Jump Over;oui;M01=secondary | M06=secondary | M08=secondary | M16=primary;0;;female;0
+EX544;sport_historique;Muscle-up à la barre;Bar Muscle-up;oui;M01=secondary | M02=primary | M04=secondary | M05=primary | M17=secondary;3;male;male;3
+EX545;sport_historique;Dips aux anneaux;Ring Dip;oui;M01=primary | M03=secondary | M05=primary;0;;female;0
+EX546;sport_historique;Muscle-up aux anneaux;Ring Muscle-up;oui;M01=secondary | M02=primary | M04=secondary | M05=primary | M17=secondary;0;;female;0
+EX547;sport_historique;Balancement en suspension;Beat Swing / Kip Swing;oui;M02=primary | M03=secondary | M10=primary | M17=secondary;0;;female;0
+EX548;sport_historique;Tractions kipping;Kipping Pull-up;oui;M02=primary | M04=secondary | M17=secondary;0;;female;0
+EX549;sport_historique;Tractions poitrine-barre avec élan;Kipping Chest-to-Bar (C2B);oui;M02=primary | M04=secondary | M17=secondary;0;;female;0
+EX550;sport_historique;Dips sur barre droite;Straight-Bar Dip;oui;M01=primary | M03=secondary | M05=primary;0;;female;0
+EX551;sport_historique;Suspension en fausse prise aux anneaux;False Grip Hang;oui;M02=secondary | M13=secondary | M17=primary;1;female;female;1
+EX552;sport_historique;Tirage anneaux en fausse prise;False Grip Ring Row;oui;M02=primary | M04=secondary | M13=primary | M17=secondary;0;;female;0
+EX553;sport_historique;Transition muscle-up anneaux bas;Low Ring Muscle-up Transition;oui;M02=primary | M03=secondary | M04=secondary | M05=primary | M17=secondary;0;;female;0
+EX554;sport_historique;Muscle-up anneaux assisté;Assisted Ring Muscle-up;oui;M02=primary | M03=secondary | M04=secondary | M05=primary | M17=secondary;0;;female;0
+EX555;sport_historique;Verrouillage des pieds sur corde;Rope Foot Lock / J-Hook Drill;oui;M02=primary | M04=secondary;0;;female;0
+EX556;sport_historique;Montée de corde assistée;Assisted Rope Climb;oui;M02=primary | M04=primary | M06=secondary | M17=secondary;0;;female;0
+EX557;sport_historique;Montée de corde;Rope Climb;oui;M02=primary | M04=primary | M06=secondary | M17=secondary;0;;female;0
+EX558;sport_historique;Relevés de genoux suspendus avec élan;Kipping Knee Raise;oui;M02=secondary | M10=primary | M14=primary | M17=secondary;0;;female;0
+EX559;sport_historique;Tirage haut kettlebell;Kettlebell High Pull;oui;M03=secondary | M06=primary | M08=primary | M13=secondary | M17=secondary;3;female;female;3
+EX560;sport_historique;Relevé turc jusqu'au coude;Turkish Get-Up to Elbow;oui;M03=primary | M10=primary | M11=secondary;0;;female;0
+EX561;sport_historique;Relevé turc jusqu'à la main;Turkish Get-Up to Hand;oui;M03=primary | M10=primary | M11=secondary;0;;female;0
+EX562;sport_historique;Relevé turc à genou;Half Turkish Get-Up to Kneeling;oui;M03=primary | M06=secondary | M08=primary | M10=primary | M11=secondary;1;male;male;1
+EX563;sport_historique;Relevé turc complet;Turkish Get-Up (TGU);oui;M03=primary | M06=secondary | M08=primary | M10=primary | M11=secondary;3;male;male;3
+EX564;sport_historique;Front lever groupé;Tuck Front Lever;oui;M02=primary | M10=primary | M13=secondary | M17=secondary;1;female;female;1
+EX565;sport_historique;Front lever groupé avancé;Advanced Tuck Front Lever;oui;M02=primary | M10=primary | M13=secondary | M17=secondary;1;female;female;1
+EX566;sport_historique;Front lever jambes écartées;Straddle Front Lever;oui;M02=primary | M10=primary | M13=secondary | M17=secondary;1;female;female;1
+EX567;sport_historique;Front lever jambes tendues;Front Lever;oui;M02=primary | M10=primary | M13=secondary | M17=secondary;1;female;female;1
+EX568;sport_historique;Appui penché bras tendus;Planche Lean;oui;M03=primary | M05=secondary | M10=primary | M17=secondary;1;female;female;1
+EX569;sport_historique;Planche gymnique groupée;Tuck Planche;oui;M03=primary | M05=secondary | M10=primary | M17=secondary;1;female;female;1
+EX570;sport_historique;Planche gymnique groupée avancée;Advanced Tuck Planche;oui;M03=primary | M05=secondary | M10=primary | M17=secondary;1;female;female;1
+EX571;sport_historique;Planche gymnique jambes écartées;Straddle Planche;oui;M03=primary | M05=secondary | M10=primary | M17=secondary;1;female;female;1
+EX572;sport_historique;Planche gymnique;Full Planche;oui;M03=primary | M05=secondary | M10=primary | M17=secondary;1;female;female;1
+EX573;sport_historique;Pistol squat sur box;Pistol Squat to Box;oui;M06=primary | M08=primary | M10=secondary;2;female;female;2
+EX574;sport_historique;Tirage de traîneau;Sled Pull;oui;M02=primary | M04=secondary | M10=secondary | M13=primary | M17=primary;1;female;female;1
+EX575;sport_historique;Burpee saut en longueur;Burpee Broad Jump;oui;M01=secondary | M06=secondary | M08=secondary | M16=primary;0;;female;0
+EX576;sport_historique;Marche avec deux kettlebells;Kettlebell Farmer Carry;oui;M10=secondary | M11=secondary | M13=primary | M17=primary;1;female;female;1
+EX577;sport_historique;Fentes marchées sac lesté;Sandbag Walking Lunge;oui;M06=primary | M08=primary | M10=secondary;2;female;female;2
+EX578;sport_historique;Swing haltère;Dumbbell Swing;oui;M07=primary | M08=primary | M10=secondary | M12=secondary;2;female;female;2
+EX579;sport_historique;Curl biceps kettlebell;Kettlebell Biceps Curl;oui;M04=primary | M17=secondary;0;;female;0
+EX580;sport_historique;Tractions strictes assistées sur box;Box-Assisted Strict Pull-up;oui;M02=primary | M04=secondary | M17=secondary;0;;female;0
+EX581;sport_historique;Tractions sautées;Jumping Pull-up;oui;M02=primary | M04=secondary | M17=secondary;0;;female;0
+EX582;sport_historique;Tirage vertical à l'élastique;Band Lat Pulldown;oui;M02=primary | M04=secondary;2;male;male;2
+EX583;sport_historique;Traversée suspendue d’échelle horizontale;Monkey Bars;oui;M02=primary | M04=secondary | M10=secondary | M13=secondary | M17=primary;0;;female;0
+EX584;sport_historique;Suspension à la serviette;Towel Hang;oui;M02=secondary | M13=secondary | M17=primary;1;female;female;1
+EX585;sport_historique;Suspension bras tendus à la barre;Dead Hang;oui;M17=primary;1;male;male;1
+EX586;sport_historique;Curl biceps alterné;Alternating Dumbbell Biceps Curl;oui;M04=primary | M17=secondary;2;male;male;2
+EX587;sport_historique;Curl marteau alterné;Alternating Dumbbell Hammer Curl;oui;M04=primary | M17=primary;0;;female;0
+EX588;sport_historique;Relevés de jambes en position assise alternés;Alternating Seated Compression Lift;oui;M06=secondary | M10=primary | M14=primary;0;;female;0
+EX589;sport_historique;Relevés de jambes en position assise simultanés;Bilateral Seated Compression Lift;oui;M06=secondary | M10=primary | M14=primary;0;;female;0
+EX601;sport_v23;Tractions australiennes;Inverted Row;oui;M02=primary | M04=secondary | M10=secondary | M13=primary | M17=secondary;2;male;male;2
+EX602;sport_v23;Tractions australiennes pieds surélevés;Feet Elevated Inverted Row;oui;M02=primary | M04=secondary | M10=secondary | M13=primary | M17=secondary;2;male;male;2
+EX603;sport_v23;Pompes pieds surélevés;Feet-Elevated Push-Up;oui;M01=primary | M03=secondary | M05=secondary;2;male;male;2
+EX604;sport_v23;Tractions prise neutre;Neutral Grip Pull Up;oui;M02=primary | M04=secondary | M17=secondary;2;male;male;2
+EX605;sport_v23;Chaise contre un mur;Wall Sit;oui;M06=primary | M08=secondary | M10=secondary;1;male;male;1
+EX606;sport_v23;Nordic Hamstring Curl;Nordic Hamstring Curl;oui;M07=primary | M08=secondary | M10=secondary;2;male;male;2
+EX607;sport_v23;Reverse Nordic;Reverse Nordic Curl;oui;M06=primary | M10=secondary;3;male;male;3
+EX608;sport_v23;Leg Curl glissé au sol;Sliding Hamstring Curl;oui;M07=primary | M08=secondary | M10=secondary;2;male;male;2
+EX609;sport_v23;Step-Down;Step Down;oui;M06=primary | M08=primary | M09=secondary | M10=secondary;2;male;male;2
+EX610;sport_v23;Extensions de mollets sur marche;Calf Raises;oui;M09=primary;2;male;male;2
+EX611;sport_v23;Extension de mollet sur une jambe sur marche;Single Leg Calf Raise;oui;M09=primary;2;male;male;2
+EX612;sport_v23;Tibialis Raise au mur;Wall Tibialis Raise;oui;M19=primary;2;male;male;2
+EX613;sport_v23;Copenhagen Plank;Copenhagen Plank;oui;M10=secondary | M11=secondary | M18=primary;1;male;male;1
+EX614;sport_v23;Dragon Flag;Dragon Flag;oui;M10=primary | M11=secondary | M14=secondary;1;male;male;1
+EX615;sport_v23;Développé poitrine élastique;Band Chest Press;oui;M01=primary | M03=secondary | M05=secondary;2;male;male;2
+EX616;sport_v23;Squat élastique;Band Squat;oui;M06=primary | M08=primary | M10=secondary | M18=secondary;2;male;male;2
+EX617;sport_v23;Deadlift élastique;Band Deadlift;oui;M06=secondary | M07=primary | M08=primary | M12=secondary | M17=secondary;2;male;male;2
+EX618;sport_v23;Curl biceps élastique;Band Bicep Curl;oui;M04=primary | M17=secondary;2;male;male;2
+EX619;sport_v23;Extension triceps élastique;Band Tricep Pushdown;oui;M05=primary;2;male;male;2
+EX620;sport_v23;Élévations latérales élastique;Band Lateral Raise;oui;M03=primary;2;male;male;2
+EX621;sport_v23;Leg Curl allongé élastique;Band Lying Leg Curl;oui;M07=primary;2;male;male;2
+EX622;sport_v23;Leg Extension élastique;Band Leg Extension;oui;M06=primary;2;male;male;2
+EX623;sport_v23;Extension de hanche élastique;Loop Band Glute Kickback;oui;M07=secondary | M08=primary | M10=secondary;2;male;male;2
+EX624;sport_v23;Tractions assistées machine;Machine-Assisted Pull-Up;oui;M02=primary | M04=secondary | M17=secondary;2;male;male;2
+EX625;sport_v23;Dips assistés machine;Machine-Assisted Dip;oui;M01=primary | M03=secondary | M05=primary;2;male;male;2
+EX626;sport_v23;Développé incliné barre;Incline Bench Press;oui;M01=primary | M03=secondary | M05=secondary;2;male;male;2
+EX627;sport_v23;Développé couché prise serrée;Close Grip Bench Press;oui;M01=secondary | M03=secondary | M05=primary;2;male;male;2
+EX628;sport_v23;Rowing haltère poitrine en appui;Single-Arm Chest-Supported Dumbbell Row;oui;M02=primary | M04=secondary | M13=primary | M17=secondary;2;male;male;2
+EX629;sport_v23;Deadlift Trap Bar;Trap Bar Deadlift;oui;M06=primary | M07=primary | M08=primary | M12=secondary | M17=secondary;2;male;male;2
+EX630;sport_v23;Tirage vertical bras tendus;Straight Arm Pulldown;oui;M02=primary | M05=secondary | M10=secondary;2;male;male;2
+EX631;sport_v23;Reverse Pec Deck;Reverse Pec Deck;oui;M03=primary | M13=secondary;2;male;male;2
+EX632;sport_v23;Landmine Press;Landmine Press;oui;M01=secondary | M03=primary | M05=secondary | M11=secondary;2;male;male;2
+EX633;sport_v23;Leg Curl assis;Seated Leg Curl;oui;M07=primary;0;;female;0
+EX634;sport_v23;Élévations latérales poulie;Cable Lateral Raise;oui;M03=primary;2;male;male;2
+EX635;sport_v23;Balancements de jambe;Leg Swings;oui;M07=secondary | M14=secondary | M15=primary;2;male;male;2
+EX636;sport_v23;Passages d'élastique au-dessus de la tête;Band Shoulder Pass-Through;oui;M01=secondary | M03=primary | M15=secondary;2;male;male;2
+EX637;sport_v23;Plank Jack;Plank Jack;oui;M03=secondary | M08=secondary | M10=primary | M11=secondary;2;male;male;2
+EX638;sport_v23;Saut groupé;Tuck Jump;oui;M06=primary | M08=primary | M09=secondary | M14=secondary;2;male;male;2
+EX639;sport_v23;Marche du crabe;Crab Walk;oui;M03=primary | M05=secondary | M08=primary | M10=secondary;2;male;male;2
+EX640;sport_v23;Inchworm;Inchworm;oui;M03=primary | M07=secondary | M10=primary;2;male;male;2
+EX641;sport_v23;Pompes claquées;Clap Push Up;oui;M01=primary | M03=secondary | M05=secondary | M10=secondary;2;male;male;2
+EX642;sport_v23;Lancer poitrine medball;Medicine Ball Chest Pass;oui;M01=primary | M03=secondary | M05=primary | M10=secondary;2;male;male;2
+EX643;sport_v23;Battle Rope vagues simultanées;Battle Rope Double Waves;oui;M03=primary | M10=secondary | M16=secondary | M17=primary;2;male;male;2
+EX644;sport_v23;Marche inclinée sur tapis;Treadmill Incline Walk;oui;M06=secondary | M08=secondary | M09=secondary | M16=primary;1;male;male;1
+EX645;sport_v23;Montée d'escaliers machine;Stair Climber;oui;M06=secondary | M08=secondary | M09=secondary | M16=primary;1;male;male;1
+EX646;sport_v23;Vélo elliptique;Elliptical;oui;M06=secondary | M08=secondary | M09=secondary | M16=primary;1;male;male;1
+EX647;sport_v23;Écartés haltères;Dumbbell Fly;oui;M01=primary | M03=secondary;2;male;male;2
+EX648;sport_v23;Écartés inclinés haltères;Incline Dumbbell Fly;oui;M01=primary | M03=secondary;2;male;male;2
+EX649;sport_v23;Pendlay Row;Pendlay Row;oui;M02=primary | M04=secondary | M13=primary | M17=secondary;2;male;male;2
+EX650;sport_v23;T-Bar Row;T Bar Row;oui;M02=primary | M04=secondary | M13=primary | M17=secondary;2;male;male;2
+EX651;sport_v23;Développé Arnold haltères;Arnold Press;oui;M03=primary | M05=secondary | M10=secondary | M13=secondary;2;male;male;2
+EX652;sport_v23;Élévations en Y à la poulie;Dual Low-Pulley Y Raise;oui;M03=primary | M13=primary;2;male;male;2
+EX653;sport_v23;Curl biceps incliné haltères;Incline Dumbbell Curl;oui;M04=primary | M17=secondary;2;male;male;2
+EX654;sport_v23;Curl barre au pupitre;Barbell Preacher Curl;oui;M04=primary | M17=secondary;2;male;male;2
+EX655;sport_v23;Extension triceps à la barre sur banc;Lying Barbell Triceps Extension;oui;M05=primary;2;male;male;2
+EX656;sport_v23;Extension triceps haltère au-dessus de la tête;Overhead Dumbbell Triceps Extension;oui;M05=primary;2;male;male;2
+EX657;sport_v23;Deadlift sumo;Sumo Deadlift;oui;M06=secondary | M07=primary | M08=primary | M12=secondary | M17=secondary | M18=primary;2;male;male;2
+EX658;sport_v23;Kettlebell Windmill;Kettlebell Windmill;oui;M03=secondary | M07=secondary | M08=secondary | M10=primary | M11=primary;2;male;male;2
+EX659;sport_v23;Rowing kettlebell;Kettlebell Row;oui;M02=primary | M04=secondary | M13=primary | M17=secondary;2;male;male;2
+EX660;sport_v23;Fentes Goblet kettlebell;Kettlebell Goblet Lunge;oui;M06=primary | M08=primary | M10=secondary;2;male;male;2
+EX661;sport_v23;Développé poitrine TRX;Suspension Chest Press;oui;M01=primary | M03=secondary | M05=secondary | M10=secondary;2;male;male;2
+EX662;sport_v23;Curl biceps TRX;Suspension Biceps Curl;oui;M04=primary | M10=secondary | M17=secondary;2;male;male;2
+EX663;sport_v23;Extension triceps TRX;Suspension Triceps Extension;oui;M05=primary | M10=secondary;2;male;male;2
+EX664;sport_v23;Woodchop poulie;Cable Woodchopper;oui;M03=secondary | M10=secondary | M11=primary;2;male;male;2
+EX665;sport_v23;Rotation Landmine;Landmine Rotation;oui;M03=secondary | M10=secondary | M11=primary;2;male;male;2
+EX666;sport_v23;Gainage latéral avec élévation de jambe;Side Plank Leg Raise;oui;M03=secondary | M08=primary | M10=secondary | M11=primary;2;male;male;2
+EX667;sport_v23;Maintien de disques en pince;Plate Pinch Hold;oui;M17=primary;1;male;male;1
+EX668;sport_v23;Rotation interne épaule élastique;Band Internal Rotation;oui;M03=secondary | M15=primary;2;male;male;2
+EX669;sport_v23;Pull-Through poulie;Cable Pull Through;oui;M07=primary | M08=primary | M10=secondary | M12=secondary;2;male;male;2
+EX670;sport_v23;Pompes en déficit;Deficit Push-Up;oui;M01=primary | M03=secondary | M05=secondary;1;male;male;1
+EX671;sport_v23;Front Rack Carry haltères;Dumbbell Front Rack Carry;oui;M03=secondary | M10=primary | M11=primary | M13=secondary;2;male;male;2
+EX672;sport_v23;Shrugs haltères;Dumbbell Shrug;oui;M13=primary | M17=secondary;2;male;male;2
+EX673;sport_v23;Step-up haltères;Double Dumbbell Step-Up;oui;M06=primary | M08=primary | M10=secondary;0;;female;0
+EX674;sport_v23;Abduction de hanche à quatre pattes;Fire Hydrants;oui;M08=primary | M10=secondary;2;male;male;2
+EX675;sport_v23;Glute-Ham Raise;Glute Ham Raise;oui;M07=primary | M08=secondary | M09=secondary | M12=secondary;2;male;male;2
+EX676;sport_v23;Good Morning barre;Good Morning;oui;M07=primary | M08=primary | M12=secondary;2;male;male;2
+EX677;sport_v23;Romanian Deadlift kettlebell;Single-Kettlebell Romanian Deadlift;oui;M07=primary | M08=primary | M12=secondary;2;male;male;2
+EX678;sport_v23;Step-up latéral;Lateral Step Up;oui;M06=primary | M08=primary | M10=secondary;2;male;male;2
+EX679;sport_v23;Pallof Press poulie;Cable Pallof Press;oui;M03=secondary | M10=secondary | M11=primary;2;male;male;2
+EX680;sport_v23;Rowing poulie unilatéral;Standing Single-Arm Cable Row;oui;M02=primary | M04=secondary | M13=primary | M17=secondary;2;male;male;2
+EX681;sport_v23;Développé strict unilatéral haltère;Single-Arm Dumbbell Overhead Press;oui;M03=primary | M05=secondary | M10=secondary | M13=secondary;2;male;male;2
+EX682;sport_v23;Presse à cuisses unilatérale;Single Leg Leg Press;oui;M06=primary | M08=primary | M18=secondary;2;male;male;2
+EX683;sport_v23;Squat assisté TRX;Suspension Assisted Squat;oui;M06=primary | M08=primary | M10=secondary;2;male;male;2
+EXW001;sport_historique;Passage debout-planche sans saut;Down Up;oui;M06=secondary | M08=secondary | M10=secondary | M16=primary;0;;female;0
+EXW002;sport_historique;Passage debout-planche pas à pas;Step-Back Down Up;oui;M06=secondary | M08=secondary | M10=secondary | M16=primary;3;male;male;3
+EXW003;sport_historique;Squat avec élévation des bras;Squat to Reach;oui;M06=primary | M08=primary | M10=secondary;0;;female;0
+EXW004;sport_historique;Petits rebonds de chevilles;Low Pogo Bounce;oui;M06=secondary | M09=primary;0;;female;0
+EXW005;sport_historique;Bascule du corps en appui au mur;Wall Shoulder Lean;oui;M03=primary | M13=secondary;0;;female;0
+EXW006;sport_historique;Élévation des bras à genoux;Tall-Kneeling Press Reach;oui;M03=primary | M10=secondary;0;;female;0
+EXW007;sport_historique;Sauts simples faciles à la corde;Easy Single Under (SU);oui;M09=secondary | M16=primary | M17=secondary;2;male;male;2
+EXW008;sport_historique;Montée sur box préparatoire;Box Step-Up Prep;oui;M06=primary | M08=primary;2;male;male;2
+EXW009;sport_historique;Tirage haut sans charge;High Pull Pattern Drill;oui;M03=secondary | M08=primary | M13=secondary;0;;female;0
+EXW010;sport_historique;Élévations des bras en T sur le ventre;Prone T Raise;oui;M03=secondary | M13=primary;2;male;male;2
+EXW011;sport_historique;Élévations des bras Y-T-W sur le ventre;Prone Y-T-W;oui;M03=secondary | M13=primary;0;;female;0
+EXW012;sport_historique;Cercles de poignets contrôlés;Wrist CARs;oui;M15=secondary | M17=primary;0;;female;0
+EXW013;sport_historique;Bascule sur les poignets à quatre pattes;Quadruped Wrist Rock;oui;M15=secondary | M17=primary;0;;female;0
+EXW014;sport_historique;Transferts de poids sur les mains;Palm Load Shift;oui;M03=secondary | M17=primary;0;;female;0
+EXW015;sport_historique;Pompes scapulaires à quatre pattes;Quadruped Scapular Push-up;oui;M13=secondary | M15=primary;0;;female;0
+EXW016;sport_historique;Décollement des mains bras levés au mur;Wall Overhead Lift-Off;oui;M03=primary | M13=primary | M15=secondary;0;;female;0
+EXW017;sport_historique;Good Morning d’échauffement;Bodyweight Good Morning Prep;oui;M07=primary | M08=primary | M12=secondary;2;male;male;2
+EXW018;sport_historique;Bascule de hanches sur une jambe;Single-Leg Hinge Reach;oui;M07=primary | M08=primary | M12=secondary;0;;female;0
+EXW019;sport_historique;Fente arrière avec extension des bras;Reverse Lunge Reach;oui;M06=primary | M08=primary | M10=secondary;0;;female;0
+EXW020;sport_historique;Transferts en fente latérale;Lateral Lunge Shift;oui;M06=secondary | M08=secondary | M18=primary;2;male;male;2
+EXW021;sport_historique;Squat lent sans charge;Tempo Air Squat;oui;M06=primary | M08=primary | M10=secondary;2;male;male;2
+EXW022;sport_historique;Réception en quart de squat;Snap Down to Athletic Stance;oui;M06=primary | M08=primary | M09=secondary;0;;female;0
+EXW023;sport_historique;Pas du patineur sans saut;Low Lateral Skater Step;oui;M06=secondary | M08=primary | M18=secondary;0;;female;0
+EXW024;sport_historique;Bascule à quatre pattes, genoux décollés;Bear Plank Rock;oui;M03=secondary | M10=primary | M11=secondary;0;;female;0
+EXW025;sport_historique;Marche sur place gainée;Marching Brace;oui;M10=primary | M11=secondary | M14=secondary;2;male;male;2
+EXW026;sport_historique;Marche un bras levé;Single-Arm Overhead Reach March;oui;M03=primary | M10=secondary | M13=secondary;0;;female;0
+EXW027;sport_historique;Gainage creux genoux repliés;Tuck Hollow Brace;oui;M10=primary | M14=secondary;0;;female;0
+EXW028;sport_historique;Relevés de jambes en position assise;Seated Compression Lift;oui;M06=secondary | M10=primary | M14=primary;0;;female;0
+EXW029;sport_historique;Pompes lentes au mur;Wall Push-up Tempo;oui;M01=primary | M03=secondary | M05=secondary;2;male;male;2
+EXW030;sport_historique;Élévation des bras à genoux, vers l’avant;Tall-Kneeling Lat Reach;oui;M02=primary | M03=primary | M15=secondary;0;;female;0
+EXW031;sport_historique;Transferts latéraux en squat profond;Cossack Mobility Shift;oui;M15=secondary | M18=primary;2;male;male;2
+EXW032;sport_historique;Mobilité dynamique jambes écartées;Straddle Rock and Reach;oui;M07=primary | M15=secondary | M18=primary;0;;female;0
+EXW033;sport_historique;Petits rebonds de relâchement;Body Bounces;oui;M15=primary;0;;female;0
+EXW034;sport_historique;Rotations contrôlées du cou;Cervical CARs;oui;M15=primary;0;;female;0
+EXW035;sport_historique;Cercles de bras alternés;Arm Swimmers;oui;M03=primary | M13=secondary | M15=secondary;0;;female;0
+EXW036;sport_historique;Rotations du buste debout;Standing Full Body Twist;oui;M11=secondary | M15=primary;0;;female;0
+EXW037;sport_historique;Cercles de genoux contrôlés;Knee CARs;oui;M15=primary;0;;female;0
+EXW038;sport_historique;Mobilité des coudes et avant-bras;Elbow CARs;oui;M15=primary;0;;female;0
+EXW039;sport_historique;Cercles de bassin;Pelvic Circles;oui;M15=primary;0;;female;0
+EXW040;sport_historique;Squat profond avec bras levé;Deep Squat Reach;oui;M09=secondary | M13=secondary | M15=primary | M18=secondary;0;;female;0
+EX_C03;sport_historique;Superman statique;Superman Hold;oui;M07=secondary | M08=primary | M12=primary;1;male;male;1
+EX_L02;sport_historique;Soulevé de terre roumain sur une jambe, sans charge;Bodyweight Single-Leg Romanian Deadlift;oui;M07=primary | M08=primary | M12=secondary;2;female;female;2
+GYM001;sport_historique;Développé couché barre;Barbell Bench Press;oui;M01=primary | M03=secondary | M05=secondary;2;male;male;2
+GYM002;sport_historique;Développé incliné haltères;Incline Dumbbell Bench Press;oui;M01=primary | M03=secondary | M05=secondary;2;male;male;2
+GYM003;sport_historique;Presse pectoraux;Machine Chest Press;oui;M01=primary | M03=secondary | M05=secondary;2;male;male;2
+GYM005;sport_historique;Tirage horizontal machine;Machine Seated Row;oui;M02=primary | M04=secondary | M13=primary;2;male;male;2
+GYM006;sport_historique;Tirage vertical machine;Machine Lat Pulldown;oui;M02=primary | M04=secondary;2;male;male;2
+GYM007;sport_historique;Développé épaules machine;Machine Shoulder Press;oui;M03=primary | M05=secondary | M13=secondary;2;male;male;2
+GYM008;sport_historique;Curl biceps haltères;Dumbbell Biceps Curl;oui;M04=primary | M17=secondary;2;male;male;2
+GYM009;sport_historique;Curl biceps barre;Barbell Biceps Curl;oui;M04=primary | M17=secondary;2;male;male;2
+GYM010;sport_historique;Curl biceps poulie;Cable Biceps Curl;oui;M04=primary | M17=secondary;2;male;male;2
+GYM011;sport_historique;Extension triceps poulie haute;Cable Triceps Pushdown;oui;M05=primary;2;male;male;2
+GYM012;sport_historique;Presse à cuisses;Leg Press;oui;M06=primary | M08=primary | M18=secondary;2;male;male;2
+GYM013;sport_historique;Extension des genoux à la machine;Machine Leg Extension;oui;M06=primary;2;male;male;2
+GYM014;sport_historique;Flexion des genoux à la machine;Machine Leg Curl;oui;M07=primary;2;female;female;2
+GYM015;sport_historique;Extensions de mollets à la machine;Machine Calf Raise;oui;M09=primary;0;;female;0
+GYM016;sport_historique;Hip thrust machine;Machine Hip Thrust;oui;M07=secondary | M08=primary;2;male;male;2
+GYM017;sport_historique;Hack squat machine;Machine Hack Squat;oui;M06=primary | M08=primary | M18=secondary;2;female;female;2
+GYM018;sport_historique;Écarté pectoraux machine;Pec Deck;oui;M01=primary | M03=secondary;2;male;male;2
+GYM019;sport_historique;Élévations latérales haltères;Dumbbell Lateral Raise;oui;M03=primary;2;male;male;2
+GYM020;sport_historique;Tirage vers le visage à la poulie;Cable Face Pull;oui;M03=primary | M04=secondary | M13=primary;2;male;male;2
+GYM021;sport_historique;Curl marteau haltères;Dumbbell Hammer Curl;oui;M04=primary | M17=primary;2;male;male;2
+GYM022;sport_historique;Écarté à la poulie;Cable Fly;oui;M01=primary | M03=secondary;0;;female;0
+GYM023;sport_historique;Extension triceps au-dessus de la tête à la poulie;Cable Overhead Triceps Extension;oui;M05=primary;2;male;male;2
+GYM024;sport_historique;Abducteurs à la machine;Machine Hip Abduction;oui;M08=primary;2;female;female;2
+GYM025;sport_historique;Adducteurs à la machine;Machine Hip Adduction;oui;M18=primary;2;female;female;2
+GYM026;sport_historique;Squat barre guidée;Smith Machine Squat;oui;M06=primary | M08=primary | M10=secondary | M18=secondary;2;female;female;2
+GYM027;sport_historique;Développé couché barre guidée;Smith Machine Bench Press;oui;M01=primary | M03=secondary | M05=secondary;2;male;male;2
+GYM028;sport_historique;Soulevé de terre roumain barre guidée;Smith Machine Romanian Deadlift (RDL);oui;M07=primary | M08=primary | M12=secondary;2;male;male;2
+RTN_ACTIVE_STRAIGHT_LEG_RAISE;routine;Relevé actif de jambe tendue;Active Straight Leg Raise;oui;M06=secondary | M07=secondary | M14=primary;0;;female;0
+RTN_ANKLE_CARS;routine;Cercles de cheville contrôlés;Ankle CARs;oui;M15=primary;3;male;male;3
+RTN_ANKLE_PUMPS;routine;Flexions et extensions de cheville;Ankle Pumps;non;M09=primary | M15=secondary | M19=primary;0;;female;0
+RTN_BEAR_PLANK_HOLD;routine;Gainage à quatre pattes, genoux décollés;Bear Plank Hold;oui;M03=secondary | M06=secondary | M10=primary;1;male;male;1
+RTN_BENT_KNEE_SIDE_PLANK;routine;Planche latérale sur les genoux;Bent-Knee Side Plank;oui;M03=secondary | M08=secondary | M10=secondary | M11=primary;1;male;male;1
+RTN_BOX_STEP_OVER;routine;Franchissement de box sans saut;Box Step-Over;oui;M06=primary | M08=primary | M16=secondary;0;;female;0
+RTN_BRISK_WALKING;routine;Marche rapide;Brisk Walking;oui;M06=secondary | M08=secondary | M09=secondary | M16=primary;1;female;female;1
+RTN_BUTTERFLY_STRETCH;routine;Étirement papillon;Butterfly Stretch;oui;M15=secondary | M18=primary;1;male;male;1
+RTN_BUTT_KICKS;routine;Talons-fesses;Butt Kicks;oui;M07=secondary | M09=secondary | M16=primary;2;male;male;2
+RTN_CHILDS_POSE;routine;Position de l’enfant;Child’s Pose;oui;M02=secondary | M12=secondary | M15=primary;1;male;male;1
+RTN_COBRA_STRETCH;routine;Posture du cobra;Cobra Stretch;oui;M10=primary | M15=secondary;1;male;male;1
+RTN_COPENHAGEN_SHORT;routine;Gainage Copenhagen, genou sur banc;Short-Lever Copenhagen Plank;oui;M10=secondary | M11=secondary | M18=primary;1;female;female;1
+RTN_CROSS_BODY_SHOULDER_STRETCH;routine;Étirement de l’épaule, bras croisé;Cross-Body Shoulder Stretch;oui;M03=primary | M15=secondary;1;male;male;1
+RTN_DOORWAY_CHEST_STRETCH;routine;Étirement des pectoraux à la porte;Doorway Chest Stretch;oui;M01=primary | M03=secondary | M15=secondary;1;male;male;1
+RTN_FAST_FEET;routine;Pieds rapides;Fast Feet;oui;M06=secondary | M09=secondary | M16=primary;0;;female;0
+RTN_FOAM_ROLLING_UPPER_BACK;routine;Auto-massage haut du dos au rouleau;Upper-Back Foam Rolling;oui;M13=primary | M15=secondary;1;male;male;1
+RTN_FOREARM_PLANK;routine;Planche sur les avant-bras;Forearm Plank;oui;M03=secondary | M10=primary | M11=secondary;1;male;male;1
+RTN_HALF_KNEELING_HIP_FLEXOR;routine;Étirement des fléchisseurs de hanche, un genou au sol;Half-Kneeling Hip Flexor Stretch;oui;M14=primary | M15=secondary;1;male;male;1
+RTN_HEEL_SLIDE;routine;Glissement du talon;Heel Slide;non;M07=secondary | M15=primary;0;;female;0
+RTN_HIGH_PLANK;routine;Planche haute;High Plank;oui;M03=secondary | M10=primary | M11=secondary;1;male;male;1
+RTN_HIP_LIFT_OFF_90_90;routine;Décollement de hanche en position 90/90;90/90 Hip Lift-Off;oui;M08=primary | M15=secondary;0;;female;0
+RTN_INCLINE_MOUNTAIN_CLIMBER;routine;Montées de genoux en planche inclinée;Incline Mountain Climber;oui;M03=secondary | M10=secondary | M14=secondary | M16=primary;0;;female;0
+RTN_JUMPING_LUNGES;routine;Fentes sautées;Jumping Lunges;oui;M06=primary | M08=primary | M09=secondary;2;male;male;2
+RTN_LONG_LEVER_PLANK;routine;Planche à levier long;Long Lever Plank;oui;M03=secondary | M10=primary | M11=secondary;1;female;female;1
+RTN_NINETY_NINETY_HIP_STRETCH;routine;Étirement hanches 90/90 statique;90/90 Hip Stretch;oui;M08=primary | M15=secondary;1;male;male;1
+RTN_OVERHEAD_TRICEPS_STRETCH;routine;Étirement des triceps, bras au-dessus de la tête;Overhead Triceps Stretch;oui;M05=primary | M15=secondary;1;male;male;1
+RTN_QUAD_SET;routine;Contraction statique du quadriceps;Quad Set;non;M06=primary;1;female;female;1
+RTN_REVERSE_PLANK;routine;Planche inversée;Reverse Plank;oui;M03=secondary | M07=primary | M08=primary | M12=secondary;1;male;male;1
+RTN_SEATED_KNEE_EXTENSION;routine;Extension du genou assis;Seated Knee Extension;non;M06=primary;2;male;male;2
+RTN_SEATED_THORACIC_EXTENSION;routine;Extension thoracique assise;Seated Thoracic Extension;oui;M13=secondary | M15=primary;0;;female;0
+RTN_SHADOW_BOXING;routine;Boxe dans le vide;Shadow Boxing;oui;M03=secondary | M05=secondary | M11=secondary | M16=primary;2;male;male;2
+RTN_SHOULDER_PENDULUM;routine;Mouvement pendulaire de l’épaule;Shoulder Pendulum;non;M15=primary;0;;female;0
+RTN_SIDE_LYING_HIP_ABDUCTION;routine;Abduction de hanche allongé sur le côté;Side-Lying Hip Abduction;non;M08=primary;2;male;male;2
+RTN_SIDE_PLANK_HIP_LIFT;routine;Planche latérale avec montées du bassin;Side Plank Hip Lift;oui;M03=secondary | M08=secondary | M10=secondary | M11=primary;2;male;male;2
+RTN_SOLEUS_STRETCH;routine;Étirement du soléaire, genou fléchi;Soleus Stretch;oui;M09=primary | M15=secondary;1;female;female;1
+RTN_SPHINX_STRETCH;routine;Position du sphinx;Sphinx Stretch;oui;M10=primary | M15=secondary;1;female;female;1
+RTN_STANDING_CALF_STRETCH;routine;Étirement du mollet, jambe tendue;Standing Calf Stretch;oui;M09=primary | M15=secondary;1;male;male;1
+RTN_STANDING_HAMSTRING_STRETCH;routine;Étirement ischio-jambiers debout;Standing Hamstring Stretch;oui;M07=primary | M15=secondary;1;male;male;1
+RTN_STANDING_QUAD_STRETCH;routine;Étirement des quadriceps debout;Standing Quad Stretch;oui;M06=primary | M15=secondary;1;male;male;1
+RTN_STRAIGHT_LEG_SIDE_PLANK;routine;Planche latérale, jambes tendues;Straight-Leg Side Plank;oui;M03=secondary | M08=secondary | M10=secondary | M11=primary;1;male;male;1
+RTN_SUPINE_FIGURE_FOUR;routine;Étirement figure 4 allongé;Supine Figure Four Stretch;oui;M08=primary | M15=secondary;1;male;male;1
+RTN_SUPINE_HAMSTRING_STRETCH;routine;Étirement des ischio-jambiers allongé;Supine Hamstring Stretch;oui;M07=primary | M15=secondary;1;female;female;1
+RTN_SUPPORTED_CALF_RAISE;routine;Montée sur les pointes avec appui;Supported Standing Calf Raise;non;M09=primary;0;;female;0
+RTN_SUPPORTED_SINGLE_LEG_BALANCE;routine;Équilibre sur une jambe avec appui;Supported Single-Leg Balance;non;M08=primary | M09=secondary | M19=secondary;1;female;female;1
+RTN_THORACIC_EXTENSIONS;routine;Extensions thoraciques au rouleau;Thoracic Extension on Foam Roller;oui;M13=secondary | M15=primary;2;male;male;2
+RTN_WRIST_EXTENSOR_STRETCH;routine;Étirement des extenseurs du poignet;Wrist Extensor Stretch;oui;M15=secondary | M17=primary;1;male;male;1
+RTN_WRIST_FLEXOR_STRETCH;routine;Étirement des fléchisseurs du poignet;Wrist Flexor Stretch;oui;M15=secondary | M17=primary;1;male;male;1

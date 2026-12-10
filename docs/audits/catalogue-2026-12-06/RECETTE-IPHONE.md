@@ -1,5 +1,19 @@
 # Cahier de recette iPhone
 
+## Socle Web connecté, sélections V2.3 fermées
+
+Sur iPhone physique, ouvre UGEROD dans Safari et connecte-toi. [Application Web](https://ugosansh6.github.io/ucoach-mobile/)
+
+| À vérifier | Parcours et résultat attendu |
+| --- | --- |
+| Consultation et disponibilité | Dans la bibliothèque, ouvre Leg Curl assis et Step-up haltères. Les fiches s’ouvrent avec le mannequin féminin. Dans **Créer ma séance**, vérifie que ces fiches restent indisponibles à l’ajout. Les fiches historiques et les favoris restent accessibles. |
+| Mannequins et médias | Ouvre les pompes classiques, l’exercice L-Sit groupé au sol et l’une des fiches sans visuel. Vérifie que le personnage suit l’image affichée. Fais pivoter, pince pour zoomer puis réinitialise. Bascule entre clair et sombre et rouvre rapidement une autre fiche. Si la 3D échoue, vérifie le même personnage en 2D. |
+| Inventaires | Déclare des quantités distinctes à la Maison et en Salle. Prépare une séance Salle avec un haltère et vérifie qu’un mouvement qui en exige deux reste exclu. Ajoute le second haltère au lieu Salle et relis la prescription. |
+| Séance historique | Depuis **Ma semaine** ou **Aujourd’hui**, ouvre une séance déjà prévue, fais un remplacement disponible, annule-le et retrouve le mouvement initial. Lance la séance, ferme puis rouvre l’app et reprends au même point. Valide une série et retrouve le résultat dans l’historique. |
+| Temps de génération | Pour un même lieu, note intention, durée, inventaire et récupération. Chronomètre du tap de lancement à l’aperçu affiché. Note séparément le premier chargement et les suivants. |
+
+## Aperçu isolé pour les exercices encore fermés
+
 Ouvre l’aperçu privé UGEROD depuis le même compte Codex. L’écran utilise les composants de fiche, de Player et de silhouette de la branche de qualification. Les prescriptions sont des exemples synthétiques. Le résultat apparaît à l’écran, sans sauvegarde dans l’historique ni connexion à Supabase. Lien à ouvrir depuis ce fil tant que l’environnement de recette est disponible.
 
 | Essai | Parcours et résultat attendu |

@@ -21,6 +21,14 @@ select set_config('request.jwt.claim.sub',:'athlete',true);
 select set_config('ugerod.session_environment','GYM',true);
 insert into public.user_equipment_inventory(user_id,equipment_id,inventory_mode,quantity,load_kg)
 values(:'athlete','E03','fixed_load',2,8);
+-- When replayed with V2.3 and FLOW-01, this is a Salle fixture.
+do $venue_fixture$
+begin
+  if to_regprocedure('public.resolve_user_equipment_inventory(uuid,text[],text,text)') is not null then
+    insert into public.user_environment_equipment_presets(user_id,environment_code,equipment_id,quantity)
+    values(auth.uid(),'GYM','E03',2);
+  end if;
+end $venue_fixture$;
 
 insert into public.workout_sessions(id,user_id,planned_environment_code,status,readiness,focus,duration_minutes,target_region,
   progression_intent,available_equipment,expected_stimulus_json,mechanic_json)

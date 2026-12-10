@@ -1,0 +1,1418 @@
+{
+  "postgres": "17.12 (Debian 17.12-0+deb13u1)",
+  "work_mem": "2184kB",
+  "anchor_date": "2026-12-10",
+  "reference": "V2.3 stabilized + FLOW-01 B",
+  "candidate_migrations": [
+    "20261210014523",
+    "20261210014650"
+  ],
+  "matched_run_order": [
+    "candidate-1",
+    "control-3",
+    "candidate-2",
+    "control-4"
+  ],
+  "identical_functional_results": true,
+  "new_exercises_by_scenario": {
+    "box-traction-neutre": [],
+    "extérieur-agrès": [],
+    "maison-ancrage-élastique": [],
+    "salle-cardio-elliptique": [
+      "EX646"
+    ],
+    "salle-complet-spécialisé": [
+      "EX601",
+      "EX609",
+      "EX611"
+    ],
+    "salle-jambes": [
+      "EX607",
+      "EX609",
+      "EX611"
+    ],
+    "salle-poulie": [
+      "EX630",
+      "EX653"
+    ]
+  },
+  "pooled_summary": {
+    "HOME": {
+      "reference": {
+        "samples": 14,
+        "median_ms": 5629.9,
+        "p95_ms": 6596.9,
+        "max_ms": 6677.33
+      },
+      "candidate": {
+        "samples": 14,
+        "median_ms": 4168.93,
+        "p95_ms": 4414.9,
+        "max_ms": 4436.02
+      }
+    },
+    "BOX": {
+      "reference": {
+        "samples": 14,
+        "median_ms": 3269.88,
+        "p95_ms": 4275.42,
+        "max_ms": 4304.37
+      },
+      "candidate": {
+        "samples": 14,
+        "median_ms": 1840.97,
+        "p95_ms": 2073.03,
+        "max_ms": 2077.14
+      }
+    },
+    "GYM": {
+      "reference": {
+        "samples": 56,
+        "median_ms": 780.09,
+        "p95_ms": 1269.14,
+        "max_ms": 1339.06
+      },
+      "candidate": {
+        "samples": 56,
+        "median_ms": 800.74,
+        "p95_ms": 1266.45,
+        "max_ms": 1360.55
+      }
+    },
+    "OUTDOOR": {
+      "reference": {
+        "samples": 14,
+        "median_ms": 616.56,
+        "p95_ms": 733.18,
+        "max_ms": 752.17
+      },
+      "candidate": {
+        "samples": 14,
+        "median_ms": 625.88,
+        "p95_ms": 759.64,
+        "max_ms": 786.23
+      }
+    }
+  },
+  "jit_trace": {
+    "environment": "HOME",
+    "instrumented_calls": 2,
+    "explain_min_duration_ms": 100,
+    "compilation_samples": [
+      {
+        "function": "program_coach_equipment_opportunity_shadow_v1_base",
+        "jit_ms": 396.681
+      },
+      {
+        "function": "program_coach_equipment_opportunity_shadow_v1_base",
+        "jit_ms": 299.469
+      },
+      {
+        "function": "c4_warmup_candidate_for_target_v1",
+        "jit_ms": 151.822
+      },
+      {
+        "function": "c4_warmup_candidate_for_target_v1",
+        "jit_ms": 99.835
+      },
+      {
+        "function": "c4_warmup_candidate_for_target_v1",
+        "jit_ms": 99.289
+      },
+      {
+        "function": "program_coach_equipment_opportunity_shadow_v1_base",
+        "jit_ms": 371.137
+      },
+      {
+        "function": "program_coach_equipment_opportunity_shadow_v1_base",
+        "jit_ms": 314.838
+      },
+      {
+        "function": "c4_warmup_candidate_for_target_v1",
+        "jit_ms": 152.646
+      },
+      {
+        "function": "c4_warmup_candidate_for_target_v1",
+        "jit_ms": 101.027
+      },
+      {
+        "function": "c4_warmup_candidate_for_target_v1",
+        "jit_ms": 100.278
+      }
+    ]
+  },
+  "runs": {
+    "control-1": {
+      "rollback_equal": true,
+      "functional_sha256": "6db3aac05c1ac63d74b71e4ec591763d439e384b17c0b9097c24f2130b37f67b",
+      "elapsed_ms_by_scenario": {
+        "box-traction-neutre": [
+          1666.11,
+          1597.49,
+          1640.12,
+          1680.71,
+          1649.09,
+          1576.93,
+          1713.49
+        ],
+        "extérieur-agrès": [
+          588.82,
+          601.77,
+          592.84,
+          620.05,
+          604.05,
+          576.81,
+          608.38
+        ],
+        "maison-ancrage-élastique": [
+          3941.26,
+          3699.49,
+          3950.16,
+          3767.63,
+          3841.3,
+          3832.63,
+          3876.91
+        ],
+        "salle-cardio-elliptique": [
+          1117.35,
+          1132.85,
+          1167.12,
+          1121.8,
+          1147.76,
+          1159.88,
+          1188.37
+        ],
+        "salle-complet-spécialisé": [
+          1045.61,
+          1044.57,
+          1045.37,
+          1075.55,
+          1090.73,
+          1080.69,
+          1056.7
+        ],
+        "salle-jambes": [
+          415.82,
+          418.77,
+          410.51,
+          417.77,
+          470.32,
+          427.89,
+          411.36
+        ],
+        "salle-poulie": [
+          425.74,
+          428.11,
+          421.27,
+          433.12,
+          480.98,
+          453.64,
+          426.14
+        ]
+      },
+      "summary": [
+        {
+          "ready": 7,
+          "max_ms": 1713.49,
+          "p95_ms": 1703.66,
+          "samples": 7,
+          "anomalies": 0,
+          "median_ms": 1649.09,
+          "environment": "BOX"
+        },
+        {
+          "ready": 28,
+          "max_ms": 1188.37,
+          "p95_ms": 1164.59,
+          "samples": 28,
+          "anomalies": 0,
+          "median_ms": 762.78,
+          "environment": "GYM"
+        },
+        {
+          "ready": 7,
+          "max_ms": 3950.16,
+          "p95_ms": 3947.49,
+          "samples": 7,
+          "anomalies": 0,
+          "median_ms": 3841.3,
+          "environment": "HOME"
+        },
+        {
+          "ready": 7,
+          "max_ms": 620.05,
+          "p95_ms": 616.55,
+          "samples": 7,
+          "anomalies": 0,
+          "median_ms": 601.77,
+          "environment": "OUTDOOR"
+        }
+      ],
+      "functions": [
+        {
+          "calls": 240,
+          "self_ms": 961.37,
+          "funcname": "c2_candidate_pool_v2",
+          "total_ms": 19221.31
+        },
+        {
+          "calls": 13816,
+          "self_ms": 2244.54,
+          "funcname": "c2_weekly_coherence_from_snapshot_v1",
+          "total_ms": 2244.54
+        },
+        {
+          "calls": 528,
+          "self_ms": 477.85,
+          "funcname": "c4_expand_candidate_to_block_rules",
+          "total_ms": 22253.8
+        },
+        {
+          "calls": 112,
+          "self_ms": 457.45,
+          "funcname": "c4_shared_composition_repair_pool_v1",
+          "total_ms": 10249.69
+        },
+        {
+          "calls": 16,
+          "self_ms": 0.25,
+          "funcname": "c4_wod_primary_muscle_concentration_v1",
+          "total_ms": 999.08
+        },
+        {
+          "calls": 70760,
+          "self_ms": 4891.8,
+          "funcname": "exercise_equipment_compatible",
+          "total_ms": 4891.8
+        },
+        {
+          "calls": 55080,
+          "self_ms": 612.19,
+          "funcname": "exercise_safe_for_zones",
+          "total_ms": 612.19
+        },
+        {
+          "calls": 3232,
+          "self_ms": 5812.57,
+          "funcname": "pi_exercise_directives",
+          "total_ms": 5812.57
+        }
+      ]
+    },
+    "control-2": {
+      "rollback_equal": true,
+      "functional_sha256": "6db3aac05c1ac63d74b71e4ec591763d439e384b17c0b9097c24f2130b37f67b",
+      "elapsed_ms_by_scenario": {
+        "box-traction-neutre": [
+          2572.55,
+          1982.06,
+          1911.55,
+          1948.44,
+          1879.24,
+          1889.47,
+          1907.51
+        ],
+        "extérieur-agrès": [
+          641.58,
+          621.43,
+          634.09,
+          695.44,
+          611.62,
+          607.88,
+          608.31
+        ],
+        "maison-ancrage-élastique": [
+          4822.86,
+          4554.03,
+          4136.59,
+          4277.93,
+          4146.37,
+          4159.6,
+          4140.69
+        ],
+        "salle-cardio-elliptique": [
+          1150.48,
+          1127.98,
+          1197.48,
+          1169.62,
+          1206.99,
+          1190.95,
+          1164.53
+        ],
+        "salle-complet-spécialisé": [
+          1067.72,
+          1061.17,
+          1134.95,
+          1097.02,
+          1104.33,
+          1094.01,
+          1093.98
+        ],
+        "salle-jambes": [
+          440.38,
+          412.9,
+          443.17,
+          445.07,
+          446.74,
+          442.55,
+          447.01
+        ],
+        "salle-poulie": [
+          468.65,
+          430.73,
+          473.17,
+          450.26,
+          480.03,
+          459.18,
+          449.37
+        ]
+      },
+      "summary": [
+        {
+          "ready": 7,
+          "max_ms": 2572.55,
+          "p95_ms": 2395.4,
+          "samples": 7,
+          "anomalies": 0,
+          "median_ms": 1911.55,
+          "environment": "BOX"
+        },
+        {
+          "ready": 28,
+          "max_ms": 1206.99,
+          "p95_ms": 1195.19,
+          "samples": 28,
+          "anomalies": 0,
+          "median_ms": 770.6,
+          "environment": "GYM"
+        },
+        {
+          "ready": 7,
+          "max_ms": 4822.86,
+          "p95_ms": 4742.21,
+          "samples": 7,
+          "anomalies": 0,
+          "median_ms": 4159.6,
+          "environment": "HOME"
+        },
+        {
+          "ready": 7,
+          "max_ms": 695.44,
+          "p95_ms": 679.28,
+          "samples": 7,
+          "anomalies": 0,
+          "median_ms": 621.43,
+          "environment": "OUTDOOR"
+        }
+      ],
+      "functions": [
+        {
+          "calls": 240,
+          "self_ms": 946.97,
+          "funcname": "c2_candidate_pool_v2",
+          "total_ms": 19734.29
+        },
+        {
+          "calls": 13816,
+          "self_ms": 2243.92,
+          "funcname": "c2_weekly_coherence_from_snapshot_v1",
+          "total_ms": 2243.92
+        },
+        {
+          "calls": 528,
+          "self_ms": 478.31,
+          "funcname": "c4_expand_candidate_to_block_rules",
+          "total_ms": 22717.7
+        },
+        {
+          "calls": 112,
+          "self_ms": 470.55,
+          "funcname": "c4_shared_composition_repair_pool_v1",
+          "total_ms": 10612.94
+        },
+        {
+          "calls": 16,
+          "self_ms": 0.23,
+          "funcname": "c4_wod_primary_muscle_concentration_v1",
+          "total_ms": 813.6
+        },
+        {
+          "calls": 70760,
+          "self_ms": 5964.8,
+          "funcname": "exercise_equipment_compatible",
+          "total_ms": 5964.8
+        },
+        {
+          "calls": 55080,
+          "self_ms": 630.38,
+          "funcname": "exercise_safe_for_zones",
+          "total_ms": 630.38
+        },
+        {
+          "calls": 3232,
+          "self_ms": 5732.18,
+          "funcname": "pi_exercise_directives",
+          "total_ms": 5732.18
+        }
+      ]
+    },
+    "candidate-1": {
+      "rollback_equal": true,
+      "functional_sha256": "6db3aac05c1ac63d74b71e4ec591763d439e384b17c0b9097c24f2130b37f67b",
+      "elapsed_ms_by_scenario": {
+        "box-traction-neutre": [
+          1775.83,
+          1680.06,
+          1644.49,
+          1589.58,
+          1731.27,
+          1699.98,
+          1689.96
+        ],
+        "extérieur-agrès": [
+          672.98,
+          662.52,
+          599.8,
+          581.18,
+          585.9,
+          592.3,
+          621.65
+        ],
+        "maison-ancrage-élastique": [
+          4121.93,
+          3981.88,
+          3876.1,
+          3813.49,
+          3842.33,
+          4002.8,
+          3851.42
+        ],
+        "salle-cardio-elliptique": [
+          1199.04,
+          1167.26,
+          1125.95,
+          1130.1,
+          1148.82,
+          1140.38,
+          1143.39
+        ],
+        "salle-complet-spécialisé": [
+          1083.25,
+          1137.61,
+          1069.2,
+          1062.65,
+          1054.12,
+          1093.75,
+          1093.49
+        ],
+        "salle-jambes": [
+          491.81,
+          476.91,
+          430.15,
+          425.65,
+          415.67,
+          433.13,
+          416.32
+        ],
+        "salle-poulie": [
+          486.43,
+          497.69,
+          456.74,
+          437.18,
+          428.03,
+          432.41,
+          434.98
+        ]
+      },
+      "summary": [
+        {
+          "ready": 7,
+          "max_ms": 1775.83,
+          "p95_ms": 1762.46,
+          "samples": 7,
+          "anomalies": 0,
+          "median_ms": 1689.96,
+          "environment": "BOX"
+        },
+        {
+          "ready": 28,
+          "max_ms": 1199.04,
+          "p95_ms": 1160.81,
+          "samples": 28,
+          "anomalies": 0,
+          "median_ms": 775.91,
+          "environment": "GYM"
+        },
+        {
+          "ready": 7,
+          "max_ms": 4121.93,
+          "p95_ms": 4086.19,
+          "samples": 7,
+          "anomalies": 0,
+          "median_ms": 3876.1,
+          "environment": "HOME"
+        },
+        {
+          "ready": 7,
+          "max_ms": 672.98,
+          "p95_ms": 669.84,
+          "samples": 7,
+          "anomalies": 0,
+          "median_ms": 599.8,
+          "environment": "OUTDOOR"
+        }
+      ],
+      "functions": [
+        {
+          "calls": 240,
+          "self_ms": 995.63,
+          "funcname": "c2_candidate_pool_v2",
+          "total_ms": 20065.68
+        },
+        {
+          "calls": 13816,
+          "self_ms": 2288.78,
+          "funcname": "c2_weekly_coherence_from_snapshot_v1",
+          "total_ms": 2288.78
+        },
+        {
+          "calls": 528,
+          "self_ms": 498.12,
+          "funcname": "c4_expand_candidate_to_block_rules",
+          "total_ms": 23186.37
+        },
+        {
+          "calls": 112,
+          "self_ms": 498.93,
+          "funcname": "c4_shared_composition_repair_pool_v1",
+          "total_ms": 10645.29
+        },
+        {
+          "calls": 16,
+          "self_ms": 0.31,
+          "funcname": "c4_wod_primary_muscle_concentration_v1",
+          "total_ms": 1154.55
+        },
+        {
+          "calls": 17472,
+          "self_ms": 384.37,
+          "funcname": "exercise_environment_eligible_v1",
+          "total_ms": 535.04
+        },
+        {
+          "calls": 70760,
+          "self_ms": 5049.47,
+          "funcname": "exercise_equipment_compatible",
+          "total_ms": 5049.47
+        },
+        {
+          "calls": 55080,
+          "self_ms": 634.23,
+          "funcname": "exercise_safe_for_zones",
+          "total_ms": 634.23
+        },
+        {
+          "calls": 3232,
+          "self_ms": 6009.1,
+          "funcname": "pi_exercise_directives",
+          "total_ms": 6009.1
+        }
+      ],
+      "cgroup_delta": {
+        "usage_usec": 78073428,
+        "nr_throttled": 0,
+        "throttled_usec": 0
+      }
+    },
+    "control-3": {
+      "rollback_equal": true,
+      "functional_sha256": "6db3aac05c1ac63d74b71e4ec591763d439e384b17c0b9097c24f2130b37f67b",
+      "elapsed_ms_by_scenario": {
+        "box-traction-neutre": [
+          2516.18,
+          2530.39,
+          2145.22,
+          2090.81,
+          1953.6,
+          1933.28,
+          1938.24
+        ],
+        "extérieur-agrès": [
+          599.04,
+          699.79,
+          659.82,
+          752.17,
+          630.64,
+          617.2,
+          722.95
+        ],
+        "maison-ancrage-élastique": [
+          4898.76,
+          4854.66,
+          4518.41,
+          4268.47,
+          4279.54,
+          4282.13,
+          4456.53
+        ],
+        "salle-cardio-elliptique": [
+          1115.45,
+          1170.21,
+          1285.06,
+          1196.02,
+          1339.06,
+          1266.82,
+          1276.1
+        ],
+        "salle-complet-spécialisé": [
+          1057.2,
+          1074.42,
+          1187.9,
+          1128.32,
+          1202.92,
+          1116.41,
+          1115.51
+        ],
+        "salle-jambes": [
+          417.38,
+          432.06,
+          487.94,
+          480.06,
+          472.9,
+          473.82,
+          474.99
+        ],
+        "salle-poulie": [
+          431.24,
+          429.81,
+          495.65,
+          474.48,
+          502.98,
+          467.15,
+          467.65
+        ]
+      },
+      "summary": [
+        {
+          "ready": 7,
+          "max_ms": 2530.39,
+          "p95_ms": 2526.13,
+          "samples": 7,
+          "anomalies": 0,
+          "median_ms": 2090.81,
+          "environment": "BOX"
+        },
+        {
+          "ready": 28,
+          "max_ms": 1339.06,
+          "p95_ms": 1281.92,
+          "samples": 28,
+          "anomalies": 0,
+          "median_ms": 780.09,
+          "environment": "GYM"
+        },
+        {
+          "ready": 7,
+          "max_ms": 4898.76,
+          "p95_ms": 4885.53,
+          "samples": 7,
+          "anomalies": 0,
+          "median_ms": 4456.53,
+          "environment": "HOME"
+        },
+        {
+          "ready": 7,
+          "max_ms": 752.17,
+          "p95_ms": 743.4,
+          "samples": 7,
+          "anomalies": 0,
+          "median_ms": 659.82,
+          "environment": "OUTDOOR"
+        }
+      ],
+      "functions": [
+        {
+          "calls": 240,
+          "self_ms": 995.68,
+          "funcname": "c2_candidate_pool_v2",
+          "total_ms": 20339.76
+        },
+        {
+          "calls": 13816,
+          "self_ms": 2305.68,
+          "funcname": "c2_weekly_coherence_from_snapshot_v1",
+          "total_ms": 2305.68
+        },
+        {
+          "calls": 528,
+          "self_ms": 504.49,
+          "funcname": "c4_expand_candidate_to_block_rules",
+          "total_ms": 23608.49
+        },
+        {
+          "calls": 112,
+          "self_ms": 497.64,
+          "funcname": "c4_shared_composition_repair_pool_v1",
+          "total_ms": 10909.89
+        },
+        {
+          "calls": 16,
+          "self_ms": 0.3,
+          "funcname": "c4_wod_primary_muscle_concentration_v1",
+          "total_ms": 830.46
+        },
+        {
+          "calls": 17472,
+          "self_ms": 297.26,
+          "funcname": "exercise_environment_eligible_v1",
+          "total_ms": 413.13
+        },
+        {
+          "calls": 70760,
+          "self_ms": 6133.96,
+          "funcname": "exercise_equipment_compatible",
+          "total_ms": 6133.96
+        },
+        {
+          "calls": 55080,
+          "self_ms": 665.68,
+          "funcname": "exercise_safe_for_zones",
+          "total_ms": 665.68
+        },
+        {
+          "calls": 3232,
+          "self_ms": 5845.7,
+          "funcname": "pi_exercise_directives",
+          "total_ms": 5845.7
+        }
+      ],
+      "cgroup_delta": {
+        "usage_usec": 87968402,
+        "nr_throttled": 3,
+        "throttled_usec": 112564
+      }
+    },
+    "candidate-2": {
+      "rollback_equal": true,
+      "functional_sha256": "6db3aac05c1ac63d74b71e4ec591763d439e384b17c0b9097c24f2130b37f67b",
+      "elapsed_ms_by_scenario": {
+        "box-traction-neutre": [
+          1955.02,
+          2048.58,
+          2070.82,
+          1966.99,
+          1906.11,
+          2077.14,
+          1976.53
+        ],
+        "extérieur-agrès": [
+          664.81,
+          641.1,
+          786.23,
+          628.9,
+          611.14,
+          745.32,
+          622.87
+        ],
+        "maison-ancrage-élastique": [
+          4340.91,
+          4436.02,
+          4309.7,
+          4403.53,
+          4391.53,
+          4283.76,
+          4215.93
+        ],
+        "salle-cardio-elliptique": [
+          1188.33,
+          1293.19,
+          1314.65,
+          1360.55,
+          1257.54,
+          1205.56,
+          1216.42
+        ],
+        "salle-complet-spécialisé": [
+          1138.97,
+          1176.35,
+          1134.81,
+          1193.19,
+          1182.65,
+          1080.78,
+          1144.77
+        ],
+        "salle-jambes": [
+          495.77,
+          480.42,
+          460.17,
+          545.7,
+          466.43,
+          444.55,
+          487.8
+        ],
+        "salle-poulie": [
+          472.6,
+          451.83,
+          469.03,
+          502.39,
+          547.37,
+          457.0,
+          516.17
+        ]
+      },
+      "summary": [
+        {
+          "ready": 7,
+          "max_ms": 2077.14,
+          "p95_ms": 2075.24,
+          "samples": 7,
+          "anomalies": 0,
+          "median_ms": 1976.53,
+          "environment": "BOX"
+        },
+        {
+          "ready": 28,
+          "max_ms": 1360.55,
+          "p95_ms": 1307.14,
+          "samples": 28,
+          "anomalies": 0,
+          "median_ms": 814.08,
+          "environment": "GYM"
+        },
+        {
+          "ready": 7,
+          "max_ms": 4436.02,
+          "p95_ms": 4426.27,
+          "samples": 7,
+          "anomalies": 0,
+          "median_ms": 4340.91,
+          "environment": "HOME"
+        },
+        {
+          "ready": 7,
+          "max_ms": 786.23,
+          "p95_ms": 773.96,
+          "samples": 7,
+          "anomalies": 0,
+          "median_ms": 641.1,
+          "environment": "OUTDOOR"
+        }
+      ],
+      "functions": [
+        {
+          "calls": 240,
+          "self_ms": 1000.65,
+          "funcname": "c2_candidate_pool_v2",
+          "total_ms": 21490.35
+        },
+        {
+          "calls": 13816,
+          "self_ms": 2289.42,
+          "funcname": "c2_weekly_coherence_from_snapshot_v1",
+          "total_ms": 2289.42
+        },
+        {
+          "calls": 528,
+          "self_ms": 495.14,
+          "funcname": "c4_expand_candidate_to_block_rules",
+          "total_ms": 24044.43
+        },
+        {
+          "calls": 112,
+          "self_ms": 499.96,
+          "funcname": "c4_shared_composition_repair_pool_v1",
+          "total_ms": 11392.44
+        },
+        {
+          "calls": 16,
+          "self_ms": 0.3,
+          "funcname": "c4_wod_primary_muscle_concentration_v1",
+          "total_ms": 861.36
+        },
+        {
+          "calls": 17472,
+          "self_ms": 394.23,
+          "funcname": "exercise_environment_eligible_v1",
+          "total_ms": 550.11
+        },
+        {
+          "calls": 70760,
+          "self_ms": 6872.2,
+          "funcname": "exercise_equipment_compatible",
+          "total_ms": 6872.2
+        },
+        {
+          "calls": 55080,
+          "self_ms": 667.46,
+          "funcname": "exercise_safe_for_zones",
+          "total_ms": 667.46
+        },
+        {
+          "calls": 3232,
+          "self_ms": 5957.1,
+          "funcname": "pi_exercise_directives",
+          "total_ms": 5957.1
+        }
+      ],
+      "cgroup_delta": {
+        "usage_usec": 85585538,
+        "nr_throttled": 7,
+        "throttled_usec": 358359
+      }
+    },
+    "control-4": {
+      "rollback_equal": true,
+      "functional_sha256": "6db3aac05c1ac63d74b71e4ec591763d439e384b17c0b9097c24f2130b37f67b",
+      "elapsed_ms_by_scenario": {
+        "box-traction-neutre": [
+          4023.75,
+          4190.8,
+          4259.83,
+          4304.37,
+          4169.04,
+          4162.09,
+          4009.37
+        ],
+        "extérieur-agrès": [
+          598.69,
+          615.91,
+          626.99,
+          605.67,
+          592.36,
+          599.87,
+          600.37
+        ],
+        "maison-ancrage-élastique": [
+          6513.1,
+          6477.23,
+          6361.03,
+          6677.33,
+          6553.59,
+          6407.63,
+          6444.98
+        ],
+        "salle-cardio-elliptique": [
+          1220.61,
+          1205.61,
+          1139.9,
+          1147.28,
+          1131.99,
+          1161.93,
+          1129.2
+        ],
+        "salle-complet-spécialisé": [
+          1063.51,
+          1065.88,
+          1165.2,
+          1098.75,
+          1091.23,
+          1124.49,
+          1116.4
+        ],
+        "salle-jambes": [
+          431.18,
+          427.69,
+          428.63,
+          419.53,
+          429.09,
+          429.85,
+          428.43
+        ],
+        "salle-poulie": [
+          447.45,
+          428.08,
+          472.3,
+          436.54,
+          439.37,
+          453.31,
+          425.32
+        ]
+      },
+      "summary": [
+        {
+          "ready": 7,
+          "max_ms": 4304.37,
+          "p95_ms": 4291.01,
+          "samples": 7,
+          "anomalies": 0,
+          "median_ms": 4169.04,
+          "environment": "BOX"
+        },
+        {
+          "ready": 28,
+          "max_ms": 1220.61,
+          "p95_ms": 1191.47,
+          "samples": 28,
+          "anomalies": 0,
+          "median_ms": 767.91,
+          "environment": "GYM"
+        },
+        {
+          "ready": 7,
+          "max_ms": 6677.33,
+          "p95_ms": 6640.21,
+          "samples": 7,
+          "anomalies": 0,
+          "median_ms": 6477.23,
+          "environment": "HOME"
+        },
+        {
+          "ready": 7,
+          "max_ms": 626.99,
+          "p95_ms": 623.67,
+          "samples": 7,
+          "anomalies": 0,
+          "median_ms": 600.37,
+          "environment": "OUTDOOR"
+        }
+      ],
+      "functions": [
+        {
+          "calls": 240,
+          "self_ms": 988.57,
+          "funcname": "c2_candidate_pool_v2",
+          "total_ms": 19224.39
+        },
+        {
+          "calls": 13816,
+          "self_ms": 2308.23,
+          "funcname": "c2_weekly_coherence_from_snapshot_v1",
+          "total_ms": 2308.23
+        },
+        {
+          "calls": 528,
+          "self_ms": 491.85,
+          "funcname": "c4_expand_candidate_to_block_rules",
+          "total_ms": 22902.69
+        },
+        {
+          "calls": 112,
+          "self_ms": 497.43,
+          "funcname": "c4_shared_composition_repair_pool_v1",
+          "total_ms": 10183.42
+        },
+        {
+          "calls": 16,
+          "self_ms": 0.25,
+          "funcname": "c4_wod_primary_muscle_concentration_v1",
+          "total_ms": 859.02
+        },
+        {
+          "calls": 17472,
+          "self_ms": 280.89,
+          "funcname": "exercise_environment_eligible_v1",
+          "total_ms": 394.29
+        },
+        {
+          "calls": 70760,
+          "self_ms": 4977.47,
+          "funcname": "exercise_equipment_compatible",
+          "total_ms": 4977.47
+        },
+        {
+          "calls": 55080,
+          "self_ms": 634.34,
+          "funcname": "exercise_safe_for_zones",
+          "total_ms": 634.34
+        },
+        {
+          "calls": 3232,
+          "self_ms": 5894.7,
+          "funcname": "pi_exercise_directives",
+          "total_ms": 5894.7
+        }
+      ],
+      "cgroup_delta": {
+        "usage_usec": 117131577,
+        "nr_throttled": 2,
+        "throttled_usec": 93285
+      }
+    },
+    "jit-on": {
+      "rollback_equal": true,
+      "functional_sha256": "f05af1adbd56c702f210d895ad78d4eb81ba1538443eaa884db278af1b6b8c3f",
+      "elapsed_ms_by_scenario": {
+        "box-traction-neutre": [
+          2167.46,
+          2002.66,
+          2109.95,
+          2045.78
+        ],
+        "extérieur-agrès": [
+          673.67,
+          633.28,
+          681.28,
+          649.37
+        ],
+        "maison-ancrage-élastique": [
+          4608.8,
+          4345.22,
+          4709.73,
+          4393.69
+        ],
+        "salle-cardio-elliptique": [
+          1262.75,
+          1309.35,
+          1236.18,
+          1235.92
+        ],
+        "salle-complet-spécialisé": [
+          1203.41,
+          1173.84,
+          1155.27,
+          1162.63
+        ],
+        "salle-jambes": [
+          474.57,
+          457.69,
+          462.29,
+          519.59
+        ],
+        "salle-poulie": [
+          537.36,
+          501.62,
+          493.01,
+          516.03
+        ]
+      },
+      "summary": [
+        {
+          "ready": 4,
+          "max_ms": 2167.46,
+          "p95_ms": 2158.83,
+          "samples": 4,
+          "anomalies": 0,
+          "median_ms": 2077.87,
+          "environment": "BOX"
+        },
+        {
+          "ready": 16,
+          "max_ms": 1309.35,
+          "p95_ms": 1274.4,
+          "samples": 16,
+          "anomalies": 0,
+          "median_ms": 846.32,
+          "environment": "GYM"
+        },
+        {
+          "ready": 4,
+          "max_ms": 4709.73,
+          "p95_ms": 4694.59,
+          "samples": 4,
+          "anomalies": 0,
+          "median_ms": 4501.25,
+          "environment": "HOME"
+        },
+        {
+          "ready": 4,
+          "max_ms": 681.28,
+          "p95_ms": 680.14,
+          "samples": 4,
+          "anomalies": 0,
+          "median_ms": 661.52,
+          "environment": "OUTDOOR"
+        }
+      ],
+      "functions": [
+        {
+          "calls": 150,
+          "self_ms": 642.87,
+          "funcname": "c2_candidate_pool_v2",
+          "total_ms": 13890.56
+        },
+        {
+          "calls": 8635,
+          "self_ms": 1473.61,
+          "funcname": "c2_weekly_coherence_from_snapshot_v1",
+          "total_ms": 1473.61
+        },
+        {
+          "calls": 330,
+          "self_ms": 308.93,
+          "funcname": "c4_expand_candidate_to_block_rules",
+          "total_ms": 15535.4
+        },
+        {
+          "calls": 70,
+          "self_ms": 318.13,
+          "funcname": "c4_shared_composition_repair_pool_v1",
+          "total_ms": 7359.13
+        },
+        {
+          "calls": 10,
+          "self_ms": 0.21,
+          "funcname": "c4_wod_primary_muscle_concentration_v1",
+          "total_ms": 554.28
+        },
+        {
+          "calls": 10920,
+          "self_ms": 196.62,
+          "funcname": "exercise_environment_eligible_v1",
+          "total_ms": 272.1
+        },
+        {
+          "calls": 44225,
+          "self_ms": 4426.6,
+          "funcname": "exercise_equipment_compatible",
+          "total_ms": 4426.6
+        },
+        {
+          "calls": 34425,
+          "self_ms": 423.21,
+          "funcname": "exercise_safe_for_zones",
+          "total_ms": 423.21
+        },
+        {
+          "calls": 2020,
+          "self_ms": 3854.52,
+          "funcname": "pi_exercise_directives",
+          "total_ms": 3854.52
+        }
+      ],
+      "jit": "on"
+    },
+    "jit-off": {
+      "rollback_equal": true,
+      "functional_sha256": "f05af1adbd56c702f210d895ad78d4eb81ba1538443eaa884db278af1b6b8c3f",
+      "elapsed_ms_by_scenario": {
+        "box-traction-neutre": [
+          1437.13,
+          1575.84,
+          1450.82,
+          1418.46
+        ],
+        "extérieur-agrès": [
+          587.05,
+          614.82,
+          597.29,
+          621.65
+        ],
+        "maison-ancrage-élastique": [
+          3759.67,
+          3745.46,
+          3770.35,
+          3843.01
+        ],
+        "salle-cardio-elliptique": [
+          1172.56,
+          1201.14,
+          1200.48,
+          1219.3
+        ],
+        "salle-complet-spécialisé": [
+          1084.44,
+          1098.97,
+          1110.33,
+          1065.32
+        ],
+        "salle-jambes": [
+          446.4,
+          414.2,
+          422.92,
+          429.55
+        ],
+        "salle-poulie": [
+          448.39,
+          431.45,
+          452.2,
+          443.58
+        ]
+      },
+      "summary": [
+        {
+          "ready": 4,
+          "max_ms": 1575.84,
+          "p95_ms": 1557.09,
+          "samples": 4,
+          "anomalies": 0,
+          "median_ms": 1443.98,
+          "environment": "BOX"
+        },
+        {
+          "ready": 16,
+          "max_ms": 1219.3,
+          "p95_ms": 1205.68,
+          "samples": 16,
+          "anomalies": 0,
+          "median_ms": 758.76,
+          "environment": "GYM"
+        },
+        {
+          "ready": 4,
+          "max_ms": 3843.01,
+          "p95_ms": 3832.11,
+          "samples": 4,
+          "anomalies": 0,
+          "median_ms": 3765.01,
+          "environment": "HOME"
+        },
+        {
+          "ready": 4,
+          "max_ms": 621.65,
+          "p95_ms": 620.63,
+          "samples": 4,
+          "anomalies": 0,
+          "median_ms": 606.06,
+          "environment": "OUTDOOR"
+        }
+      ],
+      "functions": [
+        {
+          "calls": 150,
+          "self_ms": 612.77,
+          "funcname": "c2_candidate_pool_v2",
+          "total_ms": 12386.68
+        },
+        {
+          "calls": 8635,
+          "self_ms": 1429.12,
+          "funcname": "c2_weekly_coherence_from_snapshot_v1",
+          "total_ms": 1429.12
+        },
+        {
+          "calls": 330,
+          "self_ms": 317.33,
+          "funcname": "c4_expand_candidate_to_block_rules",
+          "total_ms": 14437.06
+        },
+        {
+          "calls": 70,
+          "self_ms": 299.22,
+          "funcname": "c4_shared_composition_repair_pool_v1",
+          "total_ms": 6645.32
+        },
+        {
+          "calls": 10,
+          "self_ms": 0.16,
+          "funcname": "c4_wod_primary_muscle_concentration_v1",
+          "total_ms": 24.14
+        },
+        {
+          "calls": 10920,
+          "self_ms": 181.14,
+          "funcname": "exercise_environment_eligible_v1",
+          "total_ms": 253.47
+        },
+        {
+          "calls": 44225,
+          "self_ms": 3114.92,
+          "funcname": "exercise_equipment_compatible",
+          "total_ms": 3114.92
+        },
+        {
+          "calls": 34425,
+          "self_ms": 393.46,
+          "funcname": "exercise_safe_for_zones",
+          "total_ms": 393.46
+        },
+        {
+          "calls": 2020,
+          "self_ms": 3696.56,
+          "funcname": "pi_exercise_directives",
+          "total_ms": 3696.56
+        }
+      ],
+      "jit": "off"
+    }
+  }
+}

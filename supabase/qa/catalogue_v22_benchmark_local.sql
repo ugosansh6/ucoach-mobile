@@ -186,7 +186,8 @@ select jsonb_build_object(
     from pg_stat_xact_user_functions where schemaname='public' and funcname in (
       'exercise_equipment_compatible','exercise_safe_for_zones','c2_weekly_coherence_from_snapshot_v1',
       'c2_candidate_pool_v2','c4_shared_composition_repair_pool_v1','c4_expand_candidate_to_block_rules',
-      'pi_exercise_directives','c4_wod_primary_muscle_concentration_v1'
+      'pi_exercise_directives','c4_wod_primary_muscle_concentration_v1',
+      'exercise_environment_eligible_v1'
     )
   ) f)
 ) as benchmark;

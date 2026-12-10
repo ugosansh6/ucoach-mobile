@@ -83,14 +83,15 @@ export default function ComposerSkillPlayer({ exercises, runtime, onRuntimeChang
   }
   if (plan.error) return <View style={box}><Text style={text}>{plan.error} Reviens à la préparation pour vérifier la séance.</Text></View>;
   if (!unit) return <View style={box}>{button('Continuer', () => finish(state.results ?? {}, true), !executionEnabled)}</View>;
-  const repScope = unit.directionInstruction
-    ? unit.alternating ? ' au total' : prescriptionScopeSuffix(unit.exercise.prescriptionJson, 'reps')
-    : '';
+  const repScope = unit.alternating ? ' au total'
+    : prescriptionScopeSuffix(unit.exercise.prescriptionJson, 'reps');
+  const timeScope = prescriptionScopeSuffix(unit.exercise.prescriptionJson, 'duration');
+  const distanceScope = prescriptionScopeSuffix(unit.exercise.prescriptionJson, 'distance');
   return <View style={box}>
     <Text style={{ ...text, color: colors.textSecondary }}>{blockLabel} · série {unit.setIndex} / {unit.sets}{unit.side ? ` · côté ${unit.side === 'left' ? 'gauche' : 'droit'}` : ''}</Text>
     <ExerciseName style={{ ...text, fontSize: 28, fontWeight: '700' }} exercise={unit.exercise}/>
     {!resting?<PlayerExerciseArtwork exercise={unit.exercise}/>:null}
-    <Text style={text}>{unit.test ? 'Tentative · renseigne ton résultat' : unit.reps ? `${unit.reps} répétitions${repScope}` : unit.seconds ? `${unit.seconds} secondes` : unit.count ? `${unit.count} ${unit.countUnit}${unit.exercise.prescriptionJson?.count_semantics==='total'?' au total':''}` : `${unit.distance} mètres`}</Text>
+    <Text style={text}>{unit.test ? 'Tentative · renseigne ton résultat' : unit.reps ? `${unit.reps} répétitions${repScope}` : unit.seconds ? `${unit.seconds} secondes${timeScope}` : unit.count ? `${unit.count} ${unit.countUnit}${unit.exercise.prescriptionJson?.count_semantics==='total'?' au total':''}` : `${unit.distance} mètres${distanceScope}`}</Text>
     {unit.alternating?<Text style={text}>Alterne les côtés pendant la série · quantité totale affichée.</Text>:null}
     {unit.directionInstruction?<Text style={text}>{unit.directionInstruction}</Text>:null}
     {unit.movementInstruction?<Text style={text}>{unit.movementInstruction}</Text>:null}

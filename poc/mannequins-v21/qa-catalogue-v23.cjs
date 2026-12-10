@@ -33,11 +33,18 @@ async function run() {
     const photo = name => page.screenshot({path: path.join(pictures, name + '.png'), scale: 'css'});
     const model = async character => {
       const source = character === 'female' ? 'viewer-female.html' : '/viewer.html';
-      await stage.scrollIntoViewIfNeeded();
+      await page.getByText('Muscles sollicités', { exact: true }).scrollIntoViewIfNeeded();
       await page.locator(`iframe[title="Mannequin 3D interactif"][src*="${source}"]`).waitFor();
       await button('Réinitialiser la caméra').waitFor();
     };
     const frame = async () => (await stage.elementHandle()).contentFrame();
+    const forceFallback = async (character, theme) => {
+      const current = await frame();
+      await current.evaluate(() => document.querySelector('canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());
+      await page.getByText('Vue 3D indisponible', { exact: true }).waitFor();
+      assert.equal(await stage.count(), 0);
+      await page.locator(`img[src*="/${character}-face-${theme}"]`).waitFor();
+    };
     const enterPlayer = async (label) => {
       await show(label);
       await button('Essayer dans le Player').tap();
@@ -76,6 +83,12 @@ async function run() {
     await model('female');
     await close();
 
+    await show('Élévations latérales poulie');
+    await model('male');
+    await forceFallback('male', 'dark');
+    await photo('v23-repli-masculin');
+    await close();
+
     await show('Floor Tuck L-Sit · illustration féminine');
     await model('female');
     await photo('v23-feminin');
@@ -83,11 +96,7 @@ async function run() {
     await button('Thème clair').tap();
     await show('Leg Curl assis');
     await model('female');
-    const female = await frame();
-    await female.evaluate(() => document.querySelector('canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());
-    await page.getByText('Vue 3D indisponible', { exact: true }).waitFor();
-    assert.equal(await stage.count(), 0);
-    await page.locator('img[src*="/female-face-light"]').waitFor();
+    await forceFallback('female', 'light');
     await photo('v23-repli-feminin');
     await close();
 
@@ -95,7 +104,11 @@ async function run() {
     await search.fill('plate pinch hold');
     assert.equal(await button('Maintien de disques en pince').count(), 2);
     await search.clear();
-    await enterPlayer('Step-up haltères');
+    await show('Step-up haltères');
+    await model('female');
+    await photo('v23-step-up-feminin-sans-media');
+    await button('Essayer dans le Player').tap();
+    await page.getByText('6 répétitions / côté', { exact: true }).waitFor();
     for (const side of ['gauche','droit','gauche','droit','gauche','droit']) {
       await page.getByText(new RegExp('série [1-3] / 3 · côté ' + side)).waitFor();
       await button('Confirmer ce côté').tap();
@@ -105,6 +118,11 @@ async function run() {
     await leavePlayer();
 
     await enterPlayer('Copenhagen Plank');
+    await page.getByText('30 secondes / côté', { exact: true }).waitFor();
+    await button('Lancer le chrono').tap();
+    await page.getByText('1 / 30 s', { exact: true }).waitFor();
+    await button('Pause').tap();
+    await button('Reprendre le chrono').waitFor();
     for (let side = 0; side < 6; side++) {
       await page.getByLabel('Résultat de la série').fill('30');
       await button('Confirmer ce côté').tap();
@@ -119,6 +137,14 @@ async function run() {
     }
     for (const amount of [60, 50]) await page.getByText(new RegExp(amount + ' kg d’assistance')).waitFor();
     await photo('v23-assistance');
+    await leavePlayer();
+
+    await enterPlayer('Tractions assistées machine');
+    for (let set = 0; set < 2; set++) {
+      await page.getByLabel('Poids d’assistance facultatif (kg)').fill('0');
+      await button('Confirmer la série réalisée').tap();
+    }
+    assert.equal(await page.getByText(/0 kg d’assistance/).count(), 2);
     await leavePlayer();
 
     await enterPlayer('Marche inclinée sur tapis');

@@ -10,7 +10,6 @@ import {
 } from './workoutService';
 import { getCurrentPrimaryGoal } from './goalsService';
 import { getComposerForLocalDate } from './composerService';
-import { isMissingCatalogueRpc } from './catalogueVisibility';
 import { composerPreviewIssue } from '../utils/composerPresentation';
 
 function localDateKey(date = new Date()) {
@@ -56,13 +55,12 @@ async function buildSelectedInventory(preparation) {
 
   const user = await getAuthenticatedUserWithRetry();
 
-  const args = { p_user_id: user.id, p_selected_names: names, p_policy_key: 'c4-final-default' };
-  const resolve = (params) => runSupabaseRequestWithAuthRetry(() => supabase.rpc('resolve_user_equipment_inventory', params));
-  const inventory = await resolve({ ...args, p_environment_code: normalizeEnvironment(preparation?.environmentCode) })
-    .catch(error => {
-      if (!isMissingCatalogueRpc(error)) throw error;
-      return resolve(args);
-    });
+  const inventory = await runSupabaseRequestWithAuthRetry(() => supabase.rpc('resolve_user_equipment_inventory', {
+    p_user_id: user.id,
+    p_selected_names: names,
+    p_policy_key: 'c4-final-default',
+    p_environment_code: normalizeEnvironment(preparation?.environmentCode),
+  }));
 
   return {
     inventory: Array.isArray(inventory) ? inventory : [],

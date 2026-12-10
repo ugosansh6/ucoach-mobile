@@ -43,6 +43,8 @@ select jsonb_object_agg(name, fingerprint) from (
   union all select 'synthetic_auth',count(*)::text from auth.users
   union all select 'sessions',count(*)::text from public.workout_sessions
   union all select 'session_exercises',count(*)::text from public.workout_session_exercises
+  union all select 'session_swaps',count(*)::text from public.workout_session_swap_history
+  union all select 'week_plans',count(*)::text from public.user_training_plan_items
   union all select 'exercise_logs',count(*)::text from public.exercise_logs
   union all select 'favorites',count(*)::text from public.exercise_favorites
   union all select 'preferences',count(*)::text from public.user_exercise_preferences
@@ -52,6 +54,14 @@ select jsonb_object_agg(name, fingerprint) from (
   union all select 'sequences',md5(coalesce(string_agg(to_jsonb(s)::text,E'\n' order by s.schemaname,s.sequencename),''))
     from pg_catalog.pg_sequences s where s.schemaname in ('public','auth','ugerod_private')
   union all select 'v23_authority',coalesce(to_regnamespace('catalogue_v23')::text,'absent')||coalesce(to_regclass('public.exercise_library_v23')::text,'absent')
+  union all select 'venue_functions',md5(string_agg(pg_get_functiondef(p.oid)||coalesce(p.proacl::text,''),E'\n' order by p.oid::regprocedure::text))
+    from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+    where n.nspname in ('public','ugerod_private') and p.proname in (
+      'exercise_environment_eligible_v1','exercise_ids_requiring_unavailable_environment_v1',
+      'week_composer_exercise_compatibility_v1','week_compile_composer_day_j_v1','week_compile_composer_outdoor_day_j_v1',
+      'c4_wod_swap_candidate_v3_base','c4_non_wod_swap_candidate_v3_base','gym_strength_swap_candidate_v1',
+      'next_workout_swap_alternative_v1','d_adapt_started_session_safety_v1','c4_wod_structural_fallback_v1',
+      'c4_evaluate_session_format_pre_reveal_guard','c4_recompile_session_format_core_pre_reveal_guard')
 ) sub;
 """
 
@@ -103,6 +113,9 @@ def main():
     cli.add_argument('--mode', choices=('qa', 'baseline', 'closed', 'candidate', 'stabilized', 'stabilized-control', 'stabilization-qa'), default='qa')
     cli.add_argument('--targeted', action='store_true', help='Use the matched V2.3 selection cases for a paired benchmark.')
     cli.add_argument('--runtime-definitions', type=Path, help='Supplement a reduced local fixture with the matching application RPC definitions.')
+    cli.add_argument('--post-catalogue-sql', type=Path, action='append', default=[],
+                     help='Apply reviewed SQL after the V2.3 authorities are installed, in the same local transaction.')
+    cli.add_argument('--recipe', type=Path, help='Run a focused SQL recipe instead of the default qualification or benchmark.')
     cli.add_argument('--reps', type=int, default=3)
     cli.add_argument('--anchor', default='2026-12-08')
     cli.add_argument('--output', type=Path)
@@ -114,7 +127,9 @@ def main():
     command = [args.psql, '-X', '-qAt', '-h', str(args.socket), '-p', str(args.port), '-d', DATABASE,
                '-v', 'ON_ERROR_STOP=1', '-v', f'reps={args.reps}', '-v', 'home_matrix=true',
                '-v', 'native_home_limits=true', '-v', 'active_profiles=true', '-v', f'anchor_date={args.anchor}']
-    if args.mode == 'qa':
+    if args.recipe:
+        recipe = args.recipe.read_text()
+    elif args.mode == 'qa':
         recipe = QA.read_text()
     elif args.mode == 'stabilization-qa':
         recipe = (SQL / 'qa/catalogue_v23_stabilisation_locale.sql').read_text()
@@ -143,6 +158,7 @@ select pg_temp.v23_project_coach();
         if args.mode != 'stabilized-control':
             sql += "update pg_temp.v23_items set coach_open=true where item->>'kind'='sport';\n"
         sql += 'select pg_temp.v23_project_release();\n'
+    sql += ''.join(path.read_text() + '\n' for path in args.post_catalogue_sql)
     results = execute(command, sql + recipe + '\nrollback;\n' + FINGERPRINT_SQL)
     before, evidence, after = results
     if before != after:
