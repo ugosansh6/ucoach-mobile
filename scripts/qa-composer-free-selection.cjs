@@ -4,7 +4,7 @@ const fs=require('node:fs');
 const strip=s=>s.replace(/import[\s\S]*?from\s+['"][^'"]+['"];\s*/g,'').replaceAll('export const ','const ').replaceAll('export async function ','async function ').replaceAll('export function ','function ');
 const load=(path,names)=>new Function(strip(fs.readFileSync(path,'utf8'))+';return {'+names.join(',')+'};')();
 module.exports=async function run(){
- const p=load('src/utils/composerFreeSelection.js',['composerInitialFreeSelectionVersion','composerFreeSelectionLimit','composerFreeSeriesMode','composerFreeCoachNotes','composerFreeSelectionActive','composerFreeSeriesPreviewExercise']);
+ const p=load('src/utils/composerFreeSelection.js',['composerInitialFreeSelectionVersion','composerFreeSelectionLimit','composerFreeSeriesMode','composerFreeCoachNotes','composerFreeSelectionActive','composerFreeSeriesPreviewExercise','composerManualEvidenceFallback']);
  const runtime=load('src/utils/composerSkillExecution.js',['usesSequentialStrengthExecution','skillExecutionUnits']);
  const check=(v,m)=>{if(!v)throw Error(m)};
  const common={version:'COMPOSER_FREE_SELECTION_V1',environmentCode:'HOME',legacyLimit:3};
@@ -29,6 +29,15 @@ module.exports=async function run(){
  const api=new Function('supabase','getAuthenticatedUserWithRetry','runSupabaseRequestWithAuthRetry','readComposerPreferences','composerFreeSelectionActive','composerFreeSeriesPreviewExercise',source+';return {getComposerAutomaticTrainingComposition};')({rpc},async()=>({id:'synthetic'}),async fn=>(await fn()).data,read,p.composerFreeSelectionActive,p.composerFreeSeriesPreviewExercise);
  const result=await api.getComposerAutomaticTrainingComposition({context:{free_selection_version:'COMPOSER_FREE_SELECTION_V1',environment_code:'HOME',focus:'Strength',preferences:{preferred_regions:['Lower']},session_minutes:75,block_minutes:60},candidateMap:{SKILL:rows}});
  check(result.status==='CANDIDATE'&&result.selectionMap.SKILL.length===10,'auto result');
+ const prior={SKILL:['b','a'],STRENGTH:['removed']};
+ const fallback=p.composerManualEvidenceFallback([{type:'SKILL'},{type:'WOD'},{type:'WARMUP'},{type:'CARDIO'}],prior,{SKILL:[{id:'c'}],WOD:[{id:'d'}],WARMUP:[{id:'e'}],CARDIO:[{id:'run'}]});
+ check(JSON.stringify(fallback)===JSON.stringify({SKILL:['b','a'],WOD:[],WARMUP:[],CARDIO:['run']}),'manual fallback preserves choices; no fabricated auto proposal');
+ fallback.SKILL.push('x'); check(prior.SKILL.length===2,'manual fallback immutable');
+ check(p.composerManualEvidenceFallback([{type:'CARDIO'}],{CARDIO:['old']},{CARDIO:[{id:'run'}]}).CARDIO[0]==='old','existing cardio preserved');
+ check(p.composerManualEvidenceFallback([{type:'STRENGTH'}],{},{}).STRENGTH.length===0,'new free block starts empty');
+ const editor=fs.readFileSync('src/workout/WeekComposerV7.js','utf8');
+ const fallbackBranch=editor.slice(editor.indexOf('// Catalogue load succeeded'),editor.indexOf('const defaults = selectComposerDefaultExercises',editor.indexOf('// Catalogue load succeeded')));
+ check(fallbackBranch.includes('requestedComposition !== latestComposition.current')&&fallbackBranch.includes('setAutomaticSeriesSelections({})')&&fallbackBranch.includes('setStep(3)')&&fallbackBranch.includes('return;'),'fallback wired before automatic ranking');
  const notes=p.composerFreeCoachNotes({blocks:[{type:'SKILL',exercises:[{id:'a',prescription_json:{sets:3}}]},{type:'WOD',exercises:[{id:'b',prescription_json:{execution_target_reps:10}}]}]},{SKILL:[{id:'a',bodyRegion:'Lower'}],WOD:[{id:'b',bodyRegion:'Lower'}]});
  check(notes.length===1&&notes[0].text.includes('Jambes')&&!notes[0].text.includes('haut du corps'),'neutral legs advice');
  return {status:'PASS',playerUnits:24,automaticCandidates:12,selected:10};

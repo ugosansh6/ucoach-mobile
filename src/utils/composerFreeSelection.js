@@ -51,3 +51,13 @@ export function composerFreeCoachNotes(preview,candidateMap){
   if(codes.has('CONDITIONING_ANCHOR_REQUIRED'))notes.push({key:'conditioning',text:'Les mouvements retenus ne privilégient pas tous le conditionnement. Tu peux conserver cette orientation.'});
   return notes;
 }
+
+// History failure must not manufacture an automatic proposal or lose explicit choices.
+export function composerManualEvidenceFallback(blocks, selectionMap, candidateMap) {
+  return Object.fromEntries((blocks ?? []).map(({type}) => {
+    const chosen=selectionMap?.[type];
+    // Cardio is a producer-owned protocol, not a manually selectable movement.
+    return [type, Array.isArray(chosen)&&chosen.length ? [...chosen]
+      : type==='CARDIO' ? (candidateMap?.CARDIO??[]).map(row=>row.id) : []];
+  }));
+}

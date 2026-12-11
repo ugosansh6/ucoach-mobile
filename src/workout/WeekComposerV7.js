@@ -36,7 +36,7 @@ import ComposerMuscleSelector from './ComposerMuscleSelector';
 import ComposerSkillTargetSelector from './ComposerSkillTargetSelector';
 import { composerInitialSkillEngineVersion, composerGuidedPreferencesEnabled } from '../utils/composerReleasePolicy';
 import { composerInitialFreeSelectionVersion, composerFreeSelectionActive, composerFreeSelectionLimit,
-  composerFreeSeriesMode, composerFreeCoachNotes } from '../utils/composerFreeSelection';
+  composerFreeSeriesMode, composerFreeCoachNotes, composerManualEvidenceFallback } from '../utils/composerFreeSelection';
 import {
   readComposerPreferences, legacyComposerTargetRegion, composerRegionsLabel,
   withComposerPreferences,
@@ -993,7 +993,22 @@ export default function WeekComposerV7() {
         });
       } catch (evidenceError) {
         console.warn('[Composer] recommendations proceed without recent-history evidence', evidenceError);
-        if(freeSelection)throw evidenceError;
+        if (freeSelection) {
+          // Catalogue load succeeded; only the history-dependent recommendation failed.
+          // Open the existing manual editor without a partially ranked automatic proposal.
+          if (requestedComposition !== latestComposition.current) return;
+          setCandidateMap(candidatesByBlock);
+          setCandidateEvidence({});
+          setSelectionMap(composerManualEvidenceFallback(architecture.blocks, selectionMap, candidatesByBlock));
+          setAutomaticSeriesSelections({});
+          setStrengthAssessment(null); setStrengthAssessmentError(false);
+          setStrengthAssessmentSignature(null);
+          setPreviewSignature(null); setPrescriptionPreview(null); setPreviewIssue(null);
+          setRecapEditingBlock(null); setExerciseBlockIndex(0); setExpandedExerciseId(null);
+          setStep(3);
+          setError('Les recommandations sont temporairement indisponibles. Tu peux choisir tes mouvements manuellement.');
+          return;
+        }
       }
       const defaults = selectComposerDefaultExercises({
         targetRegion,
