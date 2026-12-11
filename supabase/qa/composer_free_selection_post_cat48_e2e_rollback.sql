@@ -1310,4 +1310,91 @@ end $model_qa$;
 reset role;
 select 'PASS free model: version, ordered architecture, preview, same model, two independent sessions, all 20 exact doses' result;
 
+
+-- Free series replacement dose projection. Internal only: the existing
+-- directional candidate selector must still qualify the relation and runtime.
+-- No mutation, no new public RPC, no change to legacy selection.
+create function ugerod_private.composer_free_swap_dose_v1(p_user_id uuid,p_instance_id uuid,p_candidate_id text)
+returns jsonb language plpgsql stable security invoker set search_path to public,pg_temp
+as $free_swap$
+declare target record; ws public.workout_sessions%rowtype; d jsonb; b jsonb; ctx jsonb; plan jsonb; dose jsonb; old_dose jsonb;
+begin
+ if auth.uid() is null or auth.uid()<>p_user_id then raise exception 'FORBIDDEN_FREE_SWAP' using errcode='42501';end if;
+ select wse.* into target from public.workout_session_exercises wse join public.workout_sessions s on s.id=wse.session_id
+ where wse.id=p_instance_id and s.user_id=p_user_id;
+ if not found then return jsonb_build_object('status','REJECTED','reason','INSTANCE_NOT_ACCESSIBLE');end if;
+ old_dose:=target.prescription_json;
+ if old_dose->>'composer_series_version' is distinct from 'COMPOSER_FREE_SERIES_V1' or target.block_key not in ('skill','strength') then
+ return jsonb_build_object('status','NOT_APPLICABLE','reason','NOT_FREE_SERIES');end if;
+ select * into ws from public.workout_sessions where id=target.session_id and user_id=p_user_id;
+ if ws.status not in ('generated','in_progress') or p_candidate_id is null or p_candidate_id=target.exercise_id
+ or exists(select 1 from public.workout_session_exercises e where e.session_id=target.session_id and e.id<>target.id and e.exercise_id=p_candidate_id) then
+ return jsonb_build_object('status','REJECTED','reason','INVALID_REPLACEMENT_CONTEXT');end if;
+ if not exists(select 1 from public.exercises e where e.id=p_candidate_id and e.coach_selectable is true) then
+ return jsonb_build_object('status','REJECTED','reason','EXERCISE_SELECTION_CLOSED');end if;
+ if jsonb_typeof(old_dose->'sets') is distinct from 'number' or jsonb_typeof(old_dose->'rest_seconds') is distinct from 'number' then
+ return jsonb_build_object('status','REJECTED','reason','FREE_SWAP_SLOT_UNAVAILABLE');end if;
+ d:=ws.planning_context_json->'composer_draft';
+ select value into b from jsonb_array_elements(d#>'{architecture,blocks}') where value->>'type'=upper(target.block_key);
+ if d->>'free_selection_version' is distinct from 'COMPOSER_FREE_SELECTION_V1' or b is null then
+ return jsonb_build_object('status','REJECTED','reason','FREE_SWAP_CONTEXT_UNAVAILABLE');end if;
+ d:=d||jsonb_build_object('environment_code',ws.planned_environment_code);
+ b:=b||jsonb_build_object('selection_mode','MANUAL','exercises',jsonb_build_array(jsonb_build_object('id',p_candidate_id,
+ 'manual_dose',jsonb_build_object('sets',old_dose->'sets','rest_seconds',old_dose->'rest_seconds'))));
+ ctx:=public.week_composer_skill_context_v1(d,b,ws.available_equipment,ws.injured_zones,ws.readiness::text);
+ plan:=public.week_composer_free_series_v1(p_user_id,ctx);
+ if plan->>'status' is distinct from 'CANDIDATE' then return plan;end if;
+ dose:=plan#>'{exercises,0,prescription}';
+ if dose->>'composer_series_version' is distinct from 'COMPOSER_FREE_SERIES_V1'
+ or dose->'sets' is distinct from old_dose->'sets' or dose->'rest_seconds' is distinct from old_dose->'rest_seconds' then
+ return jsonb_build_object('status','REJECTED','reason','FREE_SWAP_DOSE_DRIFT');end if;
+ return jsonb_build_object('status','CANDIDATE','exercise_id',p_candidate_id,'session_exercise_id',p_instance_id,
+ 'prescription',dose,'replacement_only_time',plan->'time','advisories',plan->'advisories',
+ 'requires_directional_and_runtime_validation',true,'mutated',false);
+end $free_swap$;
+revoke all on function ugerod_private.composer_free_swap_dose_v1(uuid,uuid,text) from public,anon,authenticated;
+
+do $swap_baseline$
+declare u uuid; eq text[]; d jsonb; item uuid; c jsonb; sid uuid; xid uuid; r jsonb; dose jsonb; env text; b text; results jsonb:='[]'; alt jsonb; wrong jsonb;
+begin
+ select array_agg(name order by id) into eq from public.equipment_catalog_v2;
+ foreach env in array array['HOME','BOX','GYM'] loop
+ foreach b in array array['SKILL','STRENGTH'] loop
+ u:=gen_random_uuid();perform set_config('request.jwt.claim.sub','',true);
+ insert into auth.users(id,instance_id,aud,role,email,created_at,updated_at) values(u,'00000000-0000-0000-0000-000000000000','authenticated','authenticated','qa-free-swap-'||u||'@example.invalid',now(),now());
+ insert into public.profiles(id,weight,experience,subscription_tier) values(u,80,'intermediate','FREE') on conflict(id) do update set weight=80,experience='intermediate',subscription_tier='FREE';
+ perform set_config('request.jwt.claim.sub',u::text,true);
+ if env in ('BOX','GYM') then
+ insert into public.user_environment_equipment_presets(user_id,environment_code,equipment_id,quantity)
+ select u,env,id,2 from public.equipment_catalog_v2 on conflict(user_id,environment_code,equipment_id) do update set quantity=excluded.quantity;
+ end if;
+ d:=jsonb_build_object('version','w11-composer-draft-v1','structure_stable',true,'free_selection_version','COMPOSER_FREE_SELECTION_V1','skill_engine_version','C4_COMPOSER_SKILL_V1','duration_minutes',60,'environment_code',env,'progression_intent','MAINTAIN','preferences','{"version":"composer-preferences-v1","preferred_regions":["Lower"]}'::jsonb,'intent','{"key":"STRENGTH","focus":"Strength"}'::jsonb,'architecture',jsonb_build_object('key','qa-swap','blocks',jsonb_build_array(jsonb_build_object('type','WARMUP','minutes',5,'exercises','[{"id":"EX158"}]'::jsonb),jsonb_build_object('type','TABATA','minutes',4,'exercises','[{"id":"EX081"}]'::jsonb),jsonb_build_object('type',b,'minutes',27,'selection_mode','MANUAL','exercises','[{"id":"EX033","manual_dose":{"sets":4,"reps":12,"rest_seconds":90}},{"id":"EX009"}]'::jsonb))));
+ insert into public.user_training_plan_items(user_id,sequence_index,recommended_date,status,planned_duration_minutes,planned_focus,planned_progression_intent,planning_context_json) values(u,0,current_date,'available',60,'Strength','MAINTAIN','{"w11":{}}') returning id into item;
+ perform public.week_save_composer_draft_v1(u,item,d);
+ c:=public.week_compile_composer_day_j_v1(u,item,current_date,6,array['Aucune'],eq,env);
+ if c->>'status' is distinct from 'READY' then raise exception 'SWAP_BASE_COMPILE %',c;end if;
+ sid:=(c->>'session_id')::uuid;
+ select id,prescription_json into xid,dose from public.workout_session_exercises where session_id=sid and block_key=lower(b) and exercise_id='EX033';
+ if dose->>'composer_series_version' is distinct from 'COMPOSER_FREE_SERIES_V1' then raise exception 'FREE_VERSION_MISSING';end if;
+ r:=public.c4_swap_session_exercise_v3(u,xid,'easier','{}',false);
+ if (r->>'status') is distinct from (case when b='SKILL' then 'NO_SAFE_SWAP' else 'NOT_SUPPORTED' end) then raise exception 'SWAP_BASE_CHANGED %',r;end if;
+ alt:=ugerod_private.composer_free_swap_dose_v1(u,xid,'EX030');
+ if alt->>'status' is distinct from 'CANDIDATE' or alt#>>'{prescription,sets}' is distinct from '4' or alt#>>'{prescription,rest_seconds}' is distinct from '90'
+ or alt#>>'{prescription,composer_series_version}' is distinct from 'COMPOSER_FREE_SERIES_V1'
+ or alt#>'{prescription,execution_target_reps}' is null then raise exception 'FREE_SWAP_PROJECTION_FAILED %',alt;end if;
+ wrong:=ugerod_private.composer_free_swap_dose_v1(u,xid,'EX601');
+ if wrong->>'reason' is distinct from 'EXERCISE_SELECTION_CLOSED' then raise exception 'FREE_SWAP_CLOSED_CATALOGUE %',wrong;end if;
+ wrong:=ugerod_private.composer_free_swap_dose_v1(u,xid,'EX009');
+ if wrong->>'reason' is distinct from 'INVALID_REPLACEMENT_CONTEXT' then raise exception 'FREE_SWAP_DUPLICATE %',wrong;end if;
+ if (select prescription_json from public.workout_session_exercises where id=xid) is distinct from dose then raise exception 'FREE_SWAP_PREVIEW_MUTATED';end if;
+ begin
+ perform ugerod_private.composer_free_swap_dose_v1(gen_random_uuid(),xid,'EX030');
+ raise exception 'FREE_SWAP_FOREIGN_USER_ALLOWED';
+ exception when insufficient_privilege then null;end;
+ results:=results||jsonb_build_array(jsonb_build_object('env',env,'block',b,'legacy_status',r->>'status','projection',alt->>'status','sets',alt#>'{prescription,sets}','reps',alt#>'{prescription,execution_target_reps}','rest',alt#>'{prescription,rest_seconds}','version',alt#>'{prescription,composer_series_version}','closed_catalogue_rejected',true,'duplicate_rejected',true,'foreign_user_rejected',true,'no_mutation',true));
+ end loop;end loop;
+ perform set_config('ugerod.qa_free_swap_baseline',results::text,true);
+end $swap_baseline$;
+select current_setting('ugerod.qa_free_swap_baseline')::jsonb result;
+
 rollback;
