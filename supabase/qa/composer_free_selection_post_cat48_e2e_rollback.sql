@@ -1259,4 +1259,55 @@ begin
  perform set_config('ugerod.qa_free_e2e',result::text,true);
 end $qa$;
 select current_setting('ugerod.qa_free_e2e')::jsonb result;
+
+-- Model round-trip uses the same free authority as preview and Jour J.
+do $model_setup$
+declare u uuid:=gen_random_uuid(); a uuid; b uuid;
+begin
+ insert into auth.users(id,instance_id,aud,role,email,created_at,updated_at)
+ values(u,'00000000-0000-0000-0000-000000000000','authenticated','authenticated','qa-free-model-'||u||'@example.invalid',now(),now());
+ insert into public.profiles(id,weight,experience,subscription_tier) values(u,80,'intermediate','FREE')
+ on conflict(id) do update set weight=80,experience='intermediate',subscription_tier='FREE';
+ insert into public.user_training_plan_items(user_id,sequence_index,recommended_date,status,planned_duration_minutes,planned_focus,planned_progression_intent,planning_context_json)
+ values(u,0,current_date,'available',60,'Strength','MAINTAIN','{"w11":{}}') returning id into a;
+ insert into public.user_training_plan_items(user_id,sequence_index,recommended_date,status,planned_duration_minutes,planned_focus,planned_progression_intent,planning_context_json)
+ values(u,1,current_date+1,'available',60,'Strength','MAINTAIN','{"w11":{}}') returning id into b;
+ perform set_config('request.jwt.claim.sub',u::text,true);
+ perform set_config('ugerod.qa_free_model_a',a::text,true);
+ perform set_config('ugerod.qa_free_model_b',b::text,true);
+end $model_setup$;
+set local role authenticated;
+do $model_qa$
+declare u uuid:=auth.uid(); a uuid:=current_setting('ugerod.qa_free_model_a')::uuid; b uuid:=current_setting('ugerod.qa_free_model_b')::uuid;
+ eq text[]; d jsonb; p jsonb; saved jsonb; imported jsonb; reused jsonb; ca jsonb; cb jsonb; e jsonb; persisted jsonb; sid uuid; m uuid;
+begin
+ select array_agg(name order by id) into eq from public.equipment_catalog_v2;
+ d:='{"version":"w11-composer-draft-v1","structure_stable":true,"free_selection_version":"COMPOSER_FREE_SELECTION_V1","skill_engine_version":"C4_COMPOSER_SKILL_V1","duration_minutes":60,"environment_code":"HOME","progression_intent":"MAINTAIN","preferences":{"version":"composer-preferences-v1","preferred_regions":["Lower"]},"intent":{"key":"STRENGTH","focus":"Strength"},"architecture":{"key":"qa-free-model","title":"QA free model","blocks":[{"type":"WARMUP","minutes":5,"exercises":[{"id":"EX158"}]},{"type":"TABATA","minutes":4,"exercises":[{"id":"EX081"}]},{"type":"SKILL","minutes":27,"selection_mode":"MANUAL","exercises":[{"id":"EX009"},{"id":"EX033","manual_dose":{"sets":4,"reps":12,"rest_seconds":90}},{"id":"EX051"},{"id":"EX084"},{"id":"EX093"},{"id":"EX095"},{"id":"EX301"},{"id":"EX307"},{"id":"EX309"},{"id":"EX321"}]}]}}';
+ p:=public.week_composer_prescription_preview_v1(u,d,eq);
+ if p->>'status' is distinct from 'PREVIEW' or jsonb_array_length(p#>'{blocks,2,exercises}') is distinct from 10 then raise exception 'FREE_MODEL_PREVIEW_FAILED %',p; end if;
+ d:=d||jsonb_build_object('prescription_preview',p);
+ saved:=public.week_save_composer_with_model_v1(u,a,d,null,false);
+ if saved->>'status' is distinct from 'SAVED' or saved->>'model_id' is null then raise exception 'FREE_MODEL_SAVE_FAILED %',saved; end if;
+ m:=(saved->>'model_id')::uuid;
+ select draft into imported from public.personal_workout_models where id=m;
+ if imported->>'free_selection_version' is distinct from 'COMPOSER_FREE_SELECTION_V1'
+ or imported->'architecture' is distinct from d->'architecture'
+ or imported->'prescription_preview' is distinct from p then raise exception 'FREE_MODEL_SNAPSHOT_DRIFT'; end if;
+ reused:=public.week_save_composer_with_model_v1(u,b,imported||jsonb_build_object('target_date',current_date+1),null,false);
+ if reused->>'status' is distinct from 'SAVED' or reused->>'model_id' is distinct from m::text then raise exception 'FREE_MODEL_REUSE_FAILED %',reused; end if;
+ ca:=public.week_compile_composer_day_j_v1(u,a,current_date,6,array['Aucune'],eq,'HOME');
+ cb:=public.week_compile_composer_day_j_v1(u,b,current_date+1,6,array['Aucune'],eq,'HOME');
+ if ca->>'status' is distinct from 'READY' or cb->>'status' is distinct from 'READY' or ca->>'session_id' is not distinct from cb->>'session_id' then raise exception 'FREE_MODEL_COMPILE_FAILED % %',ca,cb; end if;
+ foreach sid in array array[(ca->>'session_id')::uuid,(cb->>'session_id')::uuid] loop
+   if (select count(*) from public.workout_session_exercises where session_id=sid and block_key='skill')<>10 then raise exception 'FREE_MODEL_COUNT_DRIFT'; end if;
+   for e in select value from jsonb_array_elements(p#>'{blocks,2,exercises}') loop
+      select prescription_json into persisted from public.workout_session_exercises where session_id=sid and block_key='skill' and exercise_id=e->>'id';
+      if persisted is distinct from e->'prescription_json' then raise exception 'FREE_MODEL_DOSE_DRIFT_%',e->>'id'; end if;
+   end loop;
+   if (select prescription_json->>'composer_series_version' from public.workout_session_exercises where session_id=sid and exercise_id='EX033' and block_key='skill') is distinct from 'COMPOSER_FREE_SERIES_V1' then raise exception 'FREE_MODEL_VERSION_DRIFT';end if;
+ end loop;
+end $model_qa$;
+reset role;
+select 'PASS free model: version, ordered architecture, preview, same model, two independent sessions, all 20 exact doses' result;
+
 rollback;
