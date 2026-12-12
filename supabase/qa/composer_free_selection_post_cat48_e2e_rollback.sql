@@ -261,6 +261,7 @@ declare
   answer jsonb; available jsonb; before_block jsonb; after_block jsonb; after_prescription jsonb;
   second jsonb; first jsonb; b_id text; c_id text; started_history_count integer; cases integer:=0;
   other_id uuid; contract_key text; checkpoint jsonb; rt jsonb; forbidden boolean;
+  saved_state jsonb; history_payload jsonb; realized jsonb;
   started_at timestamptz;
 begin
  select array_agg(name order by id) into equipment_names from public.equipment_catalog_v2;
@@ -326,7 +327,10 @@ begin
      where s.id=sid and value->>'block_key'=lower(block_type);
    if after_block->'time' is distinct from first->'block_time'
      or after_block#>'{mechanic_json,parameters,time}' is distinct from first->'block_time'
-     or after_block->'advisories' is distinct from first->'advisories' then raise exception 'Lot 1 block timing drift'; end if;
+     or after_block->'advisories' is distinct from first#>'{block_time,advisories}' then
+     raise exception 'Lot 1 block timing drift (%/%): expected %, top-level %, mechanic %',env,block_type,
+       first->'block_time',after_block->'time',after_block#>'{mechanic_json,parameters,time}';
+   end if;
 
    foreach v_direction in array array['equivalent','harder','easier'] loop
      second:=public.next_workout_swap_alternative_v1(xid,b_id,v_direction,array['EX033']);
@@ -387,6 +391,32 @@ begin
        if answer->>'status' is distinct from 'APPLIED'
          or (select planning_context_json#>'{composer_player_progress_v1,progress,strengthRuntime}' from public.workout_sessions where id=sid)
            is distinct from rt then raise exception 'Lot 1 future Undo lost current runtime: %',answer;end if;
+
+       realized:='{"source":"composer_skill_player_v1","protocol_completed":false,"skill_sets":[{"set_index":1,"reps":10,"status":"completed","load_kg":null}]}';
+       saved_state:=public.composer_player_progress_read_v1(sid);
+       checkpoint:=checkpoint||jsonb_build_object('exercises',jsonb_build_array(jsonb_build_object(
+         'sessionExerciseId',xid,'status','pending','userExecutionStatus','pending','performanceActualJson',realized)));
+       answer:=public.composer_player_progress_save_v1(sid,saved_state->>'contract_key',(saved_state->>'revision')::int,checkpoint);
+       if answer->>'status' is distinct from 'SAVED'
+         or public.composer_player_progress_read_v1(sid)->'progress' is distinct from checkpoint then
+         raise exception 'Lot 1 partial set could not be saved and resumed: %',answer;
+       end if;
+       select jsonb_agg(jsonb_build_object('session_exercise_id',id,'exercise_id',exercise_id,
+          'status',case when id=xid then 'completed' else 'skipped' end,
+          'user_execution_status',case when id=xid then 'adapted' else 'not_completed' end,
+          'reps_completed',case when id=xid then 10 end,
+          'performance_actual_json',case when id=xid then realized else '{}'::jsonb end))
+       into history_payload from public.workout_session_exercises where session_id=sid;
+       perform public.complete_workout_session_v2(sid,6,3,'QA lot 1',history_payload,null);
+       if (select status from public.workout_sessions where id=sid) is distinct from 'completed'
+         or not exists(select 1 from public.exercise_logs where session_id=sid and session_exercise_id=xid
+           and actual_json#>>'{skill_sets,0,reps}'='10' and actual_json->>'protocol_completed'='false')
+         or (select prescription_json->>'execution_target_reps' from public.workout_session_exercises where id=xid) is distinct from '12'
+         or public.composer_player_progress_read_v1(sid)->>'closed' is distinct from 'true'
+         or public.get_workout_swap_availability_for_exercise_v1(xid)#>>'{item,status}'='AVAILABLE' then
+         raise exception 'Lot 1 partial history did not preserve actual 10 and prescribed 12, or the completed session is still editable';
+       end if;
+       raise notice 'Lot 1: a stored partial set survived resume and became 10 actual reps in history while the dose remained 12';
      end if;
    end if;
    results:=results||jsonb_build_array(jsonb_build_object('environment',env,'block',block_type,
