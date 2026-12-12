@@ -17,8 +17,8 @@ begin
   end loop;
 end $sequences$;
 \ir ../migrations/20261212171401_composer_free_series_lot1.sql
-\ir ../migrations/20261212173752_composer_free_rpc_gate_v1.sql
-\ir ../migrations/20261212173800_composer_free_swap_lot1.sql
+\ir ../migrations/20261212175231_composer_free_rpc_gate_v1.sql
+\ir ../migrations/20261212180308_composer_free_swap_lot1.sql
 do $lot1_acl$
 begin
   if has_function_privilege('anon','public.week_composer_free_series_v1(uuid,jsonb)','execute')

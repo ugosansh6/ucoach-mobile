@@ -144,7 +144,7 @@ Les repères suivants restent utiles pour leurs protections et choix explicites 
 Ces règles décrivent la cible ; elles ne certifient pas que tous les cas fonctionnent. Les vérifications restantes sont dans les tickets.
 
 Contrats existants à lire selon le chantier :
-- [Composer et expérience Coach](docs/COMPOSER_UX_CONTRACT.md).
+- [Composer et expérience Coach](docs/COMPOSER_UX_CONTRACT.md) et [recette du lot 1 de Ma semaine](docs/audits/COMPOSER-LOT1-RECETTE.md).
 - [Thèmes clair/sombre et typographie](docs/UX_THEME_CONTRACT.md) : code de page commun, palettes historiques conservées.
 - [Mutation et cycle de vie d'une séance](docs/QA_MUTATION_MATRIX.md).
 - [Évolutions des séances et limites de validation](docs/session-evolutions-2026-10-28.md), compte rendu historique à confronter à l'état actuel.
