@@ -133,7 +133,7 @@ export async function getComposerExerciseCandidates({
       if (error) throw error;
       return data;
     },manualCatalogue?'manual_selectable':'coach_selectable');
-  if (!manualCatalogue && outdoorGym && environmentCode === 'OUTDOOR' && blockType === 'SKILL') {
+  if (outdoorGym && environmentCode === 'OUTDOOR' && blockType === 'SKILL') {
     await getAuthenticatedUserWithRetry();
     const ids = await runSupabaseRequestWithAuthRetry(() => supabase.rpc('week_composer_outdoor_gym_catalog_v1'));
     const allowed = new Set(ids ?? []);
@@ -753,7 +753,8 @@ export async function getComposerAutomaticTrainingComposition({
   wodMinutes = null, requestedMechanic = null, seriesType = 'SKILL',
 } = {}) {
   const preferences = readComposerPreferences(context);
-  const free=Boolean(context.free_selection_version)&&composerFreeSelectionActive(context.free_selection_version,context.environment_code);
+  const free=Boolean(context.free_selection_version)&&composerFreeSelectionActive(context.free_selection_version,context.environment_code,
+    context.outdoor_engine_version==='COMPOSER_OUTDOOR_V1');
   const old=context.training_skill_version===TRAINING_SKILL_SEARCH_VERSION&&context.focus==='Strength'&&['HOME','BOX'].includes(context.environment_code);
   if ((!free&&!old)||!['SKILL','STRENGTH'].includes(seriesType)||(seriesType==='SKILL'&&preferences.skill_target_path_key)) return {status:'NOT_APPLICABLE'};
 
@@ -880,12 +881,12 @@ export async function getComposerStrengthAutoPick({
 
 export async function getComposerStrengthAssessment({
   exercises, sessionMinutes, blockMinutes, progressionIntent = 'MAINTAIN',
-  freeSelectionVersion = null, selectionMode = 'MANUAL', preferences = {},
+  freeSelectionVersion = null, selectionMode = 'MANUAL', preferences = {}, outdoorTransport = {},
   equipmentNames = [], focus = 'Strength', targetRegion = null,
   environmentCode = 'BOX',
 } = {}) {
-  if(freeSelectionVersion&&composerFreeSelectionActive(freeSelectionVersion,environmentCode)){
-    const plan=await getComposerSkillProposal({free_selection_version:freeSelectionVersion,block_type:'STRENGTH',
+  if(composerFreeSelectionActive(freeSelectionVersion,environmentCode,outdoorTransport.outdoor_engine_version==='COMPOSER_OUTDOOR_V1')){
+    const plan=await getComposerSkillProposal({...outdoorTransport,free_selection_version:freeSelectionVersion,block_type:'STRENGTH',
       selection_mode:selectionMode,session_minutes:sessionMinutes,block_minutes:blockMinutes,progression_intent:progressionIntent,
       equipment_names:equipmentNames,focus,preferences,environment_code:environmentCode,readiness:'normal',exercises});
     return {...plan,exercises:(plan.exercises??[]).map(composerFreeSeriesPreviewExercise)};

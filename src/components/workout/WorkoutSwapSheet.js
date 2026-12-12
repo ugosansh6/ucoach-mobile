@@ -7,6 +7,8 @@ import { getNextWorkoutSwapAlternative, getSwapExerciseMetadata } from '../../se
 import { getExerciseById } from '../../services/exerciseService';
 import { exerciseImageUri } from '../../utils/exerciseCatalogue';
 import { exerciseNameEntry } from '../../utils/exerciseNames';
+import { composerFreeSeriesPreviewExercise } from '../../utils/composerFreeSelection';
+import { formatComposerDose } from '../../utils/composerPresentation';
 import { workoutSwapChoices, workoutSwapUndo, workoutSwapBrowseChoices, workoutSwapBrowseDirections, workoutSwapBrowsePrefix } from '../../utils/workoutSwapChoices';
 import ExerciseName from '../exercises/ExerciseName';
 import ExerciseDetail from '../exercises/ExerciseDetail';
@@ -180,9 +182,15 @@ export default function WorkoutSwapSheet({
     if (results.some(r => r.status === 'rejected')) setMoreError(copy.moreError);
   }
 
+  function previewDose(choice) {
+    if (!choice?.prescription) return undefined;
+    return formatComposerDose(composerFreeSeriesPreviewExercise(choice), availability?.block_key?.toUpperCase());
+  }
+
   function renderOption(choice) {
     const row = metadata.rows.get(choice.exerciseId);
     const candidate = { ...row, id: choice.exerciseId, name: row?.display_name || row?.name || (choice.undo ? availability?.undo_exercise_name : undefined) };
+    const prescription = previewDose(choice);
     return (
       <View key={choice.exerciseId + ':' + choice.direction + ':' + choice.undo} style={[styles.option, disabled && styles.disabled]}>
         <Pressable accessibilityRole="button" accessibilityLabel={copy.detail + ' ' + (candidate.name ?? candidate.id)}
@@ -194,6 +202,7 @@ export default function WorkoutSwapSheet({
               <Ionicons name={choice.undo ? 'arrow-undo-outline' : choice.direction === 'harder' ? 'trending-up-outline' : choice.direction === 'easier' ? 'trending-down-outline' : 'remove-outline'} size={15} color={colors.textSecondary} />
               <Text style={styles.secondary}>{choice.undo ? copy.undo : copy[choice.direction]}</Text>
             </View>
+            {prescription ? <Text style={styles.secondary}>{prescription}</Text> : null}
           </View>
           <Ionicons name="information-circle-outline" size={22} color={colors.textSecondary} />
         </Pressable>
@@ -283,7 +292,8 @@ export default function WorkoutSwapSheet({
           </ScrollView>
         </View>
         {activeDetail?.row ? <ExerciseDetail embedded exercise={activeDetail.row} colors={colors} isDark={isDark}
-          context={activeDetail.choice?'catalogue':'player'} doseLabel={!activeDetail.choice && typeof exercise?.prescription === 'string' ? exercise.prescription : undefined}
+          context={activeDetail.choice && !activeDetail.choice.prescription ? 'catalogue' : 'player'}
+          doseLabel={activeDetail.choice ? previewDose(activeDetail.choice) : exercise?.prescription}
           onClose={closeDetail} closeLabel={copy.back}
           onSelect={activeDetail.choice ? () => select(activeDetail.choice) : undefined}
           selectLabel={activeDetail.choice?.undo ? copy.undo : copy.choose} selectDisabled={disabled}

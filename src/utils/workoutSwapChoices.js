@@ -7,7 +7,8 @@ export function workoutSwapChoices(item, currentExerciseId) {
     const exerciseId = candidate?.candidate_exercise_id;
     if (candidate?.available !== true || !exerciseId || seen.has(exerciseId)) return [];
     seen.add(exerciseId);
-    return [{ direction, exerciseId, undo: false }];
+    return [{ direction, exerciseId, undo: false,
+      ...(candidate.prescription ? { prescription: candidate.prescription } : {}) }];
   });
 }
 

@@ -54,7 +54,10 @@ export function formatComposerDose(dose, blockType, block = null, { compactCard 
   if(work&&directionLabel)parts.push(directionLabel);
   const movementLabel=p.movement_instruction??dose.movement_instruction;
   if(work&&movementLabel)parts.push(movementLabel);
-  if (!compactCard) {
+  const assistance = p.assistance_kg ?? dose.assistance_kg;
+  if (typeof assistance === 'number' && Number.isFinite(assistance) && assistance >= 0) {
+    parts.push(assistance.toLocaleString('fr-FR') + ' kg d’assistance');
+  } else if (!compactCard) {
     const loadScope = p.load_scope ?? dose.load_scope;
     const loadUnit = prescriptionLoadUnit(loadScope);
     if (dose.load_kg != null) parts.push(`${dose.load_kg} ${loadUnit}`);

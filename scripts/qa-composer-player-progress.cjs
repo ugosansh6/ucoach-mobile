@@ -199,6 +199,17 @@ const running=p.restoreRunningClock({started:true,paused:false,elapsedSeconds:10
 assert.equal(running.elapsedSeconds,70);assert.equal(running.completedRounds,2);assert.equal(running.restRemaining,0);
 assert.equal(p.restoreRunningClock({started:true,paused:true,elapsedSeconds:10},1000,61000).elapsedSeconds,10);
 assert.deepEqual(p.composerRecordedInstanceIds({strengthDrafts:{one:{sets:[{done:true}]}},skillRuntime:{results:{'two:1:left':{reps:4}}}}),['one','two']);
+for (const state of [{elapsedSeconds:12,runningSince:null},{load:0},{measuredDistance:'25'},{restUntil:100}]) {
+  const prescriptionJson={composer_series_version:'COMPOSER_FREE_SERIES_V1'};
+  assert.deepEqual(p.composerRecordedInstanceIds({
+    playerCursor:{sessionExerciseId:'current'},
+    skillRuntime:state,
+    exercises:[
+      {sessionExerciseId:'current',blockKey:'skill',prescriptionJson},
+      {sessionExerciseId:'next',blockKey:'skill',prescriptionJson},
+    ],
+  }),['current']);
+}
 
 const prep = api.skillExecutionUnits([
  {sessionExerciseId:'a',name:'A',prescriptionJson:{execution_target_reps:8}},

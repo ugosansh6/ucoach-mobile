@@ -1863,7 +1863,8 @@ export async function getNextWorkoutSwapAlternative({ sessionExerciseId, current
     throw failure;
   }
   return { direction, exerciseId: data.candidate_exercise_id, undo: false,
-    excludedExerciseIds: data.excluded_exercise_ids };
+    excludedExerciseIds: data.excluded_exercise_ids,
+    ...(data.prescription ? { prescription: data.prescription } : {}) };
 }
 
 export async function swapWorkoutExercise({

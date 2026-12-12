@@ -5,11 +5,13 @@ export const COMPOSER_FREE_SELECTION_ENABLED=false;
 export function composerInitialFreeSelectionVersion(enabled=COMPOSER_FREE_SELECTION_ENABLED){
   return enabled?COMPOSER_FREE_SELECTION_VERSION:null;
 }
-export function composerFreeSelectionActive(version,environmentCode){
-  return version===COMPOSER_FREE_SELECTION_VERSION&&['HOME','BOX','GYM'].includes(environmentCode);
+export function composerFreeSelectionActive(version,environmentCode,outdoorEngine=false){
+  return version===COMPOSER_FREE_SELECTION_VERSION&&(
+    ['HOME','BOX','GYM'].includes(environmentCode)||(environmentCode==='OUTDOOR'&&outdoorEngine)
+  );
 }
-export function composerFreeSelectionLimit({type,version,environmentCode,skillTarget,contracts,legacyLimit}){
-  if(!composerFreeSelectionActive(version,environmentCode))return legacyLimit;
+export function composerFreeSelectionLimit({type,version,environmentCode,outdoorEngine,skillTarget,contracts,legacyLimit}){
+  if(!composerFreeSelectionActive(version,environmentCode,outdoorEngine))return legacyLimit;
   if(type==='STRENGTH'||type==='WARMUP'||(type==='SKILL'&&!skillTarget))return Infinity;
   if(type==='WOD'){
     const valid=(contracts??[]).filter(c=>c?.found===true&&Number.isInteger(c.max_exercises)&&c.max_exercises>=Number(c.min_exercises));
@@ -27,7 +29,8 @@ export function composerFreeSeriesPreviewExercise(row){
   return {id:row.id??row.exercise_id,name:row.name,sets:p.sets,reps:p.execution_target_reps,
     reps_semantics:p.reps_semantics,duration_seconds:p.execution_target_duration_seconds,duration_semantics:p.duration_semantics,
     distance_meters:p.execution_target_distance_meters,distance_semantics:p.distance_semantics,
-    rest_seconds:p.rest_seconds,load_kg:p.load_kg,load_scope:p.load_scope,prescription_json:p};
+    rest_seconds:p.rest_seconds,load_kg:p.load_kg,load_scope:p.load_scope,band_resistance_label:p.band_resistance_label,
+    prescription_json:p};
 }
 export function composerFreeCoachNotes(preview,candidateMap){
   if(!Array.isArray(preview?.blocks))return [];

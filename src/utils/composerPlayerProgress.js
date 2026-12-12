@@ -99,9 +99,16 @@ export function composerRecordedInstanceIds(workout) {
   }
   for (const exercise of workout?.exercises ?? []) {
     const key = String(exercise.blockKey ?? exercise.block ?? '');
+    const freeRuntime = exercise.prescriptionJson?.composer_series_version === 'COMPOSER_FREE_SERIES_V1' &&
+      workout?.playerCursor?.sessionExerciseId === exercise.sessionExerciseId
+      ? key === 'skill' ? workout?.skillRuntime : key === 'strength' ? workout?.strengthRuntime : null
+      : null;
     const preparationRuntime = key === 'unlock' ? workout?.unlockRuntime
       : ['warm_up','warmup'].includes(key) ? workout?.warmupRuntime : null;
     const started = (key === 'wod' && workout?.wodRuntime?.started) || (key === 'tabata' && workout?.tabataRuntime?.started)
+      || (freeRuntime && (freeRuntime.elapsedSeconds > 0 || freeRuntime.restUntil ||
+        freeRuntime.actual != null || String(freeRuntime.load ?? '').trim() !== '' ||
+        String(freeRuntime.measuredDistance ?? '').trim() !== ''))
       || (exercise.prescriptionJson?.preparation_execution_version === 'preparation-execution-v1' &&
         (preparationRuntime?.index > 0 || preparationRuntime?.runningSince || preparationRuntime?.elapsedSeconds > 0 ||
           preparationRuntime?.restUntil || preparationRuntime?.actual != null))

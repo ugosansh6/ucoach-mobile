@@ -558,7 +558,7 @@ export default function WeekComposerV7() {
   const [skillTargetPath, setSkillTargetPath] = useState(null);
   const [skillEngineVersion, setSkillEngineVersion] = useState(composerInitialSkillEngineVersion);
   const [freeSelectionVersion,setFreeSelectionVersion]=useState(composerInitialFreeSelectionVersion);
-  const freeSelection=composerFreeSelectionActive(freeSelectionVersion,environmentCode);
+  const freeSelection=composerFreeSelectionActive(freeSelectionVersion,environmentCode,outdoorEngine);
   const [automaticSeriesSelections,setAutomaticSeriesSelections]=useState({});
   const [showSkillTarget, setShowSkillTarget] = useState(false);
   const [skillTargets, setSkillTargets] = useState([]);
@@ -633,7 +633,7 @@ export default function WeekComposerV7() {
   function maxForBlock(type, minutes = 0) {
     if (type === 'SKILL' && !skillEngineVersion) return 2;
     const legacyLimit=type==='WOD'?composerWodSelectionLimit(wodSelectionContracts):composerExerciseSlotLimit(type,minutes);
-    return composerFreeSelectionLimit({type,version:freeSelectionVersion,environmentCode,skillTarget:skillTargetPath,
+    return composerFreeSelectionLimit({type,version:freeSelectionVersion,environmentCode,outdoorEngine,skillTarget:skillTargetPath,
       contracts:wodSelectionContracts,legacyLimit});
   }
 
@@ -1057,7 +1057,7 @@ export default function WeekComposerV7() {
           (architecture.blocks??[]).some(b=>b.type===key)&&Array.isArray(ids)&&ids.length));
         const wod=architecture.blocks.find(b=>b.type==='WOD');
         const proposal=await getComposerAutomaticTrainingComposition({
-          context:{free_selection_version:freeSelectionVersion,block_type:type,preferences:composerPreferences,
+          context:{...outdoorTransport,free_selection_version:freeSelectionVersion,block_type:type,preferences:composerPreferences,
             session_minutes:duration,block_minutes:freeSeries.minutes,environment_code:environmentCode,
             focus:intent?.focus??'General Fitness',progression_intent:selectedItem?.plannedContext?.progressionIntent??'MAINTAIN',
             equipment_names:equipmentNames(),readiness:'normal'},
@@ -1145,6 +1145,7 @@ export default function WeekComposerV7() {
       const rows = await getComposerExerciseCandidates({
         blockType: activeBlock.type, focus: intent?.focus ?? 'General Fitness',
         environmentCode, equipmentIds: nextEquipmentIds, manualCatalogue: true,
+        outdoorGym: freeSelection && outdoorEngine && activeBlock.type==='SKILL' && !skillTargetPath,
       });
       if (request !== pickerRequest.current) return;
       // Only the real inventory/environment authority can approve catalogue rows.
@@ -1484,7 +1485,7 @@ export default function WeekComposerV7() {
     equipmentNames: equipmentNames(), focus: intent?.focus ?? 'Strength',
     targetRegion,
     environmentCode,
-    ...(freeSelection?{freeSelectionVersion,preferences:composerPreferences,selectionMode:composerFreeSeriesMode('STRENGTH',selectionMap.STRENGTH??[],automaticSeriesSelections,manualEdits)}:{}),
+    ...(freeSelection?{freeSelectionVersion,outdoorTransport,preferences:composerPreferences,selectionMode:composerFreeSeriesMode('STRENGTH',selectionMap.STRENGTH??[],automaticSeriesSelections,manualEdits)}:{}),
   };
   const strengthRequestSignature = JSON.stringify(strengthRequest);
   const currentStrengthAssessment = currentComposerAssessment(

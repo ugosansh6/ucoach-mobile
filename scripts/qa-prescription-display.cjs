@@ -47,6 +47,7 @@ assert.equal(labels.formatPrescription({prescription_json:{duration_seconds:20,d
 const composer=new Function(fs.readFileSync('src/utils/composerPresentation.js','utf8').replaceAll('export function ','function ')+';return {formatComposerDose};')();
 assert.equal(composer.formatComposerDose({reps:6,sets:3,reps_semantics:'per_side',execution_side_mode:'alternating'},'STRENGTH'),'3 × 6 reps / côté · alterner les côtés pendant la série');
 assert.equal(composer.formatComposerDose({reps:6,sets:3,prescription_json:{reps_semantics:'total',execution_side_mode:'single_side',execution_side:'right'}},'STRENGTH'),'3 × 6 reps · côté droit uniquement');
+assert.equal(composer.formatComposerDose({reps:6,sets:3,prescription_json:{assistance_kg:0}},'STRENGTH'),'3 × 6 reps · 0 kg d’assistance');
 
 
 // #48: explicit load scope must remain visible without inventing a numeric load.
