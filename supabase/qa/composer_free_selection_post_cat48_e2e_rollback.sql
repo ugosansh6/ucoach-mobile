@@ -16,17 +16,27 @@ begin
     execute format('alter sequence %I.%I restart with %s',s.schemaname,s.sequencename,coalesce(s.last_value+s.increment_by,s.start_value));
   end loop;
 end $sequences$;
-\ir ../migrations/20261211141951_composer_free_series_lot1.sql
-\ir ../migrations/20261211141956_composer_free_swap_lot1.sql
+\ir ../migrations/20261212171401_composer_free_series_lot1.sql
+\ir ../migrations/20261212173752_composer_free_rpc_gate_v1.sql
+\ir ../migrations/20261212173800_composer_free_swap_lot1.sql
 do $lot1_acl$
 begin
   if has_function_privilege('anon','public.week_composer_free_series_v1(uuid,jsonb)','execute')
     or has_function_privilege('authenticated','public.week_composer_free_series_v1(uuid,jsonb)','execute')
     or has_function_privilege('authenticated','ugerod_private.composer_free_swap_preview_v1(uuid,uuid,text,boolean)','execute')
-    or has_function_privilege('anon','public.confirm_workout_swap_candidate_v1(uuid,uuid,text,text,text,text[],boolean)','execute') then
+    or has_function_privilege('anon','public.confirm_workout_swap_candidate_v1(uuid,uuid,text,text,text,text[],boolean)','execute')
+    or not (select relrowsecurity from pg_class where oid='public.workout_session_swap_history'::regclass)
+    or has_column_privilege('authenticated','public.workout_session_swap_history','free_series_snapshot','select,insert,update')
+    or has_column_privilege('anon','public.workout_session_swap_history','free_series_snapshot','select,insert,update') then
     raise exception 'Lot 1 internal or authenticated entry point exposed';
   end if;
 end $lot1_acl$;
+\ir composer_free_lot1_release_gate_cases.sql
+
+-- Exercise the future contract only inside this local, rollback-only transaction.
+create or replace function ugerod_private.composer_free_release_enabled_v1()
+returns boolean language sql immutable security invoker set search_path to ''
+as $$ select true $$;
 
 do $qa$
 declare u uuid:=gen_random_uuid(); eq text[]; ctx jsonb; p jsonb; ids jsonb:='[{"id":"EX009"},{"id":"EX033"},{"id":"EX051"},{"id":"EX084"},{"id":"EX093"},{"id":"EX095"},{"id":"EX301"},{"id":"EX307"},{"id":"EX309"},{"id":"EX321"}]'; b text; m int; result jsonb:='[]';
@@ -258,7 +268,7 @@ declare
   u uuid; equipment_names text[]; draft jsonb; item uuid; compile jsonb; sid uuid; xid uuid;
   original jsonb; other_stations jsonb; b_dose jsonb; c_dose jsonb;
   env text; block_type text; v_direction text; results jsonb:='[]';
-  answer jsonb; available jsonb; before_block jsonb; after_block jsonb; after_prescription jsonb;
+  answer jsonb; available jsonb; bulk_available jsonb; before_block jsonb; after_block jsonb; after_prescription jsonb;
   second jsonb; first jsonb; b_id text; c_id text; started_history_count integer; cases integer:=0;
   other_id uuid; contract_key text; checkpoint jsonb; rt jsonb; forbidden boolean;
   saved_state jsonb; history_payload jsonb; realized jsonb;
@@ -302,11 +312,14 @@ begin
      where s.id=sid and value->>'block_key'=lower(block_type);
    select count(*) into started_history_count from public.workout_session_swap_history where session_id=sid;
    started_at:=clock_timestamp();
+   set local role authenticated;
    available:=public.get_workout_swap_availability_for_exercise_v1(xid);
    first:=public.next_workout_swap_alternative_v1(xid,'EX033','easier','{}');
+   bulk_available:=public.get_workout_swap_availability(sid);
+   reset role;
    b_id:=first->>'candidate_exercise_id';
    if b_id is null or b_id is distinct from available#>>'{item,directions,easier,candidate_exercise_id}'
-     or b_id is distinct from public.get_workout_swap_availability(sid)#>>array['items',xid::text,'directions','easier','candidate_exercise_id']
+     or b_id is distinct from bulk_available#>>array['items',xid::text,'directions','easier','candidate_exercise_id']
      or first#>>'{prescription,sets}' is distinct from '4' or first#>>'{prescription,rest_seconds}' is distinct from '90'
      or (first#>>'{block_time,unused_seconds}')::numeric >= 0
      or (select to_jsonb(w)-'updated_at' from public.workout_session_exercises w where w.id=xid) is distinct from original
@@ -319,7 +332,9 @@ begin
      or (select count(*) from public.workout_session_swap_history where session_id=sid) <> started_history_count then
      raise exception 'Lot 1 stale candidate changed session %',answer;
    end if;
+   set local role authenticated;
    answer:=public.confirm_workout_swap_candidate_v1(sid,xid,'EX033',b_id,'easier','{}',false);
+   reset role;
    if answer->>'status' is distinct from 'APPLIED' then raise exception 'Lot 1 swap not applied: %',answer; end if;
    select prescription_json into b_dose from public.workout_session_exercises where id=xid;
    if b_dose is distinct from first->'prescription' then raise exception 'Lot 1 preview vs persisted dose'; end if;
@@ -332,6 +347,7 @@ begin
        first->'block_time',after_block->'time',after_block#>'{mechanic_json,parameters,time}';
    end if;
 
+   set local role authenticated;
    foreach v_direction in array array['equivalent','harder','easier'] loop
      second:=public.next_workout_swap_alternative_v1(xid,b_id,v_direction,array['EX033']);
      exit when second->>'status'='AVAILABLE';
@@ -339,15 +355,20 @@ begin
    c_id:=second->>'candidate_exercise_id';
    if c_id is null then raise exception 'Lot 1 no second candidate after %',b_id; end if;
    answer:=public.confirm_workout_swap_candidate_v1(sid,xid,b_id,c_id,second->>'direction',array['EX033'],false);
+   reset role;
    if answer->>'status' is distinct from 'APPLIED' then raise exception 'Lot 1 second swap not applied: %',answer; end if;
    select prescription_json into c_dose from public.workout_session_exercises where id=xid;
    if c_dose is distinct from second->'prescription' then raise exception 'Lot 1 second preview did not match';end if;
+   set local role authenticated;
    answer:=public.confirm_workout_swap_candidate_v1(sid,xid,c_id,b_id,'equivalent','{}',true);
+   reset role;
    if answer->>'status' is distinct from 'APPLIED' or
      (select prescription_json from public.workout_session_exercises where id=xid) is distinct from b_dose then
      raise exception 'Lot 1 Undo C to B lost the exact dose: %',answer;
    end if;
+   set local role authenticated;
    answer:=public.confirm_workout_swap_candidate_v1(sid,xid,b_id,'EX033','equivalent','{}',true);
+   reset role;
    if answer->>'status' is distinct from 'APPLIED'
      or (select to_jsonb(w)-'updated_at' from public.workout_session_exercises w where w.id=xid) is distinct from original
      or (select jsonb_agg(to_jsonb(w) order by w.id) from public.workout_session_exercises w where w.session_id=sid and w.id<>xid)
@@ -356,6 +377,7 @@ begin
    end if;
    if env='GYM' then
      perform set_config('request.jwt.claim.sub',gen_random_uuid()::text,true);
+     set local role authenticated;
      forbidden:=false;
      begin perform public.get_workout_swap_availability_for_exercise_v1(xid);
      exception when raise_exception then
@@ -364,6 +386,7 @@ begin
      end;
      if not forbidden or public.confirm_workout_swap_candidate_v1(sid,xid,'EX033',b_id,'easier','{}',false)->>'status'
        is distinct from 'SESSION_EXERCISE_NOT_FOUND' then raise exception 'Foreign swap allowed';end if;
+     reset role;
      perform set_config('request.jwt.claim.sub',u::text,true);
      perform public.e_mark_session_started(sid,current_date);
      select public.composer_player_contract_key_v1(generated_workout,mechanic_json) into contract_key
