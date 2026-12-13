@@ -220,7 +220,6 @@ assert.deepEqual(compatible(['band']),['push','body','band']);
 assert.deepEqual(compatible([]),['push','body']);
 assert.deepEqual(compatible(['bar']),['push','body','bar']);
 const detailUI=fs.readFileSync('src/components/exercises/ExerciseDetail.js','utf8');
-const detailRoute=fs.readFileSync('app/exercise/[exerciseId].js','utf8');
 assert.match(detailUI,/import CatalogueMuscleMap from/);
 assert.match(detailUI,/<CatalogueMuscleMap character=\{character\} primary=\{primary\} secondary=\{secondary\}/);
 assert.match(detailUI,/fallback=\{flatMap\}/);
