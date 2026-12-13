@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 'use strict';
 // Render the actual new controls with React Native Web in both existing themes.
-// Icons and the silhouettes are stubs. The test only checks component wiring.
+// Icons, static silhouettes and platform-specific WebGL host are stubs.
+// ExerciseDetail and CatalogueMuscleMap are real; SSR checks wiring, not WebGL.
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
@@ -30,6 +31,7 @@ function load(file){
     if(id==='@expo/vector-icons')return {Ionicons:()=>React.createElement('span',{'aria-hidden':true})};
     if(id.endsWith('AthleticMuscleMap'))return {default:()=>React.createElement('span',{'data-unchanged-silhouette':true}),__esModule:true};
     if(id.endsWith('MannequinMuscleMap'))return {default:({character})=>React.createElement('span',{['data-'+character+'-silhouette']:true}),__esModule:true};
+    if(id==='./ViewerHost' && filename.endsWith('/CatalogueMuscleMap.js'))return {default:React.forwardRef(({character},ref)=>React.createElement('div',{'data-catalogue-model':character})),__esModule:true};
     if(id.startsWith('.'))return load(path.resolve(path.dirname(filename),id+'.js'));
     return require(id);
   };
@@ -80,21 +82,25 @@ for(const theme of Object.values(ugerodThemes)){
  assert.match(three,/Agrandir : Burpee · Départ/);assert.match(three,/Agrandir : Burpee · Intermédiaire/);assert.match(three,/Agrandir : Burpee · Arrivée/);assert.match(three,/Afficher la position : Intermédiaire/);
  const hold=renderToStaticMarkup(React.createElement(Detail,{exercise:{id:'RTN_HIGH_PLANK',name:'Planche haute',routineOnly:true},colors,onClose(){}}));
  assert.match(hold,/Démonstration de Planche haute/);assert.match(hold,/Agrandir : Planche haute · Position/);assert.doesNotMatch(hold,/Afficher la position :/);
- const catalogueMap=({character,fallback})=>React.createElement('div',{'data-catalogue-model':character},fallback);
- const floorTuck=renderToStaticMarkup(React.createElement(Detail,{exercise:{id:'EX480',name:'Floor Tuck L-Sit'},colors,MuscleMap:catalogueMap}));
+ const floorTuck=renderToStaticMarkup(React.createElement(Detail,{exercise:{id:'EX480',name:'Floor Tuck L-Sit'},colors}));
  assert.match(floorTuck,/Démonstration de Floor Tuck L-Sit/);
  assert.doesNotMatch(floorTuck,/data-catalogue-model|data-(?:male|female)-silhouette/);
- const floorLSit=renderToStaticMarkup(React.createElement(Detail,{exercise:{id:'EX091',name:'Floor L-Sit'},colors,MuscleMap:catalogueMap}));
+ const floorLSit=renderToStaticMarkup(React.createElement(Detail,{exercise:{id:'EX091',name:'Floor L-Sit'},colors}));
  assert.match(floorLSit,/Démonstration de Floor L-Sit/);
  assert.doesNotMatch(floorLSit,/data-catalogue-model|data-(?:male|female)-silhouette/);
- const imagePending=renderToStaticMarkup(React.createElement(Detail,{exercise:{id:'EX009',name:'Push-Up'},colors,MuscleMap:catalogueMap}));
+ const imagePending=renderToStaticMarkup(React.createElement(Detail,{exercise:{id:'EX009',name:'Push-Up'},colors}));
  assert.match(imagePending,/Démonstration de Push-Up/);
  assert.doesNotMatch(imagePending,/data-catalogue-model|data-(?:male|female)-silhouette/);
- const missing=renderToStaticMarkup(React.createElement(Detail,{exercise:{id:'EX583',name:'Monkey Bars'},colors,MuscleMap:catalogueMap}));
+ const missing=renderToStaticMarkup(React.createElement(Detail,{exercise:{id:'EX583',name:'Monkey Bars'},colors}));
  assert.match(missing,/data-catalogue-model="female"/);
- assert.equal((missing.match(/data-female-silhouette/g)||[]).length,2);
+ assert.doesNotMatch(missing,/data-(?:male|female)-silhouette/,'Static fallback is not rendered before a 3D failure');
+ assert.match(missing,/Chargement du mannequin 3D/);
+ const missingEmbedded=renderToStaticMarkup(React.createElement(Detail,{embedded:true,exercise:{id:'EX583',name:'Monkey Bars'},colors,onClose(){}}));
+ assert.match(missingEmbedded,/data-catalogue-model="female"/);
+ const missingPicker=renderToStaticMarkup(React.createElement(Detail,{exercise:{id:'EX583',name:'Monkey Bars'},colors,onClose(){},onSelect(){}}));
+ assert.match(missingPicker,/data-catalogue-model="female"/);assert.match(missingPicker,/Ajouter à la séance/);
  assert.match(missing,/Visuel non disponible/);
- const hipSwitch=renderToStaticMarkup(React.createElement(Detail,{exercise:{id:'EX422',name:'90\/90 Hip Switch'},colors,MuscleMap:catalogueMap}));
+ const hipSwitch=renderToStaticMarkup(React.createElement(Detail,{exercise:{id:'EX422',name:'90\/90 Hip Switch'},colors}));
  assert.doesNotMatch(hipSwitch,/data-catalogue-model|data-(?:male|female)-silhouette/);
  assert.match(hipSwitch,/Afficher la position : Départ/);
  assert.match(hipSwitch,/Afficher la position : Arrivée/);
