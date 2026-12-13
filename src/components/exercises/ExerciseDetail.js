@@ -11,6 +11,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import { fontFamilies } from '../../constants/typography';
 import MannequinMuscleMap from '../body/mannequin/MannequinMuscleMap';
+import CatalogueMuscleMap from '../body/mannequin/CatalogueMuscleMap';
 import { getExerciseMuscles, getExerciseEquipmentDetail } from '../../services/exerciseService';
 import { isDedicatedRoutineExerciseId } from '../../services/routineCatalogue';
 import { exerciseRegionLabel, exerciseImageUri, describeExerciseEquipment } from '../../utils/exerciseCatalogue';
@@ -21,7 +22,7 @@ import { MUSCLE_NAMES, PRIMARY_MUSCLE_COLOR, SECONDARY_MUSCLE_COLOR, exerciseDet
 // own actions. This component never saves, prescribes or starts a workout.
 export default function ExerciseDetail({ visible=true, embedded=false, exercise, doseLabel, index, count, colors, isDark, brandIcon, context='catalogue',
   editable=false, onClose, onReplace, onRemove, onPrevious, onNext,
-  closeLabel='Retour à la séance', onSelect, selectLabel='Ajouter à la séance', selectDisabled=false, selectHint=null, favorite=false, onToggleFavorite, MuscleMap }) {
+  closeLabel='Retour à la séance', onSelect, selectLabel='Ajouter à la séance', selectDisabled=false, selectHint=null, favorite=false, onToggleFavorite }) {
   const styles=makeStyles(colors);
   const [muscleResult,setMuscleResult]=useState(null),[retry,setRetry]=useState(0);
   const [equipmentResult,setEquipmentResult]=useState(null),[equipmentRetry,setEquipmentRetry]=useState(0);
@@ -131,7 +132,7 @@ export default function ExerciseDetail({ visible=true, embedded=false, exercise,
         <View style={styles.dividedSection}>
           <Text style={styles.sectionTitle}>Muscles sollicités</Text>
           {muscleState==='loading'?<ActivityIndicator color={colors.accent}/>:muscleState==='error'?<Pressable onPress={()=>setRetry(v=>v+1)}><Text style={styles.link}>Zones indisponibles · Réessayer</Text></Pressable>:null}
-          {character && (MuscleMap&&!enlarged?<MuscleMap character={character} primary={primary} secondary={secondary} hasSurfaceMuscles={Object.keys(colorsByMuscle).length>0} fallback={flatMap} colors={colors} isDark={isDark}/>:flatMap)}
+          {character && (!enlarged?<CatalogueMuscleMap character={character} primary={primary} secondary={secondary} hasSurfaceMuscles={Object.keys(colorsByMuscle).length>0} fallback={flatMap} colors={colors} isDark={isDark}/>:flatMap)}
           {primary.length?<View style={styles.legend}><View style={[styles.swatch,{backgroundColor:PRIMARY_MUSCLE_COLOR}]}/><View style={{flex:1,gap:3}}><Text style={styles.muted}>Muscles principaux</Text><Text style={styles.strong}>{primary.map(m=>MUSCLE_NAMES[m.id]).join(' · ')}</Text></View></View>:null}
           {secondary.length?<View style={styles.legend}><View style={[styles.swatch,{backgroundColor:SECONDARY_MUSCLE_COLOR}]}/><View style={{flex:1,gap:3}}><Text style={styles.muted}>Muscles secondaires</Text><Text style={styles.strong}>{secondary.map(m=>MUSCLE_NAMES[m.id]).join(' · ')}</Text></View></View>:null}
           {unmapped.length?<Text style={styles.muted}>Non représenté sur les silhouettes : {unmapped.join(' · ')}.</Text>:null}

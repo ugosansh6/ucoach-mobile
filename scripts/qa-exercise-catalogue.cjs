@@ -219,6 +219,17 @@ assert.deepEqual(compatible(['band','bar']),['push','body','band','bar','assiste
 assert.deepEqual(compatible(['band']),['push','body','band']);
 assert.deepEqual(compatible([]),['push','body']);
 assert.deepEqual(compatible(['bar']),['push','body','bar']);
+const detailUI=fs.readFileSync('src/components/exercises/ExerciseDetail.js','utf8');
+const detailRoute=fs.readFileSync('app/exercise/[exerciseId].js','utf8');
+assert.match(detailUI,/import CatalogueMuscleMap from/);
+assert.match(detailUI,/<CatalogueMuscleMap character=\{character\} primary=\{primary\} secondary=\{secondary\}/);
+assert.match(detailUI,/fallback=\{flatMap\}/);
+assert.match(detailUI,/character && \(!enlarged\?<CatalogueMuscleMap/);
+assert.doesNotMatch(detailUI,/onToggleFavorite, MuscleMap/);
+assert.match(detailRoute,/<ExerciseDetail\b/);
+assert.doesNotMatch(detailRoute,/MuscleMap=|import CatalogueMuscleMap/);
+for(const body of [detailUI,detailRoute])require('@babel/parser').parse(body,{sourceType:'module',plugins:['jsx']});
+console.log('PASS common exercise detail owns interactive 3D and fallback, independent of entry route');
 const pickerUI=fs.readFileSync('src/workout/ComposerExercisePickerPage.js','utf8');
 assert.match(pickerUI,/const available=rows.filter\(row=>\(unrestricted\|\|pickerEquipmentMatches\(row,equipmentIds\)\)/);assert.match(pickerUI,/unrestricted=false/);
 const selectAvailable=new Function('rows','unrestricted','pickerEquipmentMatches','equipmentIds','selectedIds',pickerUI.match(/const available=rows.filter\([^\n]+;/)[0]+'return available;');
