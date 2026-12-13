@@ -15,6 +15,7 @@ import {sameProgramDraft,saveProgramDraft} from '../src/services/programDraftSav
 import {groupPersonalModels} from '../src/utils/personalWorkoutModels';
 import {newProgramDraft,programDraftWeeks} from '../src/utils/personalProgramDrafts';
 import PersonalProgramDraftEditor,{localDraftId} from '../src/workout/PersonalProgramDraftEditor';
+import { useTrainingSubflow } from '../src/components/navigation/TrainingNavigation';
 
 const PROGRAMS = [
   {
@@ -90,7 +91,7 @@ const PROGRAMS = [
 ];
 
 // Historical Bootcamp cards are previews, not published paid/free products.
-export default function ProgramsScreen(){
+export default function ProgramsScreen({trainingHeader=null}={}){
  const {colors:c}=useUgerodTheme();
  const params=useLocalSearchParams();
  const requestedSection=Array.isArray(params.section)?params.section[0]:params.section;
@@ -98,6 +99,7 @@ export default function ProgramsScreen(){
  const [section,setSection]=useState(requestedSection==='discover'?'discover':'mine');
  const [models,setModels]=useState([]),[drafts,setDrafts]=useState([]),[ownerId,setOwnerId]=useState(null),[draft,setDraft]=useState(null);
  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(''),[retry,setRetry]=useState(0),[category,setCategory]=useState('Tous');
+ useTrainingSubflow(Boolean(trainingHeader&&draft));
  const [groupCovers,setGroupCovers]=useState({});
  const [remoteDrafts,setRemoteDrafts]=useState(()=>new Map());
  const coverLibrary=usePersonalCovers(ownerId,'program_group,program_draft');
@@ -173,7 +175,7 @@ export default function ProgramsScreen(){
  {error?<View accessibilityRole="alert" style={{padding:12,backgroundColor:c.errorSoft,borderRadius:10,gap:8}}><Text style={txt}>{error}</Text><Pressable onPress={()=>setRetry(x=>x+1)}><Text style={bold}>Réessayer</Text></Pressable></View>:null}
  {draft&&!loading&&ownerId?<PersonalProgramDraftEditor key={draft.id} draft={draft} savedDraft={drafts.find(item=>item.id===draft.id)}
   coverLibrary={coverLibrary} synced={remoteDrafts.has(draft.id)} onCoverSaved={coverSaved} onChange={setDraft} onSave={save} onBack={()=>{if(!operation.current)setDraft(null)}} models={models} colors={c} busy={busy}/>:<>
- <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}><Text style={{fontFamily:fontFamilies.display,fontSize:32,color:c.text}}>PROGRAMMES.</Text><Pressable accessibilityLabel="Mon profil" onPress={()=>router.push('/profile')}><Ionicons name="person-circle-outline" size={30} color={c.text}/></Pressable></View>
+ {trainingHeader??<View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}><Text style={{fontFamily:fontFamilies.display,fontSize:32,color:c.text}}>PROGRAMMES.</Text><Pressable accessibilityLabel="Mon profil" onPress={()=>router.push('/profile')}><Ionicons name="person-circle-outline" size={30} color={c.text}/></Pressable></View>}
  <View style={{flexDirection:'row',borderBottomWidth:1,borderBottomColor:c.border}}>{[['mine','Mes programmes'],['discover','Découvrir']].map(([key,label])=><Pressable accessibilityRole="tab" accessibilityState={{selected:section===key}} key={key} onPress={()=>switchSection(key)} style={{flex:1,minHeight:44,justifyContent:'center',borderBottomWidth:section===key?3:0,borderBottomColor:c.accent}}><Text style={{...bold,textAlign:'center',color:section===key?c.text:c.textSecondary}}>{label}</Text></Pressable>)}</View>
  {section==='mine'?<>
  <Pressable accessibilityRole="button" disabled={loading||!ownerId} onPress={start} style={{minHeight:64,backgroundColor:c.accent,borderRadius:15,flexDirection:'row',alignItems:'center',padding:15,gap:12,opacity:loading||!ownerId?0.5:1}}><Ionicons name="add-circle-outline" size={28} color={c.textOnAccent}/><View style={{flex:1,gap:3}}><Text style={{...bold,color:c.textOnAccent,fontSize:16}}>Créer un programme</Text><Text style={{...muted,color:c.textOnAccent}}>Tes phases, tes séances, ta progression.</Text></View><Ionicons name="arrow-forward" size={20} color={c.textOnAccent}/></Pressable>

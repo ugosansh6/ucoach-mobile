@@ -131,45 +131,39 @@ function createCurrentWeek(weekDays) {
   });
 }
 
-function CoachMessage({ headline, note, styles, palette }) {
+function CoachMessage({ note, styles, quotation = false }) {
+  if (!note) return null;
   return (
     <View style={styles.coachMessage}>
-      <View style={styles.coachRail} />
+      {quotation ? <Text accessible={false} style={styles.coachQuote}>“</Text> : <View style={styles.coachRail}/>}
       <View style={styles.coachCopy}>
-        <View style={styles.coachLabelRow}>
-          <Ionicons name="chatbubble-ellipses-outline" size={14} color={palette.accent} />
-          <Text style={styles.coachLabel}>{headline}</Text>
-        </View>
         <Text style={styles.coachText}>{note}</Text>
       </View>
     </View>
   );
 }
 
-function ContextualSlot({ learning, styles, palette }) {
-  if (!learning?.visible) return null;
-
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={() => router.push('/(tabs)/progression')}
-      style={({ pressed }) => [styles.contextSlot, pressed && styles.pressed]}
-    >
-      <View style={styles.contextIcon}>
-        <Ionicons name="sparkles-outline" size={19} color={palette.accent} />
+function TodayCard({ item, photo, isDark, palette, styles, onPress, disabled }) {
+  const done = item.state === 'completed';
+  const active = item.state === 'active';
+  const status = done ? (item.time ? 'Réalisée · '+new Date(item.time).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}) : 'Réalisée') : active ? 'À reprendre' : 'À faire';
+  return <Pressable accessibilityRole="button" accessibilityLabel={[item.title,item.meta,status].filter(Boolean).join(', ')}
+    accessibilityState={{disabled:Boolean(disabled)}} disabled={disabled} onPress={onPress}
+    style={({pressed})=>[styles.todayCard,disabled&&{opacity:.55},pressed&&styles.pressed]}>
+    <View style={styles.todayPhotoWrap}>
+      <Image source={photo} style={styles.todayPhoto} resizeMode="cover" accessible={false}/>
+      <LinearGradient colors={isDark?['transparent','rgba(10,14,12,.25)']:['transparent','rgba(244,242,237,.18)']} style={StyleSheet.absoluteFill}/>
+    </View>
+    <View style={styles.todayCardBody}>
+      <Text style={styles.todayKind}>{item.kind==='routine'?'ROUTINE':'SÉANCE'}</Text>
+      <Text style={styles.todaySessionName} numberOfLines={2}>{item.title||'Séance'}</Text>
+      <Text style={styles.todaySessionMeta} numberOfLines={2}>{item.meta||' '}</Text>
+      <View style={styles.todayCardFooter}>
+        <Text style={[styles.todaySessionStatus,{color:done?palette.textSecondary:palette.text}]}>{status}</Text>
+        <Ionicons name={done?'checkmark-circle-outline':active?'play-circle':'play-circle-outline'} size={23} color={done?palette.accent:palette.orange}/>
       </View>
-      <View style={styles.contextCopy}>
-        <Text style={styles.contextEyebrow}>CE QUI COMPTE EN CE MOMENT</Text>
-        <Text style={styles.contextTitle}>
-          {learning?.title ?? 'UGEROD APPREND À TE CONNAÎTRE'}
-        </Text>
-        <Text style={styles.contextText} numberOfLines={2}>
-          {learning?.text ?? 'Chaque séance affine les prochaines décisions du Coach.'}
-        </Text>
-      </View>
-      <Ionicons name="arrow-forward" size={18} color={palette.textMuted} />
-    </Pressable>
-  );
+    </View>
+  </Pressable>;
 }
 
 function PagerTrack({ activeIndex, onSelect, styles }) {
@@ -229,7 +223,7 @@ function HeroPanel({
   photoStyle,
   title,
   firstName,
-  headline,
+  quotation = false,
   note,
   ctaLabel,
   onPress,
@@ -263,7 +257,7 @@ function HeroPanel({
           {firstName ? `Bonjour ${firstName}.` : 'Bonjour.'}
         </Text>
 
-        <CoachMessage headline={headline} note={note} styles={styles} palette={palette} />
+        <CoachMessage quotation={quotation} note={note} styles={styles} />
 
         <Pressable
           accessibilityRole="button"
@@ -322,6 +316,7 @@ function buildTodaySessionRows(dateKey, items, completed) {
     rows.push({key:'plan:'+item.planItemId,planItemId:item.planItemId,sessionId:item.sessionId??null,
       state:item.displayState==='ACTIVE'?'active':'planned',hasComposerDraft:item.hasComposerDraft===true,
       title:item.composerTitle??item.coachProjection?.presentation?.title??[todaySessionLabel(context.focus),todaySessionLabel(context.targetRegion)].filter(Boolean).join(' · '),
+      environment:context.plannedEnvironmentCode??context.environmentCode,
       meta:meta(context.durationMinutes,context.plannedEnvironmentCode??context.environmentCode)});
   }
   const actualIds=new Set();
@@ -331,6 +326,7 @@ function buildTodaySessionRows(dateKey, items, completed) {
     actualIds.add(session.id);
     actual.push({key:'session:'+session.id,sessionId:session.id,state:'completed',
       title:[todaySessionLabel(session.focus),todaySessionLabel(session.target_region)].filter(Boolean).join(' · '),
+      environment:session.actual_environment_code??session.planned_environment_code,
       meta:meta(session.duration_minutes,session.actual_environment_code??session.planned_environment_code),
       time:session.completed_at??null});
   }
@@ -423,13 +419,11 @@ export default function DashboardCoachV6Screen() {
   const completedSessions = snapshot?.completedThisWeek ?? 0;
   const weeklyTarget = snapshot?.weeklyTarget ?? 0;
   const goalReached = weeklyTarget > 0 && completedSessions >= weeklyTarget;
-  const learning = snapshot?.profileLearning ?? null;
   const activeSessionId = snapshot?.activeSessionToday?.sessionId ?? null;
   const hasActiveSessionToday = Boolean(activeSessionId);
 
   const coachNote =
     snapshot?.coachNote?.text ?? 'J’ai préparé quelque chose pour toi aujourd’hui.';
-  const coachHeadline = snapshot?.coachNote?.headline ?? 'LE MOT DU COACH';
   const primaryLabel = hasActiveSessionToday ? 'REPRENDRE MA SÉANCE' : 'PRÉPARER MA SÉANCE';
   const heroTitle = hasActiveSessionToday ? 'ON CONTINUE ?' : 'PRÊT À\nT’ENTRAÎNER ?';
 
@@ -561,7 +555,7 @@ export default function DashboardCoachV6Screen() {
                 photoStyle={isDark ? styles.photoCoachDark : styles.photoCoachLight}
                 title={heroTitle}
                 firstName={firstName}
-                headline={coachHeadline}
+                quotation
                 note={coachNote}
                 ctaLabel={primaryLabel}
                 onPress={handlePrimaryAction}
@@ -577,10 +571,9 @@ export default function DashboardCoachV6Screen() {
                 photoStyle={isDark ? styles.photoBuildDark : styles.photoBuildLight}
                 title={'TU VEUX PRENDRE\nLA MAIN ?'}
                 firstName={firstName}
-                headline="TA SEMAINE, D’UN COUP D’ŒIL"
                 note="Vois ce qu’UGEROD envisage pour la semaine. Interviens seulement là où tu en as envie."
                 ctaLabel="MA SEMAINE"
-                onPress={() => router.push('/(tabs)/planning')}
+                onPress={() => router.push({pathname:'/(tabs)/planning',params:{trainingSection:'week'}})}
                 isDark={isDark}
                 palette={palette}
                 styles={styles}
@@ -592,7 +585,7 @@ export default function DashboardCoachV6Screen() {
                 photoStyle={isDark ? styles.photoActivityDark : styles.photoActivityLight}
                 title={'TU T’ES ENTRAÎNÉ\nAILLEURS ?'}
                 firstName={firstName}
-                headline="LE MOT DU COACH"
+                quotation
                 note="Tu t’es entraîné ailleurs ? Enregistre ce que tu as réellement fait pour que je garde ton parcours et tes prochaines décisions à jour."
                 ctaLabel="J’AI FAIT UNE SÉANCE"
                 onPress={() => router.push('/workout/external')}
@@ -620,34 +613,22 @@ export default function DashboardCoachV6Screen() {
 
           {todayRows.length>0 || routineRows.length>0 ? (
             <View style={styles.todaySessions}>
-              <Text style={styles.todaySessionsTitle}>MON PROGRAMME DU JOUR</Text>
-              <Text style={styles.todaySessionMeta}>{[todayRows.length?todayRows.filter(r=>r.state==='completed').length+'/'+todayRows.length+' séances':null,routineRows.length?routineRows.filter(r=>r.completed).length+'/'+routineRows.length+' routines':null].filter(Boolean).join(' · ')} · réalisées</Text>
-              {todayRows.map(item=>{
-                const done=item.state==='completed';
-                const active=item.state==='active'||(!done&&Boolean(activeSessionId&&item.sessionId===activeSessionId));
-                const disabled=!done&&(resuming||Boolean(activeSessionId&&activeSessionId!==item.sessionId));
-                const time=done&&item.time?new Date(item.time).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):null;
-                return (
-                  <Pressable key={item.key} accessibilityRole="button" accessibilityState={{disabled}}
-                    disabled={disabled} onPress={()=>handleTodayRowPress(item)}
-                    style={({pressed})=>[styles.todaySessionRow,pressed&&styles.pressed]}>
-                    <Ionicons name={done?'checkmark-circle-outline':active?'play-circle-outline':'calendar-outline'} size={22} color={done?palette.accent:palette.orange}/>
-                    <View style={styles.todaySessionCopy}>
-                      <Text style={styles.todaySessionName}>{item.title||'Séance'}</Text>
-                      {item.meta?<Text style={styles.todaySessionMeta}>{item.meta}</Text>:null}
-                    </View>
-                    <Text style={[styles.todaySessionStatus,{color:done?palette.textMuted:palette.textSecondary}]}>{done?(time?'Réalisée · '+time:'Réalisée'):active?'En cours':'À venir'}</Text>
-                    <Ionicons name="chevron-forward" size={16} color={palette.textMuted}/>
-                  </Pressable>
-                );
-              })}
-              {routineRows.map(item=>(
-                <Pressable key={'routine:'+item.id} accessibilityRole="button" disabled={item.archived||Boolean(activeSessionId)} onPress={()=>router.push({pathname:'/routines',params:{routineId:item.id}})} style={({pressed})=>[styles.todaySessionRow,pressed&&styles.pressed]}>
-                  <Ionicons name={item.completed?'checkmark-circle-outline':'repeat-outline'} size={22} color={item.completed?palette.accent:palette.orange}/>
-                  <View style={styles.todaySessionCopy}><Text style={styles.todaySessionName}>{item.name}</Text><Text style={styles.todaySessionMeta}>Routine · {item.plannedMinutes} min prévues</Text></View>
-                  <Text style={[styles.todaySessionStatus,{color:palette.textSecondary}]}>{item.active?'À reprendre':item.completed?'Réalisée':'À faire'}</Text>
-                  <Ionicons name="chevron-forward" size={16} color={palette.textMuted}/>
-                </Pressable>))}
+              <View style={styles.todayHeader}>
+                <Text style={styles.todaySessionsTitle}>MON PROGRAMME DU JOUR</Text>
+                <Text style={styles.todaySessionMeta}>{todayRows.filter(r=>r.state==='completed').length+routineRows.filter(r=>r.completed).length}/{todayRows.length+routineRows.length} réalisées</Text>
+              </View>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.todayCarousel}>
+                {todayRows.map(item=><TodayCard key={item.key}
+                  item={{...item,state:item.state==='completed'?'completed':item.state==='active'||Boolean(activeSessionId&&item.sessionId===activeSessionId)?'active':'planned'}}
+                  photo={item.environment==='OUTDOOR'?activityPhoto:buildPhoto} palette={palette} isDark={isDark} styles={styles}
+                  disabled={item.state!=='completed'&&(resuming||Boolean(activeSessionId&&activeSessionId!==item.sessionId))}
+                  onPress={()=>handleTodayRowPress(item)}/>)}
+                {routineRows.map(item=><TodayCard key={'routine:'+item.id}
+                  item={{kind:'routine',title:item.name,meta:Number(item.plannedMinutes)>0?item.plannedMinutes+' min':'',state:item.active?'active':item.completed?'completed':'planned'}}
+                  photo={activityPhoto} palette={palette} isDark={isDark} styles={styles}
+                  disabled={item.archived||Boolean(activeSessionId)}
+                  onPress={()=>router.push({pathname:'/routines',params:{routineId:item.id}})}/>)}
+              </ScrollView>
             </View>
           ) : null}
           {routineError?<Pressable onPress={loadRoutineRows} style={styles.todaySessionRow}><Text style={styles.todaySessionMeta}>Routines non synchronisées · Réessayer</Text></Pressable>:null}
@@ -664,28 +645,27 @@ export default function DashboardCoachV6Screen() {
 
           <View style={styles.trainingSpace}>
             <Text style={styles.trainingSpaceTitle}>MON ESPACE D’ENTRAÎNEMENT</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="Mes routines" onPress={()=>router.push('/routines')} style={({pressed})=>[styles.trainingCard,styles.trainingWide,pressed&&styles.pressed]}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Mes routines" onPress={()=>router.push({pathname:'/(tabs)/planning',params:{trainingSection:'routines',routineId:''}})} style={({pressed})=>[styles.trainingCard,styles.trainingWide,pressed&&styles.pressed]}>
               <Image source={activityPhoto} resizeMode="cover" style={styles.trainingPhoto} accessible={false}/>
-              <LinearGradient colors={['rgba(8,13,10,0.12)','rgba(8,13,10,0.62)','rgba(8,13,10,0.95)']} style={StyleSheet.absoluteFillObject}/>
-              <View style={styles.trainingTop}><View style={styles.trainingIcon}><Ionicons name="repeat-outline" size={22} color="#FFFFFF"/></View><Ionicons name="arrow-up-outline" style={styles.trainingArrow} size={22} color={palette.orange}/></View>
+              <LinearGradient colors={isDark?['rgba(8,13,10,0.12)','rgba(8,13,10,0.62)','rgba(8,13,10,0.95)']:['rgba(244,242,237,0.03)','rgba(244,242,237,0.70)','#F4F2ED']} style={StyleSheet.absoluteFillObject}/>
+              <View style={styles.trainingTop}><View style={styles.trainingIcon}><Ionicons name="repeat-outline" size={22} color={isDark?"#FFFFFF":palette.text}/></View><Ionicons name="arrow-up-outline" style={styles.trainingArrow} size={22} color={palette.orange}/></View>
               <View style={styles.trainingCardCopy}><Text style={styles.trainingEyebrow}>MES HABITUDES</Text><Text style={styles.trainingTitle}>Mes routines</Text><Text style={styles.trainingSubtitle}>Créer, répéter, entretenir.</Text></View>
             </Pressable>
             <View style={styles.trainingGrid}>
               <Pressable accessibilityRole="button" accessibilityLabel="Mes modèles" onPress={()=>router.push({pathname:'/(tabs)/library',params:{section:'models',importDate:'',group:''}})} style={({pressed})=>[styles.trainingCard,styles.trainingSmall,pressed&&styles.pressed]}>
                 <Image source={buildPhoto} resizeMode="cover" style={styles.trainingPhoto} accessible={false}/>
-                <LinearGradient colors={['rgba(8,13,10,0.16)','rgba(8,13,10,0.80)','rgba(8,13,10,0.98)']} style={StyleSheet.absoluteFillObject}/>
-                <View style={styles.trainingTop}><View style={styles.trainingIcon}><Ionicons name="albums-outline" size={18} color="#FFFFFF"/></View><Ionicons name="arrow-up-outline" style={styles.trainingArrow} size={20} color={palette.orange}/></View>
+                <LinearGradient colors={isDark?['rgba(8,13,10,0.16)','rgba(8,13,10,0.80)','rgba(8,13,10,0.98)']:['rgba(244,242,237,0.03)','rgba(244,242,237,0.76)','#F4F2ED']} style={StyleSheet.absoluteFillObject}/>
+                <View style={styles.trainingTop}><View style={styles.trainingIcon}><Ionicons name="albums-outline" size={18} color={isDark?"#FFFFFF":palette.text}/></View><Ionicons name="arrow-up-outline" style={styles.trainingArrow} size={20} color={palette.orange}/></View>
                 <View style={styles.trainingCardCopy}><Text style={styles.trainingTitleSmall}>Mes modèles</Text><Text style={styles.trainingSubtitle}>Mes séances à réutiliser</Text></View>
               </Pressable>
-              <Pressable accessibilityRole="button" accessibilityLabel="Programmes" onPress={()=>router.push('/(tabs)/programmes')} style={({pressed})=>[styles.trainingCard,styles.trainingSmall,pressed&&styles.pressed]}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Programmes" onPress={()=>router.push({pathname:'/(tabs)/planning',params:{trainingSection:'programmes',section:'mine',create:'0'}})} style={({pressed})=>[styles.trainingCard,styles.trainingSmall,pressed&&styles.pressed]}>
                 <Image source={coachPhoto} resizeMode="cover" style={styles.trainingPhoto} accessible={false}/>
-                <LinearGradient colors={['rgba(8,13,10,0.16)','rgba(8,13,10,0.80)','rgba(8,13,10,0.98)']} style={StyleSheet.absoluteFillObject}/>
-                <View style={styles.trainingTop}><View style={styles.trainingIcon}><Ionicons name="trophy-outline" size={18} color="#FFFFFF"/></View><Ionicons name="arrow-up-outline" style={styles.trainingArrow} size={20} color={palette.orange}/></View>
+                <LinearGradient colors={isDark?['rgba(8,13,10,0.16)','rgba(8,13,10,0.80)','rgba(8,13,10,0.98)']:['rgba(244,242,237,0.03)','rgba(244,242,237,0.76)','#F4F2ED']} style={StyleSheet.absoluteFillObject}/>
+                <View style={styles.trainingTop}><View style={styles.trainingIcon}><Ionicons name="trophy-outline" size={18} color={isDark?"#FFFFFF":palette.text}/></View><Ionicons name="arrow-up-outline" style={styles.trainingArrow} size={20} color={palette.orange}/></View>
                 <View style={styles.trainingCardCopy}><Text style={styles.trainingTitleSmall}>Programmes</Text><Text style={styles.trainingSubtitle}>Mes objectifs sportifs</Text></View>
               </Pressable>
             </View>
           </View>
-          <ContextualSlot learning={learning} styles={styles} palette={palette} />
 
           {error ? (
             <Pressable
@@ -713,26 +693,34 @@ function createStyles(p, isDark) {
 
     trainingSpace:{marginTop:20,marginBottom:20,gap:10},
     trainingSpaceTitle:{fontFamily:'BebasNeue_400Regular',fontSize:25,letterSpacing:0.8,color:p.text},
-    trainingCard:{backgroundColor:'#151D17',borderRadius:16,overflow:'hidden',padding:14,justifyContent:'space-between',borderWidth:1,borderColor:p.border},
+    trainingCard:{backgroundColor:isDark?'#151D17':p.surface,borderRadius:16,overflow:'hidden',padding:14,justifyContent:'space-between',borderWidth:1,borderColor:p.border},
     trainingWide:{minHeight:172},
     trainingSmall:{flex:1,minWidth:0,minHeight:158,padding:12},
     trainingGrid:{flexDirection:'row',gap:10},
     trainingPhoto:{...StyleSheet.absoluteFillObject,width:'100%',height:'100%'},
     trainingTop:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
-    trainingIcon:{width:38,height:38,borderRadius:12,backgroundColor:'rgba(15,23,17,0.72)',alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:'rgba(255,255,255,0.16)'},
+    trainingIcon:{width:38,height:38,borderRadius:12,backgroundColor:isDark?'rgba(15,23,17,0.72)':'rgba(244,242,237,0.85)',alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:'rgba(255,255,255,0.16)'},
     trainingArrow:{transform:[{rotate:'45deg'}]},
     trainingCardCopy:{gap:2,marginTop:10},
-    trainingEyebrow:{fontFamily:'Manrope_700Bold',fontSize:10,letterSpacing:1.6,color:'#B6C5AE'},
-    trainingTitle:{fontFamily:'BebasNeue_400Regular',fontSize:36,lineHeight:39,color:'#F4F5F1'},
-    trainingTitleSmall:{fontFamily:'BebasNeue_400Regular',fontSize:25,lineHeight:28,color:'#F4F5F1'},
-    trainingSubtitle:{fontFamily:'Manrope_500Medium',fontSize:12,lineHeight:17,color:'#D2D9CE'},
-    todaySessions:{marginBottom:12},
+    trainingEyebrow:{fontFamily:'Manrope_700Bold',fontSize:10,letterSpacing:1.6,color:isDark?'#B6C5AE':p.textSecondary},
+    trainingTitle:{fontFamily:'BebasNeue_400Regular',fontSize:36,lineHeight:39,color:isDark?'#F4F5F1':p.text},
+    trainingTitleSmall:{fontFamily:'BebasNeue_400Regular',fontSize:25,lineHeight:28,color:isDark?'#F4F5F1':p.text},
+    trainingSubtitle:{fontFamily:'Manrope_500Medium',fontSize:12,lineHeight:17,color:isDark?'#D2D9CE':p.textSecondary},
+    todaySessions:{marginBottom:18,gap:8},
+    todayHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},
+    todayCarousel:{gap:10,paddingRight:4},
+    todayCard:{width:154,borderRadius:14,overflow:'hidden',backgroundColor:p.surface,borderWidth:1,borderColor:p.border},
+    todayPhotoWrap:{height:110,overflow:'hidden',backgroundColor:p.surfaceElevated},
+    todayPhoto:{width:'100%',height:'100%'},
+    todayCardBody:{flex:1,padding:12,gap:5},
+    todayKind:{fontFamily:'Manrope_700Bold',fontSize:10,letterSpacing:1,color:p.textSecondary},
+    todayCardFooter:{marginTop:'auto',borderTopWidth:1,borderColor:p.border,paddingTop:7,flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:4},
     todaySessionsTitle:{fontFamily:'BebasNeue_400Regular',fontSize:25,letterSpacing:0.8,color:p.text,marginBottom:4},
     todaySessionRow:{minHeight:56,flexDirection:'row',alignItems:'center',gap:8,borderBottomWidth:1,borderBottomColor:p.border,paddingVertical:8},
     todaySessionCopy:{flex:1,gap:2},
     todaySessionName:{fontFamily:'Manrope_600SemiBold',fontSize:14,color:p.text},
     todaySessionMeta:{fontFamily:'Manrope_400Regular',fontSize:12,color:p.textMuted},
-    todaySessionStatus:{fontFamily:'Manrope_600SemiBold',fontSize:10,textAlign:'right'},
+    todaySessionStatus:{flex:1,fontFamily:'Manrope_600SemiBold',fontSize:11,lineHeight:16},
     loadingScreen: {
       flex: 1,
       alignItems: 'center',
@@ -856,23 +844,8 @@ function createStyles(p, isDark) {
       backgroundColor: p.accent,
     },
     coachCopy: { flex: 1 },
-    coachLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-    coachLabel: {
-      flex: 1,
-      fontFamily: 'Manrope_800ExtraBold',
-      fontSize: 9,
-      lineHeight: 13,
-      letterSpacing: 1.15,
-      color: p.accent,
-      textTransform: 'uppercase',
-    },
-    coachText: {
-      marginTop: 7,
-      fontFamily: 'Manrope_500Medium',
-      fontSize: 15,
-      lineHeight: 22,
-      color: p.text,
-    },
+    coachQuote:{fontFamily:'Manrope_800ExtraBold',fontSize:64,lineHeight:64,color:p.orange,marginRight:9},
+    coachText:{fontFamily:'Manrope_600SemiBold',fontSize:16,lineHeight:23,color:p.text},
 
     primaryCta: {
       minHeight: 62,
@@ -912,48 +885,6 @@ function createStyles(p, isDark) {
       fontSize: 9,
       letterSpacing: 0.8,
       color: p.textSecondary,
-    },
-
-    contextSlot: {
-      minHeight: 96,
-      marginTop: 14,
-      paddingVertical: 14,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 13,
-      borderTopWidth: 1,
-      borderBottomWidth: 1,
-      borderColor: p.border,
-    },
-    contextIcon: {
-      width: 42,
-      height: 42,
-      borderRadius: 21,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: p.accentSoft,
-    },
-    contextCopy: { flex: 1 },
-    contextEyebrow: {
-      fontFamily: 'Manrope_800ExtraBold',
-      fontSize: 8,
-      lineHeight: 12,
-      letterSpacing: 1.15,
-      color: p.textMuted,
-    },
-    contextTitle: {
-      marginTop: 4,
-      fontFamily: 'Manrope_700Bold',
-      fontSize: 13,
-      lineHeight: 18,
-      color: p.text,
-    },
-    contextText: {
-      marginTop: 4,
-      fontFamily: 'Manrope_400Regular',
-      fontSize: 12,
-      lineHeight: 17,
-      color: p.textMuted,
     },
 
     inlineError: {

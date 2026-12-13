@@ -5,6 +5,7 @@ import {AppState,Image,Pressable,ScrollView,Text,View} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {useUgerodTheme} from '../src/contexts/UgerodThemeContext';
 import {fontFamilies} from '../src/constants/typography';
+import {useTrainingSubflow} from '../src/components/navigation/TrainingNavigation';
 import {setRoutineGoal} from '../src/services/routineGoals';
 import {routinePracticeWeek} from '../src/services/routineRegularity';
 import {RoutineList,RoutineDetail,RoutineEditor,RoutinePlayer,RoutineRegularity} from '../src/components/routines/RoutinePresentation';
@@ -43,7 +44,7 @@ function fieldDraft(row){
  };
 }
 
-export default function RoutinesScreen(){
+export default function RoutinesScreen({trainingHeader=null}={}){
  const {colors,isDark}=useUgerodTheme();
  const params=useLocalSearchParams();const target=Array.isArray(params.routineId)?params.routineId[0]:params.routineId;
  const [rows,setRows]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState(''),[busy,setBusy]=useState(false);
@@ -51,6 +52,7 @@ export default function RoutinesScreen(){
  const [personalForm,setPersonalForm]=useState(false),[personalNotice,setPersonalNotice]=useState('');
  const [playing,setPlaying]=useState(null),[step,setStep]=useState(null),[selected,setSelected]=useState(null);
  const [regularityOwner,setRegularityOwner]=useState(null);
+ useTrainingSubflow(Boolean(trainingHeader&&(playing||draft||selected||regularityOwner)));
  const [detailMenu,setDetailMenu]=useState(false);
  useEffect(()=>{setDetailMenu(false);},[selected?.id]);
  const [dedicatedCatalogue,setDedicatedCatalogue]=useState(null);
@@ -182,7 +184,7 @@ export default function RoutinesScreen(){
  const library=!playing&&!draft&&!selected;
  function createFromLibrary(){edit();scrollRef.current?.scrollTo({y:0,animated:false});}
  return <SafeAreaView style={{flex:1,backgroundColor:colors.background}}><ScrollView style={{flex:1}} ref={scrollRef} scrollEnabled={!tabataDragging} onScroll={event=>{routineScrollMetrics.current.offset=event.nativeEvent.contentOffset.y;}} scrollEventThrottle={16} onLayout={event=>{routineScrollMetrics.current.height=event.nativeEvent.layout.height;}} onContentSizeChange={(_,height)=>{routineScrollMetrics.current.contentHeight=height;}} keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:18,paddingBottom:library?16:40,gap:18}}>
-  <View style={{flexDirection:'row',alignItems:'center',gap:12}}><Pressable accessibilityRole="button" accessibilityLabel="Retour" onPress={back} disabled={busy} style={{minHeight:44,minWidth:44,justifyContent:'center'}}><Ionicons name="arrow-back" size={24} color={colors.text}/></Pressable><Text style={{...text,fontFamily:fontFamilies.display,fontSize:36,lineHeight:39,flex:1}}>{playing?'MA ROUTINE':draft?(editId?'MODIFIER MA ROUTINE':'CRÉER MA ROUTINE'):selected?'MA ROUTINE':'MES ROUTINES'}</Text>{library?<Image source={isDark?darkBrandIcon:lightBrandIcon} style={{width:46,height:46}} resizeMode="contain" accessibilityLabel="UGEROD"/>:selected?<Pressable accessibilityRole="button" accessibilityLabel="Gérer la routine" accessibilityState={{expanded:detailMenu}} disabled={busy} onPress={()=>setDetailMenu(v=>!v)} style={{width:44,height:44,alignItems:'center',justifyContent:'center'}}><Ionicons name="ellipsis-vertical" size={23} color={colors.text}/></Pressable>:null}</View>
+  {library&&trainingHeader?trainingHeader:<View style={{flexDirection:'row',alignItems:'center',gap:12}}><Pressable accessibilityRole="button" accessibilityLabel="Retour" onPress={back} disabled={busy} style={{minHeight:44,minWidth:44,justifyContent:'center'}}><Ionicons name="arrow-back" size={24} color={colors.text}/></Pressable><Text style={{...text,fontFamily:fontFamilies.display,fontSize:36,lineHeight:39,flex:1}}>{playing?'MA ROUTINE':draft?(editId?'MODIFIER MA ROUTINE':'CRÉER MA ROUTINE'):selected?'MA ROUTINE':'MES ROUTINES'}</Text>{library?<Image source={isDark?darkBrandIcon:lightBrandIcon} style={{width:46,height:46}} resizeMode="contain" accessibilityLabel="UGEROD"/>:selected?<Pressable accessibilityRole="button" accessibilityLabel="Gérer la routine" accessibilityState={{expanded:detailMenu}} disabled={busy} onPress={()=>setDetailMenu(v=>!v)} style={{width:44,height:44,alignItems:'center',justifyContent:'center'}}><Ionicons name="ellipsis-vertical" size={23} color={colors.text}/></Pressable>:null}</View>}
   {selected&&detailMenu?<View style={{...card,gap:0}}>{[{label:'Modifier la routine',icon:'create-outline',action:()=>edit(selected)},{label:'Dupliquer',icon:'copy-outline',action:()=>edit(selected,true)},{label:'Supprimer',icon:'trash-outline',danger:true,action:()=>archive(selected)}].map((item,index)=><Pressable key={item.label} accessibilityRole="button" disabled={busy} onPress={()=>{setDetailMenu(false);item.action();scrollRef.current?.scrollTo({y:0,animated:false});}} style={{flexDirection:'row',alignItems:'center',minHeight:44,gap:10,borderTopWidth:index?1:0,borderTopColor:colors.border}}><Ionicons name={item.icon} size={19} color={item.danger?colors.error:colors.text}/><Text style={{...label,color:item.danger?colors.error:colors.text}}>{item.label}</Text></Pressable>)}</View>:null}
   {error?<Text accessibilityRole="alert" style={{...text,color:colors.error}}>{error}</Text>:null}
   {draft&&personalNotice?<Text accessibilityRole="alert" style={text}>{personalNotice}</Text>:null}

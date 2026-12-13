@@ -25,6 +25,7 @@ import {
 
 import {
   getWeekReadContract,
+  getDashboardSnapshot,
   activateAnticipatedWeek,
   getWeekViewDate,
   moveWeekPlanItem,
@@ -38,6 +39,9 @@ import { reloadWorkoutSession } from '../../src/services/workoutService';
 import { useUgerodTheme } from '../../src/contexts/UgerodThemeContext';
 import { useWorkout } from '../../src/contexts/WorkoutContext';
 import { fontFamilies } from '../../src/constants/typography';
+import TrainingNavigation from '../../src/components/navigation/TrainingNavigation';
+import ProgramsScreen from '../programs';
+import RoutinesScreen from '../routines';
 
 const darkBrandIcon = require('../../assets/branding/ugerod-icon.png');
 const lightBrandIcon = require('../../assets/branding/LOGO VERSION NOIR.png');
@@ -698,6 +702,16 @@ function ImportModal({ visible, dateKey, palette, shareValue, onShareValueChange
 }
 
 export default function PlanningScreen() {
+  const params=useLocalSearchParams();
+  const raw=Array.isArray(params.trainingSection)?params.trainingSection[0]:params.trainingSection;
+  const section=['programmes','routines'].includes(raw)?raw:'week';
+  const header=<TrainingNavigation section={section} onSelect={next=>{if(next!==section)router.setParams({trainingSection:next,routineId:'',section:'mine',create:'0',action:''});}}/>;
+  if(section==='programmes')return <ProgramsScreen trainingHeader={header}/>;
+  if(section==='routines')return <RoutinesScreen trainingHeader={header}/>;
+  return <WeekPlanningScreen trainingHeader={header}/>;
+}
+
+function WeekPlanningScreen({trainingHeader}) {
   const { isDark, colors } = useUgerodTheme();
   const { setGeneratedWorkout } = useWorkout();
   const params = useLocalSearchParams();
@@ -713,6 +727,8 @@ export default function PlanningScreen() {
   const [dropTargetDate, setDropTargetDate] = useState(null);
   const [movingItemId, setMovingItemId] = useState(null);
   const [openingSessionId, setOpeningSessionId] = useState(null);
+  const [openingToday,setOpeningToday]=useState(false);
+  const openingTodayRef=useRef(false);
   const [moveFeedback, setMoveFeedback] = useState(null);
   const [importDay, setImportDay] = useState(null);
   const [shareValue, setShareValue] = useState('');
@@ -1007,6 +1023,20 @@ export default function PlanningScreen() {
     }
   }, [openingSessionId, setGeneratedWorkout, showMoveFeedback,futureWeek]);
 
+  async function trainToday(){
+    if(openingTodayRef.current||openingSessionId||mutationBusy.current)return;
+    openingTodayRef.current=true;setOpeningToday(true);
+    try{
+      const data=await getDashboardSnapshot();
+      const sessionId=data?.activeSessionToday?.sessionId;
+      if(sessionId){
+        const restored=await reloadWorkoutSession({sessionId});
+        setGeneratedWorkout(restored);
+        router.push({pathname:'/workout/session',params:{sessionId}});
+      }else router.push('/workout/preparation');
+    }catch{showMoveFeedback('Impossible de préparer ta séance. Réessaie.');}
+    finally{openingTodayRef.current=false;setOpeningToday(false);}
+  }
   if (action === 'new') return <View style={{ flex: 1, backgroundColor: palette.bg }} />;
 
   return (
@@ -1021,28 +1051,12 @@ export default function PlanningScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => loadWeek({ refresh: true })} tintColor={palette.accent} />}
       >
         <View style={styles.contentInner}>
-          <View style={styles.header}>
-            <TouchableOpacity
-              style={[styles.backButton, { backgroundColor: palette.surface, borderColor: palette.border }]}
-              onPress={() => nextWeekOpen?switchWeek(null):router.canGoBack()?router.back():router.replace('/(tabs)')}
-              accessibilityRole="button"
-              accessibilityLabel="Retour"
-              accessibilityHint="Revenir à l’écran précédent."
-            >
-              <Ionicons name="arrow-back" size={20} color={palette.text} />
-            </TouchableOpacity>
-            <View style={styles.headerText}>
-              <Text style={[styles.title, { color: palette.text }]}>{futureWeek?'SEMAINE PROCHAINE.':'MA SEMAINE.'}</Text>
-            </View>
-            <TouchableOpacity
-              style={[styles.profileButton, { backgroundColor: palette.surface, borderColor: palette.border }]}
-              onPress={() => router.push('/profile')}
-              accessibilityRole="button"
-              accessibilityLabel="Profil"
-            >
-              <Image source={isDark?darkBrandIcon:lightBrandIcon} style={styles.brandIcon} resizeMode="contain" accessible={false}/>
-            </TouchableOpacity>
-          </View>
+          {trainingHeader}
+          <Pressable accessibilityRole="button" disabled={openingToday||Boolean(openingSessionId)} onPress={trainToday}
+            style={[styles.creationPrimary,{backgroundColor:palette.accent,borderColor:palette.accent,opacity:openingToday ? .6 : 1}]}>
+            <View style={styles.objectCopy}><Text style={[styles.creationTitle,{color:palette.onAccent}]}>Faire une séance</Text><Text style={[styles.creationSubtitle,{color:palette.onAccent}]}>Aujourd’hui</Text></View>
+            {openingToday?<ActivityIndicator color={palette.onAccent}/>:<Ionicons name="arrow-forward" size={20} color={palette.onAccent}/>}
+          </Pressable>
 
           <Text style={[styles.rangeLabel,{color:palette.textMuted}]}>{weekRange}</Text>
           {contract && !futureWeek ? <View style={[styles.weekProgress,{borderBottomColor:palette.border}]}>

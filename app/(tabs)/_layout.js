@@ -2,6 +2,7 @@ import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
 import { useUgerodTheme } from '../../src/contexts/UgerodThemeContext';
+import { rootTabBarStyle } from '../../src/components/navigation/TrainingNavigation';
 
 export default function TabsLayout() {
   const { isDark } = useUgerodTheme();
@@ -34,14 +35,7 @@ export default function TabsLayout() {
         tabBarItemStyle: {
           paddingTop: 5,
         },
-        tabBarStyle: {
-          height: 72,
-          paddingTop: 5,
-          paddingBottom: 7,
-          backgroundColor: palette.background,
-          borderTopWidth: 1,
-          borderTopColor: palette.border,
-        },
+        tabBarStyle: rootTabBarStyle(isDark),
       }}
     >
       <Tabs.Screen
@@ -61,7 +55,8 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="planning"
         options={{
-          href: null,
+          title: 'Entraînement',
+          tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'barbell' : 'barbell-outline'} size={22} color={color} />,
         }}
       />
 
@@ -79,19 +74,7 @@ export default function TabsLayout() {
         }}
       />
 
-      <Tabs.Screen
-        name="programmes"
-        options={{
-          title: 'Programmes',
-          tabBarIcon: ({ color, focused }) => (
-            <Ionicons
-              name={focused ? 'trophy' : 'trophy-outline'}
-              size={22}
-              color={color}
-            />
-          ),
-        }}
-      />
+      <Tabs.Screen name="programmes" options={{ href: null }} />
 
       <Tabs.Screen
         name="library"
@@ -99,7 +82,7 @@ export default function TabsLayout() {
           title: 'Bibliothèque',
           tabBarIcon: ({ color, focused }) => (
             <Ionicons
-              name={focused ? 'barbell' : 'barbell-outline'}
+              name={focused ? 'library' : 'library-outline'}
               size={22}
               color={color}
             />
