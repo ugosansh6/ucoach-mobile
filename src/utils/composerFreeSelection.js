@@ -1,7 +1,7 @@
 // Explicit draft version. Existing drafts and Today keep their contracts.
 // Activate new drafts only after migration, swap and runtime QA qualify.
 export const COMPOSER_FREE_SELECTION_VERSION='COMPOSER_FREE_SELECTION_V1';
-export const COMPOSER_FREE_SELECTION_ENABLED=false;
+export const COMPOSER_FREE_SELECTION_ENABLED=true;
 export function composerInitialFreeSelectionVersion(enabled=COMPOSER_FREE_SELECTION_ENABLED){
   return enabled?COMPOSER_FREE_SELECTION_VERSION:null;
 }

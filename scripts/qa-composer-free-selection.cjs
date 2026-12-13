@@ -78,7 +78,9 @@ module.exports=async function run(){
  check(p.composerFreeSelectionLimit({...common,type:'SKILL',version:null})===3,'legacy');
  check(p.composerFreeSelectionLimit({...common,type:'SKILL',environmentCode:'OUTDOOR'})===3,'legacy Outdoor');
  check(p.composerFreeSelectionLimit({...common,type:'SKILL',environmentCode:'OUTDOOR',outdoorEngine:true})===Infinity,'versioned Outdoor');
- check(p.composerInitialFreeSelectionVersion()===null,'release gate');
+ check(p.composerInitialFreeSelectionVersion()===common.version,'DEV release gate enabled');
+ check(p.composerInitialFreeSelectionVersion(false)===null,'explicit closed gate');
+ check(p.composerInitialFreeSelectionVersion(true)===common.version,'explicit open gate');
  check(p.composerFreeSeriesMode('SKILL',['a','b'],{SKILL:['a','b']},{})==='AUTOMATIC','auto');
  check(p.composerFreeSeriesMode('SKILL',['a','b'],{SKILL:['a','b']},{SKILL:{exercises:{a:{sets:3}}}})==='MANUAL','manual');
  const ex=Array.from({length:12},(_,i)=>({name:'fixture '+i,sessionExerciseId:String(i),prescriptionJson:{composer_series_version:'COMPOSER_FREE_SERIES_V1',sets:2,execution_target_reps:5,rest_seconds:75}}));
