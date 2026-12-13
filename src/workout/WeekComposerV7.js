@@ -2205,7 +2205,7 @@ export default function WeekComposerV7() {
                       const fields=composerManualExerciseFields(item.type,dose,mechanic,{skillTarget:skillTargetPath,wodEngineVersion});
                       const edited=Boolean(Object.keys(entry?.exercises?.[exercise.id]??{}).length);
                       return <View key={exercise.id} style={styles.recapExerciseRow}>
-                        <ExerciseArtwork imagePath={exercise.imagePath} colors={colors} size={52}/>
+                        <ExerciseArtwork imagePath={exerciseArtworkPath(exercise.id,exercise.imagePath)} colors={colors} size={52}/>
                         <View style={{flex:1,minWidth:0}}>
                           <ExerciseName style={styles.recapExercise} exercise={exercise}/>
                           {dose?<Text style={styles.recapDose}>{formatPreviewDose(dose,item.type,block,{compactCard:false})}</Text>:null}

@@ -226,6 +226,19 @@ assert.deepEqual(selectAvailable(gearRows,false,picker.pickerEquipmentMatches,['
 assert.deepEqual(selectAvailable(gearRows,true,picker.pickerEquipmentMatches,[],['push']).map(r=>r.id),gearRows.map(r=>r.id),'Free routine catalogue is not restricted by session equipment or duplicate movements');
 assert.match(pickerUI,/filterPickerRows\(available,/);
 const composerUI=fs.readFileSync('src/workout/WeekComposerV7.js','utf8');
+ // Both picker presentations and the recap must use the exact-ID artwork resolver,
+ // even when the database's image_path is null. Never borrow another movement's image.
+ assert.match(pickerUI,/import \{ exerciseArtworkPath \} from/);
+ assert.match(pickerUI,/<ExerciseArtwork imagePath=\{exerciseArtworkPath\(row.id,row.imagePath\)\}/);
+ assert.doesNotMatch(pickerUI,/inlineFilters\?<ExerciseArtwork/);
+ assert.match(composerUI,/<ExerciseArtwork imagePath=\{exerciseArtworkPath\(exercise.id,exercise.imagePath\)\}/);
+ for(const id of ['EX009','EX427']){
+   assert.match(artwork.exerciseArtworkPath(id,null),/^https:\/\//,id);
+ }
+ assert.equal(artwork.exerciseArtworkPath('EX009','https://example.com/owned.webp'),'https://example.com/owned.webp');
+ assert.equal(artwork.exerciseArtworkPath('EX583',null),null);
+ for(const body of [pickerUI,composerUI]) require('@babel/parser').parse(body,{sourceType:'module',plugins:['jsx']});
+ console.log('PASS shared artwork resolver for both picker modes and Composer recap; exact-ID and missing-image fallback');
 assert.match(composerUI,/!pickerEquipmentMatches\(exercise, equipmentIds\)/);
 assert.match(composerUI,/const pickerRows = pickerCatalogue.map/);
 console.log('PASS equipment-scoped picker: bodyweight, single and combined gear, exclusion of missing requirements, no fallback to unfiltered candidates');

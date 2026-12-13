@@ -1,10 +1,11 @@
 import ExerciseName from '../components/exercises/ExerciseName';
 import { exerciseSearchMatches } from '../utils/exerciseNames';
 import { useState } from 'react';
-import { ActivityIndicator, Image, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Image as ExpoImage } from 'expo-image';
 import ExerciseArtwork from '../components/exercises/ExerciseArtwork';
+import { exerciseArtworkPath } from '../utils/exerciseArtwork';
 import { StatusBar } from 'expo-status-bar';
 import { fontFamilies } from '../constants/typography';
 import ExerciseDetail from '../components/exercises/ExerciseDetail';
@@ -124,7 +125,7 @@ export default function ComposerExercisePickerPage({colors,isDark,brandIcon,bloc
         {!filtered.length&&!loading?<Text style={styles.muted}>{unrestricted?'Aucun exercice trouvé. Modifie tes filtres ou ta recherche.':'Aucun exercice compatible. Modifie tes filtres, ta recherche ou le matériel de la séance.'}</Text>:null}
         {filtered.slice(0,limit).map(row=><View key={row.id} style={inlineFilters?styles.inlineRow:styles.row}>
           <Pressable accessibilityRole="button" accessibilityLabel={'Détails de '+row.name} onPress={()=>setDetailId(row.id)} style={styles.exerciseInfo}>
-          {inlineFilters?<ExerciseArtwork imagePath={row.imagePath} colors={colors} size={56}/>:<View style={styles.thumb}>{/^https?:\/\//i.test(String(row.imagePath??''))?<Image source={{uri:row.imagePath}} style={{width:'100%',height:'100%'}} resizeMode="cover"/>:<Ionicons name="barbell-outline" size={23} color={colors.textSecondary}/>}</View>}
+          <ExerciseArtwork imagePath={exerciseArtworkPath(row.id,row.imagePath)} colors={colors} size={56}/>
           <View style={{flex:1,gap:3}}><ExerciseName exercise={row} bilingualPrimary={routineFilters?'fr':undefined} style={styles.rowTitle}/>
           <Text style={styles.muted}>{[row.area??exerciseRegionLabel(row.bodyRegion),routineFilters?routineDifficulty(row.difficulty):exerciseMovementLabel(row.movementPattern)].filter(Boolean).join(' · ')}</Text>
           <Text style={styles.muted}>{(row.equipmentNames??[]).join(' · ')||'Poids du corps'}{routineFilters&&selectedIds.includes(row.id)?' · Ajouté':''}</Text>
@@ -168,7 +169,7 @@ function createStyles(c){return StyleSheet.create({
   notice:{gap:8,padding:12,borderWidth:1,borderColor:c.border,borderRadius:12},
   row:{flexDirection:'row',alignItems:'center',gap:10,padding:12,borderWidth:1,borderColor:c.border,borderRadius:14,backgroundColor:c.surface},
   exerciseInfo:{flex:1,minWidth:0,flexDirection:'row',alignItems:'center',gap:10},quickAdd:{width:44,height:44,alignItems:'center',justifyContent:'center'},
-  rowTitle:{fontFamily:fontFamilies.semiBold,fontSize:16,color:c.text,flexShrink:1},thumb:{width:56,height:56,borderRadius:10,overflow:'hidden',backgroundColor:c.surfaceElevated??c.background,alignItems:'center',justifyContent:'center'},
+  rowTitle:{fontFamily:fontFamilies.semiBold,fontSize:16,color:c.text,flexShrink:1},
   warning:{fontFamily:fontFamilies.medium,fontSize:12,color:c.error},recommended:{fontFamily:fontFamilies.semiBold,fontSize:12,color:c.accent},
   footer:{width:'100%',maxWidth:820,alignSelf:'center',paddingHorizontal:20,paddingTop:10,paddingBottom:14,gap:8,borderTopWidth:1,borderColor:c.border,backgroundColor:c.background},
   done:{borderRadius:14,padding:15,alignItems:'center',backgroundColor:c.accent},doneText:{fontFamily:fontFamilies.bold,color:c.textOnAccent,fontSize:15},
