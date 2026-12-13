@@ -1,10 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 
-// Only the current, visible panel is allowed to request or play media.
+// A single background lives behind the entire carousel, never inside a panel.
 const BASE=(process.env.EXPO_PUBLIC_WEB_BASE_URL||'').replace(/\/$/,'');
 const SOURCE=BASE+'/media/dashboard-coach-v1.mp4';
 
-export default function DashboardHeroVideo({active,paused,onAvailable}){
+// Separate video-only scrim: full width, with a solid fade into the page at the bottom.
+export function videoBackgroundGradient(isDark){
+ const rgb=isDark?'10,14,12':'244,242,237';
+ return 'linear-gradient(to bottom, rgba('+rgb+',0) 48%, rgba('+rgb+',0.72) 82%, rgb('+rgb+') 100%), linear-gradient(to right, rgba('+rgb+',0.97) 0%, rgba('+rgb+',0.88) 22%, rgba('+rgb+',0.68) 52%, rgba('+rgb+',0.12) 100%)';
+}
+export default function DashboardHeroVideo({active,paused,isDark,onAvailable,onPlayingChange}){
  const host=useRef(null),video=useRef(null);
  const [eligible,setEligible]=useState(false);
  const [visible,setVisible]=useState(false);
@@ -25,6 +30,9 @@ export default function DashboardHeroVideo({active,paused,onAvailable}){
    return ()=>{observer.disconnect();media.removeEventListener?.('change',update);connection?.removeEventListener?.('change',update);document.removeEventListener('visibilitychange',update);};
  },[]);
  const shouldPlay=active&&eligible&&visible&&!paused&&!failed;
+ const showVideo=shouldPlay&&playing;
+ useEffect(()=>{onPlayingChange(showVideo);},[showVideo,onPlayingChange]);
+ useEffect(()=>()=>onPlayingChange(false),[onPlayingChange]);
  useEffect(()=>{
    if(!eligible||failed)onAvailable(false);
    else if(paused)onAvailable(true);
@@ -44,7 +52,9 @@ export default function DashboardHeroVideo({active,paused,onAvailable}){
    {shouldPlay?<video ref={video} src={SOURCE} muted playsInline loop preload="none" tabIndex={-1}
       disablePictureInPicture disableRemotePlayback
       onPlaying={()=>{setPlaying(true);onAvailable(true);}}
+      onPause={()=>setPlaying(false)}
       onError={()=>{setPlaying(false);setFailed(true);}}
-      style={{width:'100%',height:'100%',objectFit:'cover',objectPosition:'center',display:'block',opacity:playing?1:0}}/>:null}
+      style={{position:'absolute',inset:0,width:'100%',height:'100%',objectFit:'cover',objectPosition:'center',display:'block',opacity:showVideo?1:0}}/>:null}
+   {showVideo?<div style={{position:'absolute',inset:0,pointerEvents:'none',background:videoBackgroundGradient(isDark)}}/>:null}
  </div>;
 }

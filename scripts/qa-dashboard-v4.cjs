@@ -27,11 +27,21 @@ assert.match(nav,/tabBarStyle:\{display:'none'\}/);assert.match(nav,/tabBarStyle
 assert.match(d,/heroShell: \{[\s\S]*?minHeight: 448/);assert.match(d,/<DashboardHistoryCalendarCoach/);
 console.log('PASS Dashboard V4: existing Today authority, shared navigation, four root tabs, real destinations and both themes (static)');
 
-// Video is decorative, only mounted in the first visible/focused panel.
+// Video is decorative, shared by every panel, and only plays while visible/focused.
 const video=read('src/components/dashboard/DashboardHeroVideo.web.js');
 const native=read('src/components/dashboard/DashboardHeroVideo.js');
 for(const source of [video,native])parser.parse(source,{sourceType:'module',plugins:['jsx']});
-assert.equal((d.match(/motionActive=\{dashboardFocused&&activePanel===0\}/g)||[]).length,1);
+assert.equal((d.match(/<DashboardHeroVideo\b/g)||[]).length,1);
+assert.match(d,/<View style=\{styles.heroShell\}>[\s\S]*?<DashboardHeroVideo active=\{dashboardFocused\}[\s\S]*?<ScrollView/);
+assert.equal((d.match(/showPhoto=\{!motionPlaying\}/g)||[]).length,3);
+assert.match(d,/\{showPhoto\?<HeroPhoto/);
+assert.doesNotMatch(d,/motionActive|activePanel===0&&motionAvailable/);
+assert.match(d,/onPlayingChange=\{setMotionPlaying\}/);
+assert.match(d,/motionPlaying&&styles.heroPagerWithVideo/);
+assert.match(video,/onPlayingChange\(showVideo\)/);
+assert.match(video,/background:videoBackgroundGradient\(isDark\)/);
+assert.match(video,/rgb\('\+rgb\+'\) 100%/);
+assert.match(video,/objectFit:'cover'/);
 assert.match(d,/setDashboardFocused\(false\)/);
 assert.match(d,/motionPaused\?'play-outline':'pause-outline'/);
 assert.match(d,/<Image source=\{source\}/);
@@ -50,4 +60,4 @@ assert.match(videoBuild,/-t 5/);
 assert.match(videoBuild,/-movflags \+faststart/);
 assert.match(videoBuild,/3145728/);
 assert.match(read('.github/workflows/deploy-ugerod-web.yml'),/bash scripts\/build-dashboard-video\.sh dist\/media\/dashboard-coach-v1\.mp4/);
-console.log('PASS decorative Dashboard video: focused panel, visibility, pause, reduced motion, native photo fallback, bounded media build');
+console.log('PASS decorative Dashboard video: persistent shared background, visibility, pause, reduced motion, native photo fallback, bounded media build');
