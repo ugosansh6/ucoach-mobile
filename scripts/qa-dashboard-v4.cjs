@@ -8,7 +8,18 @@ assert.match(d,/<ScrollView horizontal showsHorizontalScrollIndicator=\{false\} 
 assert.match(d,/todayRows.map\(item=><TodayCard/);assert.match(d,/routineRows.map\(item=><TodayCard/);
 assert.match(d,/activeSessionId!==item.sessionId/);assert.match(d,/pathname:'\/routines',params:\{routineId:item.id\}/);
 assert.match(d,/trainingSection:'routines'/);assert.match(d,/trainingSection:'programmes'/);assert.match(d,/section:'models'/);
-assert.match(d,/isDark\?\['rgba\(8,13,10/);
+const cardGradient=new Function(d.slice(d.indexOf('function trainingCardGradient('),d.indexOf('function TrainingCardGradient('))+';return trainingCardGradient;')();
+assert.deepEqual(cardGradient(true,true),{colors:['rgba(8,13,10,0.12)','rgba(8,13,10,0.62)','rgba(8,13,10,0.95)']});
+assert.deepEqual(cardGradient(true,false),{colors:['rgba(8,13,10,0.16)','rgba(8,13,10,0.80)','rgba(8,13,10,0.98)']});
+for(const wide of [true,false]){
+ const light=cardGradient(false,wide);
+ assert.deepEqual(light.locations,wide?[0,0.36,0.65,1]:[0,0.46,0.74,1]);
+ assert.equal(light.colors.length,light.locations.length);
+ assert.equal(light.colors[0],'rgba(244,242,237,0)');
+ assert.equal(light.colors[1],'rgba(244,242,237,0)');
+ assert.equal(light.colors[2],'rgba(244,242,237,0.86)');
+}
+assert.equal((d.match(/<TrainingCardGradient isDark=\{isDark\}(?: wide)?\/>/g)||[]).length,3);
 assert.match(tabs,/name="planning"[\s\S]*?title: 'Entraînement'/);assert.match(tabs,/name="programmes" options=\{\{ href: null \}\}/);
 assert.match(planning,/<ProgramsScreen trainingHeader=\{header\}/);assert.match(planning,/<RoutinesScreen trainingHeader=\{header\}/);assert.match(planning,/<WeekPlanningScreen trainingHeader=\{header\}/);
 assert.match(planning,/const data=await getDashboardSnapshot\(\)/);assert.match(planning,/reloadWorkoutSession\(\{sessionId\}\)/);

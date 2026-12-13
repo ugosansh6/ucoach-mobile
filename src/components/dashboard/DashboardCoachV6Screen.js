@@ -143,6 +143,23 @@ function CoachMessage({ note, styles, quotation = false }) {
   );
 }
 
+// Keep photography clear in the upper part of light cards; concentrate contrast behind the copy.
+function trainingCardGradient(isDark, wide = false) {
+  if (isDark) return {
+    colors: wide
+      ? ['rgba(8,13,10,0.12)','rgba(8,13,10,0.62)','rgba(8,13,10,0.95)']
+      : ['rgba(8,13,10,0.16)','rgba(8,13,10,0.80)','rgba(8,13,10,0.98)'],
+  };
+  return {
+    colors: ['rgba(244,242,237,0)','rgba(244,242,237,0)','rgba(244,242,237,0.86)','rgba(244,242,237,0.96)'],
+    locations: wide ? [0,0.36,0.65,1] : [0,0.46,0.74,1],
+  };
+}
+
+function TrainingCardGradient({isDark, wide = false}) {
+  return <LinearGradient {...trainingCardGradient(isDark,wide)} pointerEvents="none" style={StyleSheet.absoluteFillObject}/>;
+}
+
 function TodayCard({ item, photo, isDark, palette, styles, onPress, disabled }) {
   const done = item.state === 'completed';
   const active = item.state === 'active';
@@ -647,20 +664,20 @@ export default function DashboardCoachV6Screen() {
             <Text style={styles.trainingSpaceTitle}>MON ESPACE D’ENTRAÎNEMENT</Text>
             <Pressable accessibilityRole="button" accessibilityLabel="Mes routines" onPress={()=>router.push({pathname:'/(tabs)/planning',params:{trainingSection:'routines',routineId:''}})} style={({pressed})=>[styles.trainingCard,styles.trainingWide,pressed&&styles.pressed]}>
               <Image source={activityPhoto} resizeMode="cover" style={styles.trainingPhoto} accessible={false}/>
-              <LinearGradient colors={isDark?['rgba(8,13,10,0.12)','rgba(8,13,10,0.62)','rgba(8,13,10,0.95)']:['rgba(244,242,237,0.03)','rgba(244,242,237,0.70)','#F4F2ED']} style={StyleSheet.absoluteFillObject}/>
+              <TrainingCardGradient isDark={isDark} wide/>
               <View style={styles.trainingTop}><View style={styles.trainingIcon}><Ionicons name="repeat-outline" size={22} color={isDark?"#FFFFFF":palette.text}/></View><Ionicons name="arrow-up-outline" style={styles.trainingArrow} size={22} color={palette.orange}/></View>
               <View style={styles.trainingCardCopy}><Text style={styles.trainingEyebrow}>MES HABITUDES</Text><Text style={styles.trainingTitle}>Mes routines</Text><Text style={styles.trainingSubtitle}>Créer, répéter, entretenir.</Text></View>
             </Pressable>
             <View style={styles.trainingGrid}>
               <Pressable accessibilityRole="button" accessibilityLabel="Mes modèles" onPress={()=>router.push({pathname:'/(tabs)/library',params:{section:'models',importDate:'',group:''}})} style={({pressed})=>[styles.trainingCard,styles.trainingSmall,pressed&&styles.pressed]}>
                 <Image source={buildPhoto} resizeMode="cover" style={styles.trainingPhoto} accessible={false}/>
-                <LinearGradient colors={isDark?['rgba(8,13,10,0.16)','rgba(8,13,10,0.80)','rgba(8,13,10,0.98)']:['rgba(244,242,237,0.03)','rgba(244,242,237,0.76)','#F4F2ED']} style={StyleSheet.absoluteFillObject}/>
+                <TrainingCardGradient isDark={isDark}/>
                 <View style={styles.trainingTop}><View style={styles.trainingIcon}><Ionicons name="albums-outline" size={18} color={isDark?"#FFFFFF":palette.text}/></View><Ionicons name="arrow-up-outline" style={styles.trainingArrow} size={20} color={palette.orange}/></View>
                 <View style={styles.trainingCardCopy}><Text style={styles.trainingTitleSmall}>Mes modèles</Text><Text style={styles.trainingSubtitle}>Mes séances à réutiliser</Text></View>
               </Pressable>
               <Pressable accessibilityRole="button" accessibilityLabel="Programmes" onPress={()=>router.push({pathname:'/(tabs)/planning',params:{trainingSection:'programmes',section:'mine',create:'0'}})} style={({pressed})=>[styles.trainingCard,styles.trainingSmall,pressed&&styles.pressed]}>
                 <Image source={coachPhoto} resizeMode="cover" style={styles.trainingPhoto} accessible={false}/>
-                <LinearGradient colors={isDark?['rgba(8,13,10,0.16)','rgba(8,13,10,0.80)','rgba(8,13,10,0.98)']:['rgba(244,242,237,0.03)','rgba(244,242,237,0.76)','#F4F2ED']} style={StyleSheet.absoluteFillObject}/>
+                <TrainingCardGradient isDark={isDark}/>
                 <View style={styles.trainingTop}><View style={styles.trainingIcon}><Ionicons name="trophy-outline" size={18} color={isDark?"#FFFFFF":palette.text}/></View><Ionicons name="arrow-up-outline" style={styles.trainingArrow} size={20} color={palette.orange}/></View>
                 <View style={styles.trainingCardCopy}><Text style={styles.trainingTitleSmall}>Programmes</Text><Text style={styles.trainingSubtitle}>Mes objectifs sportifs</Text></View>
               </Pressable>
