@@ -71,3 +71,8 @@ Utiliser un build de recette et un compte dédié reliés à une copie de qualif
 | Modèles | Réutiliser un modèle deux jours différents. Ouvrir un brouillon sur un build configuré pour simuler un échec d’historique et un catalogue disponible. | Deux séances distinctes reprennent l’ordre et les doses. L’éditeur conserve les mouvements déjà choisis et ouvre la sélection manuelle. |
 
 Vérifier la lisibilité de l’alternative et de sa dose dans les deux thèmes, ainsi que l’interruption réelle de l’app. Détailler dans [#38](https://github.com/ugosansh6/ucoach-mobile/issues/38) le lieu, le mouvement, la version de l’app et l’étape quand un écart est reproduit.
+
+
+## GO PO — activation DEV du 13 décembre 2026
+
+Le bilan ci-dessus décrit la qualification avant ouverture. Sur GO explicite d’Ugo pour tester sur l’application habituelle, la migration `20261213183901_composer_free_lot1_enable_dev.sql` ouvre exclusivement le verrou serveur privé en DEV, sans écriture métier et en conservant ses permissions. Le flag de l’app est activé pour les nouveaux brouillons, les anciens contrats restent versionnés. La suite `qa-composer-free-selection.cjs` est ajoutée à la CI Pages et vérifie aussi le comportement des deux valeurs explicites du flag. Contrôles DEV après migration : 360 exercices sélectionnables par voie, zéro ouverture V2.3, 356 relations, zéro séance libre générée/en cours au moment du contrôle. La recette iPhone et Web authentifiée restent dues ; cette note ne préjuge pas du résultat CI/de publication. Aucun GO STAGING, PROD, #55 ou clôture de ticket.
