@@ -26,3 +26,28 @@ assert.match(planning,/const data=await getDashboardSnapshot\(\)/);assert.match(
 assert.match(nav,/tabBarStyle:\{display:'none'\}/);assert.match(nav,/tabBarStyle:rootTabBarStyle\(isDark\)/);
 assert.match(d,/heroShell: \{[\s\S]*?minHeight: 448/);assert.match(d,/<DashboardHistoryCalendarCoach/);
 console.log('PASS Dashboard V4: existing Today authority, shared navigation, four root tabs, real destinations and both themes (static)');
+
+// Video is decorative, only mounted in the first visible/focused panel.
+const video=read('src/components/dashboard/DashboardHeroVideo.web.js');
+const native=read('src/components/dashboard/DashboardHeroVideo.js');
+for(const source of [video,native])parser.parse(source,{sourceType:'module',plugins:['jsx']});
+assert.equal((d.match(/motionActive=\{dashboardFocused&&activePanel===0\}/g)||[]).length,1);
+assert.match(d,/setDashboardFocused\(false\)/);
+assert.match(d,/motionPaused\?'play-outline':'pause-outline'/);
+assert.match(d,/<Image source=\{source\}/);
+assert.match(video,/active&&eligible&&visible&&!paused&&!failed/);
+assert.match(video,/prefers-reduced-motion: reduce/);
+assert.match(video,/IntersectionObserver/);
+assert.match(video,/document\.hidden/);
+assert.match(video,/connection\?\.saveData/);
+assert.match(video,/muted playsInline loop/);
+assert.match(video,/node\.pause\(\)/);
+assert.match(video,/dashboard-coach-v1\.mp4/);
+assert.match(native,/return null/);
+const videoBuild=read('scripts/build-dashboard-video.sh');
+assert.equal((videoBuild.match(/assets\/branding\/[^'\n]+\.mp4/g)||[]).length,3);
+assert.match(videoBuild,/-t 5/);
+assert.match(videoBuild,/-movflags \+faststart/);
+assert.match(videoBuild,/3145728/);
+assert.match(read('.github/workflows/deploy-ugerod-web.yml'),/bash scripts\/build-dashboard-video\.sh dist\/media\/dashboard-coach-v1\.mp4/);
+console.log('PASS decorative Dashboard video: focused panel, visibility, pause, reduced motion, native photo fallback, bounded media build');

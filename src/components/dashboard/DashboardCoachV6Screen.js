@@ -23,6 +23,7 @@ import { getCurrentProfile } from '../../services/profileService';
 import { getDashboardSnapshot, getLocalDateKey, getWeekReadContract, getTodayCompletedSessions } from '../../services/weeklyPlanService';
 import { reloadWorkoutSession } from '../../services/workoutService';
 import DashboardHistoryCalendarCoach from './DashboardHistoryCalendarCoach';
+import DashboardHeroVideo from './DashboardHeroVideo';
 import { getRoutineDay } from '../../services/routineService';
 
 const darkBrandIcon = require('../../../assets/branding/ugerod-icon.png');
@@ -210,10 +211,11 @@ function PagerTrack({ activeIndex, onSelect, styles }) {
   );
 }
 
-function HeroPhoto({ source, imageStyle, isDark, palette, styles }) {
+function HeroPhoto({ source, imageStyle, isDark, palette, styles, motionActive=false, motionPaused=false, onMotionAvailable }) {
   return (
     <View pointerEvents="none" style={styles.heroPhotoWrap}>
       <Image source={source} resizeMode="cover" style={[styles.heroPhoto, imageStyle]} />
+      {onMotionAvailable?<DashboardHeroVideo active={motionActive} paused={motionPaused} onAvailable={onMotionAvailable}/>:null}
       <LinearGradient
         colors={
           isDark
@@ -246,6 +248,9 @@ function HeroPanel({
   onPress,
   loading = false,
   showPrAction = false,
+  motionActive = false,
+  motionPaused = false,
+  onMotionAvailable,
   isDark,
   palette,
   styles,
@@ -257,6 +262,9 @@ function HeroPanel({
       <HeroPhoto
         source={photo}
         imageStyle={photoStyle}
+        motionActive={motionActive}
+        motionPaused={motionPaused}
+        onMotionAvailable={onMotionAvailable}
         isDark={isDark}
         palette={palette}
         styles={styles}
@@ -373,6 +381,9 @@ export default function DashboardCoachV6Screen() {
   const [error, setError] = useState(null);
   const [resuming, setResuming] = useState(false);
   const [activePanel, setActivePanel] = useState(0);
+  const [dashboardFocused,setDashboardFocused]=useState(false);
+  const [motionPaused,setMotionPaused]=useState(false);
+  const [motionAvailable,setMotionAvailable]=useState(false);
   const [todayRows, setTodayRows] = useState([]);
   const [routineRows,setRoutineRows]=useState([]);
   const [routineError,setRoutineError]=useState(false);
@@ -422,13 +433,14 @@ export default function DashboardCoachV6Screen() {
 
   useFocusEffect(
     useCallback(() => {
+      setDashboardFocused(true);
       activePanelRef.current = 0;
       setActivePanel(0);
       pagerRef.current?.scrollTo?.({ x: 0, animated: false });
       loadDashboard();
       void loadTodayRows();
       void loadRoutineRows();
-      return ()=>{todayReadSequence.current+=1;routineSequence.current+=1;};
+      return ()=>{setDashboardFocused(false);todayReadSequence.current+=1;routineSequence.current+=1;};
     }, [loadDashboard,loadTodayRows,loadRoutineRows])
   );
 
@@ -569,6 +581,9 @@ export default function DashboardCoachV6Screen() {
               <HeroPanel
                 width={panelWidth}
                 photo={coachPhoto}
+                 motionActive={dashboardFocused&&activePanel===0}
+                 motionPaused={motionPaused}
+                 onMotionAvailable={setMotionAvailable}
                 photoStyle={isDark ? styles.photoCoachDark : styles.photoCoachLight}
                 title={heroTitle}
                 firstName={firstName}
@@ -626,6 +641,9 @@ export default function DashboardCoachV6Screen() {
             </View>
 
             <PagerTrack activeIndex={activePanel} onSelect={goToPanel} styles={styles} />
+            {activePanel===0&&motionAvailable?<Pressable accessibilityRole="button" accessibilityLabel={motionPaused?'Lire la vidéo de fond':'Mettre la vidéo de fond en pause'} onPress={()=>setMotionPaused(v=>!v)} style={styles.heroMotionButton}>
+              <Ionicons name={motionPaused?'play-outline':'pause-outline'} color={palette.text} size={16}/>
+            </Pressable>:null}
           </View>
 
           {todayRows.length>0 || routineRows.length>0 ? (
@@ -792,6 +810,7 @@ function createStyles(p, isDark) {
       alignItems: 'center',
       gap: 6,
     },
+    heroMotionButton: {position:'absolute',top:77,right:20,zIndex:31,width:44,height:44,borderRadius:22,alignItems:'center',justifyContent:'center',backgroundColor:isDark?'rgba(10,14,12,0.64)':'rgba(244,242,237,0.88)'},
     trackSegment: { height: 3, borderRadius: 2 },
     trackSegmentActive: { width: 50, backgroundColor: p.orange },
     trackSegmentInactive: {

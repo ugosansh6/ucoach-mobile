@@ -86,6 +86,13 @@ jobs:
       - name: Export Expo web app
         run: npx expo export --platform web --output-dir dist
 
+      - name: Prepare lightweight Dashboard video
+        run: |
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update && sudo apt-get install -y ffmpeg
+          fi
+          bash scripts/build-dashboard-video.sh dist/media/dashboard-coach-v1.mp4
+
       - name: Add GitHub Pages SPA fallback
         run: cp dist/index.html dist/404.html
 
