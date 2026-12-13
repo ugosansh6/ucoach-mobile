@@ -211,11 +211,10 @@ function PagerTrack({ activeIndex, onSelect, styles }) {
   );
 }
 
-function HeroPhoto({ source, imageStyle, isDark, palette, styles, motionActive=false, motionPaused=false, onMotionAvailable }) {
+function HeroPhoto({ source, imageStyle, isDark, palette, styles }) {
   return (
     <View pointerEvents="none" style={styles.heroPhotoWrap}>
       <Image source={source} resizeMode="cover" style={[styles.heroPhoto, imageStyle]} />
-      {onMotionAvailable?<DashboardHeroVideo active={motionActive} paused={motionPaused} onAvailable={onMotionAvailable}/>:null}
       <LinearGradient
         colors={
           isDark
@@ -248,9 +247,7 @@ function HeroPanel({
   onPress,
   loading = false,
   showPrAction = false,
-  motionActive = false,
-  motionPaused = false,
-  onMotionAvailable,
+  showPhoto = true,
   isDark,
   palette,
   styles,
@@ -259,16 +256,13 @@ function HeroPanel({
 
   return (
     <View style={[styles.heroPanel, { width }]}>
-      <HeroPhoto
+      {showPhoto?<HeroPhoto
         source={photo}
         imageStyle={photoStyle}
-        motionActive={motionActive}
-        motionPaused={motionPaused}
-        onMotionAvailable={onMotionAvailable}
         isDark={isDark}
         palette={palette}
         styles={styles}
-      />
+      />:null}
 
       <View
         style={[
@@ -384,6 +378,7 @@ export default function DashboardCoachV6Screen() {
   const [dashboardFocused,setDashboardFocused]=useState(false);
   const [motionPaused,setMotionPaused]=useState(false);
   const [motionAvailable,setMotionAvailable]=useState(false);
+  const [motionPlaying,setMotionPlaying]=useState(false);
   const [todayRows, setTodayRows] = useState([]);
   const [routineRows,setRoutineRows]=useState([]);
   const [routineError,setRoutineError]=useState(false);
@@ -562,6 +557,10 @@ export default function DashboardCoachV6Screen() {
           }
         >
           <View style={styles.heroShell}>
+            <View pointerEvents="none" style={StyleSheet.absoluteFillObject}>
+              <DashboardHeroVideo active={dashboardFocused} paused={motionPaused} isDark={isDark}
+                onAvailable={setMotionAvailable} onPlayingChange={setMotionPlaying}/>
+            </View>
             <ScrollView
               ref={pagerRef}
               horizontal
@@ -576,14 +575,12 @@ export default function DashboardCoachV6Screen() {
               onScroll={handlePagerScroll}
               onScrollEndDrag={handlePagerScroll}
               onMomentumScrollEnd={handlePagerScroll}
-              style={styles.heroPager}
+              style={[styles.heroPager,motionPlaying&&styles.heroPagerWithVideo]}
             >
               <HeroPanel
+                showPhoto={!motionPlaying}
                 width={panelWidth}
                 photo={coachPhoto}
-                 motionActive={dashboardFocused&&activePanel===0}
-                 motionPaused={motionPaused}
-                 onMotionAvailable={setMotionAvailable}
                 photoStyle={isDark ? styles.photoCoachDark : styles.photoCoachLight}
                 title={heroTitle}
                 firstName={firstName}
@@ -598,6 +595,7 @@ export default function DashboardCoachV6Screen() {
               />
 
               <HeroPanel
+                showPhoto={!motionPlaying}
                 width={panelWidth}
                 photo={buildPhoto}
                 photoStyle={isDark ? styles.photoBuildDark : styles.photoBuildLight}
@@ -612,6 +610,7 @@ export default function DashboardCoachV6Screen() {
               />
 
               <HeroPanel
+                showPhoto={!motionPlaying}
                 width={panelWidth}
                 photo={activityPhoto}
                 photoStyle={isDark ? styles.photoActivityDark : styles.photoActivityLight}
@@ -641,7 +640,7 @@ export default function DashboardCoachV6Screen() {
             </View>
 
             <PagerTrack activeIndex={activePanel} onSelect={goToPanel} styles={styles} />
-            {activePanel===0&&motionAvailable?<Pressable accessibilityRole="button" accessibilityLabel={motionPaused?'Lire la vidéo de fond':'Mettre la vidéo de fond en pause'} onPress={()=>setMotionPaused(v=>!v)} style={styles.heroMotionButton}>
+            {motionAvailable?<Pressable accessibilityRole="button" accessibilityLabel={motionPaused?'Lire la vidéo de fond':'Mettre la vidéo de fond en pause'} onPress={()=>setMotionPaused(v=>!v)} style={styles.heroMotionButton}>
               <Ionicons name={motionPaused?'play-outline':'pause-outline'} color={palette.text} size={16}/>
             </Pressable>:null}
           </View>
@@ -819,6 +818,7 @@ function createStyles(p, isDark) {
     },
 
     heroPager: { minHeight: 448 },
+    heroPagerWithVideo: {position:'relative',zIndex:1,backgroundColor:'transparent'},
     heroPanel: {
       minHeight: 448,
       position: 'relative',
