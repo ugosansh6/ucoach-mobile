@@ -40,7 +40,8 @@ export async function getRoutineDay(date=new Date()){
   const dateKey=localRoutineDate(date);
   const [routines,realizations]=await Promise.all([ownedRoutines(user.id,true),runSupabaseRequestWithAuthRetry(()=>supabase.from('user_routine_realizations').select('routine_id,local_date').eq('user_id',user.id).eq('local_date',dateKey))]);
   const checkpoint=await readRoutineCheckpoint(user.id,date).catch(()=>null);
-  return buildRoutineDayRows(routines,realizations,date,checkpoint);
+  const categories=new Map(routines.map(r=>[r.id,r.category]));
+  return buildRoutineDayRows(routines,realizations,date,checkpoint).map(row=>({...row,category:categories.get(row.id)??null}));
 }
 
 export async function listWeeklyRoutineRealizations({ start, end }, ownerId) {
