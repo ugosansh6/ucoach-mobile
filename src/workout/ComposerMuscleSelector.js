@@ -37,7 +37,7 @@ const INTENT_MUSCLES = {
  */
 export default function ComposerMuscleSelector({
   value, values, onChange, colors, fontFamilies, use3D = false, character = 'male', isDark = false,
-  regionToggle, readOnly = false,
+  regionToggle, readOnly = false, stacked = false,
 }) {
   const [side, setSide] = useState('front');
   const [inspected, setInspected] = useState(null);
@@ -103,11 +103,12 @@ export default function ComposerMuscleSelector({
     </View>
   );
 
-  return (
-    <View>
-      <View style={{ flexDirection: 'row', gap: 12, alignItems: 'stretch' }}>
-        <View style={{ width: '43%', gap: 6, justifyContent: 'center' }}>
-          {COMPOSER_TARGETS.map((option) => {
+  const targetOptions=stacked
+    ? [...COMPOSER_TARGETS.filter(o=>o.value&&o.value!=='Full Body'),COMPOSER_TARGETS.find(o=>o.value==='Full Body'),COMPOSER_TARGETS[0]]
+    : COMPOSER_TARGETS;
+  const optionPanel=(
+    <View style={stacked?{flexDirection:'row',flexWrap:'wrap',gap:8}:{width:'43%',gap:6,justifyContent:'center'}}>
+          {targetOptions.map((option) => {
             const selected = option.value == null ? selectedRegions.length === 0
               : selectedRegions.includes(option.value);
             return (
@@ -119,7 +120,8 @@ export default function ComposerMuscleSelector({
                 accessibilityState={multiple && option.value && option.value !== 'Full Body' ? { checked: selected, disabled: readOnly } : { selected, disabled: readOnly }}
                 aria-checked={selected}
                 style={{
-                  minHeight: 42, justifyContent: 'center',
+                  minHeight: stacked?46:42, justifyContent: 'center',
+                  ...(stacked?{width:'48%',flexGrow:1,alignItems:'center'}:{}),
                   borderWidth: 1, borderRadius: 12, paddingHorizontal: 10,
                   borderColor: selected ? colors.accent : colors.border,
                   backgroundColor: selected ? colors.accent : colors.surface,
@@ -127,21 +129,28 @@ export default function ComposerMuscleSelector({
               >
                 <Text style={{
                   fontFamily: selected ? fontFamilies.bold : fontFamilies.medium,
-                  fontSize: 12, lineHeight: 16,
+                  fontSize: stacked?13:12, lineHeight: 18,
                   color: selected ? colors.textOnAccent : colors.text,
                 }}>{option.label}</Text>
               </Pressable>
             );
           })}
         </View>
-        <View style={{ flex: 1, minWidth: 0, borderRadius: 15, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, padding: 7 }}>
+  );
+  const mapPanel=(
+    <View style={stacked?{width:'100%',minWidth:0}:{flex:1,minWidth:0,borderRadius:15,borderWidth:1,borderColor:colors.border,backgroundColor:colors.surface,padding:7}}>
           {use3D ? (
-            <CatalogueMuscleMap compact character={character} primary={primary} secondary={secondary}
+            <CatalogueMuscleMap compact={!stacked} training={stacked} character={character} primary={primary} secondary={secondary}
               hasSurfaceMuscles={primary.length + secondary.length > 0}
               colors={colors} isDark={isDark} onMusclePress={readOnly ? undefined : selectMuscle} fallback={fallbackMap} />
           ) : fallbackMap}
           {inspected ? <Text style={{ fontFamily: fontFamilies.medium, fontSize: 10, textAlign: 'center', color: colors.accent }} numberOfLines={2}>{MUSCLE_NAMES[inspected]}</Text> : null}
         </View>
+  );
+  return (
+    <View>
+      <View style={{flexDirection:stacked?'column':'row',gap:stacked?12:12,alignItems:'stretch'}}>
+        {stacked?<>{mapPanel}{optionPanel}</>:<>{optionPanel}{mapPanel}</>}
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 10, alignItems: 'center' }}>
         {[

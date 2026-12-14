@@ -97,6 +97,7 @@ export default function WorkoutInjuriesScreen() {
 
     updatePreparation({
       painZones: confirmedNoPain ? ['Aucune'] : selectedZones,
+      painConfirmationRevision: (preparation?.painConfirmationRevision ?? 0)+1,
     });
     router.back();
   }

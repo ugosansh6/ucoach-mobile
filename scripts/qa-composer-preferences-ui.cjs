@@ -71,6 +71,10 @@ for(const [mode,theme] of Object.entries(ugerodThemes)){
     const combined=renderToStaticMarkup(React.createElement(Zones,{...base,values:['Upper','Lower'],use3D:true,character,isDark:mode==='dark'}));
     assert.equal((combined.match(/aria-checked="true"/g)||[]).length,2);
     assert.match(combined,new RegExp('data-catalogue-model="'+character+'"'));
+    const stacked=renderToStaticMarkup(React.createElement(Zones,{...base,values:['Upper','Lower'],use3D:true,stacked:true,character,isDark:mode==='dark'}));
+    assert.equal((stacked.match(/aria-checked="true"/g)||[]).length,2);
+    assert.ok(stacked.indexOf('data-catalogue-model')<stacked.indexOf('Haut du corps'));
+    assert.match(stacked,/UGEROD choisit/);
     const planned=renderToStaticMarkup(React.createElement(Zones,{...base,values:['Back','Lower'],use3D:true,character,readOnly:true}));
     assert.equal((planned.match(/aria-checked="true"/g)||[]).length,2);
     assert.match(planned,/aria-disabled="true"/);

@@ -17,7 +17,7 @@ export default function CatalogueMuscleMap({ character = 'male', ...props }) {
   return <MuscleMap key={model} character={model} {...props} />;
 }
 
-function MuscleMap({ character, primary, secondary, hasSurfaceMuscles, fallback, colors, isDark, onMusclePress, compact = false }) {
+function MuscleMap({ character, primary, secondary, hasSurfaceMuscles, fallback, colors, isDark, onMusclePress, compact = false, training = false }) {
   const [phase, setPhase] = useState(initialPhase);
   const [showColors, setShowColors] = useState(true);
   const [active, setActive] = useState(() => !AppState.currentState || AppState.currentState === 'active');
@@ -79,17 +79,18 @@ function MuscleMap({ character, primary, secondary, hasSurfaceMuscles, fallback,
 
   return <View style={styles.root}>
     <View style={[styles.stage, {
-      height: compact ? 260 : Math.max(300, Math.min(480, Math.round(height * .49))),
+      height: training ? Math.max(300, Math.min(390, Math.round(height * .46))) : compact ? 260 : Math.max(300, Math.min(480, Math.round(height * .49))),
       borderColor: colors.border,
-      backgroundColor: colors.surface,
+      borderWidth: training ? 0 : 1,
+      backgroundColor: training ? colors.background : colors.surface,
     }]}>
       <ViewerHost ref={viewer} character={character} onEvent={onEvent} />
-      {!ready && <View style={[styles.loading, { backgroundColor: colors.surface }]} pointerEvents="none">
+      {!ready && <View style={[styles.loading, { backgroundColor: training ? colors.background : colors.surface }]} pointerEvents="none">
         <ActivityIndicator color={colors.secondaryAccent} accessibilityLabel="Chargement du mannequin 3D" />
       </View>}
     </View>
-    {ready && <View style={[styles.toolbar, compact && styles.compactToolbar]}>
-      {hasSurfaceMuscles && !compact ? <Pressable
+    {ready && <View style={[styles.toolbar, (compact || training) && styles.compactToolbar]}>
+      {hasSurfaceMuscles && !compact && !training ? <Pressable
         accessibilityRole="switch"
         accessibilityState={{ checked: showColors }}
         accessibilityLabel="Colorer les muscles"
@@ -99,7 +100,7 @@ function MuscleMap({ character, primary, secondary, hasSurfaceMuscles, fallback,
         <Ionicons name="color-fill-outline" size={18} color={showColors ? colors.secondaryAccent : colors.text} />
         <Text style={[styles.label, { color: colors.text }]}>Colorer les muscles</Text>
       </Pressable> : <Text style={[styles.hint, { color: colors.textSecondary }]}>Glisser pour pivoter</Text>}
-      <View style={[styles.controls, compact && styles.compactControls]}>
+      <View style={[styles.controls, (compact || training) && styles.compactControls]}>
         {cameraActions.map(({ action, label, icon }) => <Pressable
           key={action}
           accessibilityRole="button"
