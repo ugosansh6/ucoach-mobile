@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build White V5 and Dark V5 with per-shot framing for the actual mobile hero."""
+"""Build White V6 and Dark V6: full-frame portrait shots, unchanged landscape framing."""
 import argparse
 import json
 import shutil
@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-# White V5: preserve approved timing and order; adjust framing per shot.
+# White V6: keep V5 landscape framing; zoom vertical rushes to cover.
 # id, original basename, start, source duration, speed, mode, width in source heights, x/y anchor.
 WHITE = [
     ('24','woman salle sport.mp4',1.8,5,1,'cover',0,0.43,0.48),
@@ -16,18 +16,18 @@ WHITE = [
     ('23','studio fond blanc.mp4',.1,3.8,1,'studio',1.38,0.88,0.48),
     ('10','fond blanc homme haltere.mp4',.2,4.5,1,'wide',0.95,0.13,0.45),
     ('22','studio fond blanc 2.mp4',.2,4.5,1,'studio',0.99,0.48,0.38),
-    ('08','fond blanc home moman sans tete.mp4',12.4,4.5,1,'portrait',0,0.5,0.53),
+    ('08','fond blanc home moman sans tete.mp4',12.4,4.5,1,'portrait-cover',0,0.5,0.60),
     ('01','4861137-uhd_3840_2160_25fps.mp4',0,5,1,'legacy',0,0.5,0.5),
     ('11','fond blanc maison homme.mp4',.6,5,1,'wide',1.48,0.93,0.42),
-    ('09','fond blanc home women.mp4',6.6,5,1,'portrait',0,0.5,0.46),
-    ('21','outdoor fond blanc.mp4',6.6,6,1,'portrait',0,0.5,0.35),
+    ('09','fond blanc home women.mp4',6.6,5,1,'portrait-cover',0,0.5,0.75),
+    ('21','outdoor fond blanc.mp4',6.6,6,1,'portrait-cover',0,0.5,0.20),
 ]
-# Dark V5: preserve approved timing and order; soften the edges of wide and portrait shots.
+# Dark V6: keep V5 landscape framing; zoom vertical rushes to cover.
 # Same framing contract as White.
 DARK = [
     ('15','fond noir flou haltere.mp4',2,3,.60,'wide',1.33,0.6,0.45),
     ('14','fond noir barre traction.mp4',2.5,2.5,1,'cover',0,0.53,0.5),
-    ('19','gym femme fond noir.mp4',2,4.5,1,'portrait',0,0.5,0.36),
+    ('19','gym femme fond noir.mp4',2,4.5,1,'portrait-cover',0,0.5,0.0),
     ('18','fond noir woman salle sport.mp4',1,4.5,1,'wide',1.16,0.06,0.33),
     ('20','haltere fond noir.mp4',4,5,1,'wide',1.4,0.62,0.44),
     ('04','7691064-uhd_4096_2160_25fps.mp4',1,4.5,1,'wide',1.43,0.48,0.42),
@@ -35,7 +35,7 @@ DARK = [
     ('05','8456978-hd_1920_1080_25fps.mp4',0,5,1,'legacy',0,0.5,0.5),
     ('01','4861137-uhd_3840_2160_25fps.mp4',0,5,1,'legacy',0,0.5,0.5),
     ('06','assaut byke fond noir.mp4',5,5,1,'wide',1.05,0.42,0.33),
-    ('17','fond noir salle sport.mp4',4,4,.80,'portrait',0,0.5,0.32),
+    ('17','fond noir salle sport.mp4',4,4,.80,'portrait-cover',0,0.5,0.0),
 ]
 FPS = 24
 MAX_BYTES = 24 * 1024 * 1024
@@ -67,16 +67,16 @@ def graph(shot,w,h,iw,ih,mp):
     tag,_,_,_,speed,mode,span,ax,ay=shot
     pre=f'[0:v]setpts=(PTS-STARTPTS)/{speed},fps={FPS},setsar=1'
     end=',setsar=1,format=yuv420p[out]'
-    if mode in ('cover','legacy'):
-        # Keep legacy centered composition; the 4:5 output matches the visible mobile hero.
+    if mode=='portrait-cover' and ih<=iw:
+        raise RuntimeError(f'Portrait source expected for shot {tag}')
+    if mode in ('cover','legacy','portrait-cover'):
+        # Fill the entire 4:5 frame, preserving source proportions and per-shot focal point.
         return pre+f',scale={w}:{h}:force_original_aspect_ratio=increase:force_divisible_by=2,crop={w}:{h}:(iw-ow)*{ax}:(ih-oh)*{ay}'+end,False
     cw=min(iw,even(ih*span)) if span else iw
     cx=pos((iw-cw)*ax,iw-cw)
     ch=ih;cy=0
     if tag=='22' and mode=='studio':
         ch=even(ih*.82);cy=ih-ch
-    if mode=='portrait':
-        ch=min(ih,even(iw*1.72));cy=pos((ih-ch)*ay,ih-ch)
     fw=min(w,even(h*cw/ch));fh=min(h,even(fw*ch/cw))
     x=pos((w-fw)*.76,w-fw);y=pos((h-fh)*ay,h-fh)
     ex=even(fw*.16);ey=even(fh*(.15 if mode=='studio' else .19))
@@ -136,7 +136,7 @@ def main():
     a=p.parse_args()
     if a.width<100 or a.width%10: p.error('width must be a multiple of 10')
     if a.preview_dir and not a.output_dir.name.startswith('preview'): p.error('Preview output must be a preview directory')
-    for shots,name in [(WHITE,'dashboard-white-v5'),(DARK,'dashboard-dark-v5')]:
+    for shots,name in [(WHITE,'dashboard-white-v6'),(DARK,'dashboard-dark-v6')]:
         suffix='-master' if a.master else ''
         render(shots,a.output_dir/(name+suffix+'.mp4'),a.width,a.master,a.preview_dir)
 
