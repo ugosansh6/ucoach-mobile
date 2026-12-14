@@ -25,3 +25,8 @@ Ce README prime sur les dispositions antérieures contradictoires du cadrage et 
 
 ## Dépendances
 #48 catalogue / latéralité et visuels ; #42 autorité commune Composer ; #57 prescriptions ; #38 non-régression ; #52 routines (non-régression) ; #55 vision coach différée ; #29 préparation et Composer. Ne pas recréer ou clôturer leurs périmètres. 
+
+
+## Validation des panneaux — 14/12/2026
+
+[Spécification UX des configurations validées par Ugo](UX-CONFIGURATION-VALIDEE.md). Les huit composants et conventions sont validés sur le principe. La maquette intégrée clair/sombre et la restitution Player restent à finaliser ; pas de GO de mise en production.
