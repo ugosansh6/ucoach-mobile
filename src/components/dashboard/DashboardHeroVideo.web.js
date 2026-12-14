@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 // A single background lives behind the entire carousel, never inside a panel.
 const BASE=(process.env.EXPO_PUBLIC_WEB_BASE_URL||'').replace(/\/$/,'');
-const SOURCES={light:BASE+'/media/dashboard-white-v2.mp4',dark:BASE+'/media/dashboard-dark-v3.mp4'};
+const SOURCES={light:BASE+'/media/dashboard-white-v3.mp4',dark:BASE+'/media/dashboard-dark-v4.mp4'};
 
 // Separate video-only scrim: full width, with a solid fade into the page at the bottom.
 export function videoBackgroundGradient(isDark){

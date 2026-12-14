@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the approved White V2 and Dark V3 Dashboard loops from original rushes."""
+"""Build White V3 and Dark V4 from approved edits plus selected legacy shots."""
 import argparse
 import json
 import shutil
@@ -7,18 +7,20 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-# White V2: exact edit recovered from the approved preview recipe.
+# White V3: preserve the approved V2 cuts; interleave legacy positions 1 and 3.
 # id, original basename, start, source duration, speed, framing, crop width and x (640x360 reference).
 WHITE = [
     ('24','woman salle sport.mp4',1.8,3.8,1,'white-cover',224,208),
     ('07','fond blanc home man.mp4',.6,3.6,1,'white-wide',320,85),
+    ('05','8456978-hd_1920_1080_25fps.mp4',0,5,1,'legacy-cover',1,.50),
     ('23','studio fond blanc.mp4',.1,3.8,1,'white-studio',490,100),
     ('10','fond blanc homme haltere.mp4',.2,2.4,1,'white-cover',224,134),
     ('08','fond blanc home moman sans tete.mp4',12.4,3.6,1,'white-portrait',90,0),
+    ('01','4861137-uhd_3840_2160_25fps.mp4',0,5,1,'legacy-cover',1,.50),
     ('09','fond blanc home women.mp4',6.6,3.6,1,'white-portrait',54,0),
     ('21','outdoor fond blanc.mp4',6.6,4,1,'white-portrait',54,0),
 ]
-# Dark V3: same timing and normalized framing as approved HD recipe.
+# Dark V4: preserve the approved V3 cuts; interleave all three legacy shots.
 # id, original basename, start, source duration, speed, framing, width fraction, horizontal anchor.
 DARK = [
     ('15','fond noir flou haltere.mp4',2,3,.60,'dark-wide',.90,.50),
@@ -27,11 +29,14 @@ DARK = [
     ('18','fond noir woman salle sport.mp4',1,4.5,1,'dark-wide',.87,.43),
     ('20','haltere fond noir.mp4',4,5,1,'dark-wide',.86,.51),
     ('04','7691064-uhd_4096_2160_25fps.mp4',1,4.5,1,'dark-wide',.93,.48),
+    ('03','6389834-uhd_3840_2160_25fps.mp4',0,5,1,'legacy-cover',1,.50),
+    ('05','8456978-hd_1920_1080_25fps.mp4',0,5,1,'legacy-cover',1,.50),
+    ('01','4861137-uhd_3840_2160_25fps.mp4',0,5,1,'legacy-cover',1,.50),
     ('06','assaut byke fond noir.mp4',5,5,1,'dark-wide',.77,.60),
     ('17','fond noir salle sport.mp4',4,4,.80,'dark-fit',1,.50),
 ]
 FPS = 24
-MAX_BYTES = 16 * 1024 * 1024
+MAX_BYTES = 24 * 1024 * 1024
 ROOT = Path(__file__).resolve().parents[1]
 
 def run(args):
@@ -55,6 +60,9 @@ def graph(shot,w,h):
             return pre+f',{crop},scale={w}:-2,pad={w}:{h}:0:(oh-ih)/2:color=0xe6e7e4,fillborders=top={band}:bottom={band}:mode=smear'+end
         # The approved home shot has a sharp, wider foreground and blurred extension.
         return pre+f',split=2[a][b];[a]scale={w}:{h}:force_original_aspect_ratio=increase:force_divisible_by=2,crop={w}:{h},gblur=sigma={30*w/360}[bg];[b]{crop},scale={w}:-2[fg];[bg][fg]overlay=0:(H-h)/2:shortest=1'+end
+    # Legacy shots preserve the old 5:8 centered cover crop at the new output resolution.
+    if mode=='legacy-cover':
+        return pre+f',scale={w}:{h}:force_original_aspect_ratio=increase:force_divisible_by=2,crop={w}:{h}:(iw-ow)/2:(ih-oh)/2'+end
     if mode=='dark-cover':
         return pre+f',scale={w}:{h}:force_original_aspect_ratio=increase:force_divisible_by=2,crop={w}:{h}:(iw-ow)*{b}:(ih-oh)*.5'+end
     sw,sh=w//3//2*2,h//3//2*2
@@ -93,7 +101,7 @@ def render(shots,output,width,master=False,preview_dir=None):
         assert (v['width'],v['height'])==(w,h) and abs(duration-expected)<.5, (duration,expected)
         assert v['r_frame_rate']=='24/1',v['r_frame_rate']
         if not master and final.stat().st_size>MAX_BYTES:
-            raise RuntimeError(f'Dashboard loop exceeds 16 MiB: {output}')
+            raise RuntimeError(f'Dashboard loop exceeds 24 MiB: {output}')
         output.parent.mkdir(parents=True,exist_ok=True)
         shutil.copyfile(final,output)
         print(f'{output.name}: {w}x{h}, {duration:.3f}s, {output.stat().st_size} bytes, H.264 silent',flush=True)
@@ -107,7 +115,7 @@ def main():
     a=p.parse_args()
     if a.width<100 or a.width%10: p.error('width must be a multiple of 10')
     if a.preview_dir and not a.output_dir.name.startswith('preview'): p.error('Preview output must be a preview directory')
-    for shots,name in [(WHITE,'dashboard-white-v2'),(DARK,'dashboard-dark-v3')]:
+    for shots,name in [(WHITE,'dashboard-white-v3'),(DARK,'dashboard-dark-v4')]:
         suffix='-master' if a.master else ''
         render(shots,a.output_dir/(name+suffix+'.mp4'),a.width,a.master,a.preview_dir)
 
