@@ -2,28 +2,28 @@
 // Generic editorial cards rotate by local day; category and personal content defaults are stable.
 const photo = {
   routineLight: [
-    require('../../assets/branding/fond banc home routine.jpg'),
-    require('../../assets/branding/mobilité home.jpg'),
-    require('../../assets/branding/mobilté home.jpg'),
-    require('../../assets/branding/fond blanc home routine.jpg'),
-    require('../../assets/branding/homme fond blanc routine.jpg'),
+    require('../../assets/editorial-photos/fond-banc-home-routine-ecbdadd0.webp'),
+    require('../../assets/editorial-photos/mobilite-home-1844073c.webp'),
+    require('../../assets/editorial-photos/mobilte-home-65d06177.webp'),
+    require('../../assets/editorial-photos/fond-blanc-home-routine-249f2284.webp'),
+    require('../../assets/editorial-photos/homme-fond-blanc-routine-8840aadc.webp'),
   ],
   routineDark: [
-    require('../../assets/branding/fond noir routine.jpg'),
-    require('../../assets/branding/sushil-ghimire-DC5akQJyH4I-unsplash.jpg'),
+    require('../../assets/editorial-photos/fond-noir-routine-c2d23557.webp'),
+    require('../../assets/editorial-photos/sushil-ghimire-dc5akqjyh4i-unsplash-699edfdd.webp'),
   ],
   modelLight: [
-    require('../../assets/branding/greg-rosenke-0zkJ1EsH9dY-unsplash.jpg'),
-    require('../../assets/composer-environments/pexels-mart-production-8033019.jpg'),
-    require('../../assets/branding/halteres fond blanc.jpeg'),
+    require('../../assets/editorial-photos/greg-rosenke-0zkj1esh9dy-unsplash-2c324bd0.webp'),
+    require('../../assets/editorial-photos/pexels-mart-production-8033019-5b8be652.webp'),
+    require('../../assets/editorial-photos/halteres-fond-blanc-63e2364d.webp'),
   ],
   modelDark: [
-    require('../../assets/branding/dumbell 2 fonds.jpg'),
-    require('../../assets/branding/ambitious-studio-rick-barrett-t9bG_FOXqMA-unsplash.jpg'),
-    require('../../assets/branding/pedro-araujo-PDjYClxmnyk-unsplash.jpg'),
+    require('../../assets/editorial-photos/dumbell-2-fonds-bd1cb0d4.webp'),
+    require('../../assets/editorial-photos/ambitious-studio-rick-barrett-t9bg-foxqma-unsplash-1209e972.webp'),
+    require('../../assets/editorial-photos/pedro-araujo-pdjyclxmnyk-unsplash-602297b3.webp'),
   ],
-  programsLight: [require('../../assets/branding/plan seance entrainement.jpg')],
-  programsDark: [require('../../assets/branding/paln entraintement modele.jpg')],
+  programsLight: [require('../../assets/editorial-photos/plan-seance-entrainement-228e0853.webp')],
+  programsDark: [require('../../assets/editorial-photos/paln-entraintement-modele-beb14060.webp')],
 };
 export const ROUTINE_PHOTOS = Object.freeze({
   MOBILITY: require('../../assets/routine-categories/mobility.webp'),
@@ -41,12 +41,12 @@ export const ENVIRONMENT_PHOTOS = Object.freeze({
 export const EQUIPMENT_PHOTO = require('../../assets/composer-environments/equipment.webp');
 const ROUTINE_LIGHT = Object.freeze({
   ...ROUTINE_PHOTOS,
-  MOBILITY: require('../../assets/branding/mobilité home.jpg'),
+  MOBILITY: require('../../assets/editorial-photos/mobilite-home-1844073c.webp'),
 });
 const ROUTINE_DARK = Object.freeze({
   ...ROUTINE_PHOTOS,
-  CORE: require('../../assets/composer-environments/abdo.jpg'),
-  CONDITIONING: require('../../assets/branding/fond noir routine.jpg'),
+  CORE: require('../../assets/editorial-photos/abdo-844070e1.webp'),
+  CONDITIONING: require('../../assets/editorial-photos/fond-noir-routine-c2d23557.webp'),
 });
 export function routinePhotos(isDark) {
   return isDark ? ROUTINE_DARK : ROUTINE_LIGHT;
@@ -71,8 +71,8 @@ export function dashboardCardPhoto(slot, isDark, date = new Date()) {
 export function programDefaultPhoto(kind, isDark) {
   switch (kind) {
     case 'bodyweight': return isDark
-      ? require('../../assets/branding/edgar-chaparro-sHfo3WOgGTU-unsplash.jpg')
-      : require('../../assets/branding/taylor-blackler-W_KdbFyuYX8-unsplash.jpg');
+      ? require('../../assets/editorial-photos/edgar-chaparro-shfo3woggtu-unsplash-afeb71db.webp')
+      : require('../../assets/editorial-photos/taylor-blackler-w-kdbfyuyx8-unsplash-61fb28f5.webp');
     case 'outdoor': return ENVIRONMENT_PHOTOS.OUTDOOR;
     case 'conditioning': return ROUTINE_PHOTOS.CONDITIONING;
     case 'mobility': return ROUTINE_PHOTOS.MOBILITY;
@@ -82,8 +82,8 @@ export function programDefaultPhoto(kind, isDark) {
 }
 // Reserved for the future Progression banner / completion visual; landscape framing must be validated.
 export const SUCCESS_PHOTOS = Object.freeze({
-  light: require('../../assets/branding/Triomphe après l’entraînement au gymnase.png'),
-  dark: require('../../assets/branding/Triomphe au cœur du CrossFit.png'),
-  gym: require('../../assets/branding/reussite.jpg'),
-  outdoor: require('../../assets/branding/reussite outdoor.jpg'),
+  light: require('../../assets/editorial-photos/triomphe-apres-lentrainement-au-gymnase-8116937c.webp'),
+  dark: require('../../assets/editorial-photos/triomphe-au-cur-du-crossfit-66e40154.webp'),
+  gym: require('../../assets/editorial-photos/reussite-1ce14dc8.webp'),
+  outdoor: require('../../assets/editorial-photos/reussite-outdoor-43b77b23.webp'),
 });
