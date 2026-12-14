@@ -39,8 +39,20 @@ export const ENVIRONMENT_PHOTOS = Object.freeze({
   OUTDOOR: require('../../assets/composer-environments/outdoor.webp'),
 });
 export const EQUIPMENT_PHOTO = require('../../assets/composer-environments/equipment.webp');
-export function routinePhoto(category) {
-  return ROUTINE_PHOTOS[category] ?? EQUIPMENT_PHOTO;
+const ROUTINE_LIGHT = Object.freeze({
+  ...ROUTINE_PHOTOS,
+  MOBILITY: require('../../assets/branding/mobilité home.jpg'),
+});
+const ROUTINE_DARK = Object.freeze({
+  ...ROUTINE_PHOTOS,
+  CORE: require('../../assets/composer-environments/abdo.jpg'),
+  CONDITIONING: require('../../assets/branding/fond noir routine.jpg'),
+});
+export function routinePhotos(isDark) {
+  return isDark ? ROUTINE_DARK : ROUTINE_LIGHT;
+}
+export function routinePhoto(category,isDark) {
+  return routinePhotos(isDark)[category] ?? EQUIPMENT_PHOTO;
 }
 export function environmentPhoto(code) {
   const key = String(code ?? '').toUpperCase();
