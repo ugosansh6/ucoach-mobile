@@ -27,7 +27,7 @@ import {
   getUserEnvironmentEquipmentPreset,
 } from '../services/equipmentService';
 import { listComposersForLocalDate, selectComposerForDay } from '../services/composerService';
-import { readComposerPreferences, legacyComposerTargetRegion } from '../utils/composerPreferences';
+import { readComposerPreferences, legacyComposerTargetRegion, readDailyRegions, dailyRegionPatch, toggleDailyRegion } from '../utils/composerPreferences';
 import ComposerMuscleSelector from './ComposerMuscleSelector';
 import { DurationControl } from '../components/creation/CreationFrameControls';
 import { getCurrentProfile } from '../services/profileService';
@@ -381,6 +381,9 @@ export default function PreparationCheckinV4() {
         ? []
         : ['Poids du corps'];
   const focus = preparation?.region ?? null;
+  const preferredRegions = todayComposer
+    ? readComposerPreferences(todayComposer.preferences ?? todayComposer.draft ?? {}).preferred_regions
+    : readDailyRegions(preparation);
   const selectedPlace = OUTDOOR_PLACES.find(
     (item) => item.code === preparation?.outdoorPlaceCode
   );
@@ -548,6 +551,7 @@ export default function PreparationCheckinV4() {
             duration: Number(draft.duration_minutes ?? future.duration_minutes ?? 45),
             environmentCode: draft.environment_code ?? future.environment_code ?? 'HOME',
             region: legacyComposerTargetRegion(preferences),
+            dayPreferredRegions: null,
             composerPreferences: preferences,
             personalProgramEquipment:draft.personal_program_version==='PERSONAL_PROGRAM_V1',
             ...(draft.personal_program_version==='PERSONAL_PROGRAM_V1'&&draft.environment_code==='OUTDOOR'?{surfaceCode:future.surface_code,surfaceSelectionSource:'user_selected'}:{}),
@@ -882,8 +886,14 @@ export default function PreparationCheckinV4() {
 
         <View style={styles.focusSection}>
           <Text style={styles.focusTitle}>Une envie aujourd’hui ?</Text>
-          <Text style={styles.focusHelp}>Optionnel · UGEROD en tient compte.</Text>
-          <ComposerMuscleSelector value={focus} onChange={(region) => updatePreparation({ region })} colors={colors} fontFamilies={{ ...MANROPE, medium: MANROPE.semiBold }} use3D character={mannequinCharacter} isDark={isDark} />
+          <Text style={styles.focusHelp}>{todayComposer
+            ? 'Zones de ta séance planifiée · Modifiables dans Ma semaine.'
+            : 'Optionnel · Haut du corps et jambes peuvent être associés.'}</Text>
+          <ComposerMuscleSelector values={preferredRegions} onChange={(regions) => updatePreparation(dailyRegionPatch(regions))}
+            regionToggle={toggleDailyRegion} readOnly={Boolean(todayComposer)}
+            colors={colors} fontFamilies={{ ...MANROPE, medium: MANROPE.semiBold }} use3D character={mannequinCharacter} isDark={isDark} />
+          {!todayComposer && preferredRegions.includes('Upper') && preferredRegions.includes('Lower')
+            ? <Text style={styles.focusHelp}>UGEROD préparera une séance corps entier.</Text> : null}
         </View>
 
         <View style={styles.sessionActions}>

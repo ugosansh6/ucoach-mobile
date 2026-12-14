@@ -68,6 +68,12 @@ for(const [mode,theme] of Object.entries(ugerodThemes)){
     assert.doesNotMatch(today,/data-unchanged-silhouette/);
     assert.match(today,/Chargement du mannequin 3D/);
     assert.equal((today.match(/aria-checked="true"/g)||[]).length,1);
+    const combined=renderToStaticMarkup(React.createElement(Zones,{...base,values:['Upper','Lower'],use3D:true,character,isDark:mode==='dark'}));
+    assert.equal((combined.match(/aria-checked="true"/g)||[]).length,2);
+    assert.match(combined,new RegExp('data-catalogue-model="'+character+'"'));
+    const planned=renderToStaticMarkup(React.createElement(Zones,{...base,values:['Back','Lower'],use3D:true,character,readOnly:true}));
+    assert.equal((planned.match(/aria-checked="true"/g)||[]).length,2);
+    assert.match(planned,/aria-disabled="true"/);
   }
   cases+=6;
 }

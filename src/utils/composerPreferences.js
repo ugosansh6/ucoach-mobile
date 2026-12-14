@@ -76,3 +76,35 @@ export function composerSessionPreferences(planningContext) {
   // when a newer preference version cannot be edited by this client yet.
   return draft.preferences ?? readComposerPreferences(draft);
 }
+
+// Today's automatic generator has a scalar target contract. Keep the two
+// explicit selections distinct in the check-in, and use the supported
+// whole-body target for Upper + Lower only. Composer arrays are unaffected.
+export function dailyRegionPatch(values) {
+  const regions = normalizeComposerRegions(values);
+  const pair = regions.length === 2 && regions.includes('Upper') && regions.includes('Lower');
+  if (regions.length > 1 && !pair) throw new Error('Combinaison non prise en charge pour la séance automatique.');
+  return { dayPreferredRegions: regions, region: pair ? 'Full Body' : regions[0] ?? null };
+}
+
+export function readDailyRegions(preparation = {}) {
+  const scalar = preparation?.region ?? null;
+  if (Array.isArray(preparation?.dayPreferredRegions)) {
+    try {
+      const patch = dailyRegionPatch(preparation.dayPreferredRegions);
+      if (patch.region === scalar) return patch.dayPreferredRegions;
+    } catch { /* An old or unsupported selection must not override the scalar. */ }
+  }
+  return normalizeComposerRegions(scalar);
+}
+
+export function toggleDailyRegion(values, next) {
+  const current = normalizeComposerRegions(values);
+  if (next == null) return [];
+  normalizeComposerRegions([next]);
+  if (current.includes(next)) return current.filter(region => region !== next);
+  if (['Upper', 'Lower'].includes(next) && current.every(region => ['Upper', 'Lower'].includes(region))) {
+    return [...current, next];
+  }
+  return [next];
+}

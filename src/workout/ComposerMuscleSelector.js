@@ -37,6 +37,7 @@ const INTENT_MUSCLES = {
  */
 export default function ComposerMuscleSelector({
   value, values, onChange, colors, fontFamilies, use3D = false, character = 'male', isDark = false,
+  regionToggle, readOnly = false,
 }) {
   const [side, setSide] = useState('front');
   const [inspected, setInspected] = useState(null);
@@ -57,19 +58,22 @@ export default function ComposerMuscleSelector({
   const secondary = Object.keys(colorsByMuscle).filter(id => colorsByMuscle[id] === SECONDARY_MUSCLE_COLOR).map(id => ({ id }));
 
   function choose(next) {
+    if (readOnly) return;
     setInspected(null);
-    onChange(multiple ? toggleComposerRegion(selectedRegions, next) : next);
+    if (multiple && regionToggle) onChange(regionToggle(selectedRegions, next));
+    else onChange(multiple ? toggleComposerRegion(selectedRegions, next) : next);
     if (next === 'Back') setSide('back');
     if (next === 'Core') setSide('front');
   }
 
   function selectMuscle(id) {
-    if (!MUSCLE_NAMES[id] || ['M14', 'M15', 'M16'].includes(id)) return;
+    if (readOnly || !MUSCLE_NAMES[id] || ['M14', 'M15', 'M16'].includes(id)) return;
     setInspected(id);
     const category = ['M02', 'M12', 'M13'].includes(id) ? 'Back'
       : ['M06', 'M07', 'M08', 'M09', 'M18', 'M19'].includes(id) ? 'Lower'
         : ['M10', 'M11'].includes(id) ? 'Core' : 'Upper';
-    onChange(multiple ? toggleComposerRegion(selectedRegions, category) : category);
+    if (multiple && regionToggle) onChange(regionToggle(selectedRegions, category));
+    else onChange(multiple ? toggleComposerRegion(selectedRegions, category) : category);
     if (category === 'Back' || ['M07', 'M08', 'M12', 'M13'].includes(id)) setSide('back');
   }
 
@@ -110,8 +114,9 @@ export default function ComposerMuscleSelector({
               <Pressable
                 key={option.label}
                 onPress={() => choose(option.value)}
+                disabled={readOnly}
                 accessibilityRole={multiple && option.value && option.value !== 'Full Body' ? 'checkbox' : 'radio'}
-                accessibilityState={multiple && option.value && option.value !== 'Full Body' ? { checked: selected } : { selected }}
+                accessibilityState={multiple && option.value && option.value !== 'Full Body' ? { checked: selected, disabled: readOnly } : { selected, disabled: readOnly }}
                 aria-checked={selected}
                 style={{
                   minHeight: 42, justifyContent: 'center',
@@ -133,7 +138,7 @@ export default function ComposerMuscleSelector({
           {use3D ? (
             <CatalogueMuscleMap compact character={character} primary={primary} secondary={secondary}
               hasSurfaceMuscles={primary.length + secondary.length > 0}
-              colors={colors} isDark={isDark} onMusclePress={selectMuscle} fallback={fallbackMap} />
+              colors={colors} isDark={isDark} onMusclePress={readOnly ? undefined : selectMuscle} fallback={fallbackMap} />
           ) : fallbackMap}
           {inspected ? <Text style={{ fontFamily: fontFamilies.medium, fontSize: 10, textAlign: 'center', color: colors.accent }} numberOfLines={2}>{MUSCLE_NAMES[inspected]}</Text> : null}
         </View>
