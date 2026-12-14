@@ -2,6 +2,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 // @ts-ignore -- Deno/Supabase Edge Runtime
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { dailyPreferredRegions } from "../_shared/dailyPreferredRegions.ts";
 
 declare const Deno: { env: { get(name: string): string | undefined } };
 
@@ -84,6 +85,14 @@ serve(async (req: Request) => {
     const body = await req.json().catch(() => ({}));
     const requested = body?.params && typeof body.params === "object" ? body.params : body;
     const environmentCode = String(requested?.p_environment_code ?? "").trim().toUpperCase();
+    let regions: string[] | null;
+    try {
+      regions = dailyPreferredRegions(requested?.p_preferred_regions);
+      if (regions && requested.p_target_region != null
+        && (regions.length !== 1 || regions[0] !== requested.p_target_region)) throw new Error("INVALID_DAILY_REGIONS");
+    } catch {
+      return json({ ok: false, error: "Sélection multizone invalide.", code: "INVALID_DAILY_REGIONS", version: VERSION }, 400);
+    }
 
     if (!ALLOWED_ENVIRONMENTS.has(environmentCode)) {
       return json({
@@ -104,6 +113,13 @@ serve(async (req: Request) => {
         params[key] = requested[key];
       }
     }
+    if (regions) {
+      delete params.p_target_region;
+      params.p_preferred_regions = regions;
+      if (regions.length > 1 && requested.p_replace_session_id) {
+        params.p_replace_session_id = requested.p_replace_session_id;
+      }
+    }
 
     if (environmentCode === "OUTDOOR") {
       const requestedCandidateCount = Number(params.p_candidate_count ?? 8);
@@ -117,7 +133,9 @@ serve(async (req: Request) => {
     });
 
     const startedAt = Date.now();
-    const { data, error } = await admin.rpc("generate_environment_session_v4", params);
+    const { data, error } = await (regions ? authClient : admin).rpc(
+      regions ? "generate_environment_daily_multi_region_v1" : "generate_environment_session_v4", params,
+    );
     const elapsedMs = Date.now() - startedAt;
 
     if (error) {

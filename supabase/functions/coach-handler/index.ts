@@ -2,6 +2,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 // @ts-ignore -- Deno/Supabase Edge Runtime
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { dailyPreferredRegions } from "../_shared/dailyPreferredRegions.ts";
 
 declare const Deno: { env: { get(name: string): string | undefined } };
 
@@ -18,6 +19,7 @@ type Payload = {
   available_equipment?: string[];
   injured_zones?: string[];
   target_region?: "Full Body" | "Lower" | "Upper" | "Core" | "Back" | null;
+  preferred_regions?: unknown;
   format_preference?: string | null;
   format_variant?: string | null;
   format_overlays?: unknown[];
@@ -26,6 +28,8 @@ type Payload = {
   local_date?: string | null;
   force_recalculate_started?: boolean;
   protected_session_exercise_ids?: string[];
+  replace_session_id?: string | null;
+  replace_started?: boolean;
   environment_code?: string | null;
   surface_code?: string | null;
   environment_format_code?: string | null;
@@ -72,6 +76,16 @@ serve(async (req: Request) => {
     const localDate = normalizeLocalDate(body.local_date);
     const protectedSessionExerciseIds = unique(body.protected_session_exercise_ids ?? []);
     const environmentCode = normalizeEnvironment(body.environment_code);
+    let regions: string[] | null;
+    try {
+      regions = dailyPreferredRegions(body.preferred_regions);
+      if (regions && (!["HOME", "BOX"].includes(environmentCode)
+        || (body.target_region != null && (regions.length !== 1 || regions[0] !== body.target_region)))) {
+        throw new Error("INVALID_DAILY_REGIONS");
+      }
+    } catch {
+      return json({ error: "Sélection multizone invalide.", code: "INVALID_DAILY_REGIONS" }, 400);
+    }
 
     const { data: profile, error: profileError } = await supabase
       .from("profiles").select("experience").eq("id", userId).maybeSingle();
@@ -296,7 +310,8 @@ serve(async (req: Request) => {
     }
 
     const useEnvironmentV3 = environmentCode === "HOME" || environmentCode === "BOX";
-    const adaptiveRpc = useEnvironmentV3 ? "d_generate_adaptive_session_v3" : "d_generate_adaptive_session_v2";
+    const adaptiveRpc = regions ? "d_generate_daily_multi_region_v1"
+      : useEnvironmentV3 ? "d_generate_adaptive_session_v3" : "d_generate_adaptive_session_v2";
     const adaptiveArgs: Record<string, unknown> = {
       p_user_id: userId,
       p_focus_override: focusOverride,
@@ -323,9 +338,20 @@ serve(async (req: Request) => {
       adaptiveArgs.p_surface_code = body.surface_code ?? null;
       adaptiveArgs.p_environment_source = "USER_PREPARATION";
     }
+    if (regions) {
+      delete adaptiveArgs.p_target_region_override;
+      adaptiveArgs.p_preferred_regions = regions;
+      if (regions.length > 1 && body.replace_session_id) {
+        adaptiveArgs.p_replace_session_id = body.replace_session_id;
+        adaptiveArgs.p_replace_started = body.replace_started === true;
+      }
+    }
 
     const { data: generated, error: generateError } = await supabase.rpc(adaptiveRpc, adaptiveArgs);
     if (generateError) throw new Error(generateError.message);
+    if (generated?.code === "DAILY_MULTI_REGION_COVERAGE_UNAVAILABLE") {
+      return json({ ...generated, version: VERSION });
+    }
 
     if (["STARTED_SESSION_CONFIRM_REQUIRED", "RECALC_LIMIT_REACHED"].includes(generated?.status)) {
       return json({ ...(generated ?? {}), version: VERSION });
@@ -529,7 +555,7 @@ function jsonResponse(body: unknown, status: number) { return new Response(JSON.
 function qualificationFetch(timings: Map<string, number>): typeof fetch {
   return async (input, init) => {
     const url = input instanceof Request ? input.url : String(input);
-    if (!/\/rpc\/d_generate_adaptive_session_v[23](?:\?|$)/.test(url)) return fetch(input, init);
+    if (!/\/rpc\/d_generate_(?:adaptive_session_v[23]|daily_multi_region_v1)(?:\?|$)/.test(url)) return fetch(input, init);
     const started = performance.now();
     const response = await fetch(input, init);
     timings.set("generation_rpc", performance.now() - started);

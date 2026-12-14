@@ -30,6 +30,7 @@ const INTENT_MUSCLES = {
   Core: { primary: ['M10', 'M11', 'M12'], secondary: ['M08'] },
   'Full Body': { primary: ['M01', 'M02', 'M06', 'M07', 'M08', 'M10'], secondary: ['M03', 'M04', 'M05', 'M09', 'M11', 'M12', 'M13'] },
 };
+const DAILY_PRIMARY_ADDITIONS = { Upper: ['M17'], Lower: ['M18', 'M19'] };
 
 /**
  * Controlled target field. Values match the existing Composer target_region
@@ -37,7 +38,7 @@ const INTENT_MUSCLES = {
  */
 export default function ComposerMuscleSelector({
   value, values, onChange, colors, fontFamilies, use3D = false, character = 'male', isDark = false,
-  regionToggle, readOnly = false, stacked = false,
+  regionToggle, readOnly = false, stacked = false, showExtendedMuscles = false,
 }) {
   const [side, setSide] = useState('front');
   const [inspected, setInspected] = useState(null);
@@ -50,9 +51,12 @@ export default function ComposerMuscleSelector({
     }
     for (const region of selectedRegions) {
       (INTENT_MUSCLES[region]?.primary ?? []).forEach((id) => { mapped[id] = PRIMARY_MUSCLE_COLOR; });
+      if (showExtendedMuscles) {
+        DAILY_PRIMARY_ADDITIONS[region]?.forEach((id) => { mapped[id] = PRIMARY_MUSCLE_COLOR; });
+      }
     }
     return mapped;
-  }, [JSON.stringify(selectedRegions)]);
+  }, [JSON.stringify(selectedRegions), showExtendedMuscles]);
 
   const primary = Object.keys(colorsByMuscle).filter(id => colorsByMuscle[id] === PRIMARY_MUSCLE_COLOR).map(id => ({ id }));
   const secondary = Object.keys(colorsByMuscle).filter(id => colorsByMuscle[id] === SECONDARY_MUSCLE_COLOR).map(id => ({ id }));

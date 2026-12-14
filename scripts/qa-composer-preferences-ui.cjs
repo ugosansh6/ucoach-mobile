@@ -40,6 +40,7 @@ function load(file){
 }
 const Target=load('src/workout/ComposerSkillTargetSelector.js').default;
 const Zones=load('src/workout/ComposerMuscleSelector.js').default;
+const {toggleDailyRegion}=load('src/utils/composerPreferences.js');
 const {ugerodThemes}=load('src/constants/uxTheme.js');
 const props={fontFamilies:{regular:'regular',medium:'medium',bold:'bold'},
   onOpen(){},onChange(){},onRetry(){},onRemove(){},loading:false,error:false};
@@ -75,6 +76,10 @@ for(const [mode,theme] of Object.entries(ugerodThemes)){
     assert.equal((stacked.match(/aria-checked="true"/g)||[]).length,2);
     assert.ok(stacked.indexOf('data-catalogue-model')<stacked.indexOf('Haut du corps'));
     assert.match(stacked,/UGEROD choisit/);
+    const dailyMix=renderToStaticMarkup(React.createElement(Zones,{...base,values:['Upper','Back','Lower','Core'],
+      regionToggle:toggleDailyRegion,use3D:true,stacked:true,showExtendedMuscles:true,character,isDark:mode==='dark'}));
+    assert.equal((dailyMix.match(/aria-checked="true"/g)||[]).length,4);
+    assert.match(dailyMix,new RegExp('data-catalogue-model="'+character+'"'));
     const planned=renderToStaticMarkup(React.createElement(Zones,{...base,values:['Back','Lower'],use3D:true,character,readOnly:true}));
     assert.equal((planned.match(/aria-checked="true"/g)||[]).length,2);
     assert.match(planned,/aria-disabled="true"/);

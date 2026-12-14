@@ -2,9 +2,9 @@
 
 Validated product choices: single scroll, shared duration and environment photos, one equipment photo and plain text 3-column selection grid, all unselected for a fresh automatic check-in, explicit equipment validation, energy inline, full-width interactive 3D above the zone buttons, pain confirmation last, white/black action.
 
-Equipment is scoped to the current date and environment. Returning from profile or injuries preserves a current valid selection; changing environment or date clears it. Stale/removed inventory cannot remain confirmed. Existing planned session equipment is hydrated without altering the authored plan and must be reconfirmed. No equipment profile write, no new assets.
+Equipment confirmation is scoped to the current date and environment. Returning from profile or injuries preserves a valid check-in. Changing the environment or date starts an unconfirmed check-in and can restore the selection saved for that location. Removed inventory cannot remain confirmed. Planned session equipment is hydrated without altering the authored plan and must be reconfirmed.
 
-The daily multi-zone backend draft is deliberately untouched. Until that separate engine work is released, the current Upper+Lower only compatibility rule and explicit Full Body explanation stay in place. All existing scalar generation and protected session replacement/resume behavior are preserved.
+The multizone candidate reconciled with `fbd286d` connects this screen to the daily generation contract in [the multizone qualification report](DAILY_MULTI_REGION_V1_WIP.md). It retains the full-width mannequin, explicit equipment selection, per-location memory and separate pain confirmation.
 
 QA: pure selection and confirmation state checks, static screen wiring, existing Composer SSR cases plus stacked layout cases. Physical iPhone interaction and real generation remain manual acceptance tasks.
 

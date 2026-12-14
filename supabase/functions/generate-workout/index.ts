@@ -415,6 +415,9 @@ serve(async (req: Request) => {
     }
 
     if (!data || data.status !== "APPLIED") {
+      if (data?.code === "DAILY_MULTI_REGION_COVERAGE_UNAVAILABLE") {
+        return json({ ...data, error: "Ce remplacement ne couvre plus les zones choisies pour la séance." }, 409);
+      }
       if (data?.status === "SWAP_CANDIDATE_CHANGED") {
         return json({ code: data.status, error: "Cette alternative n’est plus disponible." }, 409);
       }

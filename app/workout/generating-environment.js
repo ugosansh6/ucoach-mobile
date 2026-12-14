@@ -18,6 +18,7 @@ import {
   discardUnstartedWorkoutSession,
   generateWorkoutSession,
 } from '../../src/services/workoutGenerationService';
+import { readDailyRegions } from '../../src/utils/composerPreferences';
 
 function environmentLabel(code) {
   if (code === 'HOME') return 'MAISON';
@@ -191,9 +192,11 @@ export default function EnvironmentGeneratingScreen() {
     setError('');
 
     try {
-      await discardUnstartedWorkoutSession(control.sessionId);
+      const multizone = readDailyRegions(preparation).length > 1;
+      if (!multizone) await discardUnstartedWorkoutSession(control.sessionId);
       setControl(null);
       const nextWorkout = await generateWorkoutSession(preparation, {
+        replaceSessionId: multizone ? control.sessionId : null,
         protectedSessionExerciseIds,
       });
       applyGenerationResult(nextWorkout);

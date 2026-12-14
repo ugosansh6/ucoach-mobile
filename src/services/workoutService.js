@@ -1,7 +1,7 @@
 import { explicitScopedWork, hasSideMention, prescriptionScopeSuffix, executionModeLabel } from '../utils/prescriptionDisplay';
 import { supabase } from '../lib/supabase';
 import { getCurrentPrimaryGoal } from './goalsService';
-import { composerSessionPreferences } from '../utils/composerPreferences';
+import { composerSessionPreferences, dailyRegionPatch } from '../utils/composerPreferences';
 import { machineAssistanceLabel } from '../utils/composerSkillExecution';
 import { hydrateComposerPlayerProgress, supportsPlayerCheckpoint } from '../utils/composerPlayerProgress';
 import { loadComposerPlayerProgress, flushComposerPlayerProgress } from './composerPlayerProgressService';
@@ -1292,13 +1292,15 @@ function mapGeneratedWorkout(data, preparation) {
     data?.stimulus?.target_region ??
     preparation?.region ??
     null;
+  const preferredRegions = data?.meta?.daily_preferred_regions;
 
   return {
     sessionId: data.session_id,
     backendVersion:
       data.version ?? null,
-    title:
-      targetRegion &&
+    title: preferredRegions?.length > 1
+      ? 'Séance multizone'
+      : targetRegion &&
       targetRegion !== 'AUTO'
         ? targetRegion
         : 'Full Body',
@@ -1384,6 +1386,7 @@ function mapGeneratedWorkout(data, preparation) {
       data?.meta?.safety_adaptation ??
       null,
     preparationSnapshot: {
+      ...preparation,
       duration:
         preparation?.duration ?? 45,
       equipment:
@@ -1396,8 +1399,10 @@ function mapGeneratedWorkout(data, preparation) {
         preparation?.painZones?.length > 0
           ? preparation.painZones
           : ['Aucune'],
-      region:
-        preparation?.region ?? null,
+      environmentCode: data?.meta?.environment_code ?? preparation?.environmentCode,
+      ...(Array.isArray(preferredRegions)
+        ? dailyRegionPatch(preferredRegions)
+        : { region: preparation?.region ?? null }),
     },
     blocks,
     rawBlocks: backendBlocks,
@@ -2045,7 +2050,7 @@ export async function reloadWorkoutSession({
   const { data, error } = await supabase
     .from('workout_sessions')
     .select(
-      'id, status, generated_workout, planning_context_json, started_at, started_local_date, wod_revealed_at, wod_started_at, format_change_count, context_recalculation_count'
+      'id, status, generated_workout, planning_context_json, started_at, started_local_date, wod_revealed_at, wod_started_at, format_change_count, context_recalculation_count, duration_minutes, readiness, available_equipment, injured_zones, planned_environment_code, planned_surface_code'
     )
     .eq('id', sessionId)
     .single();
@@ -2064,6 +2069,24 @@ export async function reloadWorkoutSession({
   // preference snapshot on every reload, not just from transient check-in state.
   const composerPreferences = data.generated_workout.meta?.composer_preferences
     ?? composerSessionPreferences(data.planning_context_json);
+  const dailyRegions = data.planning_context_json?.daily_preferred_regions
+    ?? data.generated_workout.meta?.daily_preferred_regions;
+  const place = data.planning_context_json?.place_context;
+  const restoredCheckin = dailyRegions?.length > 1 ? {
+    ...preparationSnapshot,
+    ...dailyRegionPatch(dailyRegions),
+    duration: data.duration_minutes ?? preparationSnapshot?.duration,
+    readiness: ({ low: 4, normal: 6, high: 8 })[data.readiness]
+      ?? (Number(data.readiness) || preparationSnapshot?.readiness),
+    equipment: data.available_equipment ?? preparationSnapshot?.equipment,
+    painZones: data.injured_zones ?? preparationSnapshot?.painZones,
+    environmentCode: data.planned_environment_code,
+    surfaceCode: data.planned_surface_code,
+    outdoorPlaceCode: place?.place_code ?? preparationSnapshot?.outdoorPlaceCode,
+    runningAllowed: data.planning_context_json?.running_allowed ?? preparationSnapshot?.runningAllowed,
+    reliableDistance: data.planning_context_json?.reliable_distance ?? preparationSnapshot?.reliableDistance,
+    progressionIntent: data.generated_workout.meta?.progression_intent ?? preparationSnapshot?.progressionIntent,
+  } : preparationSnapshot;
   const mappedWorkout =
     mapGeneratedWorkout(
       {
@@ -2071,6 +2094,7 @@ export async function reloadWorkoutSession({
         meta: {
           ...(data.generated_workout.meta ?? {}),
           ...(composerPreferences ? { composer_preferences: composerPreferences } : {}),
+          ...(Array.isArray(dailyRegions) ? { daily_preferred_regions: dailyRegions } : {}),
         },
         session_id: sessionId,
         status:
@@ -2078,7 +2102,7 @@ export async function reloadWorkoutSession({
           data.generated_workout.status ??
           'generated',
       },
-      preparationSnapshot ?? {}
+      restoredCheckin ?? {}
     );
 
   let enriched =

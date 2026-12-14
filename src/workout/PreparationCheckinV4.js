@@ -617,7 +617,7 @@ export default function PreparationCheckinV4() {
       duration,
       readiness: readinessOption.value,
       equipment,
-      region: focus,
+      ...(todayComposer ? { region: focus } : dailyRegionPatch(preferredRegions)),
       environmentCode,
       ...(environmentCode === 'OUTDOOR'
         ? { surfaceCode: effectiveOutdoorSurface }
@@ -822,12 +822,10 @@ export default function PreparationCheckinV4() {
           <Text accessibilityRole="header" style={styles.sectionTitle}>Qu’est-ce qu’on travaille ?</Text>
           <Text style={styles.focusHelp}>{todayComposer
             ? 'Zones de ta séance planifiée · Modifiables dans Ma semaine.'
-            : 'Optionnel · Haut du corps et jambes peuvent être associés.'}</Text>
+            : 'Optionnel · Tu peux sélectionner plusieurs zones.'}</Text>
           <ComposerMuscleSelector values={preferredRegions} onChange={(regions) => updatePreparation(dailyRegionPatch(regions))}
-            regionToggle={toggleDailyRegion} readOnly={Boolean(todayComposer)}
+            regionToggle={toggleDailyRegion} readOnly={Boolean(todayComposer)} showExtendedMuscles={!todayComposer}
             colors={colors} fontFamilies={{ ...MANROPE, medium: MANROPE.semiBold }} use3D character={mannequinCharacter} isDark={isDark} stacked />
-          {!todayComposer && preferredRegions.includes('Upper') && preferredRegions.includes('Lower')
-            ? <Text style={styles.focusHelp}>UGEROD préparera une séance corps entier.</Text> : null}
         </View>
 
         <View style={styles.editorialSection} onLayout={event=>{painSectionY.current=event.nativeEvent.layout.y;}}>
