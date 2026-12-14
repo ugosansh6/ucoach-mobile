@@ -1,0 +1,32 @@
+index,"UGEROD — MATÉRIEL, CHARGES & PRESCRIPTION",Unnamed: 1,Unnamed: 2,Unnamed: 3
+0,Cadrage fonctionnel · 14 décembre 2026 · Audit en lecture seule · Aucun développement,,,
+1,,,,
+2,Indicateur,Coach actif,Non activé,Total
+3,Sémantique numérique présente,51,33,84
+4,Contrat élastique présent,12,0,12
+5,Autres candidats à qualifier,56,19,75
+6,Hors premier lot,241,31,272
+7,Total référentiel,360,83,443
+8,Total ciblé audit charges,119,52,171
+9,,,,
+10,Règles de lecture,Constat / proposition,Portée,Statut
+11,C / N,Coach et manuel : même état dans ce snapshot,"360 oui, 83 non",Vérifié en base
+12,Groupes matériel,groupe:IDxquantité ; ? = optionnel,"Groupes alternatifs ; au sein du groupe, exigences conjointes",Source réelle
+13,Sémantique,ID:scope:expected_implement_count:S/N,S = symmetric_load true ; N = false,Source réelle
+14,Contrat présent,N’est pas une preuve de prescription intégrée,"Tester solveur, route et Player",À qualifier
+15,Affichage cible,"Exemples proposés, pas des prescriptions personnelles",Aucune valeur d’exemple n’est un poids recommandé,Proposition
+16,Hors premier lot,Aucun signal au filtre initial ; pas une preuve d’absence de lest,Conserver doses et vérifier variantes,À contrôler
+17,Données,Référentiel public.exercises + exigences + sémantiques + bandes,Snapshot de production du 14/12/2026,Lecture seule
+18,Code,https://github.com/ugosansh6/ucoach-mobile/tree/e3cb7eb8c4ce09c0c0200af785dc4e3b7048efd7,Branche ux-navigation-coach-v1,Consulté
+19,Équipement par lieu,Maison détaillée ; Box/Salle/Extérieur disponibilité + quantité,Évolution de l’inventaire par lieu à cadrer,Vérifié
+20,Limite,Les 6 fixtures ne sont pas un test de génération complète,Aucun compte ni séance modifiés,Lecture seule
+21,,,,
+22,,,,
+23,Lot,Objectif,Priorité,Condition
+24,L0,Contrat matériel et définition de la charge,P0,Valider la convention barre / machine / assistance
+25,L1,56 mouvements actifs avec suivi load sans sémantique,P1,Audit des routes alternatives ; correction ciblée
+26,L2,51 charges + 12 résistances actives déjà déclarées,P1,"Vérifier compatibilité, prescription, suivi et affichage"
+27,L3,Inventaire et charges par environnement,P1,Reprise legacy ; aucune saisie exhaustive obligatoire en salle
+28,L4,"UX catalogue, panneaux et Player",P2,Contrat stabilisé ; pas de rupture du parcours
+29,L5,52 candidats non activés,P3,Préparer les métadonnées ; aucune activation implicite
+30,L6,Recette et migration,P0 transversal,Tests bout en bout ; pas de production sans validation

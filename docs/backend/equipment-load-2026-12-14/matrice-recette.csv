@@ -1,0 +1,27 @@
+index,ID,Périmètre,Exercice(s),Cas de test,Résultat attendu / observé,Statut
+0,T01,Barre,EX487,"Barre 15 kg, inventaire réglable 15–250, palier 2,5, capacité 200",Résolution 200 kg total,PASS résolveur SQL (fixture synthétique)
+1,T02,Barre,EX487,"Barre 20 kg, inventaire réglable 20–250, palier 2,5, capacité 150",Résolution 150 kg total,PASS résolveur SQL (fixture synthétique)
+2,T03,Haltères,EX308,2 haltères 10 kg + banc ; capacité 12 kg par haltère,"10 kg par haltère, total 20 kg",PASS compatibilité + résolveur SQL
+3,T04,Haltères,EX308,1 haltère 10 kg et 1 de 15 kg + banc ; capacité 15 kg,Incompatible ; aucune charge confirmée,PASS compatibilité + résolveur SQL
+4,T05,Métadonnées,EX531,"Barre et rack, capacité 100 kg",Compatibilité vraie mais résolution non confirmée (sémantique absente),Écart reproduit — SQL
+5,T06,Capacité inconnue,EX487,"Inventaire confirmé, capacité non confirmée",Pas de charge numérique confirmée,PASS résolveur SQL
+6,T07,Disques réels,EX487,"Barre 15 kg + deux disques de 20 + deux de 10 + deux de 2,5","80 kg réalisables avec tous les disques ; 60 kg réalisables (20 + 2,5 kg par côté) ; 65 kg non réalisables. Ne proposer que les combinaisons réelles.",À développer / tester
+7,T08,Disques réels,EX487,Deux barres 15/20 kg et stock commun de disques,Ne pas additionner le stock deux fois ; choix de barre explicite,À tester
+8,T09,Haltères réglables,EX118,"Deux 5–25 kg par paliers 2,5 kg ; plafond confirmé 18 kg","17,5 kg/haltère au plus ; valeurs disponibles uniquement",À tester
+9,T10,Paires / alternatives,EX541,Deux haltères identiques ; au moins un support valide,Un groupe d’exigences complet ; pas besoin de tous les supports,À tester
+10,T11,Résistance,EX067 / EX135,"Niveaux léger, moyen, fort ; même objectif de progression",Assistance diminuée / résistance augmentée selon règle active et disponibilité,À tester
+11,T12,Machine assistée,EX624 / EX625,Prescription d’assistance vs charge,Affichage Assistance en kg ; ne pas mélanger capacité de charge ; flags inchangés,"À tester, sans activer"
+12,T13,Poulie,EX652 / GYM010,Deux piles indépendantes vs pile unique,"Portée explicitement validée, aucune conversion arbitraire",À tester
+13,T14,Smith / Landmine,GYM026 / EX632,Charge ajoutée ou indiquée selon équipement,Convention stable et historisée ; pas de fusion barre libre,À tester
+14,T15,Traîneau,EX507 / EX574,Charge ajoutée + surface + distance,"Prescription, saisie réelle et historique avec convention cohérente",À tester
+15,T16,Chargé et alterné,EX586 / EX061,"2 × 10 kg, répétitions alternées ou par côté",Pas de doublement de charge ou de volume ; respecter ticket 48,À tester
+16,T17,Porté,EX301 / EX576,Charge par objet + distance/temps,Transport et suivi des deux unités ; pas de perte de charge,À tester
+17,T18,Inventaire inconnu,GYM001 / EX487,Salle/Box avec poids non renseignés,Pas de prescription numérique inventée ; choix utilisateur et suivi possibles ; logique existante auditée,À tester
+18,T19,Environnement,EX487 / EX308,"Maison 15 kg, Box 20 kg ; même compte",Isolation inventaire ; pas de réutilisation de poids incompatible,À tester
+19,T20,Parcours complet,Tous candidats actifs,"Aujourd’hui, Ma semaine, Skill/WOD/Salle/Outdoor, swap, reprise, historique","Même portée, même unité, prescrit distinct du réel ; pas de régression de dose",À tester
+20,T21,Interface,Catalogue,"Déplier catégories, ouvrir panneau latéral, éditer charges, fermer","Même scroll, recherche, catégories ouvertes et brouillon ; pas de navigation",À tester
+21,T22,Interface,Catalogue / Préparation / Ma semaine,Équipement enregistré puis sélectionné pour séance,Contour kaki permanent ; point orange séance ; pas d’aplat ; accessible en clair/sombre,À tester
+22,T23,Migration,Inventaires existants,Ancien min/max/palier ; charge inconnue ; historique ancien,"Conserver données, marquer source héritée, pas de conversion implicite",À tester
+23,T24,Routines / sans charge,EX009 / EX087 / EX501 + routines,"Prescriptions sans charge, routine indépendante",Aucun nouveau champ obligatoire ni changement de dosage,À tester
+24,T25,Sécurité / échec,Tous,Aucune charge réalisable ; équipement retiré ; douleur ; fatigue,Aucune charge inventée ; choix sûr/repli ou remplacement compatible ; garder garde-fous,À tester
+25,T26,Confidentialité,Inventaire,"Deux comptes, quatre lieux ; erreurs accès",RLS et propriétaire ; pas de fuite ni écrasement croisé,À tester
