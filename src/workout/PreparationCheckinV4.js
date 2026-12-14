@@ -207,16 +207,25 @@ function ChoiceChip({ label, selected, onPress, styles, colors, icon = null }) {
   );
 }
 
-function EquipmentChoice({ item, selected, onPress, colors, styles }) {
+function EquipmentChoice({ item, selected, onPress, colors, styles, preview = false }) {
   return (
-    <Pressable accessibilityRole="checkbox" accessibilityState={{checked:selected}}
-      accessibilityLabel={item.detail?item.name+', '+item.detail:item.name}
+    <Pressable accessibilityRole={preview?'button':'checkbox'} accessibilityState={preview?{selected}:{checked:selected}}
+      accessibilityLabel={(item.detail?item.name+', '+item.detail:item.name)+(preview?', modifier la sélection':'')}
       onPress={onPress} style={({ pressed }) => [styles.equipmentChoice,
         selected && styles.equipmentChoiceSelected, pressed && styles.pressed]}>
       <Text style={[styles.equipmentChoiceTitle, selected && {color:colors.textOnAccent}]}>{item.name}</Text>
       {item.detail ? <Text style={[styles.equipmentChoiceDetail,selected&&{color:colors.textOnAccent}]}>{item.detail}</Text> : null}
     </Pressable>
   );
+}
+
+function EquipmentGrid({ items, equipment, onPress, styles, colors, preview = false }) {
+  return Array.from({length:Math.ceil(items.length/3)},(_,index)=>items.slice(index*3,index*3+3)).map(row=>
+    <View key={row[0].id} style={styles.equipmentGrid}>
+      {row.map(item=><EquipmentChoice key={item.id} item={item} selected={equipment.includes(item.name)}
+        onPress={()=>onPress(item.name)} styles={styles} colors={colors} preview={preview}/>)}
+      {Array.from({length:3-row.length},(_,index)=><View key={'empty-'+index} style={styles.equipmentSpacer} accessible={false}/>)}
+    </View>);
 }
 
 function SheetShell({ visible, title, onClose, children, styles, colors, footer = null }) {
@@ -302,6 +311,9 @@ export default function PreparationCheckinV4() {
   const selectedEquipmentCount = equipment.filter(name => name !== 'Poids du corps').length;
   const equipmentPreview = dailyEquipmentPreview(equipment);
   const bodyweightSelected = equipment.length === 1 && equipment[0] === 'Poids du corps';
+  const retainedEquipment = bodyweightSelected
+    ? [{id:'bodyweight',name:'Poids du corps',detail:null}]
+    : referenceEquipment.filter(item=>equipment.includes(item.name));
   const allEquipmentSelected = referenceEquipment.length > 0 &&
     referenceEquipment.every(item => equipment.includes(item.name)) && selectedEquipmentCount === referenceEquipment.length;
   const focus = preparation?.region ?? null;
@@ -750,12 +762,14 @@ export default function PreparationCheckinV4() {
             <ExpoImage source={EQUIPMENT_PHOTO} style={styles.equipmentPhoto} contentFit="cover" accessible={false}/>
             <View style={styles.flexOne}>
               <Text style={styles.equipmentSummaryTitle}>{equipmentSummary}</Text>
-              {equipmentPreview?<Text style={styles.equipmentPreview}>{equipmentPreview}</Text>:null}
-              <Text style={styles.focusHelp}>{selectedEquipmentCount}/{referenceEquipment.length} équipements sélectionnés</Text>
+               <Text style={styles.focusHelp}>{selectedEquipmentCount}/{referenceEquipment.length} équipements sélectionnés</Text>
               <Text style={[styles.equipmentStatus,{color:equipmentConfirmed?colors.accent:colors.secondaryAccent}]}>{equipmentConfirmed?'Modifier':'À confirmer'}</Text>
             </View>
             <Ionicons name={equipmentExpanded?'chevron-up':'chevron-down'} size={21} color={colors.textSecondary}/>
           </Pressable>
+          {!equipmentExpanded && !equipmentLoading && !equipmentError && !equipmentNeedsLogin && equipmentLoadedEnvironment===environmentCode && retainedEquipment.length>0?
+            <EquipmentGrid items={retainedEquipment} equipment={equipment} onPress={()=>setEquipmentExpanded(true)}
+              styles={styles} colors={colors} preview/>:null}
           {equipmentExpanded?<View style={styles.equipmentExpanded}>
             {equipmentLoading?<ActivityIndicator color={colors.accent}/>:equipmentNeedsLogin||equipmentError?
               <Pressable onPress={()=>loadEquipment(environmentCode)} style={styles.errorRow}>
@@ -773,12 +787,8 @@ export default function PreparationCheckinV4() {
                     <Text style={[styles.quickButtonText,allEquipmentSelected&&styles.quickButtonTextSelected]}>Tout mon matériel</Text>
                   </Pressable>
                 </View>
-                {referenceEquipment.length?Array.from({length:Math.ceil(referenceEquipment.length/3)},(_,index)=>referenceEquipment.slice(index*3,index*3+3)).map(row=>
-                  <View key={row[0].id} style={styles.equipmentGrid}>
-                    {row.map(item=><EquipmentChoice key={item.id} item={item} selected={equipment.includes(item.name)}
-                      onPress={()=>toggleEquipment(item.name)} styles={styles} colors={colors}/>)}
-                    {Array.from({length:3-row.length},(_,index)=><View key={'empty-'+index} style={styles.equipmentSpacer} accessible={false}/>)}
-                  </View>):<Text style={styles.focusHelp}>Aucun matériel enregistré pour ce lieu.</Text>}
+                {referenceEquipment.length?<EquipmentGrid items={referenceEquipment} equipment={equipment}
+                  onPress={toggleEquipment} styles={styles} colors={colors}/>:<Text style={styles.focusHelp}>Aucun matériel enregistré pour ce lieu.</Text>}
                 <Pressable accessibilityRole="button" onPress={()=>router.push({
                   pathname:'/profile/equipment',params:{returnTo:'/workout/preparation',environment:environmentCode,view:'categories'}
                 })} style={styles.inlineLink}>
@@ -1027,7 +1037,6 @@ function createStyles(colors) {
     equipmentSummaryRow:{minHeight:88,flexDirection:'row',alignItems:'center',gap:12,padding:9,borderRadius:12,borderWidth:1,borderColor:colors.border,backgroundColor:colors.surface},
     equipmentPhoto:{width:72,height:72,borderRadius:8},
     equipmentSummaryTitle:{fontFamily:MANROPE.bold,fontSize:15,lineHeight:21,color:colors.text},
-    equipmentPreview:{fontFamily:MANROPE.medium,fontSize:13,lineHeight:18,color:colors.text,marginTop:3},
     equipmentStatus:{fontFamily:MANROPE.semiBold,fontSize:12,lineHeight:17,marginTop:4},
     equipmentExpanded:{gap:8},
     energyRow:{flexDirection:'row',gap:8},
