@@ -13,6 +13,7 @@ import {
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -23,7 +24,8 @@ import {
   getW4ProgressionIntelligence,
 } from '../../src/services/progressionDataService';
 
-const backgroundImage = require('../../assets/backgrounds/welcome-default.jpg');
+import { useUgerodTheme } from '../../src/contexts/UgerodThemeContext';
+import { SUCCESS_PHOTOS } from '../../src/utils/editorialPhotos';
 const brandIcon = require('../../assets/branding/ugerod-icon.png');
 
 function experienceLabel(value) {
@@ -437,6 +439,10 @@ function LinkCard({ icon, eyebrow, title, text, onPress, accent = 'blue' }) {
 }
 
 export default function ProgressionScreen() {
+  const { isDark } = useUgerodTheme();
+  const { width: screenWidth } = useWindowDimensions();
+  const backgroundImage = isDark ? SUCCESS_PHOTOS.dark : SUCCESS_PHOTOS.light;
+  const photoHeight = Math.min(480, Math.round(screenWidth * 2 / 3));
   const [progression, setProgression] = useState(null);
   const [coachOpportunitySnapshot, setCoachOpportunitySnapshot] = useState(null);
   const [w4Intelligence, setW4Intelligence] = useState(null);
@@ -515,7 +521,7 @@ export default function ProgressionScreen() {
 
   return (
     <View style={styles.screen}>
-      <ImageBackground source={backgroundImage} resizeMode="cover" style={styles.background}>
+      <ImageBackground source={backgroundImage} resizeMode="contain" imageStyle={{width:'100%',height:photoHeight,top:0,bottom:undefined}} style={styles.background}>
         <View style={styles.darkOverlay} />
         <LinearGradient
           colors={['rgba(7,9,12,0.34)', 'rgba(7,9,12,0.70)', 'rgba(7,9,12,0.97)', 'rgba(7,9,12,1)']}

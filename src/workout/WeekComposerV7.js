@@ -6,6 +6,7 @@ import { selectableOutdoorPlaces, terrainOptionsForPlace } from '../constants/ou
 import { frameOutdoorPlace, frameSurfaceValid, frameCanContinue, frameSelectPlace, frameSelectSurface, frameSurfaceLabel } from '../utils/composerFrame';
 import { Image as ExpoImage } from 'expo-image';
 import {DurationControl,PhotoChoiceGrid} from '../components/creation/CreationFrameControls';
+import {ENVIRONMENT_PHOTOS,EQUIPMENT_PHOTO} from '../utils/editorialPhotos';
 import { COMPOSER_OUTDOOR_VERSION, composerOutdoorContext } from '../utils/composerOutdoor';
 import ComposerExercisePickerPage from './ComposerExercisePickerPage';
 import { pickerEquipmentMatches, pickerAddSessionEquipment } from '../utils/composerPickerPresentation';
@@ -105,13 +106,8 @@ const darkBrandIcon = require('../../assets/branding/ugerod-icon.png');
 const lightBrandIcon = require('../../assets/branding/LOGO VERSION NOIR.png');
 
 const DURATIONS = [20, 30, 45, 60, 75, 90];
-const FRAME_EQUIPMENT_PHOTO = require('../../assets/composer-environments/equipment.webp');
-const FRAME_PHOTOS = {
-  HOME: require('../../assets/composer-environments/home.webp'),
-  BOX: require('../../assets/composer-environments/box.webp'),
-  GYM: require('../../assets/composer-environments/salle2.png'),
-  OUTDOOR: require('../../assets/composer-environments/outdoor.webp'),
-};
+const FRAME_EQUIPMENT_PHOTO = EQUIPMENT_PHOTO;
+const FRAME_PHOTOS = ENVIRONMENT_PHOTOS;
 const ENVIRONMENTS = [
   { code: 'HOME', label: 'Maison', icon: 'home-outline' },
   { code: 'BOX', label: 'Box', icon: 'fitness-outline' },

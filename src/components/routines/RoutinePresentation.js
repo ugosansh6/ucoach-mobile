@@ -22,7 +22,7 @@ import ExerciseArtwork from '../exercises/ExerciseArtwork';
 import CategoryNavigation from '../navigation/CategoryNavigation';
 import CoverArtwork from '../covers/CoverArtwork';
 import CoverChangeButton from '../covers/CoverChangeButton';
-import {ROUTINE_PHOTOS} from '../../utils/personalCoverPresets';
+import {routinePhoto,routinePhotos} from '../../utils/editorialPhotos';
 import RoutineGoalEditor from './RoutineGoalEditor';
 import {intervalFormatPreview,changeFormatCounter} from './routineFormatPreview';
 import {intervalConfiguration,intervalExerciseCaption,reorderIntervalExercises,intervalDropTarget,circuitConfiguration,circuitPositionLabel,seriesConfiguration,seriesVisualSet,seriesSequenceLayout,seriesTileLabel} from './routineIntervalConfiguration';
@@ -278,7 +278,7 @@ function RoutineExerciseInstructions({exerciseId,catalogue}){
 const libraryCategories=[{code:'',label:'Toutes'},{code:'MOBILITY',label:'Mobilité'},{code:'CORE',label:'Gainage'},{code:'PHYSIO',label:'Kiné'},{code:'CONDITIONING',label:'Conditioning'}];
 
 export function RoutineList({rows,loading,checkpoint,busy,coverLibrary,onOpen,onStart,onEdit,onCopy,onArchive}){
- const {colors:c}=useUgerodTheme(),s=theme(c);
+ const {colors:c,isDark}=useUgerodTheme(),s=theme(c);
  const [category,setCategory]=useState(''),[menuId,setMenuId]=useState(null);
  const visible=rows.filter(row=>!category||row.category===category);
  if(loading)return <ActivityIndicator color={c.accent}/>;
@@ -292,7 +292,7 @@ export function RoutineList({rows,loading,checkpoint,busy,coverLibrary,onOpen,on
    return <View key={row.id} style={{backgroundColor:c.surface,borderRadius:16,borderWidth:1,borderColor:c.border,overflow:'hidden'}}>
     <View style={{backgroundColor:'#151D17',position:'relative'}}>
      <Pressable accessibilityRole="button" accessibilityLabel={'Voir '+row.name} disabled={busy} onPress={()=>action(onOpen,row)} style={({pressed})=>({minHeight:172,justifyContent:'flex-end',paddingTop:58,paddingHorizontal:15,paddingBottom:15,opacity:pressed?0.86:1})}>
-      <CoverArtwork entry={coverLibrary?.get("routine",row.id)} defaultPhoto={ROUTINE_PHOTOS[row.category]??ROUTINE_PHOTOS.MOBILITY}/>
+      <CoverArtwork entry={coverLibrary?.get("routine",row.id)} defaultPhoto={routinePhoto(row.category,isDark)}/>
       <LinearGradient colors={['rgba(8,13,10,0.12)','rgba(8,13,10,0.62)','rgba(8,13,10,0.95)']} style={StyleSheet.absoluteFillObject} pointerEvents="none"/>
       <View style={{gap:3}}>
        <Text style={{...s.eyebrow,color:c.secondaryAccent}}>{ROUTINE_CATEGORIES[row.category]?.toUpperCase()}</Text>
@@ -401,7 +401,7 @@ export function RoutineDetail({routine,catalogue,ownerId,busy,coverLibrary,onEdi
  const mechanic=isBlockTabata(routine)?'Tabata '+routine.parameters.blocks:routine.mechanic==='SETS_REPS'?'Séries & maintien':routine.mechanic==='HIIT'?'Intervalles':ROUTINE_MECHANICS[routine.mechanic];
  return <View style={{gap:18}}>
   <View style={{borderRadius:16,overflow:'hidden',backgroundColor:'#151D17',minHeight:180,justifyContent:'flex-end',paddingTop:58,paddingHorizontal:15,paddingBottom:15}}>
-   <CoverArtwork entry={coverLibrary?.get("routine",routine.id)} defaultPhoto={ROUTINE_PHOTOS[routine.category]??ROUTINE_PHOTOS.MOBILITY}/>
+   <CoverArtwork entry={coverLibrary?.get("routine",routine.id)} defaultPhoto={routinePhoto(routine.category,isDark)}/>
    <LinearGradient colors={['rgba(8,13,10,0.12)','rgba(8,13,10,0.62)','rgba(8,13,10,0.95)']} style={StyleSheet.absoluteFillObject} pointerEvents="none"/>
    <View style={{gap:4}}>
     <Text style={{...s.eyebrow,color:c.secondaryAccent}}>{ROUTINE_CATEGORIES[routine.category]?.toUpperCase()}</Text>
@@ -413,7 +413,7 @@ export function RoutineDetail({routine,catalogue,ownerId,busy,coverLibrary,onEdi
     <Text style={{...s.muted,color:'#E0E5DB'}}>{mechanic}</Text>
    </View>
    {coverLibrary&&ownerId?<CoverChangeButton library={coverLibrary} kind="routine" contentId={routine.id}
-    defaultPhoto={ROUTINE_PHOTOS[routine.category]??ROUTINE_PHOTOS.MOBILITY}
+    defaultPhoto={routinePhoto(routine.category,isDark)}
     disabled={busy} style={{position:'absolute',top:10,right:10}}/>:null}
   </View>
   <View style={{gap:10}}>
@@ -1008,7 +1008,7 @@ function RoutineFinalization({draft,catalogue,busy,patch,open,complete,creating,
 export function RoutineEditor({draft,busy,patch,changeExercise,move,addPersonal,openCatalogue,closeCatalogue,save,catalogue,onReveal,editing=false,creating=!editing,editorBackRef,
  suggestionRows,suggestionOwner,suggestionCatalogueReady,suggestionCatalogueError,onOpenSuggestions,onAddSuggestion,routineScrollRef,routineScrollMetrics,onTabataDragActive,
 }){
- const {colors:c}=useUgerodTheme(),s=theme(c);
+ const {colors:c,isDark}=useUgerodTheme(),s=theme(c);
  const [nav,setNav]=useState(()=>initialRoutineEditorState(editing));
  const [expanded,setExpanded]=useState(null),[issue,setIssue]=useState('');
  const [formatInfo,setFormatInfo]=useState(false);
@@ -1016,7 +1016,6 @@ export function RoutineEditor({draft,busy,patch,changeExercise,move,addPersonal,
  const [coachPicked,setCoachPicked]=useState([]),[selectionOpen,setSelectionOpen]=useState(false);
  const [detail,setDetail]=useState(null),[detailLoading,setDetailLoading]=useState(null);
  const detailRequest=useRef(0);
- const {isDark}=useUgerodTheme();
  const layouts=useRef({}),pending=useRef(null),activeRef=useRef(nav.active);
  const interval=isIntervalRoutine(draft.mechanic),count=draft.exercises.length,p=draft.parameters??{};
  const previousCount=useRef(count);
@@ -1054,7 +1053,7 @@ export function RoutineEditor({draft,busy,patch,changeExercise,move,addPersonal,
  const planned=Number(draft.planned_minutes);
  const updateFormatParameter=(key,value)=>{patch({parameters:{...p,[key]:value}});setIssue('');};
  const sections=[
- <View key="category" style={{gap:12}}><PhotoChoiceGrid items={routineCategories} photos={ROUTINE_PHOTOS} value={draft.category} onChange={selectCategory} colors={c} disabled={busy} reselect selectionStyle="routine"/></View>,
+ <View key="category" style={{gap:12}}><PhotoChoiceGrid items={routineCategories} photos={routinePhotos(isDark)} value={draft.category} onChange={selectCategory} colors={c} disabled={busy} reselect selectionStyle="routine"/></View>,
  <View key="duration" style={{gap:12}}><DurationControl value={Number(draft.planned_minutes)||15} durations={ROUTINE_DURATION_VALUES} onChange={value=>{patch({planned_minutes:String(value)});setIssue('');}} colors={c} showTitle={false} accessibilityLabel="Durée de la routine" colorForValue={(_,colors)=>colors.text}/><Text style={s.muted}>30 minutes maximum.</Text><Button title="Continuer" icon="arrow-down-outline" primary disabled={busy} onPress={()=>proceed()}/></View>,
  <View key="format" style={{gap:12}}>
  <MechanicCarousel value={shownMechanic} onChange={selectMechanic} colors={c} disabled={busy} parameters={p} compact/>

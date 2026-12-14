@@ -1,11 +1,7 @@
 import {PROGRAM_COVER_PRESETS} from './programCovers';
 
-export const ROUTINE_PHOTOS={
- MOBILITY:require('../../assets/routine-categories/mobility.webp'),
- CORE:require('../../assets/routine-categories/core.webp'),
- PHYSIO:require('../../assets/routine-categories/physio.webp'),
- CONDITIONING:require('../../assets/routine-categories/conditioning.webp'),
-};
+import {ROUTINE_PHOTOS} from './editorialPhotos';
+export {ROUTINE_PHOTOS};
 const categoryPresets=[
  {id:'routine-mobility',label:'Mobilité',source:ROUTINE_PHOTOS.MOBILITY},
  {id:'routine-core',label:'Gainage',source:ROUTINE_PHOTOS.CORE},
