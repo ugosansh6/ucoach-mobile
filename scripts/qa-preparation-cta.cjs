@@ -18,11 +18,12 @@ assert.match(prep,/<DurationControl[\s\S]*?value=\{duration\}[\s\S]*?updatePrepa
 assert.match(prep,/<ComposerMuscleSelector values=\{preferredRegions\} onChange=\{\(regions\) => updatePreparation\(dailyRegionPatch\(regions\)\)\}[^>]*regionToggle=\{toggleDailyRegion\} readOnly=\{Boolean\(todayComposer\)\}[^>]*use3D character=\{mannequinCharacter\} isDark=\{isDark\} stacked/);
 assert.match(prep,/readDailyRegions\(preparation\)/);
 assert.match(prep,/dayPreferredRegions: null/);
-assert.match(prep,/region: focus,/);
-assert.match(prep,/UGEROD préparera une séance corps entier/);
+assert.match(prep,/todayComposer \? \{ region: focus \} : dailyRegionPatch\(preferredRegions\)/);
+assert.doesNotMatch(prep,/UGEROD préparera une séance corps entier/);
 const generation=fs.readFileSync(path.join(__dirname,'../src/services/workoutGenerationService.js'),'utf8');
 assert.match(generation,/target_region: preparation\?\.region \?\? null/);
-assert.match(generation,/p_target_region: preparation\?\.region \?\? null/);
+assert.match(generation,/preferred_regions: regions/);
+assert.match(generation,/p_preferred_regions: regions/);
 assert.match(prep,/profile\?\.gender === 'female' \? 'female' : 'male'/);
 const selector=fs.readFileSync(path.join(__dirname,'../src/workout/ComposerMuscleSelector.js'),'utf8');
 assert.match(selector,/use3D = false/);

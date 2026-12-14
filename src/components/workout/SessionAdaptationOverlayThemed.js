@@ -14,7 +14,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { spacing } from '../../constants';
 import { useUgerodTheme } from '../../contexts/UgerodThemeContext';
 import { useWorkout } from '../../contexts/WorkoutContext';
-import { generateWorkoutSession } from '../../services/workoutService';
+import { generateWorkoutSession as generateLegacyWorkoutSession } from '../../services/workoutService';
+import { generateWorkoutSession } from '../../services/workoutGenerationService';
+import { COMPOSER_REGION_LABELS } from '../../utils/composerPreferences';
 
 function normalizeBlock(value) {
   return value === 'warm_up' ? 'warmup' : value ?? null;
@@ -40,9 +42,11 @@ function getProtectedExerciseIds(workout) {
 
 function buildPreparationSnapshot(preparation, workout) {
   const snapshot = workout?.preparationSnapshot ?? {};
+  const multizone = snapshot.dayPreferredRegions?.length > 1;
   return {
+    ...(multizone ? snapshot : {}),
     duration:
-      preparation?.duration ?? snapshot?.duration ?? workout?.plannedDuration ?? 45,
+      (multizone ? snapshot.duration : preparation?.duration) ?? snapshot?.duration ?? workout?.plannedDuration ?? 45,
     equipment:
       preparation?.equipment?.length > 0
         ? preparation.equipment
@@ -56,7 +60,7 @@ function buildPreparationSnapshot(preparation, workout) {
         : snapshot?.painZones?.length > 0
           ? snapshot.painZones
           : ['Aucune'],
-    region: null,
+    region: multizone ? snapshot.region : null,
   };
 }
 
@@ -83,7 +87,9 @@ export default function SessionAdaptationOverlayThemed() {
     setError('');
 
     try {
-      const generated = await generateWorkoutSession(nextPreparation, {
+      const generate = nextPreparation.dayPreferredRegions?.length > 1
+        ? generateWorkoutSession : generateLegacyWorkoutSession;
+      const generated = await generate(nextPreparation, {
         forceRecalculateStarted: true,
         protectedSessionExerciseIds: getProtectedExerciseIds(workout),
       });
@@ -98,7 +104,13 @@ export default function SessionAdaptationOverlayThemed() {
 
       if (preparationPatch) updatePreparation(preparationPatch);
       setGeneratedWorkoutPreservingProgress(generated);
-      setVisible(false);
+      const missing = (generated.safetyAdaptation?.missing_preferred_regions ?? [])
+        .map((region) => COMPOSER_REGION_LABELS[region]).filter(Boolean);
+      if (missing.length) {
+        setError('Après l’ajustement, ces zones ne sont plus couvertes · ' + missing.join(', ') + '.');
+      } else {
+        setVisible(false);
+      }
     } catch (adaptationError) {
       setError(
         adaptationError instanceof Error

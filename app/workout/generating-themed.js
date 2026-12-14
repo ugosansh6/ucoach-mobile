@@ -23,6 +23,7 @@ import {
   replaceWorkoutSessionByUser,
 } from '../../src/services/workoutGenerationService';
 import { hasPlayableSessionBlocks, resolveControlResumeSessionId } from '../../src/utils/playerSessionHydration';
+import { readDailyRegions } from '../../src/utils/composerPreferences';
 
 const darkBrandIcon = require('../../assets/branding/ugerod-icon.png');
 const lightBrandIcon = require('../../assets/branding/LOGO VERSION NOIR.png');
@@ -153,10 +154,13 @@ export default function GeneratingThemedScreen() {
       setElapsedSeconds(0);
 
       try {
+        const replaceWithMix = !composerPlanItemId && readDailyRegions(preparation).length > 1;
         if (newSessionRequested && existingWorkoutActive && workout?.sessionId) {
-          await replaceWorkoutSessionByUser(workout.sessionId, {
-            allowStarted: existingWorkoutStarted,
-          });
+          if (!replaceWithMix) {
+            await replaceWorkoutSessionByUser(workout.sessionId, {
+              allowStarted: existingWorkoutStarted,
+            });
+          }
         }
 
         const nextWorkout = composerPlanItemId
@@ -168,6 +172,10 @@ export default function GeneratingThemedScreen() {
           : await generateWorkoutSession(preparation, {
               forceRecalculateStarted,
               protectedSessionExerciseIds: newSessionRequested ? [] : protectedSessionExerciseIds,
+              ...(replaceWithMix && newSessionRequested && existingWorkoutActive ? {
+                replaceSessionId: workout.sessionId,
+                replaceStarted: existingWorkoutStarted,
+              } : {}),
             });
         applyGenerationResult(nextWorkout);
       } catch (generationError) {
@@ -236,8 +244,12 @@ export default function GeneratingThemedScreen() {
     setError('');
     setControl(null);
     try {
-      await discardUnstartedWorkoutSession(control.sessionId);
-      const nextWorkout = await generateWorkoutSession(preparation, { protectedSessionExerciseIds: [] });
+      const multizone = readDailyRegions(preparation).length > 1;
+      if (!multizone) await discardUnstartedWorkoutSession(control.sessionId);
+      const nextWorkout = await generateWorkoutSession(preparation, {
+        replaceSessionId: multizone ? control.sessionId : null,
+        protectedSessionExerciseIds: [],
+      });
       applyGenerationResult(nextWorkout);
     } catch (replaceError) {
       setError(replaceError?.message ?? 'Impossible de remplacer la séance précédente.');
@@ -254,8 +266,13 @@ export default function GeneratingThemedScreen() {
     setError('');
     setControl(null);
     try {
-      await replaceWorkoutSessionByUser(control.sessionId, { allowStarted: true });
-      const nextWorkout = await generateWorkoutSession(preparation, { protectedSessionExerciseIds: [] });
+      const multizone = readDailyRegions(preparation).length > 1;
+      if (!multizone) await replaceWorkoutSessionByUser(control.sessionId, { allowStarted: true });
+      const nextWorkout = await generateWorkoutSession(preparation, {
+        replaceSessionId: multizone ? control.sessionId : null,
+        replaceStarted: multizone,
+        protectedSessionExerciseIds: [],
+      });
       applyGenerationResult(nextWorkout);
     } catch (replaceError) {
       setError(replaceError?.message ?? 'Impossible de remplacer la séance commencée.');

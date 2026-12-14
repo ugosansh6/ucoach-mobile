@@ -11,6 +11,22 @@ import {
 import { getCurrentPrimaryGoal } from './goalsService';
 import { getComposerForLocalDate } from './composerService';
 import { composerPreviewIssue } from '../utils/composerPresentation';
+import { COMPOSER_REGION_LABELS, dailyRegionPatch, readDailyRegions } from '../utils/composerPreferences';
+
+function assertDailyRegionCoverage(result) {
+  if (result?.reason === 'EXISTING_AUTHORED_SESSION' || result?.status === 'EXISTING_AUTHORED_SESSION') {
+    throw new Error('Une séance de Ma semaine est déjà prête pour aujourd’hui. Retrouve-la dans Ma semaine.');
+  }
+  if (result?.code !== 'DAILY_MULTI_REGION_COVERAGE_UNAVAILABLE') return;
+  if (['DAILY_MULTI_REGION_SAFETY_CONFLICT', 'UNKNOWN_PHYSICAL_RESTRICTION'].includes(result.reason)) {
+    throw new Error('UGEROD ne peut pas couvrir ces zones en respectant les gênes déclarées.');
+  }
+  const missing = (result?.missing_regions ?? [])
+    .map((region) => COMPOSER_REGION_LABELS[region]).filter(Boolean);
+  throw new Error(missing.length
+    ? 'Impossible de couvrir ces zones avec cette préparation. Zones à couvrir · ' + missing.join(', ') + '.'
+    : 'Impossible de couvrir les zones choisies avec cette préparation.');
+}
 
 function localDateKey(date = new Date()) {
   const year = date.getFullYear();
@@ -71,7 +87,7 @@ async function buildSelectedInventory(preparation) {
 function normalizeEnvironmentControl(data) {
   const status = String(data?.status ?? '').toUpperCase();
 
-  if (status === 'ACTIVE_SESSION_CONFIRM_REQUIRED') {
+  if (['ACTIVE_SESSION_CONFIRM_REQUIRED', 'STARTED_SESSION_PROTECTED'].includes(status)) {
     return {
       controlStatus: 'STARTED_SESSION_CONFIRM_REQUIRED',
       sessionId: data?.session_id ?? null,
@@ -149,6 +165,7 @@ async function generateHomeBoxWorkoutSession(preparation, options = {}) {
   const environmentCode = normalizeEnvironment(preparation?.environmentCode) || 'HOME';
   const focus = await resolveFocus();
   const availableEquipment = selectedEquipmentNames(preparation);
+  const regions = readDailyRegions(preparation);
 
   const data = await runSupabaseRequestWithAuthRetry(() =>
     supabase.functions.invoke('coach-handler', {
@@ -159,6 +176,11 @@ async function generateHomeBoxWorkoutSession(preparation, options = {}) {
           availableEquipment.length > 0 ? availableEquipment : ['Aucun'],
         injured_zones: injuredZoneNames(preparation),
         target_region: preparation?.region ?? null,
+        preferred_regions: regions,
+        ...(options?.replaceSessionId ? {
+          replace_session_id: options.replaceSessionId,
+          replace_started: Boolean(options.replaceStarted),
+        } : {}),
         format_preference: null,
         focus_override: focus,
         progression_intent: preparation?.progressionIntent ?? null,
@@ -175,6 +197,7 @@ async function generateHomeBoxWorkoutSession(preparation, options = {}) {
     })
   );
 
+  assertDailyRegionCoverage(data);
   if (data?.error) {
     throw new Error(data.error);
   }
@@ -213,8 +236,9 @@ async function generateHomeBoxWorkoutSession(preparation, options = {}) {
   };
 }
 
-async function generateEnvironmentWorkoutSession(preparation) {
+async function generateEnvironmentWorkoutSession(preparation, options) {
   const environmentCode = normalizeEnvironment(preparation?.environmentCode);
+  const regions = readDailyRegions(preparation);
   const [focus,{inventory,availableEquipment}]=await Promise.all([
     resolveFocus(),
     buildSelectedInventory(preparation),
@@ -229,6 +253,8 @@ async function generateEnvironmentWorkoutSession(preparation) {
     p_duration_minutes: preparation?.duration ?? 45,
     p_readiness: String(preparation?.readiness ?? 6),
     p_target_region: preparation?.region ?? null,
+    p_preferred_regions: regions,
+    ...(options?.replaceSessionId ? { p_replace_session_id: options.replaceSessionId } : {}),
     p_progression_intent: preparation?.progressionIntent ?? 'MAINTAIN',
     p_zone_terms: injuredZoneNames(preparation),
     p_inventory: inventory,
@@ -261,6 +287,7 @@ async function generateEnvironmentWorkoutSession(preparation) {
   }
 
   const data = response?.result ?? null;
+  assertDailyRegionCoverage(data);
 
   if (data?.status === 'ENVIRONMENT_GENERATION_NOT_READY') {
     const reason =
@@ -348,11 +375,13 @@ export async function discardUnstartedWorkoutSession(sessionId) {
 
 export async function generateWorkoutSession(preparation, options = {}) {
   const environmentCode = normalizeEnvironment(preparation?.environmentCode) || 'HOME';
+  const regions = readDailyRegions(preparation);
+  const dailyPreparation = { ...preparation, ...dailyRegionPatch(regions) };
 
   if (['HOME', 'BOX'].includes(environmentCode)) {
     return generateHomeBoxWorkoutSession(
       {
-        ...preparation,
+        ...dailyPreparation,
         environmentCode,
       },
       options
@@ -360,9 +389,10 @@ export async function generateWorkoutSession(preparation, options = {}) {
   }
 
   if (['GYM', 'OUTDOOR'].includes(environmentCode)) {
-    return generateEnvironmentWorkoutSession(preparation);
+    return generateEnvironmentWorkoutSession(dailyPreparation, options);
   }
 
+  if (regions.length > 1) throw new Error('Choisis un environnement pour générer cette séance multizone.');
   return generateLegacyWorkoutSession(preparation, options);
 }
 

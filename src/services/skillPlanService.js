@@ -49,7 +49,9 @@ export async function changeWorkoutSkillPlan({
 
   if (data?.status !== 'APPLIED') {
     throw new Error(
-      data?.reason === 'SKILL_PLAN_B_ONLY_BEFORE_SESSION_START'
+      data?.reason === 'DAILY_MULTI_REGION_COVERAGE_UNAVAILABLE'
+        ? 'Cette option ne couvre plus les zones choisies pour la séance.'
+        : data?.reason === 'SKILL_PLAN_B_ONLY_BEFORE_SESSION_START'
         ? 'Le Skill ne peut être remplacé qu’avant le démarrage de la séance.'
         : data?.reason === 'NO_CURRENT_SKILL_PATH'
           ? 'Cette séance n’a pas de parcours Skill à remplacer.'
@@ -87,7 +89,9 @@ export async function changeWholeWorkoutPlan({
 
   if (data?.status !== 'APPLIED') {
     throw new Error(
-      data?.reason === 'SESSION_PLAN_B_ONLY_BEFORE_SESSION_START'
+      data?.reason === 'DAILY_MULTI_REGION_COVERAGE_UNAVAILABLE'
+        ? 'Aucune alternative sûre ne couvre toutes les zones choisies.'
+        : data?.reason === 'SESSION_PLAN_B_ONLY_BEFORE_SESSION_START'
         ? 'Une autre séance ne peut être proposée qu’avant le démarrage.'
         : 'UGEROD n’a pas trouvé de deuxième proposition suffisamment différente et cohérente.'
     );

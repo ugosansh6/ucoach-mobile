@@ -9,22 +9,26 @@ const { readComposerPreferences: read, legacyComposerTargetRegion: scalar,
   toggleComposerRegion: toggle, composerShowsSkillTarget: show, withComposerPreferences: attach } = api;
 
 const {dailyRegionPatch: dayPatch,readDailyRegions: readDay,toggleDailyRegion: toggleDay}=api;
-for(const pair of [['Upper','Lower'],['Lower','Upper']]){
-  assert.deepEqual(toggleDay([pair[0]],pair[1]),pair);
-  assert.deepEqual(dayPatch(pair),{dayPreferredRegions:pair,region:'Full Body'});
-  assert.deepEqual(readDay(dayPatch(pair)),pair);
-  assert.deepEqual(toggleDay(pair,pair[0]),[pair[1]]);
-  assert.deepEqual(toggleDay(pair,null),[]);
-  assert.deepEqual(toggleDay(pair,'Full Body'),['Full Body']);
-  assert.deepEqual(toggleDay(pair,'Back'),['Back']);
-  assert.deepEqual(toggleDay(pair,'Core'),['Core']);
+const dailyRegions = ['Upper', 'Back', 'Lower', 'Core'];
+const combinations = Array.from({ length: 16 }, (_, mask) =>
+  dailyRegions.filter((_, index) => mask & (1 << index))).filter((regions) => regions.length > 1);
+assert.equal(combinations.length, 11);
+for (const combination of combinations) {
+  const reversed = [...combination].reverse();
+  assert.deepEqual(reversed.reduce(toggleDay, []), combination);
+  assert.deepEqual(dayPatch(reversed), { dayPreferredRegions: combination, region: null });
+  assert.deepEqual(readDay(dayPatch(reversed)), combination);
+  assert.deepEqual(toggleDay(combination, combination[0]), combination.slice(1));
+  assert.deepEqual(toggleDay(combination, null), []);
+  assert.deepEqual(toggleDay(combination, 'Full Body'), ['Full Body']);
 }
 assert.deepEqual(dayPatch([]),{dayPreferredRegions:[],region:null});
 assert.deepEqual(dayPatch(['Lower']),{dayPreferredRegions:['Lower'],region:'Lower'});
 assert.deepEqual(readDay({region:'Back',dayPreferredRegions:['Upper','Lower']}),['Back']);
 assert.deepEqual(readDay({region:'Full Body'}),['Full Body']);
 assert.deepEqual(toggleDay(['Full Body'],'Upper'),['Upper']);
-assert.throws(()=>dayPatch(['Back','Lower']),/non prise en charge/);
+assert.deepEqual(readDay({region:'Full Body',dayPreferredRegions:['Lower','Upper']}),['Upper','Lower']);
+assert.deepEqual(toggleDay(['Full Body'],'Full Body'),[]);
 
 const legacy = {version:'w11-composer-draft-v1',target_region:'Back',
   architecture:{blocks:[{type:'SKILL',minutes:8,exercises:[{id:'EX087'}]}]},
