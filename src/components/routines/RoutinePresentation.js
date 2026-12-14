@@ -1016,7 +1016,6 @@ export function RoutineEditor({draft,busy,patch,changeExercise,move,addPersonal,
  const [coachPicked,setCoachPicked]=useState([]),[selectionOpen,setSelectionOpen]=useState(false);
  const [detail,setDetail]=useState(null),[detailLoading,setDetailLoading]=useState(null);
  const detailRequest=useRef(0);
- const {isDark}=useUgerodTheme();
  const layouts=useRef({}),pending=useRef(null),activeRef=useRef(nav.active);
  const interval=isIntervalRoutine(draft.mechanic),count=draft.exercises.length,p=draft.parameters??{};
  const previousCount=useRef(count);
