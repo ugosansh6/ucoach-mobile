@@ -7,5 +7,5 @@ cd "$root"
 outdir="$(dirname "$output")"
 python3 scripts/build-dashboard-montages.py "$outdir"
 # Both theme assets must exist before Pages can publish the new app.
-test -s "$outdir/dashboard-white-v6.mp4"
-test -s "$outdir/dashboard-dark-v6.mp4"
+test -s "$outdir/dashboard-white-v7.mp4"
+test -s "$outdir/dashboard-dark-v7.mp4"

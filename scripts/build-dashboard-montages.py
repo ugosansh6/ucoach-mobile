@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build White V6 and Dark V6: full-frame portrait shots, unchanged landscape framing."""
+"""Build White V7 and Dark V7: full-frame portrait and selected landscape shots."""
 import argparse
 import json
 import shutil
@@ -7,34 +7,34 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-# White V6: keep V5 landscape framing; zoom vertical rushes to cover.
+# White V6: keep V6 portrait framing; reduce landscape background blur.
 # id, original basename, start, source duration, speed, mode, width in source heights, x/y anchor.
 WHITE = [
     ('24','woman salle sport.mp4',1.8,5,1,'cover',0,0.43,0.48),
     ('07','fond blanc home man.mp4',.6,5,1,'wide',1.4,0.1,0.46),
     ('05','8456978-hd_1920_1080_25fps.mp4',0,5,1,'legacy',0,0.5,0.5),
-    ('23','studio fond blanc.mp4',.1,3.8,1,'studio',1.38,0.88,0.48),
-    ('10','fond blanc homme haltere.mp4',.2,4.5,1,'wide',0.95,0.13,0.45),
-    ('22','studio fond blanc 2.mp4',.2,4.5,1,'studio',0.99,0.48,0.38),
+    ('23','studio fond blanc.mp4',.1,3.8,1,'cover',0,0.74,0.5),
+    ('10','fond blanc homme haltere.mp4',.2,4.5,1,'tracked-cover',0,0.33,0.5),
+    ('22','studio fond blanc 2.mp4',.2,4.5,1,'cover',0,0.53,0.5),
     ('08','fond blanc home moman sans tete.mp4',12.4,4.5,1,'portrait-cover',0,0.5,0.60),
     ('01','4861137-uhd_3840_2160_25fps.mp4',0,5,1,'legacy',0,0.5,0.5),
     ('11','fond blanc maison homme.mp4',.6,5,1,'wide',1.48,0.93,0.42),
     ('09','fond blanc home women.mp4',6.6,5,1,'portrait-cover',0,0.5,0.75),
     ('21','outdoor fond blanc.mp4',6.6,6,1,'portrait-cover',0,0.5,0.20),
 ]
-# Dark V6: keep V5 landscape framing; zoom vertical rushes to cover.
+# Dark V6: keep V6 portrait framing; reduce landscape background blur.
 # Same framing contract as White.
 DARK = [
-    ('15','fond noir flou haltere.mp4',2,3,.60,'wide',1.33,0.6,0.45),
+    ('15','fond noir flou haltere.mp4',2,3,.60,'cover',0,0.3,0.5),
     ('14','fond noir barre traction.mp4',2.5,2.5,1,'cover',0,0.53,0.5),
     ('19','gym femme fond noir.mp4',2,4.5,1,'portrait-cover',0,0.5,0.0),
-    ('18','fond noir woman salle sport.mp4',1,4.5,1,'wide',1.16,0.06,0.33),
-    ('20','haltere fond noir.mp4',4,5,1,'wide',1.4,0.62,0.44),
+    ('18','fond noir woman salle sport.mp4',1,4.5,1,'cover',0,0.24,0.5),
+    ('20','haltere fond noir.mp4',4,5,1,'tracked-cover',0,0.55,0.5),
     ('04','7691064-uhd_4096_2160_25fps.mp4',1,4.5,1,'wide',1.43,0.48,0.42),
     ('03','6389834-uhd_3840_2160_25fps.mp4',0,5,1,'legacy',0,0.5,0.5),
     ('05','8456978-hd_1920_1080_25fps.mp4',0,5,1,'legacy',0,0.5,0.5),
     ('01','4861137-uhd_3840_2160_25fps.mp4',0,5,1,'legacy',0,0.5,0.5),
-    ('06','assaut byke fond noir.mp4',5,5,1,'wide',1.05,0.42,0.33),
+    ('06','assaut byke fond noir.mp4',5,5,1,'cover',0,0.56,0.5),
     ('17','fond noir salle sport.mp4',4,4,.80,'portrait-cover',0,0.5,0.0),
 ]
 FPS = 24
@@ -63,12 +63,30 @@ def mask(path,fw,fh,edges):
     ys=[wt(y,fh,t,b) for y in range(fh)]
     path.write_bytes(f'P5\n{fw} {fh}\n255\n'.encode()+b''.join(bytes(round(255*x*y) for x in xs) for y in ys))
 
+# Hand-keyed horizontal framing, in output seconds. Smoothstep avoids abrupt pans.
+TRACKS = {
+    '10': [(0,0.33), (1.5,0.24), (2.5,0.35), (3.25,0.25), (4.5,0.25)],
+    '20': [(0,0.55), (1.5,0.58), (2.2,0.72), (2.75,0.78), (3.4,0.7), (4.1,0.65), (5,0.7)],
+}
+
+def tracking_anchor(points):
+    expr=str(points[-1][1])
+    for (t0,a),(t1,b) in reversed(list(zip(points,points[1:]))):
+        u=f'clip((t-{t0})/{t1-t0},0,1)'
+        expr=f'if(lt(t,{t1}),{a}+({b-a})*({u})*({u})*(3-2*({u})),{expr})'
+    return expr
+
 def graph(shot,w,h,iw,ih,mp):
     tag,_,_,_,speed,mode,span,ax,ay=shot
     pre=f'[0:v]setpts=(PTS-STARTPTS)/{speed},fps={FPS},setsar=1'
     end=',setsar=1,format=yuv420p[out]'
     if mode=='portrait-cover' and ih<=iw:
         raise RuntimeError(f'Portrait source expected for shot {tag}')
+    if mode=='tracked-cover':
+        if ih>=iw:
+            raise RuntimeError(f'Landscape source expected for tracked shot {tag}')
+        x=tracking_anchor(TRACKS[tag])
+        return pre+f",scale={w}:{h}:force_original_aspect_ratio=increase:force_divisible_by=2,crop={w}:{h}:x='(iw-ow)*({x})':y=(ih-oh)*{ay}"+end,False
     if mode in ('cover','legacy','portrait-cover'):
         # Fill the entire 4:5 frame, preserving source proportions and per-shot focal point.
         return pre+f',scale={w}:{h}:force_original_aspect_ratio=increase:force_divisible_by=2,crop={w}:{h}:(iw-ow)*{ax}:(ih-oh)*{ay}'+end,False
@@ -136,7 +154,7 @@ def main():
     a=p.parse_args()
     if a.width<100 or a.width%10: p.error('width must be a multiple of 10')
     if a.preview_dir and not a.output_dir.name.startswith('preview'): p.error('Preview output must be a preview directory')
-    for shots,name in [(WHITE,'dashboard-white-v6'),(DARK,'dashboard-dark-v6')]:
+    for shots,name in [(WHITE,'dashboard-white-v7'),(DARK,'dashboard-dark-v7')]:
         suffix='-master' if a.master else ''
         render(shots,a.output_dir/(name+suffix+'.mp4'),a.width,a.master,a.preview_dir)
 
