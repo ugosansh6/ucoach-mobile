@@ -10,6 +10,11 @@ const { transformSync } = require('esbuild');
 const userId = 'synthetic-user';
 const fixture = { id: 'existing-session', planning_context_json: {}, available_equipment: [] };
 
+const shared = { exports: {} };
+const regionsFile = path.resolve(__dirname, '../supabase/functions/_shared/dailyPreferredRegions.ts');
+const regionsModule = transformSync(fs.readFileSync(regionsFile, 'utf8'), { loader: 'ts', format: 'cjs' });
+vm.runInNewContext(regionsModule.code, { module: shared }, { filename: regionsFile });
+
 function loadHandler(slug, client) {
   const filename = path.resolve(__dirname, '../supabase/functions', slug, 'index.ts');
   const { code } = transformSync(fs.readFileSync(filename, 'utf8'), { loader: 'ts', format: 'cjs' });
@@ -22,6 +27,7 @@ function loadHandler(slug, client) {
     require(module) {
       if (module.includes('/http/server.ts')) return { serve: callback => { handler = callback; } };
       if (module.includes('@supabase/supabase-js')) return { createClient: () => client };
+      if (module === '../_shared/dailyPreferredRegions.ts') return shared.exports;
       throw new Error(`Unexpected dependency ${module}`);
     },
   }, { filename });
