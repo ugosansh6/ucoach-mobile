@@ -2,14 +2,19 @@ import { useEffect, useRef, useState } from 'react';
 
 // A single background lives behind the entire carousel, never inside a panel.
 const BASE=(process.env.EXPO_PUBLIC_WEB_BASE_URL||'').replace(/\/$/,'');
-const SOURCE=BASE+'/media/dashboard-coach-v1.mp4';
+const SOURCES={light:BASE+'/media/dashboard-white-v2.mp4',dark:BASE+'/media/dashboard-dark-v3.mp4'};
 
 // Separate video-only scrim: full width, with a solid fade into the page at the bottom.
 export function videoBackgroundGradient(isDark){
  const rgb=isDark?'10,14,12':'244,242,237';
  return 'linear-gradient(to bottom, rgba('+rgb+',0) 48%, rgba('+rgb+',0.72) 82%, rgb('+rgb+') 100%), linear-gradient(to right, rgba('+rgb+',0.97) 0%, rgba('+rgb+',0.88) 22%, rgba('+rgb+',0.68) 52%, rgba('+rgb+',0.12) 100%)';
 }
-export default function DashboardHeroVideo({active,paused,isDark,onAvailable,onPlayingChange}){
+export default function DashboardHeroVideo(props){
+ const theme=props.isDark?'dark':'light';
+ // Reset playback/error state on theme change; never show the other theme's last frame.
+ return <ThemeHeroVideo key={theme} {...props} source={SOURCES[theme]}/>;
+}
+function ThemeHeroVideo({active,paused,isDark,onAvailable,onPlayingChange,source}){
  const host=useRef(null),video=useRef(null);
  const [eligible,setEligible]=useState(false);
  const [visible,setVisible]=useState(false);
@@ -33,6 +38,7 @@ export default function DashboardHeroVideo({active,paused,isDark,onAvailable,onP
  const showVideo=shouldPlay&&playing;
  useEffect(()=>{onPlayingChange(showVideo);},[showVideo,onPlayingChange]);
  useEffect(()=>()=>onPlayingChange(false),[onPlayingChange]);
+ useEffect(()=>{onAvailable(false);return ()=>onAvailable(false);},[onAvailable]);
  useEffect(()=>{
    if(!eligible||failed)onAvailable(false);
    else if(paused)onAvailable(true);
@@ -49,7 +55,7 @@ export default function DashboardHeroVideo({active,paused,isDark,onAvailable,onP
    return ()=>{current=false;node.pause();};
  },[shouldPlay]);
  return <div ref={host} aria-hidden="true" style={{position:'absolute',inset:0,pointerEvents:'none',overflow:'hidden'}}>
-   {shouldPlay?<video ref={video} src={SOURCE} muted playsInline loop preload="none" tabIndex={-1}
+   {shouldPlay?<video ref={video} src={source} muted playsInline loop preload="none" tabIndex={-1}
       disablePictureInPicture disableRemotePlayback
       onPlaying={()=>{setPlaying(true);onAvailable(true);}}
       onPause={()=>setPlaying(false)}
