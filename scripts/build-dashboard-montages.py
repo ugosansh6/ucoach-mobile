@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build White V4 and Dark V4 from approved edits plus selected legacy shots."""
+"""Build White V5 and Dark V5 with per-shot framing for the actual mobile hero."""
 import argparse
 import json
 import shutil
@@ -7,35 +7,35 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-# White V4: extend selected shots, add 11/22 and remove studio edge smearing; legacy 1/3 retained.
-# id, original basename, start, source duration, speed, framing, crop width and x (640x360 reference).
+# White V5: preserve approved timing and order; adjust framing per shot.
+# id, original basename, start, source duration, speed, mode, width in source heights, x/y anchor.
 WHITE = [
-    ('24','woman salle sport.mp4',1.8,5,1,'white-cover',224,208),
-    ('07','fond blanc home man.mp4',.6,5,1,'white-wide',320,85),
-    ('05','8456978-hd_1920_1080_25fps.mp4',0,5,1,'legacy-cover',1,.50),
-    ('23','studio fond blanc.mp4',.1,3.8,1,'white-studio-clean',490,100),
-    ('10','fond blanc homme haltere.mp4',.2,4.5,1,'white-cover',224,134),
-    ('22','studio fond blanc 2.mp4',.2,4.5,1,'white-studio-clean',410,110),
-    ('08','fond blanc home moman sans tete.mp4',12.4,4.5,1,'white-portrait',90,0),
-    ('01','4861137-uhd_3840_2160_25fps.mp4',0,5,1,'legacy-cover',1,.50),
-    ('11','fond blanc maison homme.mp4',.6,5,1,'white-home-clean',540,100),
-    ('09','fond blanc home women.mp4',6.6,5,1,'white-portrait',54,0),
-    ('21','outdoor fond blanc.mp4',6.6,6,1,'white-portrait',54,0),
+    ('24','woman salle sport.mp4',1.8,5,1,'cover',0,0.43,0.48),
+    ('07','fond blanc home man.mp4',.6,5,1,'wide',1.4,0.1,0.46),
+    ('05','8456978-hd_1920_1080_25fps.mp4',0,5,1,'legacy',0,0.5,0.5),
+    ('23','studio fond blanc.mp4',.1,3.8,1,'studio',1.38,0.88,0.48),
+    ('10','fond blanc homme haltere.mp4',.2,4.5,1,'wide',0.95,0.13,0.45),
+    ('22','studio fond blanc 2.mp4',.2,4.5,1,'studio',0.99,0.48,0.38),
+    ('08','fond blanc home moman sans tete.mp4',12.4,4.5,1,'portrait',0,0.5,0.53),
+    ('01','4861137-uhd_3840_2160_25fps.mp4',0,5,1,'legacy',0,0.5,0.5),
+    ('11','fond blanc maison homme.mp4',.6,5,1,'wide',1.48,0.93,0.42),
+    ('09','fond blanc home women.mp4',6.6,5,1,'portrait',0,0.5,0.46),
+    ('21','outdoor fond blanc.mp4',6.6,6,1,'portrait',0,0.5,0.35),
 ]
-# Dark V4: preserve the approved V3 cuts; interleave all three legacy shots.
-# id, original basename, start, source duration, speed, framing, width fraction, horizontal anchor.
+# Dark V5: preserve approved timing and order; soften the edges of wide and portrait shots.
+# Same framing contract as White.
 DARK = [
-    ('15','fond noir flou haltere.mp4',2,3,.60,'dark-wide',.90,.50),
-    ('14','fond noir barre traction.mp4',2.5,2.5,1,'dark-cover',1,.53),
-    ('19','gym femme fond noir.mp4',2,4.5,1,'dark-fit',1,.50),
-    ('18','fond noir woman salle sport.mp4',1,4.5,1,'dark-wide',.87,.43),
-    ('20','haltere fond noir.mp4',4,5,1,'dark-wide',.86,.51),
-    ('04','7691064-uhd_4096_2160_25fps.mp4',1,4.5,1,'dark-wide',.93,.48),
-    ('03','6389834-uhd_3840_2160_25fps.mp4',0,5,1,'legacy-cover',1,.50),
-    ('05','8456978-hd_1920_1080_25fps.mp4',0,5,1,'legacy-cover',1,.50),
-    ('01','4861137-uhd_3840_2160_25fps.mp4',0,5,1,'legacy-cover',1,.50),
-    ('06','assaut byke fond noir.mp4',5,5,1,'dark-wide',.77,.60),
-    ('17','fond noir salle sport.mp4',4,4,.80,'dark-fit',1,.50),
+    ('15','fond noir flou haltere.mp4',2,3,.60,'wide',1.33,0.6,0.45),
+    ('14','fond noir barre traction.mp4',2.5,2.5,1,'cover',0,0.53,0.5),
+    ('19','gym femme fond noir.mp4',2,4.5,1,'portrait',0,0.5,0.36),
+    ('18','fond noir woman salle sport.mp4',1,4.5,1,'wide',1.16,0.06,0.33),
+    ('20','haltere fond noir.mp4',4,5,1,'wide',1.4,0.62,0.44),
+    ('04','7691064-uhd_4096_2160_25fps.mp4',1,4.5,1,'wide',1.43,0.48,0.42),
+    ('03','6389834-uhd_3840_2160_25fps.mp4',0,5,1,'legacy',0,0.5,0.5),
+    ('05','8456978-hd_1920_1080_25fps.mp4',0,5,1,'legacy',0,0.5,0.5),
+    ('01','4861137-uhd_3840_2160_25fps.mp4',0,5,1,'legacy',0,0.5,0.5),
+    ('06','assaut byke fond noir.mp4',5,5,1,'wide',1.05,0.42,0.33),
+    ('17','fond noir salle sport.mp4',4,4,.80,'portrait',0,0.5,0.32),
 ]
 FPS = 24
 MAX_BYTES = 24 * 1024 * 1024
@@ -47,44 +47,51 @@ def run(args):
 def probe(path):
     return json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-show_format','-of','json',str(path)]))
 
-def graph(shot,w,h):
-    _,_,_,_,speed,mode,a,b=shot
+def even(x):
+    return max(2,round(x/2)*2)
+
+def pos(x,n):
+    return max(0,min(n,round(x/2)*2))
+
+def mask(path,fw,fh,edges):
+    # Static grayscale alpha mask; smoothstep feather, only on exposed edges.
+    l,r,t,b=edges
+    def wt(x,n,k,j):
+        u=min(1.,x/k if k else 1.,(n-1-x)/j if j else 1.)
+        return u*u*(3-2*u)
+    xs=[wt(x,fw,l,r) for x in range(fw)]
+    ys=[wt(y,fh,t,b) for y in range(fh)]
+    path.write_bytes(f'P5\n{fw} {fh}\n255\n'.encode()+b''.join(bytes(round(255*x*y) for x in xs) for y in ys))
+
+def graph(shot,w,h,iw,ih,mp):
+    tag,_,_,_,speed,mode,span,ax,ay=shot
     pre=f'[0:v]setpts=(PTS-STARTPTS)/{speed},fps={FPS},setsar=1'
     end=',setsar=1,format=yuv420p[out]'
-    if mode=='white-portrait':
-        return pre+f',scale={w}:{round(w*684/360/2)*2},crop={w}:{h}:0:{round(a*w/360)}'+end
-    if mode.startswith('white-'):
-        crop=f'crop=trunc(ih*{a}/360/2)*2:ih:trunc(iw*{b}/640/2)*2:0'
-        if mode=='white-cover':
-            return pre+f',{crop},scale={w}:{h}'+end
-        if mode in ('white-studio-clean','white-home-clean'):
-            # Sample only empty background, not the athlete. No stretching of clothing or limbs.
-            fh=round(w*360/a/2)*2
-            top=(h-fh)//4*2
-            bottom=h-fh-top
-            sigma=12*w/360
-            if mode=='white-studio-clean':
-                upper=f'[a]{crop},crop=iw:trunc(ih*.025/2)*2:0:0,scale={w}:{top},gblur=sigma={sigma}[top]'
-                lower=f'[c]crop=trunc(iw*.10/2)*2:trunc(ih*.025/2)*2:trunc(iw*.12/2)*2:ih-oh,scale={w}:{bottom},gblur=sigma={sigma}[bot]'
-            else:
-                upper=f'[a]{crop},crop=iw:trunc(ih*.10/2)*2:0:0,scale={w}:{top},gblur=sigma={sigma}[top]'
-                lower=f'[c]{crop},crop=iw:trunc(ih*.05/2)*2:0:ih-oh,scale={w}:{bottom},gblur=sigma={sigma}[bot]'
-            return pre+f',split=3[a][b][c];{upper};{lower};[b]{crop},scale={w}:{fh}[fg];[top][fg][bot]vstack=inputs=3:shortest=1'+end
-        # The approved home shot has a sharp, wider foreground and blurred extension.
-        return pre+f',split=2[a][b];[a]scale={w}:{h}:force_original_aspect_ratio=increase:force_divisible_by=2,crop={w}:{h},gblur=sigma={30*w/360}[bg];[b]{crop},scale={w}:-2[fg];[bg][fg]overlay=0:(H-h)/2:shortest=1'+end
-    # Legacy shots preserve the old 5:8 centered cover crop at the new output resolution.
-    if mode=='legacy-cover':
-        return pre+f',scale={w}:{h}:force_original_aspect_ratio=increase:force_divisible_by=2,crop={w}:{h}:(iw-ow)/2:(ih-oh)/2'+end
-    if mode=='dark-cover':
-        return pre+f',scale={w}:{h}:force_original_aspect_ratio=increase:force_divisible_by=2,crop={w}:{h}:(iw-ow)*{b}:(ih-oh)*.5'+end
-    sw,sh=w//3//2*2,h//3//2*2
-    bg=f'[bg]scale={sw}:{sh}:force_original_aspect_ratio=increase:force_divisible_by=2,crop={sw}:{sh},gblur=sigma=14,eq=brightness=-0.08,scale={w}:{h}[back]'
-    fg=(f'[fg]crop=trunc(iw*{a}/2)*2:ih:(iw-ow)*{b}:0,scale={w}:-2[front]' if mode=='dark-wide'
-        else f'[fg]scale={w}:{h}:force_original_aspect_ratio=decrease:force_divisible_by=2[front]')
-    return pre+',split=2[bg][fg];'+bg+';'+fg+';[back][front]overlay=(W-w)/2:(H-h)/2:shortest=1'+end
+    if mode in ('cover','legacy'):
+        # Keep legacy centered composition; the 4:5 output matches the visible mobile hero.
+        return pre+f',scale={w}:{h}:force_original_aspect_ratio=increase:force_divisible_by=2,crop={w}:{h}:(iw-ow)*{ax}:(ih-oh)*{ay}'+end,False
+    cw=min(iw,even(ih*span)) if span else iw
+    cx=pos((iw-cw)*ax,iw-cw)
+    ch=ih;cy=0
+    if tag=='22' and mode=='studio':
+        ch=even(ih*.82);cy=ih-ch
+    if mode=='portrait':
+        ch=min(ih,even(iw*1.72));cy=pos((ih-ch)*ay,ih-ch)
+    fw=min(w,even(h*cw/ch));fh=min(h,even(fw*ch/cw))
+    x=pos((w-fw)*.76,w-fw);y=pos((h-fh)*ay,h-fh)
+    ex=even(fw*.16);ey=even(fh*(.15 if mode=='studio' else .19))
+    mask(mp,fw,fh,(ex if x>0 else 0,ex if x+fw<w else 0,ey if y>0 else 0,(even(fh*.07) if mode=='studio' else ey) if y+fh<h else 0))
+    sw,sh=even(w/5),even(h/5)
+    if mode=='studio':
+        # Use the empty left studio wall, not the clothing or the athlete.
+        bg=f'[bg]crop=trunc(iw*.08/2)*2:ih:0:0,scale={sw}:{sh},gblur=sigma=12,scale={w}:{h}[back]'
+    else:
+        bg=f'[bg]scale={sw}:{sh}:force_original_aspect_ratio=increase:force_divisible_by=2,crop={sw}:{sh},gblur=sigma=22,scale={w}:{h}[back]'
+    fg=f'[fg]crop={cw}:{ch}:{cx}:{cy},scale={fw}:{fh},format=yuv420p[sharp]'
+    return pre+',split=2[bg][fg];'+bg+';'+fg+f';[1:v]format=gray[mask];[sharp][mask]alphamerge[front];[back][front]overlay={x}:{y}:shortest=1'+end,True
 
 def render(shots,output,width,master=False,preview_dir=None):
-    w=width; h=w*8//5
+    w=width; h=even(w*5/4)
     with tempfile.TemporaryDirectory(prefix='ugerod-dashboard-') as td:
         tmp=Path(td); clips=[]
         for i,shot in enumerate(shots):
@@ -97,10 +104,12 @@ def render(shots,output,width,master=False,preview_dir=None):
             if float(stream.get('duration') or info['format']['duration'])+.03<start+length:
                 raise RuntimeError(f'Source too short: {source}')
             dest=tmp/f'{i:02d}.mp4'; clips.append(dest)
+            mp=tmp/f'{i:02d}.pgm'
+            g,masked=graph(shot,w,h,stream['width'],stream['height'],mp)
             print(f'{output.name}: {i+1}/{len(shots)} {name} ({start}-{start+length:.2f}s)',flush=True)
             quality=['-crf','15'] if master else ['-crf','19','-maxrate','3000k','-bufsize','4500k']
             run(['ffmpeg','-hide_banner','-loglevel','error','-nostdin','-y','-ss',start,'-t',length,'-i',source,
-                 '-filter_complex_threads','2','-filter_complex',graph(shot,w,h),'-map','[out]','-an','-sn','-dn',
+                 *(['-i',mp] if masked else []),'-filter_complex_threads','2','-filter_complex',g,'-map','[out]','-an','-sn','-dn',
                  '-t',length/speed,'-c:v','libx264','-preset','medium',*quality,'-profile:v','high',
                  '-threads','4','-pix_fmt','yuv420p','-video_track_timescale','24000','-movflags','+faststart',dest])
         listing=tmp/'concat.txt'
@@ -127,7 +136,7 @@ def main():
     a=p.parse_args()
     if a.width<100 or a.width%10: p.error('width must be a multiple of 10')
     if a.preview_dir and not a.output_dir.name.startswith('preview'): p.error('Preview output must be a preview directory')
-    for shots,name in [(WHITE,'dashboard-white-v4'),(DARK,'dashboard-dark-v4')]:
+    for shots,name in [(WHITE,'dashboard-white-v5'),(DARK,'dashboard-dark-v5')]:
         suffix='-master' if a.master else ''
         render(shots,a.output_dir/(name+suffix+'.mp4'),a.width,a.master,a.preview_dir)
 
