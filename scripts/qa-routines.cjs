@@ -282,7 +282,7 @@ assert.match(presentation,/ExerciseDetail key=\{detail.id\}/);assert.match(prese
 const routineList=presentation.slice(presentation.indexOf('export function RoutineList('),presentation.indexOf('export function RoutineDetail('));
 assert.ok(!/TES HABITUDES|UN PEU, SOUVENT|À TA DISPOSITION/.test(routineList));
 assert.match(routineList,/ellipsis-vertical/);assert.match(routineList,/fn:onEdit/);assert.match(routineList,/fn:onCopy/);assert.match(routineList,/fn:onArchive/);assert.match(routineList,/Reprendre/);assert.match(route,/onArchive=\{row=>\{archive\(row\)/);
-assert.match(routineList,/defaultPhoto=\{ROUTINE_PHOTOS\[row.category\]/);
+assert.match(routineList,/defaultPhoto=\{routinePhoto\(row.category,isDark\)\}/);
 assert.match(routineList,/LinearGradient/);assert.match(routineList,/minHeight:172/);assert.match(routineList,/\{row.name\}/);
 assert.ok(!routineList.includes('onCreate'));
 const formatPreviewSource=fs.readFileSync('src/components/routines/routineFormatPreview.js','utf8');
@@ -307,7 +307,7 @@ assert.match(mechanicCarousel,/height:7,gap:3/);
 const editorPresentation=presentation.slice(presentation.indexOf('export function RoutineEditor('),presentation.indexOf('export function RoutinePlayer('));
 assert.match(editorPresentation,/shortTitle=\{shortTitles\[i\]\}/);assert.match(editorPresentation,/selectionStyle="routine"/);assert.match(editorPresentation,/<MechanicCarousel[^\n]+ compact\/>/);assert.match(editorPresentation,/parameters=\{p\} compact/);assert.match(editorPresentation,/<FormatCounter label="Tours"/);assert.match(editorPresentation,/selectedTabata\*4/);assert.match(editorPresentation,/<TabataBlockSelector allowedTabatas=\{allowedTabatas\}/);assert.match(editorPresentation,/Information sur le temps restant/);assert.match(editorPresentation,/Information sur la durée totale/);assert.ok(!editorPresentation.includes('CRÉATION LIBRE'));
 const routineDetail=presentation.slice(presentation.indexOf('export function RoutineDetail('),presentation.indexOf('function ProgressiveSection('));
-assert.match(routineDetail,/ROUTINE_PHOTOS\[routine.category\]/);assert.match(routineDetail,/ExerciseArtwork imagePath/);assert.match(routineDetail,/getRoutineExerciseById\(e.exercise_id\)/);assert.match(routineDetail,/<ExerciseDetail key=/);assert.match(routineDetail,/<RoutineGoalEditor/);assert.match(routineDetail,/setRoutineGoal\(ownerId,routine.id/);assert.match(route,/Lancer la routine',\(\)=>start\(selected\)/);
+assert.match(routineDetail,/routinePhoto\(routine.category,isDark\)/);assert.match(routineDetail,/ExerciseArtwork imagePath/);assert.match(routineDetail,/getRoutineExerciseById\(e.exercise_id\)/);assert.match(routineDetail,/<ExerciseDetail key=/);assert.match(routineDetail,/<RoutineGoalEditor/);assert.match(routineDetail,/setRoutineGoal\(ownerId,routine.id/);assert.match(route,/Lancer la routine',\(\)=>start\(selected\)/);
 assert.match(routineList,/\.\.\.s\.eyebrow,color:c\.secondaryAccent/);assert.match(routineList,/name="time-outline" size=\{15\} color=\{c\.secondaryAccent\}/);assert.match(routineList,/name="calendar-outline" size=\{14\} color=\{c\.secondaryAccent\}/);assert.match(route,/primary\?colors\.textOnAccent:colors\.text/);
 assert.match(route,/library\?<Image source=\{isDark\?darkBrandIcon:lightBrandIcon\}/);
 assert.match(route,/<\/ScrollView>\{library\?<View[^\n]+btn\('Créer une routine',createFromLibrary/);
