@@ -124,18 +124,43 @@ assert.match(ui,/selectableOutdoorPlaces\(\)\.map\(place/);
 assert.match(ui,/terrainOptionsForPlace\(selectedOutdoorPlace\)/);
 assert.match(ui,/frameSelectSurface\(current,terrain.code\)/);
 assert.doesNotMatch(frame,/Le lieu ne déclare|name=\{item.icon\}|checkmark-circle|ChoiceChip/);
-for(const [environment,file] of Object.entries({HOME:'home.webp',BOX:'box.webp',GYM:'salle2.png',OUTDOOR:'outdoor.webp'})){
- assert.ok(ui.includes(environment+": require('../../assets/composer-environments/"+file+"')"),'Expected local photo for '+environment);
- const bytes=fs.readFileSync('assets/composer-environments/'+file);
- if(file.endsWith('.webp')){
-  assert.equal(bytes.toString('ascii',0,4),'RIFF');assert.equal(bytes.toString('ascii',8,12),'WEBP');
-  assert.ok(bytes.length<50000);
- }else if(file.endsWith('.png')){
-  assert.equal(bytes.subarray(0,8).toString('hex'),'89504e470d0a1a0a',file+' PNG signature');
-  if(bytes.length>200000)console.warn(file+' : '+bytes.length+' bytes; consider optimizing for mobile');
- }else{
-  assert.equal(bytes[0],0xff,file+' JPEG signature');assert.equal(bytes[1],0xd8,file+' JPEG signature');assert.equal(bytes[2],0xff,file+' JPEG signature');
-  if(bytes.length>200000)console.warn(file+' : '+bytes.length+' bytes; consider optimizing for mobile');
- }
+// Resolve the actual shared photo registry, not obsolete inline require paths.
+assert.match(ui,/import\s*\{ENVIRONMENT_PHOTOS,EQUIPMENT_PHOTO\}\s*from '\.\.\/utils\/editorialPhotos'/);
+assert.match(ui,/const FRAME_PHOTOS = ENVIRONMENT_PHOTOS;/);
+assert.match(ui,/const FRAME_EQUIPMENT_PHOTO = EQUIPMENT_PHOTO;/);
+const photoSource=fs.readFileSync('src/utils/editorialPhotos.js','utf8');
+const path=require('node:path');
+const localPhoto=relative=>{
+ const target=path.resolve('src/utils',relative);
+ assert.ok(target.startsWith(path.resolve('assets')+path.sep),target);
+ const bytes=fs.readFileSync(target);
+ assert.equal(bytes.toString('ascii',0,4),'RIFF',target);
+ assert.equal(bytes.toString('ascii',8,12),'WEBP',target);
+ assert.ok(bytes.length>12,target);
+ return target;
+};
+const registry=new Function('require',photoSource.replaceAll('export ','')+';return {ENVIRONMENT_PHOTOS,EQUIPMENT_PHOTO,environmentPhoto,routinePhoto,routinePhotos,dashboardCardPhoto,programDefaultPhoto,SUCCESS_PHOTOS};')(localPhoto);
+const environmentCodes=['HOME','BOX','GYM','OUTDOOR'];
+assert.deepEqual(Object.keys(registry.ENVIRONMENT_PHOTOS).sort(),[...environmentCodes].sort());
+assert.equal(new Set(Object.values(registry.ENVIRONMENT_PHOTOS)).size,4);
+for(const code of environmentCodes){
+ const target=registry.ENVIRONMENT_PHOTOS[code];
+ assert.equal(registry.environmentPhoto(code),target);
+ assert.ok(fs.statSync(target).size<50000,code+' photo should remain lightweight');
 }
+assert.equal(registry.environmentPhoto('UNKNOWN'),registry.EQUIPMENT_PHOTO);
+assert.ok(fs.statSync(registry.EQUIPMENT_PHOTO).size<50000);
+for(const dark of [false,true]){
+ for(const category of ['MOBILITY','CORE','PHYSIO','CONDITIONING'])assert.equal(registry.routinePhoto(category,dark),registry.routinePhotos(dark)[category]);
+ for(const slot of ['routine','model','programs']){
+  const date=new Date(2026,11,14,12);
+  const a=registry.dashboardCardPhoto(slot,dark,date);
+  assert.notEqual(a,registry.EQUIPMENT_PHOTO);
+  assert.equal(a,registry.dashboardCardPhoto(slot,dark,date));
+ }
+ for(const kind of ['bodyweight','outdoor','conditioning','mobility','strength'])assert.ok(registry.programDefaultPhoto(kind,dark));
+}
+assert.notEqual(registry.routinePhoto('CORE',true),registry.routinePhoto('CORE',false));
+assert.notEqual(registry.dashboardCardPhoto('programs',true),registry.dashboardCardPhoto('programs',false));
+assert.notEqual(registry.SUCCESS_PHOTOS.light,registry.SUCCESS_PHOTOS.dark);
 console.log('PASS Composer frame: current catalogue, terrain constraints, mandatory context, explicit course preference, duration, local photo wiring');
