@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build White V3 and Dark V4 from approved edits plus selected legacy shots."""
+"""Build White V4 and Dark V4 from approved edits plus selected legacy shots."""
 import argparse
 import json
 import shutil
@@ -7,18 +7,20 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-# White V3: preserve the approved V2 cuts; interleave legacy positions 1 and 3.
+# White V4: extend selected shots, add 11/22 and remove studio edge smearing; legacy 1/3 retained.
 # id, original basename, start, source duration, speed, framing, crop width and x (640x360 reference).
 WHITE = [
-    ('24','woman salle sport.mp4',1.8,3.8,1,'white-cover',224,208),
-    ('07','fond blanc home man.mp4',.6,3.6,1,'white-wide',320,85),
+    ('24','woman salle sport.mp4',1.8,5,1,'white-cover',224,208),
+    ('07','fond blanc home man.mp4',.6,5,1,'white-wide',320,85),
     ('05','8456978-hd_1920_1080_25fps.mp4',0,5,1,'legacy-cover',1,.50),
-    ('23','studio fond blanc.mp4',.1,3.8,1,'white-studio',490,100),
-    ('10','fond blanc homme haltere.mp4',.2,2.4,1,'white-cover',224,134),
-    ('08','fond blanc home moman sans tete.mp4',12.4,3.6,1,'white-portrait',90,0),
+    ('23','studio fond blanc.mp4',.1,3.8,1,'white-studio-clean',490,100),
+    ('10','fond blanc homme haltere.mp4',.2,4.5,1,'white-cover',224,134),
+    ('22','studio fond blanc 2.mp4',.2,4.5,1,'white-studio-clean',410,110),
+    ('08','fond blanc home moman sans tete.mp4',12.4,4.5,1,'white-portrait',90,0),
     ('01','4861137-uhd_3840_2160_25fps.mp4',0,5,1,'legacy-cover',1,.50),
-    ('09','fond blanc home women.mp4',6.6,3.6,1,'white-portrait',54,0),
-    ('21','outdoor fond blanc.mp4',6.6,4,1,'white-portrait',54,0),
+    ('11','fond blanc maison homme.mp4',.6,5,1,'white-home-clean',540,100),
+    ('09','fond blanc home women.mp4',6.6,5,1,'white-portrait',54,0),
+    ('21','outdoor fond blanc.mp4',6.6,6,1,'white-portrait',54,0),
 ]
 # Dark V4: preserve the approved V3 cuts; interleave all three legacy shots.
 # id, original basename, start, source duration, speed, framing, width fraction, horizontal anchor.
@@ -55,9 +57,19 @@ def graph(shot,w,h):
         crop=f'crop=trunc(ih*{a}/360/2)*2:ih:trunc(iw*{b}/640/2)*2:0'
         if mode=='white-cover':
             return pre+f',{crop},scale={w}:{h}'+end
-        if mode=='white-studio':
-            band=round(156*w/360)
-            return pre+f',{crop},scale={w}:-2,pad={w}:{h}:0:(oh-ih)/2:color=0xe6e7e4,fillborders=top={band}:bottom={band}:mode=smear'+end
+        if mode in ('white-studio-clean','white-home-clean'):
+            # Sample only empty background, not the athlete. No stretching of clothing or limbs.
+            fh=round(w*360/a/2)*2
+            top=(h-fh)//4*2
+            bottom=h-fh-top
+            sigma=12*w/360
+            if mode=='white-studio-clean':
+                upper=f'[a]{crop},crop=iw:trunc(ih*.025/2)*2:0:0,scale={w}:{top},gblur=sigma={sigma}[top]'
+                lower=f'[c]crop=trunc(iw*.10/2)*2:trunc(ih*.025/2)*2:trunc(iw*.12/2)*2:ih-oh,scale={w}:{bottom},gblur=sigma={sigma}[bot]'
+            else:
+                upper=f'[a]{crop},crop=iw:trunc(ih*.10/2)*2:0:0,scale={w}:{top},gblur=sigma={sigma}[top]'
+                lower=f'[c]{crop},crop=iw:trunc(ih*.05/2)*2:0:ih-oh,scale={w}:{bottom},gblur=sigma={sigma}[bot]'
+            return pre+f',split=3[a][b][c];{upper};{lower};[b]{crop},scale={w}:{fh}[fg];[top][fg][bot]vstack=inputs=3:shortest=1'+end
         # The approved home shot has a sharp, wider foreground and blurred extension.
         return pre+f',split=2[a][b];[a]scale={w}:{h}:force_original_aspect_ratio=increase:force_divisible_by=2,crop={w}:{h},gblur=sigma={30*w/360}[bg];[b]{crop},scale={w}:-2[fg];[bg][fg]overlay=0:(H-h)/2:shortest=1'+end
     # Legacy shots preserve the old 5:8 centered cover crop at the new output resolution.
@@ -115,7 +127,7 @@ def main():
     a=p.parse_args()
     if a.width<100 or a.width%10: p.error('width must be a multiple of 10')
     if a.preview_dir and not a.output_dir.name.startswith('preview'): p.error('Preview output must be a preview directory')
-    for shots,name in [(WHITE,'dashboard-white-v3'),(DARK,'dashboard-dark-v4')]:
+    for shots,name in [(WHITE,'dashboard-white-v4'),(DARK,'dashboard-dark-v4')]:
         suffix='-master' if a.master else ''
         render(shots,a.output_dir/(name+suffix+'.mp4'),a.width,a.master,a.preview_dir)
 
