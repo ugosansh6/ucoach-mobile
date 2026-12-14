@@ -72,6 +72,7 @@ begin
         raise exception 'Plan B did not preserve the requested regions: %',result;
       end if;
     elsif result->>'status' is distinct from 'NOT_AVAILABLE'
+      or coalesce(result->>'diagnostic','') like 'function % does not exist'
       or (select generated_workout from public.workout_sessions where id=refreshed) is distinct from refreshed_plan then
       raise exception 'Rejected Plan B mutated the session: %',result;
     end if;

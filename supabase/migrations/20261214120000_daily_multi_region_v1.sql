@@ -526,7 +526,8 @@ begin
   raise exception using errcode='UG002', message='DAILY_MULTI_REGION_COVERAGE_UNAVAILABLE',
     detail=jsonb_build_object(
       'missing_regions',coalesce(v_coverage->'missing_regions',to_jsonb(p_regions)),
-      'reason',coalesce(p_result->>'reason_code',p_result->>'reason',p_result->>'status','NO_PLAN'),
+      'reason',case when (v_coverage->>'missing_count')::int>0 then 'DAILY_MULTI_REGION_COVERAGE_UNAVAILABLE'
+        else coalesce(p_result->>'reason_code',p_result->>'reason',p_result->>'status','NO_PLAN') end,
       'coverage',v_coverage
     )::text;
 end;
@@ -618,7 +619,8 @@ begin
   if cardinality(v_regions)>1 and p_replace_session_id is not null
     and lower(coalesce(v_result->>'status',''))<>'generated' then
     raise exception using errcode='UG002',message='DAILY_MULTI_REGION_COVERAGE_UNAVAILABLE',
-      detail=jsonb_build_object('reason',v_result->>'status','missing_regions',v_regions)::text;
+      detail=jsonb_build_object('reason',coalesce(v_result->>'reason_code',v_result->>'reason',v_result->>'status'),
+        'missing_regions',coalesce(v_result#>'{architecture,daily_multi_region_coverage,missing_regions}',to_jsonb(v_regions)))::text;
   end if;
   return ugerod_private.daily_generation_result_v1(p_user_id,v_result,v_regions);
 exception when sqlstate 'UG002' then
@@ -685,7 +687,8 @@ begin
   if cardinality(v_regions)>1 and p_replace_session_id is not null
     and lower(coalesce(v_result->>'status','')) not in ('generated','started') then
     raise exception using errcode='UG002',message='DAILY_MULTI_REGION_COVERAGE_UNAVAILABLE',
-      detail=jsonb_build_object('reason',v_result->>'status','missing_regions',v_regions)::text;
+      detail=jsonb_build_object('reason',coalesce(v_result->>'reason_code',v_result->>'reason',v_result->>'status'),
+        'missing_regions',coalesce(v_result#>'{architecture,daily_multi_region_coverage,missing_regions}',to_jsonb(v_regions)))::text;
   end if;
   if cardinality(v_regions)>1 and p_environment_code='OUTDOOR'
     and lower(v_result->>'status') in ('generated','started') then

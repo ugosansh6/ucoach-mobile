@@ -34,6 +34,7 @@ declare
   equipment_ok boolean;
   discomfort_ok boolean;
   unique_work boolean;
+  functional_ok boolean;
   have_progress boolean;
   seen_ids text[];
 begin
@@ -104,6 +105,10 @@ begin
       and w.session_id=selected_session
     where block.value->>'block_key' in ('skill','wod','strength','gym','street_gym');
     unique_work:=cardinality(seen_ids)=(select count(distinct id) from unnest(seen_ids) e(id));
+    select coalesce((public.c4_plan_functional_conflicts_v1(
+      jsonb_build_object('blocks',coalesce(jsonb_agg(b),'[]'::jsonb)))->>'pass')::boolean,false)
+    into functional_ok from jsonb_array_elements(plan->'blocks') as b
+    where b->>'block_key' in ('wod','strength','gym','street_gym');
   end if;
   have_progress:=(select count(*)=0 from public.workout_sessions where user_id=athlete);
   if p_mode='mixed' and selected_session is null then
@@ -112,10 +117,10 @@ begin
   if p_mode in ('mixed','constraints') and selected_session is not null then
     if coalesce((coverage->>'missing_count')::int,-1)<>0
       or snapshot->'daily_preferred_regions' is distinct from to_jsonb(p_regions)
-      or not coalesce(equipment_ok and discomfort_ok and unique_work,false)
+      or not coalesce(equipment_ok and discomfort_ok and unique_work and functional_ok,false)
       or duration is null or duration>p_minutes then
-      raise exception 'Invalid persisted matrix case % %: %, time %, equipment %, restrictions %, unique %',
-        p_environment,p_regions,coverage,duration,equipment_ok,discomfort_ok,unique_work;
+      raise exception 'Invalid persisted matrix case % %: %, time %, equipment %, restrictions %, unique %, coherence %',
+        p_environment,p_regions,coverage,duration,equipment_ok,discomfort_ok,unique_work,functional_ok;
     end if;
   elsif p_mode='constraints' and (not have_progress
     or result->>'code' is distinct from 'DAILY_MULTI_REGION_COVERAGE_UNAVAILABLE') then
@@ -130,6 +135,7 @@ begin
     'stored_regions',snapshot->'daily_preferred_regions','coverage',coverage,
     'duration',duration,'time_model',plan#>'{meta,architecture,time_engine,status}',
     'equipment_ok',equipment_ok,'discomfort_ok',discomfort_ok,'unique_work',unique_work,
+    'functional_ok',functional_ok,
     'work',work
   ));
 end;
