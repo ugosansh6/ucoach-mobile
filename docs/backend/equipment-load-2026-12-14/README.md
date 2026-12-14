@@ -30,3 +30,7 @@ Ce README prime sur les dispositions antérieures contradictoires du cadrage et 
 ## Validation des panneaux — 14/12/2026
 
 [Spécification UX des configurations validées par Ugo](UX-CONFIGURATION-VALIDEE.md). Les huit composants et conventions sont validés sur le principe. La maquette intégrée clair/sombre et la restitution Player restent à finaliser ; pas de GO de mise en production.
+
+## Candidat de correction en environnement isolé
+
+Le lot réconcilie le multizone avec Préparation V2 et qualifie l’agrégation des charges et les paliers réels. Les 56 historiques ont une décision individuelle. Les 83 V23 ont un contrat préparé avec les deux sélections fermées. [Rapport et migrations candidates](LOT-CORRECTIFS-ISOLES.md) · [Matrice actualisée](matrice-qualification-443.csv)

@@ -1,0 +1,5258 @@
+{
+  "date": "2026-12-14",
+  "reference_git": "fbd286d736307e05b0ecd5e60accd805ca743e11",
+  "merge_multizone": "52cf08f",
+  "candidat_teste": "3cce95497deb33762dd8a44846e9b53c4ca5dbf5",
+  "environnement": "PostgreSQL 17.12 local par socket Unix, transactions de recette et profils synthétiques",
+  "dev_relue": {
+    "sports_visibles": 443,
+    "v23_selections_ouvertes": 0,
+    "contrats_numeriques": 84,
+    "relations_md5": "d7947461a650389db2daf6898b942254",
+    "migrations_68_installees": false
+  },
+  "migrations_sha256": {
+    "20261214155025_ticket68_realizable_inventory_loads.sql": "4c7ff85950af5072d2a1c083b906bbf4f7863e35d9a30c807806a55eb684b76b",
+    "20261214155410_ticket68_qualify_historic_load_contracts.sql": "4100d79b4559d93123670b8ce6ada87168634451f4d25ef45cd2f0708a16fde3"
+  },
+  "numerique": {
+    "historiques_preserves": 51,
+    "v23_fermes_preserves": 33,
+    "nouveaux_contrats": 26,
+    "elastiques_preserves": 12,
+    "migrations_rejouees_dans_transaction": 2,
+    "rollback": true,
+    "apprentissage_et_lecture_c2": [
+      "EX541",
+      "EX531",
+      "EX576"
+    ]
+  },
+  "web_et_edge": {
+    "workflow_pages_commandes_locale": 42,
+    "tests_multizone_et_edge_complementaires": 2,
+    "commande_photos_et_video_rejouees_apres_restauration_des_fichiers_git": 2,
+    "fichiers_de_media_repris_avec_verification_de_blob": 24,
+    "tests_reussis": 44
+  },
+  "multizone": {
+    "durees_ms": {
+      "mixed": {
+        "HOME": {
+          "count": 11,
+          "median_ms": 14315,
+          "p95_ms": 27236,
+          "max_ms": 29749
+        },
+        "BOX": {
+          "count": 11,
+          "median_ms": 7649,
+          "p95_ms": 8790,
+          "max_ms": 8835
+        },
+        "GYM": {
+          "count": 11,
+          "median_ms": 1701,
+          "p95_ms": 2468,
+          "max_ms": 2628
+        },
+        "OUTDOOR": {
+          "count": 11,
+          "median_ms": 3235,
+          "p95_ms": 6552,
+          "max_ms": 7575
+        }
+      },
+      "scalar": {
+        "HOME": {
+          "count": 6,
+          "median_ms": 5088,
+          "p95_ms": 6560,
+          "max_ms": 6666
+        },
+        "BOX": {
+          "count": 6,
+          "median_ms": 4082,
+          "p95_ms": 6306,
+          "max_ms": 6567
+        },
+        "GYM": {
+          "count": 6,
+          "median_ms": 847,
+          "p95_ms": 4003,
+          "max_ms": 4065
+        },
+        "OUTDOOR": {
+          "count": 6,
+          "median_ms": 1010,
+          "p95_ms": 2853,
+          "max_ms": 2876
+        }
+      }
+    },
+    "changement_24_plans_historiques": [
+      {
+        "environment": "GYM",
+        "regions": [
+          "Upper"
+        ],
+        "id": "GYM009",
+        "before": {
+          "mechanic": "SETS_REPS",
+          "reps_max": 8,
+          "reps_min": 5,
+          "load_strategy": "no_numeric_load_without_confirmed_inventory_and_capability",
+          "block_mechanic": "SETS_REPS",
+          "reps_semantics": "total",
+          "solver_version": "c2-prescription-v3-p1c",
+          "target_rpe_max": "8",
+          "target_rpe_min": "6.5",
+          "tracking_modes": [
+            "reps",
+            "load",
+            "rpe"
+          ],
+          "load_resolution": {},
+          "simulation_only": true,
+          "block_parameters": {
+            "sets": 3,
+            "rest_between_exercises_seconds": 75
+          },
+          "progression_axis": "none",
+          "c4_solver_version": "c4-final-v1.5",
+          "capability_family": "load_reps",
+          "capability_mature": false,
+          "capability_source": "generic_catalog_default",
+          "prescription_type": "load_reps",
+          "unresolved_fields": [
+            "rounds",
+            "cap",
+            "whole_wod_density",
+            "whole_wod_volume"
+          ],
+          "progression_intent": "MAINTAIN",
+          "capability_freshness": 0.0,
+          "valid_evidence_count": 0,
+          "capability_confidence": 0.0,
+          "execution_target_reps": 7,
+          "intent_upper_fraction": 0.83,
+          "load_progression_rule": "never_exceed_repeat_confirmed_numeric_load_outside_explicit_test",
+          "solver_range_preserved": true,
+          "capability_read_context": {
+            "mode": "repeatable",
+            "family": "load_reps",
+            "mature": false,
+            "source": "no_capability_row",
+            "freshness": 0.0,
+            "confidence": 0.0,
+            "thresholds": {
+              "min_freshness": 0.4,
+              "min_confidence": 0.6,
+              "min_valid_evidence": 3
+            },
+            "capability_key": "load_reps|repeatable",
+            "half_life_days": 45,
+            "effective_evidence": 0.0,
+            "valid_evidence_count": 0
+          },
+          "execution_target_source": "solver_range_midpoint_within_bounds",
+          "progression_budget_rule": "at_most_one_axis",
+          "execution_target_version": "m7.2-execution-target-v1",
+          "intent_repeatable_fraction": 0.75
+        },
+        "after": {
+          "mechanic": "SETS_REPS",
+          "reps_max": 8,
+          "reps_min": 5,
+          "load_scope": "total_external",
+          "load_strategy": "no_numeric_load_without_confirmed_inventory_and_capability",
+          "block_mechanic": "SETS_REPS",
+          "reps_semantics": "total",
+          "solver_version": "c2-prescription-v3-p1c",
+          "target_rpe_max": "8",
+          "target_rpe_min": "6.5",
+          "tracking_modes": [
+            "reps",
+            "load",
+            "rpe"
+          ],
+          "load_resolution": {},
+          "simulation_only": true,
+          "block_parameters": {
+            "sets": 3,
+            "rest_between_exercises_seconds": 75
+          },
+          "progression_axis": "none",
+          "c4_solver_version": "c4-final-v1.5",
+          "capability_family": "load_reps",
+          "capability_mature": false,
+          "capability_source": "generic_catalog_default",
+          "prescription_type": "load_reps",
+          "unresolved_fields": [
+            "rounds",
+            "cap",
+            "whole_wod_density",
+            "whole_wod_volume"
+          ],
+          "progression_intent": "MAINTAIN",
+          "capability_freshness": 0.0,
+          "valid_evidence_count": 0,
+          "capability_confidence": 0.0,
+          "execution_target_reps": 7,
+          "intent_upper_fraction": 0.83,
+          "load_progression_rule": "never_exceed_repeat_confirmed_numeric_load_outside_explicit_test",
+          "solver_range_preserved": true,
+          "capability_read_context": {
+            "mode": "repeatable",
+            "family": "load_reps",
+            "mature": false,
+            "source": "no_capability_row",
+            "freshness": 0.0,
+            "confidence": 0.0,
+            "thresholds": {
+              "min_freshness": 0.4,
+              "min_confidence": 0.6,
+              "min_valid_evidence": 3
+            },
+            "capability_key": "load_reps|repeatable",
+            "half_life_days": 45,
+            "effective_evidence": 0.0,
+            "valid_evidence_count": 0
+          },
+          "execution_target_source": "solver_range_midpoint_within_bounds",
+          "progression_budget_rule": "at_most_one_axis",
+          "execution_target_version": "m7.2-execution-target-v1",
+          "intent_repeatable_fraction": 0.75
+        }
+      }
+    ],
+    "cycle_de_vie": [
+      "LIFECYCLE PLAN_B NOT_AVAILABLE SESSION_PLAN_B_NO_MEANINGFUL_ALTERNATIVE_AVAILABLE SESSION_PLAN_B_NO_MEANINGFUL_ALTERNATIVE_AVAILABLE",
+      "LIFECYCLE HOME canonical_resume=34f21ec8-23e9-4098-9431-5e4b517103ab recalculated=09545446-bdb2-4b9f-9092-3c2a49cfad91 swap_undo=t started_resumed=resume_existing started_change=STARTED_SESSION_CONFIRM_REQUIRED",
+      "LIFECYCLE OUTDOOR resume=RESUME_EXISTING failure={\"code\": \"DAILY_MULTI_REGION_COVERAGE_UNAVAILABLE\", \"reason\": \"DAILY_MULTI_REGION_COVERAGE_UNAVAILABLE\", \"status\": \"NOT_READY\", \"missing_regions\": [\"Upper\", \"Back\", \"Lower\", \"Core\"], \"session_persisted\": false} rollback=identical",
+      "LIFECYCLE AUTHORED session preserved, cross-user and anonymous access rejected"
+    ],
+    "cas": {
+      "mixed": [
+        {
+          "date": "2026-12-14",
+          "mode": "mixed",
+          "status": "generated",
+          "regions": [
+            "Back",
+            "Core"
+          ],
+          "coverage": {
+            "version": "daily-multi-region-exposure-v1",
+            "imbalance": 0.0005945303210463734,
+            "semantics": "time_exposure_proxy_not_physiological_load",
+            "missing_count": 0,
+            "covered_regions": [
+              "Back",
+              "Core"
+            ],
+            "missing_regions": [],
+            "regional_minutes": {
+              "Back": 15.0,
+              "Core": 14.0
+            },
+            "requested_regions": [
+              "Back",
+              "Core"
+            ],
+            "unmatched_work_minutes": 0.0,
+            "distinct_exercise_per_zone": true,
+            "preparation_and_signature_tabata_counted": false
+          },
+          "duration": 41,
+          "persisted": true,
+          "elapsed_ms": 8173,
+          "environment": "BOX",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "stored_regions": [
+            "Back",
+            "Core"
+          ],
+          "requested_minutes": 45,
+          "exercices": [
+            "EX482",
+            "EX067",
+            "EX410",
+            "EX504",
+            "EX317"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "mixed",
+          "status": "generated",
+          "regions": [
+            "Back",
+            "Lower"
+          ],
+          "coverage": {
+            "version": "daily-multi-region-exposure-v1",
+            "imbalance": 0.09631391200951249,
+            "semantics": "time_exposure_proxy_not_physiological_load",
+            "missing_count": 0,
+            "covered_regions": [
+              "Back",
+              "Lower"
+            ],
+            "missing_regions": [],
+            "regional_minutes": {
+              "Back": 10.0,
+              "Lower": 10.0
+            },
+            "requested_regions": [
+              "Back",
+              "Lower"
+            ],
+            "unmatched_work_minutes": 9.0,
+            "distinct_exercise_per_zone": true,
+            "preparation_and_signature_tabata_counted": false
+          },
+          "duration": 41,
+          "persisted": true,
+          "elapsed_ms": 6899,
+          "environment": "BOX",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "stored_regions": [
+            "Back",
+            "Lower"
+          ],
+          "requested_minutes": 45,
+          "exercices": [
+            "EX482",
+            "EX322",
+            "EX030",
+            "EX504",
+            "EX153"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "mixed",
+          "status": "generated",
+          "regions": [
+            "Lower",
+            "Core"
+          ],
+          "coverage": {
+            "version": "daily-multi-region-exposure-v1",
+            "imbalance": 0.039239001189060645,
+            "semantics": "time_exposure_proxy_not_physiological_load",
+            "missing_count": 0,
+            "covered_regions": [
+              "Lower",
+              "Core"
+            ],
+            "missing_regions": [],
+            "regional_minutes": {
+              "Core": 14.0,
+              "Lower": 10.0
+            },
+            "requested_regions": [
+              "Lower",
+              "Core"
+            ],
+            "unmatched_work_minutes": 5.0,
+            "distinct_exercise_per_zone": true,
+            "preparation_and_signature_tabata_counted": false
+          },
+          "duration": 41,
+          "persisted": true,
+          "elapsed_ms": 7435,
+          "environment": "BOX",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "stored_regions": [
+            "Lower",
+            "Core"
+          ],
+          "requested_minutes": 45,
+          "exercices": [
+            "EX482",
+            "EX317",
+            "EX030",
+            "EX504",
+            "EX153"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "mixed",
+          "status": "generated",
+          "regions": [
+            "Upper",
+            "Back"
+          ],
+          "coverage": {
+            "version": "daily-multi-region-exposure-v1",
+            "imbalance": 0.09631391200951249,
+            "semantics": "time_exposure_proxy_not_physiological_load",
+            "missing_count": 0,
+            "covered_regions": [
+              "Upper",
+              "Back"
+            ],
+            "missing_regions": [],
+            "regional_minutes": {
+              "Back": 10.0,
+              "Upper": 10.0
+            },
+            "requested_regions": [
+              "Upper",
+              "Back"
+            ],
+            "unmatched_work_minutes": 9.0,
+            "distinct_exercise_per_zone": true,
+            "preparation_and_signature_tabata_counted": false
+          },
+          "duration": 41,
+          "persisted": true,
+          "elapsed_ms": 6978,
+          "environment": "BOX",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "stored_regions": [
+            "Upper",
+            "Back"
+          ],
+          "requested_minutes": 45,
+          "exercices": [
+            "EX482",
+            "EX001",
+            "EX138",
+            "EX067",
+            "EX504"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "mixed",
+          "status": "generated",
+          "regions": [
+            "Upper",
+            "Core"
+          ],
+          "coverage": {
+            "version": "daily-multi-region-exposure-v1",
+            "imbalance": 0.0005945303210463734,
+            "semantics": "time_exposure_proxy_not_physiological_load",
+            "missing_count": 0,
+            "covered_regions": [
+              "Upper",
+              "Core"
+            ],
+            "missing_regions": [],
+            "regional_minutes": {
+              "Core": 14.0,
+              "Upper": 15.0
+            },
+            "requested_regions": [
+              "Upper",
+              "Core"
+            ],
+            "unmatched_work_minutes": 0.0,
+            "distinct_exercise_per_zone": true,
+            "preparation_and_signature_tabata_counted": false
+          },
+          "duration": 41,
+          "persisted": true,
+          "elapsed_ms": 7649,
+          "environment": "BOX",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "stored_regions": [
+            "Upper",
+            "Core"
+          ],
+          "requested_minutes": 45,
+          "exercices": [
+            "EX482",
+            "EX001",
+            "EX515",
+            "EX138",
+            "EX317"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "mixed",
+          "status": "generated",
+          "regions": [
+            "Upper",
+            "Lower"
+          ],
+          "coverage": {
+            "version": "daily-multi-region-exposure-v1",
+            "imbalance": 0.09631391200951249,
+            "semantics": "time_exposure_proxy_not_physiological_load",
+            "missing_count": 0,
+            "covered_regions": [
+              "Upper",
+              "Lower"
+            ],
+            "missing_regions": [],
+            "regional_minutes": {
+              "Lower": 10.0,
+              "Upper": 10.0
+            },
+            "requested_regions": [
+              "Upper",
+              "Lower"
+            ],
+            "unmatched_work_minutes": 9.0,
+            "distinct_exercise_per_zone": true,
+            "preparation_and_signature_tabata_counted": false
+          },
+          "duration": 41,
+          "persisted": true,
+          "elapsed_ms": 7495,
+          "environment": "BOX",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "stored_regions": [
+            "Upper",
+            "Lower"
+          ],
+          "requested_minutes": 45,
+          "exercices": [
+            "EX482",
+            "EX001",
+            "EX030",
+            "EX138",
+            "EX153"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "mixed",
+          "status": "generated",
+          "regions": [
+            "Back",
+            "Lower",
+            "Core"
+          ],
+          "coverage": {
+            "version": "daily-multi-region-exposure-v1",
+            "imbalance": 0.0007927070947284979,
+            "semantics": "time_exposure_proxy_not_physiological_load",
+            "missing_count": 0,
+            "covered_regions": [
+              "Back",
+              "Lower",
+              "Core"
+            ],
+            "missing_regions": [],
+            "regional_minutes": {
+              "Back": 10.0,
+              "Core": 9.0,
+              "Lower": 10.0
+            },
+            "requested_regions": [
+              "Back",
+              "Lower",
+              "Core"
+            ],
+            "unmatched_work_minutes": 0.0,
+            "distinct_exercise_per_zone": true,
+            "preparation_and_signature_tabata_counted": false
+          },
+          "duration": 41,
+          "persisted": true,
+          "elapsed_ms": 8835,
+          "environment": "BOX",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "stored_regions": [
+            "Back",
+            "Lower",
+            "Core"
+          ],
+          "requested_minutes": 45,
+          "exercices": [
+            "EX482",
+            "EX322",
+            "EX030",
+            "EX504",
+            "EX153"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "mixed",
+          "status": "generated",
+          "regions": [
+            "Upper",
+            "Back",
+            "Core"
+          ],
+          "coverage": {
+            "version": "daily-multi-region-exposure-v1",
+            "imbalance": 0.0007927070947284979,
+            "semantics": "time_exposure_proxy_not_physiological_load",
+            "missing_count": 0,
+            "covered_regions": [
+              "Upper",
+              "Back",
+              "Core"
+            ],
+            "missing_regions": [],
+            "regional_minutes": {
+              "Back": 10.0,
+              "Core": 9.0,
+              "Upper": 10.0
+            },
+            "requested_regions": [
+              "Upper",
+              "Back",
+              "Core"
+            ],
+            "unmatched_work_minutes": 0.0,
+            "distinct_exercise_per_zone": true,
+            "preparation_and_signature_tabata_counted": false
+          },
+          "duration": 41,
+          "persisted": true,
+          "elapsed_ms": 8412,
+          "environment": "BOX",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "stored_regions": [
+            "Upper",
+            "Back",
+            "Core"
+          ],
+          "requested_minutes": 45,
+          "exercices": [
+            "EX482",
+            "EX001",
+            "EX410",
+            "EX504",
+            "EX515"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "mixed",
+          "status": "generated",
+          "regions": [
+            "Upper",
+            "Back",
+            "Lower"
+          ],
+          "coverage": {
+            "version": "daily-multi-region-exposure-v1",
+            "imbalance": 0.11613158937772493,
+            "semantics": "time_exposure_proxy_not_physiological_load",
+            "missing_count": 0,
+            "covered_regions": [
+              "Upper",
+              "Back",
+              "Lower"
+            ],
+            "missing_regions": [],
+            "regional_minutes": {
+              "Back": 5.0,
+              "Lower": 10.0,
+              "Upper": 5.0
+            },
+            "requested_regions": [
+              "Upper",
+              "Back",
+              "Lower"
+            ],
+            "unmatched_work_minutes": 9.0,
+            "distinct_exercise_per_zone": true,
+            "preparation_and_signature_tabata_counted": false
+          },
+          "duration": 41,
+          "persisted": true,
+          "elapsed_ms": 7363,
+          "environment": "BOX",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "stored_regions": [
+            "Upper",
+            "Back",
+            "Lower"
+          ],
+          "requested_minutes": 45,
+          "exercices": [
+            "EX482",
+            "EX001",
+            "EX030",
+            "EX504",
+            "EX153"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "mixed",
+          "status": "generated",
+          "regions": [
+            "Upper",
+            "Lower",
+            "Core"
+          ],
+          "coverage": {
+            "version": "daily-multi-region-exposure-v1",
+            "imbalance": 0.0007927070947284979,
+            "semantics": "time_exposure_proxy_not_physiological_load",
+            "missing_count": 0,
+            "covered_regions": [
+              "Upper",
+              "Lower",
+              "Core"
+            ],
+            "missing_regions": [],
+            "regional_minutes": {
+              "Core": 9.0,
+              "Lower": 10.0,
+              "Upper": 10.0
+            },
+            "requested_regions": [
+              "Upper",
+              "Lower",
+              "Core"
+            ],
+            "unmatched_work_minutes": 0.0,
+            "distinct_exercise_per_zone": true,
+            "preparation_and_signature_tabata_counted": false
+          },
+          "duration": 41,
+          "persisted": true,
+          "elapsed_ms": 8744,
+          "environment": "BOX",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "stored_regions": [
+            "Upper",
+            "Lower",
+            "Core"
+          ],
+          "requested_minutes": 45,
+          "exercices": [
+            "EX482",
+            "EX001",
+            "EX030",
+            "EX138",
+            "EX153"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "mixed",
+          "status": "generated",
+          "regions": [
+            "Upper",
+            "Back",
+            "Lower",
+            "Core"
+          ],
+          "coverage": {
+            "version": "daily-multi-region-exposure-v1",
+            "imbalance": 0.024673008323424495,
+            "semantics": "time_exposure_proxy_not_physiological_load",
+            "missing_count": 0,
+            "covered_regions": [
+              "Upper",
+              "Back",
+              "Lower",
+              "Core"
+            ],
+            "missing_regions": [],
+            "regional_minutes": {
+              "Back": 5.0,
+              "Core": 9.0,
+              "Lower": 10.0,
+              "Upper": 5.0
+            },
+            "requested_regions": [
+              "Upper",
+              "Back",
+              "Lower",
+              "Core"
+            ],
+            "unmatched_work_minutes": 0.0,
+            "distinct_exercise_per_zone": true,
+            "preparation_and_signature_tabata_counted": false
+          },
+          "duration": 41,
+          "persisted": true,
+          "elapsed_ms": 8187,
+          "environment": "BOX",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "stored_regions": [
+            "Upper",
+            "Back",
+            "Lower",
+            "Core"
+          ],
+          "requested_minutes": 45,
+          "exercices": [
+            "EX482",
+            "EX001",
+            "EX030",
+            "EX504",
+            "EX153"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "mixed",
+          "status": "GENERATED",
+          "regions": [
+            "Back",
+            "Core"
+          ],
+          "coverage": {
+            "version": "daily-multi-region-exposure-v1",
+            "imbalance": 0.0,
+            "semantics": "time_exposure_proxy_not_physiological_load",
+            "missing_count": 0,
+            "covered_regions": [
+              "Back",
+              "Core"
+            ],
+            "missing_regions": [],
+            "regional_minutes": {
+              "Back": 24.5,
+              "Core": 24.5
+            },
+            "requested_regions": [
+              "Back",
+              "Core"
+            ],
+            "unmatched_work_minutes": 0.0,
+            "distinct_exercise_per_zone": true,
+            "preparation_and_signature_tabata_counted": false
+          },
+          "duration": 55,
+          "persisted": true,
+          "elapsed_ms": 1600,
+          "environment": "GYM",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "stored_regions": [
+            "Back",
+            "Core"
+          ],
+          "requested_minutes": 55,
+          "exercices": [
+            "EX416",
+            "GYM020",
+            "EX527",
+            "GYM006",
+            "EX528",
+            "EX062"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "mixed",
+          "status": "GENERATED",
+          "regions": [
+            "Back",
+            "Lower"
+          ],
+          "coverage": {
+            "version": "daily-multi-region-exposure-v1",
+            "imbalance": 0.2222222222222222,
+            "semantics": "time_exposure_proxy_not_physiological_load",
+            "missing_count": 0,
+            "covered_regions": [
+              "Back",
+              "Lower"
+            ],
+            "missing_regions": [],
+            "regional_minutes": {
+              "Back": 8.1667,
+              "Lower": 40.8333
+            },
+            "requested_regions": [
+              "Back",
+              "Lower"
+            ],
+            "unmatched_work_minutes": 0.0,
+            "distinct_exercise_per_zone": true,
+            "preparation_and_signature_tabata_counted": false
+          },
+          "duration": 55,
+          "persisted": true,
+          "elapsed_ms": 1701,
+          "environment": "GYM",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "stored_regions": [
+            "Back",
+            "Lower"
+          ],
+          "requested_minutes": 55,
+          "exercices": [
+            "EX051",
+            "GYM020",
+            "GYM015",
+            "GYM024",
+            "GYM025",
+            "EX030"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "mixed",
+          "status": "GENERATED",
+          "regions": [
+            "Lower",
+            "Core"
+          ],
+          "coverage": {
+            "version": "daily-multi-region-exposure-v1",
+            "imbalance": 0.05555555555555555,
+            "semantics": "time_exposure_proxy_not_physiological_load",
+            "missing_count": 0,
+            "covered_regions": [
+              "Lower",
+              "Core"
+            ],
+            "missing_regions": [],
+            "regional_minutes": {
+              "Core": 16.3333,
+              "Lower": 32.6667
+            },
+            "requested_regions": [
+              "Lower",
+              "Core"
+            ],
+            "unmatched_work_minutes": 0.0,
+            "distinct_exercise_per_zone": true,
+            "preparation_and_signature_tabata_counted": false
+          },
+          "duration": 55,
+          "persisted": true,
+          "elapsed_ms": 1554,
+          "environment": "GYM",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "stored_regions": [
+            "Lower",
+            "Core"
+          ],
+          "requested_minutes": 55,
+          "exercices": [
+            "EX416",
+            "EX051",
+            "EX527",
+            "GYM015",
+            "GYM024",
+            "GYM025"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "mixed",
+          "status": "GENERATED",
+          "regions": [
+            "Upper",
+            "Back"
+          ],
+          "coverage": {
+            "version": "daily-multi-region-exposure-v1",
+            "imbalance": 0.05555555555555555,
+            "semantics": "time_exposure_proxy_not_physiological_load",
+            "missing_count": 0,
+            "covered_regions": [
+              "Upper",
+              "Back"
+            ],
+            "missing_regions": [],
+            "regional_minutes": {
+              "Back": 16.3333,
+              "Upper": 32.6667
+            },
+            "requested_regions": [
+              "Upper",
+              "Back"
+            ],
+            "unmatched_work_minutes": 0.0,
+            "distinct_exercise_per_zone": true,
+            "preparation_and_signature_tabata_counted": false
+          },
+          "duration": 55,
+          "persisted": true,
+          "elapsed_ms": 1569,
+          "environment": "GYM",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "stored_regions": [
+            "Upper",
+            "Back"
+          ],
+          "requested_minutes": 55,
+          "exercices": [
+            "GYM022",
+            "GYM023",
+            "GYM020",
+            "GYM009",
+            "GYM007",
+            "GYM006"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "mixed",
+          "status": "GENERATED",
+          "regions": [
+            "Upper",
+            "Core"
+          ],
+          "coverage": {
+            "version": "daily-multi-region-exposure-v1",
+            "imbalance": 0.05555555555555555,
+            "semantics": "time_exposure_proxy_not_physiological_load",
+            "missing_count": 0,
+            "covered_regions": [
+              "Upper",
+              "Core"
+            ],
+            "missing_regions": [],
+            "regional_minutes": {
+              "Core": 16.3333,
+              "Upper": 32.6667
+            },
+            "requested_regions": [
+              "Upper",
+              "Core"
+            ],
+            "unmatched_work_minutes": 0.0,
+            "distinct_exercise_per_zone": true,
+            "preparation_and_signature_tabata_counted": false
+          },
+          "duration": 55,
+          "persisted": true,
+          "elapsed_ms": 1529,
+          "environment": "GYM",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "stored_regions": [
+            "Upper",
+            "Core"
+          ],
+          "requested_minutes": 55,
+          "exercices": [
+            "GYM022",
+            "GYM023",
+            "EX527",
+            "EX416",
+            "GYM009",
+            "GYM007"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "mixed",
+          "status": "GENERATED",
+          "regions": [
+            "Upper",
+            "Lower"
+          ],
+          "coverage": {
+            "version": "daily-multi-region-exposure-v1",
+            "imbalance": 0.0,
+            "semantics": "time_exposure_proxy_not_physiological_load",
+            "missing_count": 0,
+            "covered_regions": [
+              "Upper",
+              "Lower"
+            ],
+            "missing_regions": [],
+            "regional_minutes": {
+              "Lower": 24.5,
+              "Upper": 24.5
+            },
+            "requested_regions": [
+              "Upper",
+              "Lower"
+            ],
+            "unmatched_work_minutes": 0.0,
+            "distinct_exercise_per_zone": true,
+            "preparation_and_signature_tabata_counted": false
+          },
+          "duration": 55,
+          "persisted": true,
+          "elapsed_ms": 1586,
+          "environment": "GYM",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "stored_regions": [
+            "Upper",
+            "Lower"
+          ],
+          "requested_minutes": 55,
+          "exercices": [
+            "EX051",
+            "GYM022",
+            "GYM023",
+            "GYM009",
+            "GYM015",
+            "GYM024"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "mixed",
+          "status": "GENERATED",
+          "regions": [
+            "Back",
+            "Lower",
+            "Core"
+          ],
+          "coverage": {
+            "version": "daily-multi-region-exposure-v1",
+            "imbalance": 0.05555555555555555,
+            "semantics": "time_exposure_proxy_not_physiological_load",
+            "missing_count": 0,
+            "covered_regions": [
+              "Back",
+              "Lower",
+              "Core"
+            ],
+            "missing_regions": [],
+            "regional_minutes": {
+              "Back": 8.1667,
+              "Core": 16.3333,
+              "Lower": 24.5
+            },
+            "requested_regions": [
+              "Back",
+              "Lower",
+              "Core"
+            ],
+            "unmatched_work_minutes": 0.0,
+            "distinct_exercise_per_zone": true,
+            "preparation_and_signature_tabata_counted": false
+          },
+          "duration": 55,
+          "persisted": true,
+          "elapsed_ms": 2177,
+          "environment": "GYM",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "stored_regions": [
+            "Back",
+            "Lower",
+            "Core"
+          ],
+          "requested_minutes": 55,
+          "exercices": [
+            "EX416",
+            "GYM020",
+            "EX527",
+            "EX051",
+            "GYM015",
+            "GYM024"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "mixed",
+          "status": "GENERATED",
+          "regions": [
+            "Upper",
+            "Back",
+            "Core"
+          ],
+          "coverage": {
+            "version": "daily-multi-region-exposure-v1",
+            "imbalance": 0.05555555555555555,
+            "semantics": "time_exposure_proxy_not_physiological_load",
+            "missing_count": 0,
+            "covered_regions": [
+              "Upper",
+              "Back",
+              "Core"
+            ],
+            "missing_regions": [],
+            "regional_minutes": {
+              "Back": 8.1667,
+              "Core": 16.3333,
+              "Upper": 24.5
+            },
+            "requested_regions": [
+              "Upper",
+              "Back",
+              "Core"
+            ],
+            "unmatched_work_minutes": 0.0,
+            "distinct_exercise_per_zone": true,
+            "preparation_and_signature_tabata_counted": false
+          },
+          "duration": 55,
+          "persisted": true,
+          "elapsed_ms": 2308,
+          "environment": "GYM",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "stored_regions": [
+            "Upper",
+            "Back",
+            "Core"
+          ],
+          "requested_minutes": 55,
+          "exercices": [
+            "GYM022",
+            "GYM023",
+            "GYM020",
+            "EX527",
+            "EX416",
+            "GYM009"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "mixed",
+          "status": "GENERATED",
+          "regions": [
+            "Upper",
+            "Back",
+            "Lower"
+          ],
+          "coverage": {
+            "version": "daily-multi-region-exposure-v1",
+            "imbalance": 0.05555555555555555,
+            "semantics": "time_exposure_proxy_not_physiological_load",
+            "missing_count": 0,
+            "covered_regions": [
+              "Upper",
+              "Back",
+              "Lower"
+            ],
+            "missing_regions": [],
+            "regional_minutes": {
+              "Back": 8.1667,
+              "Lower": 16.3333,
+              "Upper": 24.5
+            },
+            "requested_regions": [
+              "Upper",
+              "Back",
+              "Lower"
+            ],
+            "unmatched_work_minutes": 0.0,
+            "distinct_exercise_per_zone": true,
+            "preparation_and_signature_tabata_counted": false
+          },
+          "duration": 55,
+          "persisted": true,
+          "elapsed_ms": 2190,
+          "environment": "GYM",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "stored_regions": [
+            "Upper",
+            "Back",
+            "Lower"
+          ],
+          "requested_minutes": 55,
+          "exercices": [
+            "GYM022",
+            "GYM023",
+            "GYM020",
+            "EX051",
+            "GYM009",
+            "GYM015"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "mixed",
+          "status": "GENERATED",
+          "regions": [
+            "Upper",
+            "Lower",
+            "Core"
+          ],
+          "coverage": {
+            "version": "daily-multi-region-exposure-v1",
+            "imbalance": 0.05555555555555555,
+            "semantics": "time_exposure_proxy_not_physiological_load",
+            "missing_count": 0,
+            "covered_regions": [
+              "Upper",
+              "Lower",
+              "Core"
+            ],
+            "missing_regions": [],
+            "regional_minutes": {
+              "Core": 16.3333,
+              "Lower": 8.1667,
+              "Upper": 24.5
+            },
+            "requested_regions": [
+              "Upper",
+              "Lower",
+              "Core"
+            ],
+            "unmatched_work_minutes": 0.0,
+            "distinct_exercise_per_zone": true,
+            "preparation_and_signature_tabata_counted": false
+          },
+          "duration": 55,
+          "persisted": true,
+          "elapsed_ms": 2240,
+          "environment": "GYM",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "stored_regions": [
+            "Upper",
+            "Lower",
+            "Core"
+          ],
+          "requested_minutes": 55,
+          "exercices": [
+            "GYM022",
+            "GYM023",
+            "EX527",
+            "EX416",
+            "EX051",
+            "GYM009"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "mixed",
+          "status": "GENERATED",
+          "regions": [
+            "Upper",
+            "Back",
+            "Lower",
+            "Core"
+          ],
+          "coverage": {
+            "version": "daily-multi-region-exposure-v1",
+            "imbalance": 0.027777777777777776,
+            "semantics": "time_exposure_proxy_not_physiological_load",
+            "missing_count": 0,
+            "covered_regions": [
+              "Upper",
+              "Back",
+              "Lower",
+              "Core"
+            ],
+            "missing_regions": [],
+            "regional_minutes": {
+              "Back": 8.1667,
+              "Core": 16.3333,
+              "Lower": 8.1667,
+              "Upper": 16.3333
+            },
+            "requested_regions": [
+              "Upper",
+              "Back",
+              "Lower",
+              "Core"
+            ],
+            "unmatched_work_minutes": 0.0,
+            "distinct_exercise_per_zone": true,
+            "preparation_and_signature_tabata_counted": false
+          },
+          "duration": 55,
+          "persisted": true,
+          "elapsed_ms": 2628,
+          "environment": "GYM",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "stored_regions": [
+            "Upper",
+            "Back",
+            "Lower",
+            "Core"
+          ],
+          "requested_minutes": 55,
+          "exercices": [
+            "GYM022",
+            "GYM023",
+            "GYM020",
+            "EX527",
+            "EX416",
+            "EX051"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "mixed",
+          "status": "generated",
+          "regions": [
+            "Back",
+            "Core"
+          ],
+          "coverage": {
+            "version": "daily-multi-region-exposure-v1",
+            "imbalance": 0.013888888888888888,
+            "semantics": "time_exposure_proxy_not_physiological_load",
+            "missing_count": 0,
+            "covered_regions": [
+              "Back",
+              "Core"
+            ],
+            "missing_regions": [],
+            "regional_minutes": {
+              "Back": 10.0,
+              "Core": 14.0
+            },
+            "requested_regions": [
+              "Back",
+              "Core"
+            ],
+            "unmatched_work_minutes": 0.0,
+            "distinct_exercise_per_zone": true,
+            "preparation_and_signature_tabata_counted": false
+          },
+          "duration": 36,
+          "persisted": true,
+          "elapsed_ms": 16319,
+          "environment": "HOME",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "stored_regions": [
+            "Back",
+            "Core"
+          ],
+          "requested_minutes": 45,
+          "exercices": [
+            "EX482",
+            "EX141",
+            "EX406",
+            "EX321"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "mixed",
+          "status": "generated",
+          "regions": [
+            "Back",
+            "Lower"
+          ],
+          "coverage": {
+            "version": "daily-multi-region-exposure-v1",
+            "imbalance": 0.09631391200951249,
+            "semantics": "time_exposure_proxy_not_physiological_load",
+            "missing_count": 0,
+            "covered_regions": [
+              "Back",
+              "Lower"
+            ],
+            "missing_regions": [],
+            "regional_minutes": {
+              "Back": 10.0,
+              "Lower": 10.0
+            },
+            "requested_regions": [
+              "Back",
+              "Lower"
+            ],
+            "unmatched_work_minutes": 9.0,
+            "distinct_exercise_per_zone": true,
+            "preparation_and_signature_tabata_counted": false
+          },
+          "duration": 41,
+          "persisted": true,
+          "elapsed_ms": 10475,
+          "environment": "HOME",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "stored_regions": [
+            "Back",
+            "Lower"
+          ],
+          "requested_minutes": 45,
+          "exercices": [
+            "EX482",
+            "EX539",
+            "EX112",
+            "EX067",
+            "EX033"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "mixed",
+          "status": "generated",
+          "regions": [
+            "Lower",
+            "Core"
+          ],
+          "coverage": {
+            "version": "daily-multi-region-exposure-v1",
+            "imbalance": 0.05555555555555555,
+            "semantics": "time_exposure_proxy_not_physiological_load",
+            "missing_count": 0,
+            "covered_regions": [
+              "Lower",
+              "Core"
+            ],
+            "missing_regions": [],
+            "regional_minutes": {
+              "Core": 18.0,
+              "Lower": 9.0
+            },
+            "requested_regions": [
+              "Lower",
+              "Core"
+            ],
+            "unmatched_work_minutes": 0.0,
+            "distinct_exercise_per_zone": true,
+            "preparation_and_signature_tabata_counted": false
+          },
+          "duration": 39,
+          "persisted": true,
+          "elapsed_ms": 13028,
+          "environment": "HOME",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "stored_regions": [
+            "Lower",
+            "Core"
+          ],
+          "requested_minutes": 45,
+          "exercices": [
+            "EX482",
+            "EX539",
+            "EX317",
+            "EX316",
+            "EX033"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "mixed",
+          "status": "generated",
+          "regions": [
+            "Upper",
+            "Back"
+          ],
+          "coverage": {
+            "version": "daily-multi-region-exposure-v1",
+            "imbalance": 0.1111111111111111,
+            "semantics": "time_exposure_proxy_not_physiological_load",
+            "missing_count": 0,
+            "covered_regions": [
+              "Upper",
+              "Back"
+            ],
+            "missing_regions": [],
+            "regional_minutes": {
+              "Back": 9.0,
+              "Upper": 9.0
+            },
+            "requested_regions": [
+              "Upper",
+              "Back"
+            ],
+            "unmatched_work_minutes": 9.0,
+            "distinct_exercise_per_zone": true,
+            "preparation_and_signature_tabata_counted": false
+          },
+          "duration": 39,
+          "persisted": true,
+          "elapsed_ms": 13122,
+          "environment": "HOME",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "stored_regions": [
+            "Upper",
+            "Back"
+          ],
+          "requested_minutes": 45,
+          "exercices": [
+            "EX482",
+            "EX112",
+            "EX321",
+            "EX138",
+            "EX006"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "mixed",
+          "status": "generated",
+          "regions": [
+            "Upper",
+            "Core"
+          ],
+          "coverage": {
+            "version": "daily-multi-region-exposure-v1",
+            "imbalance": 0.2146254458977408,
+            "semantics": "time_exposure_proxy_not_physiological_load",
+            "missing_count": 0,
+            "covered_regions": [
+              "Upper",
+              "Core"
+            ],
+            "missing_regions": [],
+            "regional_minutes": {
+              "Core": 24.0,
+              "Upper": 5.0
+            },
+            "requested_regions": [
+              "Upper",
+              "Core"
+            ],
+            "unmatched_work_minutes": 0.0,
+            "distinct_exercise_per_zone": true,
+            "preparation_and_signature_tabata_counted": false
+          },
+          "duration": 41,
+          "persisted": true,
+          "elapsed_ms": 11521,
+          "environment": "HOME",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "stored_regions": [
+            "Upper",
+            "Core"
+          ],
+          "requested_minutes": 45,
+          "exercices": [
+            "EX482",
+            "EX317",
+            "EX141",
+            "EX138",
+            "EX316"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "mixed",
+          "status": "generated",
+          "regions": [
+            "Upper",
+            "Lower"
+          ],
+          "coverage": {
+            "version": "daily-multi-region-exposure-v1",
+            "imbalance": 0.09631391200951249,
+            "semantics": "time_exposure_proxy_not_physiological_load",
+            "missing_count": 0,
+            "covered_regions": [
+              "Upper",
+              "Lower"
+            ],
+            "missing_regions": [],
+            "regional_minutes": {
+              "Lower": 10.0,
+              "Upper": 10.0
+            },
+            "requested_regions": [
+              "Upper",
+              "Lower"
+            ],
+            "unmatched_work_minutes": 9.0,
+            "distinct_exercise_per_zone": true,
+            "preparation_and_signature_tabata_counted": false
+          },
+          "duration": 41,
+          "persisted": true,
+          "elapsed_ms": 9970,
+          "environment": "HOME",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "stored_regions": [
+            "Upper",
+            "Lower"
+          ],
+          "requested_minutes": 45,
+          "exercices": [
+            "EX482",
+            "EX539",
+            "EX138",
+            "EX006",
+            "EX033"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "mixed",
+          "status": "generated",
+          "regions": [
+            "Back",
+            "Lower",
+            "Core"
+          ],
+          "coverage": {
+            "version": "daily-multi-region-exposure-v1",
+            "imbalance": 0.14176432291666666,
+            "semantics": "time_exposure_proxy_not_physiological_load",
+            "missing_count": 0,
+            "covered_regions": [
+              "Back",
+              "Lower",
+              "Core"
+            ],
+            "missing_regions": [],
+            "regional_minutes": {
+              "Back": 1.875,
+              "Core": 14.625,
+              "Lower": 7.5
+            },
+            "requested_regions": [
+              "Back",
+              "Lower",
+              "Core"
+            ],
+            "unmatched_work_minutes": 0.0,
+            "distinct_exercise_per_zone": true,
+            "preparation_and_signature_tabata_counted": false
+          },
+          "duration": 36,
+          "persisted": true,
+          "elapsed_ms": 21163,
+          "environment": "HOME",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "stored_regions": [
+            "Back",
+            "Lower",
+            "Core"
+          ],
+          "requested_minutes": 45,
+          "exercices": [
+            "EX482",
+            "EX539",
+            "EX317",
+            "EX112",
+            "EX033"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "mixed",
+          "status": "generated",
+          "regions": [
+            "Upper",
+            "Back",
+            "Core"
+          ],
+          "coverage": {
+            "version": "daily-multi-region-exposure-v1",
+            "imbalance": 0.024305555555555556,
+            "semantics": "time_exposure_proxy_not_physiological_load",
+            "missing_count": 0,
+            "covered_regions": [
+              "Upper",
+              "Back",
+              "Core"
+            ],
+            "missing_regions": [],
+            "regional_minutes": {
+              "Back": 5.0,
+              "Core": 9.0,
+              "Upper": 10.0
+            },
+            "requested_regions": [
+              "Upper",
+              "Back",
+              "Core"
+            ],
+            "unmatched_work_minutes": 0.0,
+            "distinct_exercise_per_zone": true,
+            "preparation_and_signature_tabata_counted": false
+          },
+          "duration": 36,
+          "persisted": true,
+          "elapsed_ms": 24724,
+          "environment": "HOME",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "stored_regions": [
+            "Upper",
+            "Back",
+            "Core"
+          ],
+          "requested_minutes": 45,
+          "exercices": [
+            "EX482",
+            "EX009",
+            "EX450",
+            "EX321"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "mixed",
+          "status": "generated",
+          "regions": [
+            "Upper",
+            "Back",
+            "Lower"
+          ],
+          "coverage": {
+            "version": "daily-multi-region-exposure-v1",
+            "imbalance": 0.11613158937772493,
+            "semantics": "time_exposure_proxy_not_physiological_load",
+            "missing_count": 0,
+            "covered_regions": [
+              "Upper",
+              "Back",
+              "Lower"
+            ],
+            "missing_regions": [],
+            "regional_minutes": {
+              "Back": 5.0,
+              "Lower": 10.0,
+              "Upper": 5.0
+            },
+            "requested_regions": [
+              "Upper",
+              "Back",
+              "Lower"
+            ],
+            "unmatched_work_minutes": 9.0,
+            "distinct_exercise_per_zone": true,
+            "preparation_and_signature_tabata_counted": false
+          },
+          "duration": 41,
+          "persisted": true,
+          "elapsed_ms": 14315,
+          "environment": "HOME",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "stored_regions": [
+            "Upper",
+            "Back",
+            "Lower"
+          ],
+          "requested_minutes": 45,
+          "exercices": [
+            "EX482",
+            "EX539",
+            "EX112",
+            "EX138",
+            "EX033"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "mixed",
+          "status": "generated",
+          "regions": [
+            "Upper",
+            "Lower",
+            "Core"
+          ],
+          "coverage": {
+            "version": "daily-multi-region-exposure-v1",
+            "imbalance": 0.07096354166666667,
+            "semantics": "time_exposure_proxy_not_physiological_load",
+            "missing_count": 0,
+            "covered_regions": [
+              "Upper",
+              "Lower",
+              "Core"
+            ],
+            "missing_regions": [],
+            "regional_minutes": {
+              "Core": 12.75,
+              "Lower": 7.5,
+              "Upper": 3.75
+            },
+            "requested_regions": [
+              "Upper",
+              "Lower",
+              "Core"
+            ],
+            "unmatched_work_minutes": 0.0,
+            "distinct_exercise_per_zone": true,
+            "preparation_and_signature_tabata_counted": false
+          },
+          "duration": 36,
+          "persisted": true,
+          "elapsed_ms": 23361,
+          "environment": "HOME",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "stored_regions": [
+            "Upper",
+            "Lower",
+            "Core"
+          ],
+          "requested_minutes": 45,
+          "exercices": [
+            "EX482",
+            "EX539",
+            "EX006",
+            "EX112",
+            "EX033"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "mixed",
+          "status": "generated",
+          "regions": [
+            "Upper",
+            "Back",
+            "Lower",
+            "Core"
+          ],
+          "coverage": {
+            "version": "daily-multi-region-exposure-v1",
+            "imbalance": 0.08349609375,
+            "semantics": "time_exposure_proxy_not_physiological_load",
+            "missing_count": 0,
+            "covered_regions": [
+              "Upper",
+              "Back",
+              "Lower",
+              "Core"
+            ],
+            "missing_regions": [],
+            "regional_minutes": {
+              "Back": 1.875,
+              "Core": 10.875,
+              "Lower": 7.5,
+              "Upper": 3.75
+            },
+            "requested_regions": [
+              "Upper",
+              "Back",
+              "Lower",
+              "Core"
+            ],
+            "unmatched_work_minutes": 0.0,
+            "distinct_exercise_per_zone": true,
+            "preparation_and_signature_tabata_counted": false
+          },
+          "duration": 36,
+          "persisted": true,
+          "elapsed_ms": 29749,
+          "environment": "HOME",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "stored_regions": [
+            "Upper",
+            "Back",
+            "Lower",
+            "Core"
+          ],
+          "requested_minutes": 45,
+          "exercices": [
+            "EX482",
+            "EX539",
+            "EX006",
+            "EX112",
+            "EX033"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "mixed",
+          "status": "GENERATED",
+          "regions": [
+            "Back",
+            "Core"
+          ],
+          "coverage": {
+            "version": "daily-multi-region-exposure-v1",
+            "imbalance": 0.28125,
+            "semantics": "time_exposure_proxy_not_physiological_load",
+            "missing_count": 0,
+            "covered_regions": [
+              "Back",
+              "Core"
+            ],
+            "missing_regions": [],
+            "regional_minutes": {
+              "Back": 1.875,
+              "Core": 13.125
+            },
+            "requested_regions": [
+              "Back",
+              "Core"
+            ],
+            "unmatched_work_minutes": 0.0,
+            "distinct_exercise_per_zone": true,
+            "preparation_and_signature_tabata_counted": false
+          },
+          "duration": 51,
+          "persisted": true,
+          "elapsed_ms": 3235,
+          "environment": "OUTDOOR",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "stored_regions": [
+            "Back",
+            "Core"
+          ],
+          "requested_minutes": 55,
+          "exercices": [
+            "EX319",
+            "EX318",
+            "EX112",
+            "EX316"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "mixed",
+          "status": "GENERATED",
+          "regions": [
+            "Back",
+            "Lower"
+          ],
+          "coverage": {
+            "version": "daily-multi-region-exposure-v1",
+            "imbalance": 0.0,
+            "semantics": "time_exposure_proxy_not_physiological_load",
+            "missing_count": 0,
+            "covered_regions": [
+              "Back",
+              "Lower"
+            ],
+            "missing_regions": [],
+            "regional_minutes": {
+              "Back": 7.5,
+              "Lower": 7.5
+            },
+            "requested_regions": [
+              "Back",
+              "Lower"
+            ],
+            "unmatched_work_minutes": 0.0,
+            "distinct_exercise_per_zone": true,
+            "preparation_and_signature_tabata_counted": false
+          },
+          "duration": 51,
+          "persisted": true,
+          "elapsed_ms": 3146,
+          "environment": "OUTDOOR",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "stored_regions": [
+            "Back",
+            "Lower"
+          ],
+          "requested_minutes": 55,
+          "exercices": [
+            "EX112",
+            "EX539",
+            "EX412",
+            "EX033"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "mixed",
+          "status": "GENERATED",
+          "regions": [
+            "Lower",
+            "Core"
+          ],
+          "coverage": {
+            "version": "daily-multi-region-exposure-v1",
+            "imbalance": 0.125,
+            "semantics": "time_exposure_proxy_not_physiological_load",
+            "missing_count": 0,
+            "covered_regions": [
+              "Lower",
+              "Core"
+            ],
+            "missing_regions": [],
+            "regional_minutes": {
+              "Core": 11.25,
+              "Lower": 3.75
+            },
+            "requested_regions": [
+              "Lower",
+              "Core"
+            ],
+            "unmatched_work_minutes": 0.0,
+            "distinct_exercise_per_zone": true,
+            "preparation_and_signature_tabata_counted": false
+          },
+          "duration": 51,
+          "persisted": true,
+          "elapsed_ms": 3022,
+          "environment": "OUTDOOR",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "stored_regions": [
+            "Lower",
+            "Core"
+          ],
+          "requested_minutes": 55,
+          "exercices": [
+            "EX319",
+            "EX318",
+            "EX033",
+            "EX316"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "mixed",
+          "status": "GENERATED",
+          "regions": [
+            "Upper",
+            "Back"
+          ],
+          "coverage": {
+            "version": "daily-multi-region-exposure-v1",
+            "imbalance": 0.0,
+            "semantics": "time_exposure_proxy_not_physiological_load",
+            "missing_count": 0,
+            "covered_regions": [
+              "Upper",
+              "Back"
+            ],
+            "missing_regions": [],
+            "regional_minutes": {
+              "Back": 7.5,
+              "Upper": 7.5
+            },
+            "requested_regions": [
+              "Upper",
+              "Back"
+            ],
+            "unmatched_work_minutes": 0.0,
+            "distinct_exercise_per_zone": true,
+            "preparation_and_signature_tabata_counted": false
+          },
+          "duration": 51,
+          "persisted": true,
+          "elapsed_ms": 2740,
+          "environment": "OUTDOOR",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "stored_regions": [
+            "Upper",
+            "Back"
+          ],
+          "requested_minutes": 55,
+          "exercices": [
+            "EX112",
+            "EX067",
+            "EX138",
+            "EX006"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "mixed",
+          "status": "GENERATED",
+          "regions": [
+            "Upper",
+            "Core"
+          ],
+          "coverage": {
+            "version": "daily-multi-region-exposure-v1",
+            "imbalance": 0.125,
+            "semantics": "time_exposure_proxy_not_physiological_load",
+            "missing_count": 0,
+            "covered_regions": [
+              "Upper",
+              "Core"
+            ],
+            "missing_regions": [],
+            "regional_minutes": {
+              "Core": 11.25,
+              "Upper": 3.75
+            },
+            "requested_regions": [
+              "Upper",
+              "Core"
+            ],
+            "unmatched_work_minutes": 0.0,
+            "distinct_exercise_per_zone": true,
+            "preparation_and_signature_tabata_counted": false
+          },
+          "duration": 51,
+          "persisted": true,
+          "elapsed_ms": 2913,
+          "environment": "OUTDOOR",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "stored_regions": [
+            "Upper",
+            "Core"
+          ],
+          "requested_minutes": 55,
+          "exercices": [
+            "EX319",
+            "EX318",
+            "EX138",
+            "EX316"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "mixed",
+          "status": "GENERATED",
+          "regions": [
+            "Upper",
+            "Lower"
+          ],
+          "coverage": {
+            "version": "daily-multi-region-exposure-v1",
+            "imbalance": 0.125,
+            "semantics": "time_exposure_proxy_not_physiological_load",
+            "missing_count": 0,
+            "covered_regions": [
+              "Upper",
+              "Lower"
+            ],
+            "missing_regions": [],
+            "regional_minutes": {
+              "Lower": 11.25,
+              "Upper": 3.75
+            },
+            "requested_regions": [
+              "Upper",
+              "Lower"
+            ],
+            "unmatched_work_minutes": 0.0,
+            "distinct_exercise_per_zone": true,
+            "preparation_and_signature_tabata_counted": false
+          },
+          "duration": 51,
+          "persisted": true,
+          "elapsed_ms": 3031,
+          "environment": "OUTDOOR",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "stored_regions": [
+            "Upper",
+            "Lower"
+          ],
+          "requested_minutes": 55,
+          "exercices": [
+            "EX033",
+            "EX138",
+            "EX314",
+            "EX539"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "mixed",
+          "status": "GENERATED",
+          "regions": [
+            "Back",
+            "Lower",
+            "Core"
+          ],
+          "coverage": {
+            "version": "daily-multi-region-exposure-v1",
+            "imbalance": 0.13541666666666666,
+            "semantics": "time_exposure_proxy_not_physiological_load",
+            "missing_count": 0,
+            "covered_regions": [
+              "Back",
+              "Lower",
+              "Core"
+            ],
+            "missing_regions": [],
+            "regional_minutes": {
+              "Back": 1.875,
+              "Core": 9.375,
+              "Lower": 3.75
+            },
+            "requested_regions": [
+              "Back",
+              "Lower",
+              "Core"
+            ],
+            "unmatched_work_minutes": 0.0,
+            "distinct_exercise_per_zone": true,
+            "preparation_and_signature_tabata_counted": false
+          },
+          "duration": 51,
+          "persisted": true,
+          "elapsed_ms": 5320,
+          "environment": "OUTDOOR",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "stored_regions": [
+            "Back",
+            "Lower",
+            "Core"
+          ],
+          "requested_minutes": 55,
+          "exercices": [
+            "EX319",
+            "EX033",
+            "EX112",
+            "EX316"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "mixed",
+          "status": "GENERATED",
+          "regions": [
+            "Upper",
+            "Back",
+            "Core"
+          ],
+          "coverage": {
+            "version": "daily-multi-region-exposure-v1",
+            "imbalance": 0.13541666666666666,
+            "semantics": "time_exposure_proxy_not_physiological_load",
+            "missing_count": 0,
+            "covered_regions": [
+              "Upper",
+              "Back",
+              "Core"
+            ],
+            "missing_regions": [],
+            "regional_minutes": {
+              "Back": 1.875,
+              "Core": 9.375,
+              "Upper": 3.75
+            },
+            "requested_regions": [
+              "Upper",
+              "Back",
+              "Core"
+            ],
+            "unmatched_work_minutes": 0.0,
+            "distinct_exercise_per_zone": true,
+            "preparation_and_signature_tabata_counted": false
+          },
+          "duration": 51,
+          "persisted": true,
+          "elapsed_ms": 5517,
+          "environment": "OUTDOOR",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "stored_regions": [
+            "Upper",
+            "Back",
+            "Core"
+          ],
+          "requested_minutes": 55,
+          "exercices": [
+            "EX319",
+            "EX006",
+            "EX112",
+            "EX316"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "mixed",
+          "status": "GENERATED",
+          "regions": [
+            "Upper",
+            "Back",
+            "Lower"
+          ],
+          "coverage": {
+            "version": "daily-multi-region-exposure-v1",
+            "imbalance": 0.041666666666666664,
+            "semantics": "time_exposure_proxy_not_physiological_load",
+            "missing_count": 0,
+            "covered_regions": [
+              "Upper",
+              "Back",
+              "Lower"
+            ],
+            "missing_regions": [],
+            "regional_minutes": {
+              "Back": 3.75,
+              "Lower": 7.5,
+              "Upper": 3.75
+            },
+            "requested_regions": [
+              "Upper",
+              "Back",
+              "Lower"
+            ],
+            "unmatched_work_minutes": 0.0,
+            "distinct_exercise_per_zone": true,
+            "preparation_and_signature_tabata_counted": false
+          },
+          "duration": 51,
+          "persisted": true,
+          "elapsed_ms": 4965,
+          "environment": "OUTDOOR",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "stored_regions": [
+            "Upper",
+            "Back",
+            "Lower"
+          ],
+          "requested_minutes": 55,
+          "exercices": [
+            "EX112",
+            "EX006",
+            "EX033",
+            "EX539"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "mixed",
+          "status": "GENERATED",
+          "regions": [
+            "Upper",
+            "Lower",
+            "Core"
+          ],
+          "coverage": {
+            "version": "daily-multi-region-exposure-v1",
+            "imbalance": 0.041666666666666664,
+            "semantics": "time_exposure_proxy_not_physiological_load",
+            "missing_count": 0,
+            "covered_regions": [
+              "Upper",
+              "Lower",
+              "Core"
+            ],
+            "missing_regions": [],
+            "regional_minutes": {
+              "Core": 7.5,
+              "Lower": 3.75,
+              "Upper": 3.75
+            },
+            "requested_regions": [
+              "Upper",
+              "Lower",
+              "Core"
+            ],
+            "unmatched_work_minutes": 0.0,
+            "distinct_exercise_per_zone": true,
+            "preparation_and_signature_tabata_counted": false
+          },
+          "duration": 51,
+          "persisted": true,
+          "elapsed_ms": 5529,
+          "environment": "OUTDOOR",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "stored_regions": [
+            "Upper",
+            "Lower",
+            "Core"
+          ],
+          "requested_minutes": 55,
+          "exercices": [
+            "EX319",
+            "EX138",
+            "EX033",
+            "EX316"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "mixed",
+          "status": "GENERATED",
+          "regions": [
+            "Upper",
+            "Back",
+            "Lower",
+            "Core"
+          ],
+          "coverage": {
+            "version": "daily-multi-region-exposure-v1",
+            "imbalance": 0.03125,
+            "semantics": "time_exposure_proxy_not_physiological_load",
+            "missing_count": 0,
+            "covered_regions": [
+              "Upper",
+              "Back",
+              "Lower",
+              "Core"
+            ],
+            "missing_regions": [],
+            "regional_minutes": {
+              "Back": 1.875,
+              "Core": 5.625,
+              "Lower": 3.75,
+              "Upper": 3.75
+            },
+            "requested_regions": [
+              "Upper",
+              "Back",
+              "Lower",
+              "Core"
+            ],
+            "unmatched_work_minutes": 0.0,
+            "distinct_exercise_per_zone": true,
+            "preparation_and_signature_tabata_counted": false
+          },
+          "duration": 51,
+          "persisted": true,
+          "elapsed_ms": 7575,
+          "environment": "OUTDOOR",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "stored_regions": [
+            "Upper",
+            "Back",
+            "Lower",
+            "Core"
+          ],
+          "requested_minutes": 55,
+          "exercices": [
+            "EX319",
+            "EX033",
+            "EX112",
+            "EX009"
+          ]
+        }
+      ],
+      "scalar": [
+        {
+          "date": "2026-12-14",
+          "mode": "scalar",
+          "status": "generated",
+          "regions": [],
+          "duration": 39,
+          "persisted": true,
+          "elapsed_ms": 6567,
+          "environment": "BOX",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "target_region": "Full Body",
+          "requested_minutes": 45,
+          "exercices": [
+            "EX482",
+            "EX504",
+            "EX153",
+            "EX001",
+            "EX030"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "scalar",
+          "status": "generated",
+          "regions": [
+            "Back"
+          ],
+          "duration": 39,
+          "persisted": true,
+          "elapsed_ms": 5525,
+          "environment": "BOX",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "target_region": "Full Body",
+          "requested_minutes": 45,
+          "exercices": [
+            "EX482",
+            "EX504",
+            "EX153",
+            "EX001",
+            "EX030"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "scalar",
+          "status": "generated",
+          "regions": [
+            "Core"
+          ],
+          "duration": 41,
+          "persisted": true,
+          "elapsed_ms": 2609,
+          "environment": "BOX",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "target_region": "Core",
+          "requested_minutes": 45,
+          "exercices": [
+            "EX482",
+            "EX317",
+            "EX141",
+            "EX001"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "scalar",
+          "status": "generated",
+          "regions": [
+            "Full Body"
+          ],
+          "duration": 39,
+          "persisted": true,
+          "elapsed_ms": 5362,
+          "environment": "BOX",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "target_region": "Full Body",
+          "requested_minutes": 45,
+          "exercices": [
+            "EX482",
+            "EX504",
+            "EX153",
+            "EX001",
+            "EX030"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "scalar",
+          "status": "generated",
+          "regions": [
+            "Lower"
+          ],
+          "duration": 41,
+          "persisted": true,
+          "elapsed_ms": 2715,
+          "environment": "BOX",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "target_region": "Lower",
+          "requested_minutes": 45,
+          "exercices": [
+            "EX573",
+            "EX030",
+            "EX112",
+            "EX302",
+            "EX153"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "scalar",
+          "status": "generated",
+          "regions": [
+            "Upper"
+          ],
+          "duration": 41,
+          "persisted": true,
+          "elapsed_ms": 2802,
+          "environment": "BOX",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "target_region": "Upper",
+          "requested_minutes": 45,
+          "exercices": [
+            "EX450",
+            "EX001",
+            "EX067",
+            "EX138",
+            "EX504"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "scalar",
+          "status": "GENERATED",
+          "regions": [],
+          "duration": 55,
+          "persisted": true,
+          "elapsed_ms": 3817,
+          "environment": "GYM",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "target_region": "Full Body",
+          "requested_minutes": 55,
+          "exercices": [
+            "GYM020",
+            "GYM022",
+            "GYM023",
+            "EX539",
+            "EX402",
+            "EX051"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "scalar",
+          "status": "GENERATED",
+          "regions": [
+            "Back"
+          ],
+          "duration": 55,
+          "persisted": true,
+          "elapsed_ms": 653,
+          "environment": "GYM",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": false,
+          "target_region": "Back",
+          "requested_minutes": 55,
+          "exercices": [
+            "EX062",
+            "GYM006",
+            "GYM020",
+            "EX504",
+            "EX513",
+            "EX321"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "scalar",
+          "status": "GENERATED",
+          "regions": [
+            "Core"
+          ],
+          "duration": 55,
+          "persisted": true,
+          "elapsed_ms": 968,
+          "environment": "GYM",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "target_region": "Core",
+          "requested_minutes": 55,
+          "exercices": [
+            "EX416",
+            "EX527",
+            "EX528",
+            "EX317",
+            "GYM022",
+            "GYM023"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "scalar",
+          "status": "GENERATED",
+          "regions": [
+            "Full Body"
+          ],
+          "duration": 55,
+          "persisted": true,
+          "elapsed_ms": 4065,
+          "environment": "GYM",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "target_region": "Full Body",
+          "requested_minutes": 55,
+          "exercices": [
+            "GYM020",
+            "GYM022",
+            "GYM023",
+            "EX539",
+            "EX402",
+            "EX051"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "scalar",
+          "status": "GENERATED",
+          "regions": [
+            "Lower"
+          ],
+          "duration": 55,
+          "persisted": true,
+          "elapsed_ms": 726,
+          "environment": "GYM",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "target_region": "Lower",
+          "requested_minutes": 55,
+          "exercices": [
+            "EX051",
+            "EX402",
+            "GYM015",
+            "GYM024",
+            "GYM025",
+            "EX030"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "scalar",
+          "status": "GENERATED",
+          "regions": [
+            "Upper"
+          ],
+          "duration": 55,
+          "persisted": true,
+          "elapsed_ms": 653,
+          "environment": "GYM",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "target_region": "Upper",
+          "requested_minutes": 55,
+          "exercices": [
+            "GYM020",
+            "GYM022",
+            "GYM023",
+            "GYM009",
+            "GYM006",
+            "GYM007"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "scalar",
+          "status": "generated",
+          "regions": [],
+          "duration": 41,
+          "persisted": true,
+          "elapsed_ms": 6666,
+          "environment": "HOME",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "target_region": "Full Body",
+          "requested_minutes": 45,
+          "exercices": [
+            "EX482",
+            "EX321",
+            "EX067",
+            "EX112",
+            "EX539"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "scalar",
+          "status": "generated",
+          "regions": [
+            "Back"
+          ],
+          "duration": 41,
+          "persisted": true,
+          "elapsed_ms": 6243,
+          "environment": "HOME",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "target_region": "Full Body",
+          "requested_minutes": 45,
+          "exercices": [
+            "EX482",
+            "EX321",
+            "EX067",
+            "EX112",
+            "EX539"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "scalar",
+          "status": "generated",
+          "regions": [
+            "Core"
+          ],
+          "duration": 41,
+          "persisted": true,
+          "elapsed_ms": 3705,
+          "environment": "HOME",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "target_region": "Core",
+          "requested_minutes": 45,
+          "exercices": [
+            "EX482",
+            "EX317",
+            "EX141",
+            "EX316",
+            "EX318"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "scalar",
+          "status": "generated",
+          "regions": [
+            "Full Body"
+          ],
+          "duration": 41,
+          "persisted": true,
+          "elapsed_ms": 5621,
+          "environment": "HOME",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "target_region": "Full Body",
+          "requested_minutes": 45,
+          "exercices": [
+            "EX482",
+            "EX321",
+            "EX067",
+            "EX112",
+            "EX539"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "scalar",
+          "status": "generated",
+          "regions": [
+            "Lower"
+          ],
+          "duration": 39,
+          "persisted": true,
+          "elapsed_ms": 4556,
+          "environment": "HOME",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "target_region": "Lower",
+          "requested_minutes": 45,
+          "exercices": [
+            "EX478",
+            "EX539",
+            "EX112",
+            "EX302",
+            "EX033"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "scalar",
+          "status": "generated",
+          "regions": [
+            "Upper"
+          ],
+          "duration": 41,
+          "persisted": true,
+          "elapsed_ms": 3629,
+          "environment": "HOME",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "target_region": "Upper",
+          "requested_minutes": 45,
+          "exercices": [
+            "EX450",
+            "EX321",
+            "EX138",
+            "EX006",
+            "EX067"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "scalar",
+          "status": "GENERATED",
+          "regions": [],
+          "duration": 51,
+          "persisted": true,
+          "elapsed_ms": 2876,
+          "environment": "OUTDOOR",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "target_region": "Full Body",
+          "requested_minutes": 55,
+          "exercices": [
+            "EX067",
+            "EX302",
+            "EX148",
+            "EX033"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "scalar",
+          "status": "GENERATED",
+          "regions": [
+            "Back"
+          ],
+          "duration": 55,
+          "persisted": true,
+          "elapsed_ms": 823,
+          "environment": "OUTDOOR",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "target_region": "Back",
+          "requested_minutes": 55,
+          "exercices": [
+            "EX112",
+            "EX412",
+            "EX321",
+            "EX101"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "scalar",
+          "status": "GENERATED",
+          "regions": [
+            "Core"
+          ],
+          "duration": 51,
+          "persisted": true,
+          "elapsed_ms": 960,
+          "environment": "OUTDOOR",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "target_region": "Core",
+          "requested_minutes": 55,
+          "exercices": [
+            "EX319",
+            "EX318",
+            "EX314",
+            "EX316"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "scalar",
+          "status": "GENERATED",
+          "regions": [
+            "Full Body"
+          ],
+          "duration": 51,
+          "persisted": true,
+          "elapsed_ms": 2783,
+          "environment": "OUTDOOR",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "target_region": "Full Body",
+          "requested_minutes": 55,
+          "exercices": [
+            "EX067",
+            "EX302",
+            "EX148",
+            "EX033"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "scalar",
+          "status": "GENERATED",
+          "regions": [
+            "Lower"
+          ],
+          "duration": 51,
+          "persisted": true,
+          "elapsed_ms": 1054,
+          "environment": "OUTDOOR",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "target_region": "Lower",
+          "requested_minutes": 55,
+          "exercices": [
+            "EX112",
+            "EX539",
+            "EX314",
+            "EX033"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "scalar",
+          "status": "GENERATED",
+          "regions": [
+            "Upper"
+          ],
+          "duration": 51,
+          "persisted": true,
+          "elapsed_ms": 965,
+          "environment": "OUTDOOR",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "target_region": "Upper",
+          "requested_minutes": 55,
+          "exercices": [
+            "EX067",
+            "EX138",
+            "EX314",
+            "EX321"
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "date": "2026-12-14",
+          "mode": "constraints",
+          "status": "generated",
+          "regions": [
+            "Back",
+            "Lower"
+          ],
+          "coverage": {
+            "version": "daily-multi-region-exposure-v1",
+            "imbalance": 0.13580246913580246,
+            "semantics": "time_exposure_proxy_not_physiological_load",
+            "missing_count": 0,
+            "covered_regions": [
+              "Back",
+              "Lower"
+            ],
+            "missing_regions": [],
+            "regional_minutes": {
+              "Back": 3.3333,
+              "Lower": 6.6667
+            },
+            "requested_regions": [
+              "Back",
+              "Lower"
+            ],
+            "unmatched_work_minutes": 5.0,
+            "distinct_exercise_per_zone": true,
+            "preparation_and_signature_tabata_counted": false
+          },
+          "duration": 26,
+          "persisted": true,
+          "elapsed_ms": 7094,
+          "environment": "BOX",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "stored_regions": [
+            "Back",
+            "Lower"
+          ],
+          "requested_minutes": 30,
+          "exercices": [
+            "EX087",
+            "EX030",
+            "EX406",
+            "EX314"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "constraints",
+          "status": "generated",
+          "regions": [
+            "Upper",
+            "Back",
+            "Lower",
+            "Core"
+          ],
+          "coverage": {
+            "version": "daily-multi-region-exposure-v1",
+            "imbalance": 0.06948979591836735,
+            "semantics": "time_exposure_proxy_not_physiological_load",
+            "missing_count": 0,
+            "covered_regions": [
+              "Upper",
+              "Back",
+              "Lower",
+              "Core"
+            ],
+            "missing_regions": [],
+            "regional_minutes": {
+              "Back": 7.6,
+              "Core": 25.6,
+              "Lower": 15.2,
+              "Upper": 7.6
+            },
+            "requested_regions": [
+              "Upper",
+              "Back",
+              "Lower",
+              "Core"
+            ],
+            "unmatched_work_minutes": 0.0,
+            "distinct_exercise_per_zone": true,
+            "preparation_and_signature_tabata_counted": false
+          },
+          "duration": 70,
+          "persisted": true,
+          "elapsed_ms": 8321,
+          "environment": "BOX",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "stored_regions": [
+            "Upper",
+            "Back",
+            "Lower",
+            "Core"
+          ],
+          "requested_minutes": 75,
+          "exercices": [
+            "EX482",
+            "EX001",
+            "EX030",
+            "EX504",
+            "EX153",
+            "EX317"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "constraints",
+          "reason": "DAILY_MULTI_REGION_COVERAGE_UNAVAILABLE",
+          "status": "NOT_READY",
+          "regions": [
+            "Back",
+            "Lower"
+          ],
+          "persisted": false,
+          "elapsed_ms": 1767,
+          "environment": "GYM",
+          "missing_regions": [
+            "Back"
+          ],
+          "requested_minutes": 60,
+          "no_session_on_failure": true,
+          "exercices": []
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "constraints",
+          "reason": "DAILY_MULTI_REGION_COVERAGE_UNAVAILABLE",
+          "status": "NOT_READY",
+          "regions": [
+            "Upper",
+            "Back",
+            "Lower",
+            "Core"
+          ],
+          "persisted": false,
+          "elapsed_ms": 1593,
+          "environment": "GYM",
+          "missing_regions": [
+            "Upper",
+            "Back"
+          ],
+          "requested_minutes": 30,
+          "no_session_on_failure": true,
+          "exercices": []
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "constraints",
+          "status": "generated",
+          "regions": [
+            "Lower",
+            "Core"
+          ],
+          "coverage": {
+            "version": "daily-multi-region-exposure-v1",
+            "imbalance": 0.1024376731301939,
+            "semantics": "time_exposure_proxy_not_physiological_load",
+            "missing_count": 0,
+            "covered_regions": [
+              "Lower",
+              "Core"
+            ],
+            "missing_regions": [],
+            "regional_minutes": {
+              "Core": 27.6,
+              "Lower": 10.4
+            },
+            "requested_regions": [
+              "Lower",
+              "Core"
+            ],
+            "unmatched_work_minutes": 0.0,
+            "distinct_exercise_per_zone": true,
+            "preparation_and_signature_tabata_counted": false
+          },
+          "duration": 51,
+          "persisted": true,
+          "elapsed_ms": 13708,
+          "environment": "HOME",
+          "unique_work": true,
+          "equipment_ok": true,
+          "discomfort_ok": true,
+          "functional_ok": true,
+          "stored_regions": [
+            "Lower",
+            "Core"
+          ],
+          "requested_minutes": 60,
+          "exercices": [
+            "EX087",
+            "EX539",
+            "EX317",
+            "EX316",
+            "EX033",
+            "EX318"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "constraints",
+          "reason": "DAILY_MULTI_REGION_COVERAGE_UNAVAILABLE",
+          "status": "NOT_READY",
+          "regions": [
+            "Upper",
+            "Back"
+          ],
+          "persisted": false,
+          "elapsed_ms": 6239,
+          "environment": "HOME",
+          "missing_regions": [
+            "Upper"
+          ],
+          "requested_minutes": 20,
+          "no_session_on_failure": true,
+          "exercices": []
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "constraints",
+          "reason": "DAILY_MULTI_REGION_COVERAGE_UNAVAILABLE",
+          "status": "NOT_READY",
+          "regions": [
+            "Upper",
+            "Lower"
+          ],
+          "persisted": false,
+          "elapsed_ms": 3451,
+          "environment": "OUTDOOR",
+          "missing_regions": [
+            "Upper"
+          ],
+          "requested_minutes": 90,
+          "no_session_on_failure": true,
+          "exercices": []
+        },
+        {
+          "date": "2026-12-14",
+          "mode": "constraints",
+          "reason": "DAILY_MULTI_REGION_SAFETY_CONFLICT",
+          "status": "NOT_READY",
+          "regions": [
+            "Upper",
+            "Back",
+            "Core"
+          ],
+          "persisted": false,
+          "elapsed_ms": 4949,
+          "environment": "OUTDOOR",
+          "missing_regions": [],
+          "requested_minutes": 30,
+          "no_session_on_failure": true,
+          "exercices": []
+        }
+      ]
+    }
+  },
+  "flow02": {
+    "empreintes_rollback": 30,
+    "rollback_identique": true,
+    "cas": {
+      "dayj": [
+        {
+          "venue": "HOME",
+          "exercise": "EX603",
+          "close_gates": true
+        },
+        {
+          "venue": "HOME",
+          "exercise": "EX624",
+          "close_gates": false
+        },
+        {
+          "venue": "HOME",
+          "exercise": "EX625",
+          "close_gates": false
+        },
+        {
+          "venue": "HOME",
+          "exercise": "EX631",
+          "close_gates": false
+        },
+        {
+          "venue": "HOME",
+          "exercise": "EX633",
+          "close_gates": false
+        },
+        {
+          "venue": "HOME",
+          "exercise": "EX645",
+          "close_gates": false
+        },
+        {
+          "venue": "HOME",
+          "exercise": "EX652",
+          "close_gates": false
+        },
+        {
+          "venue": "HOME",
+          "exercise": "EX682",
+          "close_gates": false
+        },
+        {
+          "venue": "OUTDOOR",
+          "exercise": "EX603",
+          "close_gates": true
+        }
+      ],
+      "resume": [
+        {
+          "id_preserved": true
+        }
+      ],
+      "venues": [
+        {
+          "managed": 332,
+          "historical": 1440
+        }
+      ],
+      "started": [
+        {
+          "status": "SAFETY_ADAPT_PARTIAL_RECALC_REQUIRED",
+          "changed_exercises": [],
+          "blocking_exercises": [
+            {
+              "reason": "NO_SAFE_WOD_SUBSTITUTE",
+              "block_key": "wod",
+              "exercise_id": "EX639",
+              "session_exercise_id": "71a5e85b-e22b-44db-bab6-fff01b82754b"
+            }
+          ],
+          "protected_warmup_preserved": true
+        }
+      ],
+      "physical": [
+        {
+          "id": "EX605",
+          "route": "strength",
+          "venue": "GYM",
+          "condition": "wall",
+          "status_without_declaration": "AVAILABLE"
+        },
+        {
+          "id": "EX612",
+          "route": "strength",
+          "venue": "GYM",
+          "condition": "wall",
+          "status_without_declaration": "NO_SAFE_SWAP"
+        },
+        {
+          "id": "EX637",
+          "route": "wod",
+          "venue": "BOX",
+          "condition": "jumping_allowed",
+          "status_without_declaration": "NO_SAFE_SWAP"
+        },
+        {
+          "id": "EX638",
+          "route": "skill",
+          "venue": "BOX",
+          "condition": "jumping_allowed",
+          "status_without_declaration": "NO_SAFE_SWAP"
+        },
+        {
+          "id": "EX639",
+          "route": "wod",
+          "venue": "BOX",
+          "condition": "travel_space",
+          "status_without_declaration": "NO_SAFE_SWAP"
+        },
+        {
+          "id": "EX642",
+          "route": "skill",
+          "venue": "BOX",
+          "condition": "travel_space",
+          "status_without_declaration": "NO_SAFE_SWAP"
+        },
+        {
+          "id": "EX658",
+          "route": "strength",
+          "venue": "GYM",
+          "condition": "overhead_clearance",
+          "status_without_declaration": "NO_SAFE_SWAP"
+        },
+        {
+          "id": "EX671",
+          "route": "wod",
+          "venue": "BOX",
+          "condition": "travel_space",
+          "status_without_declaration": "NO_SAFE_SWAP"
+        },
+        {
+          "id": "EX681",
+          "route": "strength",
+          "venue": "GYM",
+          "condition": "overhead_clearance",
+          "status_without_declaration": "AVAILABLE"
+        }
+      ],
+      "structure": [
+        {
+          "snapshot_preserved": true,
+          "format_apply_rejected": true,
+          "format_preview_rejected": true,
+          "removed_station_rejected": true
+        }
+      ]
+    }
+  },
+  "v23_stabilisation": {
+    "empreintes_rollback": 30,
+    "rollback_identique": true,
+    "cas": {
+      "plans": 4,
+      "cardio": 27,
+      "slider": 2,
+      "selection": 996,
+      "assistance": 6,
+      "visibility": 1,
+      "advanced_skill": 3
+    },
+    "cardio": [
+      {
+        "id": "EX644",
+        "dose": {
+          "text": "Treadmill Incline Walk · 10 min en continu",
+          "equipment_name": "Tapis de course",
+          "tracking_modes": [
+            "time",
+            "distance"
+          ],
+          "duration_source": "gym-session-budget-v2",
+          "protocol_family": "CONTINUOUS",
+          "duration_seconds": 600,
+          "progression_axis": "none",
+          "capability_family": "time",
+          "capability_source": "gym-session-budget-v2",
+          "prescription_type": "time",
+          "protocol_mechanic": "CARDIO_CONTINUOUS",
+          "duration_seconds_max": 600,
+          "duration_seconds_min": 600,
+          "block_duration_minutes": 10,
+          "exact_equipment_required": true,
+          "execution_target_duration_seconds": 600
+        },
+        "intent": "DELOAD",
+        "minutes": 10,
+        "mechanic": "CARDIO_CONTINUOUS",
+        "readiness": "low"
+      },
+      {
+        "id": "EX644",
+        "dose": {
+          "text": "Treadmill Incline Walk · 10 min en continu",
+          "equipment_name": "Tapis de course",
+          "tracking_modes": [
+            "time",
+            "distance"
+          ],
+          "duration_source": "gym-session-budget-v2",
+          "protocol_family": "CONTINUOUS",
+          "duration_seconds": 600,
+          "progression_axis": "none",
+          "capability_family": "time",
+          "capability_source": "gym-session-budget-v2",
+          "prescription_type": "time",
+          "protocol_mechanic": "CARDIO_CONTINUOUS",
+          "duration_seconds_max": 600,
+          "duration_seconds_min": 600,
+          "block_duration_minutes": 10,
+          "exact_equipment_required": true,
+          "execution_target_duration_seconds": 600
+        },
+        "intent": "MAINTAIN",
+        "minutes": 10,
+        "mechanic": "CARDIO_CONTINUOUS",
+        "readiness": "normal"
+      },
+      {
+        "id": "EX644",
+        "dose": {
+          "text": "Treadmill Incline Walk · 10 min en continu",
+          "equipment_name": "Tapis de course",
+          "tracking_modes": [
+            "time",
+            "distance"
+          ],
+          "duration_source": "gym-session-budget-v2",
+          "protocol_family": "CONTINUOUS",
+          "duration_seconds": 600,
+          "progression_axis": "none",
+          "capability_family": "time",
+          "capability_source": "gym-session-budget-v2",
+          "prescription_type": "time",
+          "protocol_mechanic": "CARDIO_CONTINUOUS",
+          "duration_seconds_max": 600,
+          "duration_seconds_min": 600,
+          "block_duration_minutes": 10,
+          "exact_equipment_required": true,
+          "execution_target_duration_seconds": 600
+        },
+        "intent": "PROGRESS",
+        "minutes": 10,
+        "mechanic": "CARDIO_CONTINUOUS",
+        "readiness": "high"
+      },
+      {
+        "id": "EX644",
+        "dose": {
+          "text": "Treadmill Incline Walk · 15 min en continu",
+          "equipment_name": "Tapis de course",
+          "tracking_modes": [
+            "time",
+            "distance"
+          ],
+          "duration_source": "gym-session-budget-v2",
+          "protocol_family": "CONTINUOUS",
+          "duration_seconds": 900,
+          "progression_axis": "none",
+          "capability_family": "time",
+          "capability_source": "gym-session-budget-v2",
+          "prescription_type": "time",
+          "protocol_mechanic": "CARDIO_CONTINUOUS",
+          "duration_seconds_max": 900,
+          "duration_seconds_min": 900,
+          "block_duration_minutes": 15,
+          "exact_equipment_required": true,
+          "execution_target_duration_seconds": 900
+        },
+        "intent": "DELOAD",
+        "minutes": 15,
+        "mechanic": "CARDIO_CONTINUOUS",
+        "readiness": "low"
+      },
+      {
+        "id": "EX644",
+        "dose": {
+          "text": "Treadmill Incline Walk · 15 min en continu",
+          "equipment_name": "Tapis de course",
+          "tracking_modes": [
+            "time",
+            "distance"
+          ],
+          "duration_source": "gym-session-budget-v2",
+          "protocol_family": "CONTINUOUS",
+          "duration_seconds": 900,
+          "progression_axis": "none",
+          "capability_family": "time",
+          "capability_source": "gym-session-budget-v2",
+          "prescription_type": "time",
+          "protocol_mechanic": "CARDIO_CONTINUOUS",
+          "duration_seconds_max": 900,
+          "duration_seconds_min": 900,
+          "block_duration_minutes": 15,
+          "exact_equipment_required": true,
+          "execution_target_duration_seconds": 900
+        },
+        "intent": "MAINTAIN",
+        "minutes": 15,
+        "mechanic": "CARDIO_CONTINUOUS",
+        "readiness": "normal"
+      },
+      {
+        "id": "EX644",
+        "dose": {
+          "text": "Treadmill Incline Walk · 15 min en continu",
+          "equipment_name": "Tapis de course",
+          "tracking_modes": [
+            "time",
+            "distance"
+          ],
+          "duration_source": "gym-session-budget-v2",
+          "protocol_family": "CONTINUOUS",
+          "duration_seconds": 900,
+          "progression_axis": "none",
+          "capability_family": "time",
+          "capability_source": "gym-session-budget-v2",
+          "prescription_type": "time",
+          "protocol_mechanic": "CARDIO_CONTINUOUS",
+          "duration_seconds_max": 900,
+          "duration_seconds_min": 900,
+          "block_duration_minutes": 15,
+          "exact_equipment_required": true,
+          "execution_target_duration_seconds": 900
+        },
+        "intent": "PROGRESS",
+        "minutes": 15,
+        "mechanic": "CARDIO_CONTINUOUS",
+        "readiness": "high"
+      },
+      {
+        "id": "EX644",
+        "dose": {
+          "text": "Treadmill Incline Walk · 5 min en continu",
+          "equipment_name": "Tapis de course",
+          "tracking_modes": [
+            "time",
+            "distance"
+          ],
+          "duration_source": "gym-session-budget-v2",
+          "protocol_family": "CONTINUOUS",
+          "duration_seconds": 300,
+          "progression_axis": "none",
+          "capability_family": "time",
+          "capability_source": "gym-session-budget-v2",
+          "prescription_type": "time",
+          "protocol_mechanic": "CARDIO_CONTINUOUS",
+          "duration_seconds_max": 300,
+          "duration_seconds_min": 300,
+          "block_duration_minutes": 5,
+          "exact_equipment_required": true,
+          "execution_target_duration_seconds": 300
+        },
+        "intent": "DELOAD",
+        "minutes": 5,
+        "mechanic": "CARDIO_CONTINUOUS",
+        "readiness": "low"
+      },
+      {
+        "id": "EX644",
+        "dose": {
+          "text": "Treadmill Incline Walk · 5 min en continu",
+          "equipment_name": "Tapis de course",
+          "tracking_modes": [
+            "time",
+            "distance"
+          ],
+          "duration_source": "gym-session-budget-v2",
+          "protocol_family": "CONTINUOUS",
+          "duration_seconds": 300,
+          "progression_axis": "none",
+          "capability_family": "time",
+          "capability_source": "gym-session-budget-v2",
+          "prescription_type": "time",
+          "protocol_mechanic": "CARDIO_CONTINUOUS",
+          "duration_seconds_max": 300,
+          "duration_seconds_min": 300,
+          "block_duration_minutes": 5,
+          "exact_equipment_required": true,
+          "execution_target_duration_seconds": 300
+        },
+        "intent": "MAINTAIN",
+        "minutes": 5,
+        "mechanic": "CARDIO_CONTINUOUS",
+        "readiness": "normal"
+      },
+      {
+        "id": "EX644",
+        "dose": {
+          "text": "Treadmill Incline Walk · 5 min en continu",
+          "equipment_name": "Tapis de course",
+          "tracking_modes": [
+            "time",
+            "distance"
+          ],
+          "duration_source": "gym-session-budget-v2",
+          "protocol_family": "CONTINUOUS",
+          "duration_seconds": 300,
+          "progression_axis": "none",
+          "capability_family": "time",
+          "capability_source": "gym-session-budget-v2",
+          "prescription_type": "time",
+          "protocol_mechanic": "CARDIO_CONTINUOUS",
+          "duration_seconds_max": 300,
+          "duration_seconds_min": 300,
+          "block_duration_minutes": 5,
+          "exact_equipment_required": true,
+          "execution_target_duration_seconds": 300
+        },
+        "intent": "PROGRESS",
+        "minutes": 5,
+        "mechanic": "CARDIO_CONTINUOUS",
+        "readiness": "high"
+      },
+      {
+        "id": "EX645",
+        "dose": {
+          "text": "Stair Climber · 10 min en continu",
+          "equipment_name": "Stair Climber",
+          "tracking_modes": [
+            "time"
+          ],
+          "duration_source": "gym-session-budget-v2",
+          "protocol_family": "CONTINUOUS",
+          "duration_seconds": 600,
+          "progression_axis": "none",
+          "capability_family": "time",
+          "capability_source": "gym-session-budget-v2",
+          "prescription_type": "time",
+          "protocol_mechanic": "CARDIO_CONTINUOUS",
+          "duration_seconds_max": 600,
+          "duration_seconds_min": 600,
+          "block_duration_minutes": 10,
+          "exact_equipment_required": true,
+          "execution_target_duration_seconds": 600
+        },
+        "intent": "DELOAD",
+        "minutes": 10,
+        "mechanic": "CARDIO_CONTINUOUS",
+        "readiness": "low"
+      },
+      {
+        "id": "EX645",
+        "dose": {
+          "text": "Stair Climber · 10 min en continu",
+          "equipment_name": "Stair Climber",
+          "tracking_modes": [
+            "time"
+          ],
+          "duration_source": "gym-session-budget-v2",
+          "protocol_family": "CONTINUOUS",
+          "duration_seconds": 600,
+          "progression_axis": "none",
+          "capability_family": "time",
+          "capability_source": "gym-session-budget-v2",
+          "prescription_type": "time",
+          "protocol_mechanic": "CARDIO_CONTINUOUS",
+          "duration_seconds_max": 600,
+          "duration_seconds_min": 600,
+          "block_duration_minutes": 10,
+          "exact_equipment_required": true,
+          "execution_target_duration_seconds": 600
+        },
+        "intent": "MAINTAIN",
+        "minutes": 10,
+        "mechanic": "CARDIO_CONTINUOUS",
+        "readiness": "normal"
+      },
+      {
+        "id": "EX645",
+        "dose": {
+          "text": "Stair Climber · 10 min en continu",
+          "equipment_name": "Stair Climber",
+          "tracking_modes": [
+            "time"
+          ],
+          "duration_source": "gym-session-budget-v2",
+          "protocol_family": "CONTINUOUS",
+          "duration_seconds": 600,
+          "progression_axis": "none",
+          "capability_family": "time",
+          "capability_source": "gym-session-budget-v2",
+          "prescription_type": "time",
+          "protocol_mechanic": "CARDIO_CONTINUOUS",
+          "duration_seconds_max": 600,
+          "duration_seconds_min": 600,
+          "block_duration_minutes": 10,
+          "exact_equipment_required": true,
+          "execution_target_duration_seconds": 600
+        },
+        "intent": "PROGRESS",
+        "minutes": 10,
+        "mechanic": "CARDIO_CONTINUOUS",
+        "readiness": "high"
+      },
+      {
+        "id": "EX645",
+        "dose": {
+          "text": "Stair Climber · 15 min en continu",
+          "equipment_name": "Stair Climber",
+          "tracking_modes": [
+            "time"
+          ],
+          "duration_source": "gym-session-budget-v2",
+          "protocol_family": "CONTINUOUS",
+          "duration_seconds": 900,
+          "progression_axis": "none",
+          "capability_family": "time",
+          "capability_source": "gym-session-budget-v2",
+          "prescription_type": "time",
+          "protocol_mechanic": "CARDIO_CONTINUOUS",
+          "duration_seconds_max": 900,
+          "duration_seconds_min": 900,
+          "block_duration_minutes": 15,
+          "exact_equipment_required": true,
+          "execution_target_duration_seconds": 900
+        },
+        "intent": "DELOAD",
+        "minutes": 15,
+        "mechanic": "CARDIO_CONTINUOUS",
+        "readiness": "low"
+      },
+      {
+        "id": "EX645",
+        "dose": {
+          "text": "Stair Climber · 15 min en continu",
+          "equipment_name": "Stair Climber",
+          "tracking_modes": [
+            "time"
+          ],
+          "duration_source": "gym-session-budget-v2",
+          "protocol_family": "CONTINUOUS",
+          "duration_seconds": 900,
+          "progression_axis": "none",
+          "capability_family": "time",
+          "capability_source": "gym-session-budget-v2",
+          "prescription_type": "time",
+          "protocol_mechanic": "CARDIO_CONTINUOUS",
+          "duration_seconds_max": 900,
+          "duration_seconds_min": 900,
+          "block_duration_minutes": 15,
+          "exact_equipment_required": true,
+          "execution_target_duration_seconds": 900
+        },
+        "intent": "MAINTAIN",
+        "minutes": 15,
+        "mechanic": "CARDIO_CONTINUOUS",
+        "readiness": "normal"
+      },
+      {
+        "id": "EX645",
+        "dose": {
+          "text": "Stair Climber · 15 min en continu",
+          "equipment_name": "Stair Climber",
+          "tracking_modes": [
+            "time"
+          ],
+          "duration_source": "gym-session-budget-v2",
+          "protocol_family": "CONTINUOUS",
+          "duration_seconds": 900,
+          "progression_axis": "none",
+          "capability_family": "time",
+          "capability_source": "gym-session-budget-v2",
+          "prescription_type": "time",
+          "protocol_mechanic": "CARDIO_CONTINUOUS",
+          "duration_seconds_max": 900,
+          "duration_seconds_min": 900,
+          "block_duration_minutes": 15,
+          "exact_equipment_required": true,
+          "execution_target_duration_seconds": 900
+        },
+        "intent": "PROGRESS",
+        "minutes": 15,
+        "mechanic": "CARDIO_CONTINUOUS",
+        "readiness": "high"
+      },
+      {
+        "id": "EX645",
+        "dose": {
+          "text": "Stair Climber · 5 min en continu",
+          "equipment_name": "Stair Climber",
+          "tracking_modes": [
+            "time"
+          ],
+          "duration_source": "gym-session-budget-v2",
+          "protocol_family": "CONTINUOUS",
+          "duration_seconds": 300,
+          "progression_axis": "none",
+          "capability_family": "time",
+          "capability_source": "gym-session-budget-v2",
+          "prescription_type": "time",
+          "protocol_mechanic": "CARDIO_CONTINUOUS",
+          "duration_seconds_max": 300,
+          "duration_seconds_min": 300,
+          "block_duration_minutes": 5,
+          "exact_equipment_required": true,
+          "execution_target_duration_seconds": 300
+        },
+        "intent": "DELOAD",
+        "minutes": 5,
+        "mechanic": "CARDIO_CONTINUOUS",
+        "readiness": "low"
+      },
+      {
+        "id": "EX645",
+        "dose": {
+          "text": "Stair Climber · 5 min en continu",
+          "equipment_name": "Stair Climber",
+          "tracking_modes": [
+            "time"
+          ],
+          "duration_source": "gym-session-budget-v2",
+          "protocol_family": "CONTINUOUS",
+          "duration_seconds": 300,
+          "progression_axis": "none",
+          "capability_family": "time",
+          "capability_source": "gym-session-budget-v2",
+          "prescription_type": "time",
+          "protocol_mechanic": "CARDIO_CONTINUOUS",
+          "duration_seconds_max": 300,
+          "duration_seconds_min": 300,
+          "block_duration_minutes": 5,
+          "exact_equipment_required": true,
+          "execution_target_duration_seconds": 300
+        },
+        "intent": "MAINTAIN",
+        "minutes": 5,
+        "mechanic": "CARDIO_CONTINUOUS",
+        "readiness": "normal"
+      },
+      {
+        "id": "EX645",
+        "dose": {
+          "text": "Stair Climber · 5 min en continu",
+          "equipment_name": "Stair Climber",
+          "tracking_modes": [
+            "time"
+          ],
+          "duration_source": "gym-session-budget-v2",
+          "protocol_family": "CONTINUOUS",
+          "duration_seconds": 300,
+          "progression_axis": "none",
+          "capability_family": "time",
+          "capability_source": "gym-session-budget-v2",
+          "prescription_type": "time",
+          "protocol_mechanic": "CARDIO_CONTINUOUS",
+          "duration_seconds_max": 300,
+          "duration_seconds_min": 300,
+          "block_duration_minutes": 5,
+          "exact_equipment_required": true,
+          "execution_target_duration_seconds": 300
+        },
+        "intent": "PROGRESS",
+        "minutes": 5,
+        "mechanic": "CARDIO_CONTINUOUS",
+        "readiness": "high"
+      },
+      {
+        "id": "EX646",
+        "dose": {
+          "text": "Elliptical · 10 min en continu",
+          "equipment_name": "Vélo elliptique",
+          "tracking_modes": [
+            "time",
+            "distance"
+          ],
+          "duration_source": "gym-session-budget-v2",
+          "protocol_family": "CONTINUOUS",
+          "duration_seconds": 600,
+          "progression_axis": "none",
+          "capability_family": "time",
+          "capability_source": "gym-session-budget-v2",
+          "prescription_type": "time",
+          "protocol_mechanic": "CARDIO_CONTINUOUS",
+          "duration_seconds_max": 600,
+          "duration_seconds_min": 600,
+          "block_duration_minutes": 10,
+          "exact_equipment_required": true,
+          "execution_target_duration_seconds": 600
+        },
+        "intent": "DELOAD",
+        "minutes": 10,
+        "mechanic": "CARDIO_CONTINUOUS",
+        "readiness": "low"
+      },
+      {
+        "id": "EX646",
+        "dose": {
+          "text": "Elliptical · 10 min en continu",
+          "equipment_name": "Vélo elliptique",
+          "tracking_modes": [
+            "time",
+            "distance"
+          ],
+          "duration_source": "gym-session-budget-v2",
+          "protocol_family": "CONTINUOUS",
+          "duration_seconds": 600,
+          "progression_axis": "none",
+          "capability_family": "time",
+          "capability_source": "gym-session-budget-v2",
+          "prescription_type": "time",
+          "protocol_mechanic": "CARDIO_CONTINUOUS",
+          "duration_seconds_max": 600,
+          "duration_seconds_min": 600,
+          "block_duration_minutes": 10,
+          "exact_equipment_required": true,
+          "execution_target_duration_seconds": 600
+        },
+        "intent": "MAINTAIN",
+        "minutes": 10,
+        "mechanic": "CARDIO_CONTINUOUS",
+        "readiness": "normal"
+      },
+      {
+        "id": "EX646",
+        "dose": {
+          "text": "Elliptical · 10 min en continu",
+          "equipment_name": "Vélo elliptique",
+          "tracking_modes": [
+            "time",
+            "distance"
+          ],
+          "duration_source": "gym-session-budget-v2",
+          "protocol_family": "CONTINUOUS",
+          "duration_seconds": 600,
+          "progression_axis": "none",
+          "capability_family": "time",
+          "capability_source": "gym-session-budget-v2",
+          "prescription_type": "time",
+          "protocol_mechanic": "CARDIO_CONTINUOUS",
+          "duration_seconds_max": 600,
+          "duration_seconds_min": 600,
+          "block_duration_minutes": 10,
+          "exact_equipment_required": true,
+          "execution_target_duration_seconds": 600
+        },
+        "intent": "PROGRESS",
+        "minutes": 10,
+        "mechanic": "CARDIO_CONTINUOUS",
+        "readiness": "high"
+      },
+      {
+        "id": "EX646",
+        "dose": {
+          "text": "Elliptical · 15 min en continu",
+          "equipment_name": "Vélo elliptique",
+          "tracking_modes": [
+            "time",
+            "distance"
+          ],
+          "duration_source": "gym-session-budget-v2",
+          "protocol_family": "CONTINUOUS",
+          "duration_seconds": 900,
+          "progression_axis": "none",
+          "capability_family": "time",
+          "capability_source": "gym-session-budget-v2",
+          "prescription_type": "time",
+          "protocol_mechanic": "CARDIO_CONTINUOUS",
+          "duration_seconds_max": 900,
+          "duration_seconds_min": 900,
+          "block_duration_minutes": 15,
+          "exact_equipment_required": true,
+          "execution_target_duration_seconds": 900
+        },
+        "intent": "DELOAD",
+        "minutes": 15,
+        "mechanic": "CARDIO_CONTINUOUS",
+        "readiness": "low"
+      },
+      {
+        "id": "EX646",
+        "dose": {
+          "text": "Elliptical · 15 min en continu",
+          "equipment_name": "Vélo elliptique",
+          "tracking_modes": [
+            "time",
+            "distance"
+          ],
+          "duration_source": "gym-session-budget-v2",
+          "protocol_family": "CONTINUOUS",
+          "duration_seconds": 900,
+          "progression_axis": "none",
+          "capability_family": "time",
+          "capability_source": "gym-session-budget-v2",
+          "prescription_type": "time",
+          "protocol_mechanic": "CARDIO_CONTINUOUS",
+          "duration_seconds_max": 900,
+          "duration_seconds_min": 900,
+          "block_duration_minutes": 15,
+          "exact_equipment_required": true,
+          "execution_target_duration_seconds": 900
+        },
+        "intent": "MAINTAIN",
+        "minutes": 15,
+        "mechanic": "CARDIO_CONTINUOUS",
+        "readiness": "normal"
+      },
+      {
+        "id": "EX646",
+        "dose": {
+          "text": "Elliptical · 15 min en continu",
+          "equipment_name": "Vélo elliptique",
+          "tracking_modes": [
+            "time",
+            "distance"
+          ],
+          "duration_source": "gym-session-budget-v2",
+          "protocol_family": "CONTINUOUS",
+          "duration_seconds": 900,
+          "progression_axis": "none",
+          "capability_family": "time",
+          "capability_source": "gym-session-budget-v2",
+          "prescription_type": "time",
+          "protocol_mechanic": "CARDIO_CONTINUOUS",
+          "duration_seconds_max": 900,
+          "duration_seconds_min": 900,
+          "block_duration_minutes": 15,
+          "exact_equipment_required": true,
+          "execution_target_duration_seconds": 900
+        },
+        "intent": "PROGRESS",
+        "minutes": 15,
+        "mechanic": "CARDIO_CONTINUOUS",
+        "readiness": "high"
+      },
+      {
+        "id": "EX646",
+        "dose": {
+          "text": "Elliptical · 5 min en continu",
+          "equipment_name": "Vélo elliptique",
+          "tracking_modes": [
+            "time",
+            "distance"
+          ],
+          "duration_source": "gym-session-budget-v2",
+          "protocol_family": "CONTINUOUS",
+          "duration_seconds": 300,
+          "progression_axis": "none",
+          "capability_family": "time",
+          "capability_source": "gym-session-budget-v2",
+          "prescription_type": "time",
+          "protocol_mechanic": "CARDIO_CONTINUOUS",
+          "duration_seconds_max": 300,
+          "duration_seconds_min": 300,
+          "block_duration_minutes": 5,
+          "exact_equipment_required": true,
+          "execution_target_duration_seconds": 300
+        },
+        "intent": "DELOAD",
+        "minutes": 5,
+        "mechanic": "CARDIO_CONTINUOUS",
+        "readiness": "low"
+      },
+      {
+        "id": "EX646",
+        "dose": {
+          "text": "Elliptical · 5 min en continu",
+          "equipment_name": "Vélo elliptique",
+          "tracking_modes": [
+            "time",
+            "distance"
+          ],
+          "duration_source": "gym-session-budget-v2",
+          "protocol_family": "CONTINUOUS",
+          "duration_seconds": 300,
+          "progression_axis": "none",
+          "capability_family": "time",
+          "capability_source": "gym-session-budget-v2",
+          "prescription_type": "time",
+          "protocol_mechanic": "CARDIO_CONTINUOUS",
+          "duration_seconds_max": 300,
+          "duration_seconds_min": 300,
+          "block_duration_minutes": 5,
+          "exact_equipment_required": true,
+          "execution_target_duration_seconds": 300
+        },
+        "intent": "MAINTAIN",
+        "minutes": 5,
+        "mechanic": "CARDIO_CONTINUOUS",
+        "readiness": "normal"
+      },
+      {
+        "id": "EX646",
+        "dose": {
+          "text": "Elliptical · 5 min en continu",
+          "equipment_name": "Vélo elliptique",
+          "tracking_modes": [
+            "time",
+            "distance"
+          ],
+          "duration_source": "gym-session-budget-v2",
+          "protocol_family": "CONTINUOUS",
+          "duration_seconds": 300,
+          "progression_axis": "none",
+          "capability_family": "time",
+          "capability_source": "gym-session-budget-v2",
+          "prescription_type": "time",
+          "protocol_mechanic": "CARDIO_CONTINUOUS",
+          "duration_seconds_max": 300,
+          "duration_seconds_min": 300,
+          "block_duration_minutes": 5,
+          "exact_equipment_required": true,
+          "execution_target_duration_seconds": 300
+        },
+        "intent": "PROGRESS",
+        "minutes": 5,
+        "mechanic": "CARDIO_CONTINUOUS",
+        "readiness": "high"
+      }
+    ],
+    "assistance": [
+      {
+        "w1": "MEASURABLE_REFERENCE",
+        "w4": {
+          "current": {
+            "sets": 3,
+            "block_key": "strength",
+            "reps_per_set": 5,
+            "assistance_kg": 60
+          }
+        },
+        "sets": 3,
+        "history": {
+          "sets": 3,
+          "block_key": "strength",
+          "reps_per_set": 5,
+          "assistance_kg": 60
+        },
+        "exercise": "EX624",
+        "inventory": [
+          {
+            "quantity": 1,
+            "equipment_id": "E53"
+          },
+          {
+            "quantity": 1,
+            "equipment_id": "E94"
+          }
+        ],
+        "persistence": "complete-workout-session-v2.3-delegates-v3-closed-loop",
+        "completed_kg": 60,
+        "reps_per_set": 5,
+        "next_assistance_kg": null
+      },
+      {
+        "w1": "MEASURABLE_REFERENCE",
+        "w4": {
+          "current": {
+            "sets": 3,
+            "block_key": "strength",
+            "reps_per_set": 5,
+            "assistance_kg": 60
+          }
+        },
+        "sets": 3,
+        "history": {
+          "sets": 3,
+          "block_key": "strength",
+          "reps_per_set": 5,
+          "assistance_kg": 60
+        },
+        "exercise": "EX625",
+        "inventory": [
+          {
+            "quantity": 1,
+            "equipment_id": "E53"
+          },
+          {
+            "quantity": 1,
+            "equipment_id": "E96"
+          }
+        ],
+        "persistence": "complete-workout-session-v2.3-delegates-v3-closed-loop",
+        "completed_kg": 60,
+        "reps_per_set": 5,
+        "next_assistance_kg": null
+      },
+      {
+        "w1": "MEASURABLE_REFERENCE",
+        "w4": {
+          "trend": "LESS_ASSISTANCE",
+          "current": {
+            "sets": 3,
+            "block_key": "strength",
+            "reps_per_set": 5,
+            "assistance_kg": 0
+          },
+          "previous": {
+            "sets": 3,
+            "block_key": "strength",
+            "reps_per_set": 5,
+            "assistance_kg": 50
+          },
+          "comparison_contract": "w4_performance_comparability_v1"
+        },
+        "sets": 3,
+        "history": {
+          "sets": 3,
+          "block_key": "strength",
+          "reps_per_set": 5,
+          "assistance_kg": 0
+        },
+        "exercise": "EX624",
+        "inventory": [
+          {
+            "quantity": 1,
+            "equipment_id": "E53"
+          },
+          {
+            "quantity": 1,
+            "equipment_id": "E94"
+          }
+        ],
+        "persistence": "complete-workout-session-v2.3-delegates-v3-closed-loop",
+        "completed_kg": 0,
+        "reps_per_set": 5,
+        "next_assistance_kg": 0
+      },
+      {
+        "w1": "MEASURABLE_REFERENCE",
+        "w4": {
+          "trend": "LESS_ASSISTANCE",
+          "current": {
+            "sets": 3,
+            "block_key": "strength",
+            "reps_per_set": 5,
+            "assistance_kg": 0
+          },
+          "previous": {
+            "sets": 3,
+            "block_key": "strength",
+            "reps_per_set": 5,
+            "assistance_kg": 50
+          },
+          "comparison_contract": "w4_performance_comparability_v1"
+        },
+        "sets": 3,
+        "history": {
+          "sets": 3,
+          "block_key": "strength",
+          "reps_per_set": 5,
+          "assistance_kg": 0
+        },
+        "exercise": "EX625",
+        "inventory": [
+          {
+            "quantity": 1,
+            "equipment_id": "E53"
+          },
+          {
+            "quantity": 1,
+            "equipment_id": "E96"
+          }
+        ],
+        "persistence": "complete-workout-session-v2.3-delegates-v3-closed-loop",
+        "completed_kg": 0,
+        "reps_per_set": 5,
+        "next_assistance_kg": 0
+      },
+      {
+        "w1": "MEASURABLE_REFERENCE",
+        "w4": {
+          "trend": "LESS_ASSISTANCE",
+          "current": {
+            "sets": 3,
+            "block_key": "strength",
+            "reps_per_set": 5,
+            "assistance_kg": 50
+          },
+          "previous": {
+            "sets": 3,
+            "block_key": "strength",
+            "reps_per_set": 5,
+            "assistance_kg": 60
+          },
+          "comparison_contract": "w4_performance_comparability_v1"
+        },
+        "sets": 3,
+        "history": {
+          "sets": 3,
+          "block_key": "strength",
+          "reps_per_set": 5,
+          "assistance_kg": 50
+        },
+        "exercise": "EX624",
+        "inventory": [
+          {
+            "quantity": 1,
+            "equipment_id": "E53"
+          },
+          {
+            "quantity": 1,
+            "equipment_id": "E94"
+          }
+        ],
+        "persistence": "complete-workout-session-v2.3-delegates-v3-closed-loop",
+        "completed_kg": 50,
+        "reps_per_set": 5,
+        "next_assistance_kg": 50
+      },
+      {
+        "w1": "MEASURABLE_REFERENCE",
+        "w4": {
+          "trend": "LESS_ASSISTANCE",
+          "current": {
+            "sets": 3,
+            "block_key": "strength",
+            "reps_per_set": 5,
+            "assistance_kg": 50
+          },
+          "previous": {
+            "sets": 3,
+            "block_key": "strength",
+            "reps_per_set": 5,
+            "assistance_kg": 60
+          },
+          "comparison_contract": "w4_performance_comparability_v1"
+        },
+        "sets": 3,
+        "history": {
+          "sets": 3,
+          "block_key": "strength",
+          "reps_per_set": 5,
+          "assistance_kg": 50
+        },
+        "exercise": "EX625",
+        "inventory": [
+          {
+            "quantity": 1,
+            "equipment_id": "E53"
+          },
+          {
+            "quantity": 1,
+            "equipment_id": "E96"
+          }
+        ],
+        "persistence": "complete-workout-session-v2.3-delegates-v3-closed-loop",
+        "completed_kg": 50,
+        "reps_per_set": 5,
+        "next_assistance_kg": 50
+      }
+    ]
+  },
+  "qa_48_historique": {
+    "commune_reussite": 23,
+    "bloques_sur_reference_et_candidat": 75,
+    "tests": [
+      {
+        "test": "ticket48_catalogue_flow02_local.sql",
+        "candidate": 3,
+        "error": " syntax error at or near \":\"",
+        "baseline": 3,
+        "baseline_error": " syntax error at or near \":\""
+      },
+      {
+        "test": "ticket48_catalogue_flow02_readonly.sql",
+        "candidate": 0,
+        "error": ""
+      },
+      {
+        "test": "ticket48_flow01_composer_environment_inventory_rollback.sql",
+        "candidate": 0,
+        "error": ""
+      },
+      {
+        "test": "ticket48_flow01_runtime_environment_inventory_rollback.sql",
+        "candidate": 3,
+        "error": " CAT48 requires the isolated ugerod_cat48_local fixture",
+        "baseline": 3,
+        "baseline_error": " CAT48 requires the isolated ugerod_cat48_local fixture"
+      },
+      {
+        "test": "ticket48_flow04_all_swap_routes_guard_rollback.sql",
+        "candidate": 3,
+        "error": " CAT48 unexpected authority public.gym_strength_swap_candidate_v1(uuid,uuid,text,text[],text)",
+        "baseline": 3,
+        "baseline_error": " CAT48 unexpected authority public.gym_strength_swap_candidate_v1(uuid,uuid,text,text[],text)"
+      },
+      {
+        "test": "ticket48_flow04_closed_coach_pool_rollback.sql",
+        "candidate": 0,
+        "error": ""
+      },
+      {
+        "test": "ticket48_flow04_coach_progression_readers_rollback.sql",
+        "candidate": 3,
+        "error": " relation baseline changed",
+        "baseline": 3,
+        "baseline_error": " relation baseline changed"
+      },
+      {
+        "test": "ticket48_flow04_gym_swap_rollback.sql",
+        "candidate": 3,
+        "error": " relation baseline changed",
+        "baseline": 3,
+        "baseline_error": " relation baseline changed"
+      },
+      {
+        "test": "ticket48_flow04_progression_source_mastery_rollback.sql",
+        "candidate": 3,
+        "error": " relation baseline changed",
+        "baseline": 3,
+        "baseline_error": " relation baseline changed"
+      },
+      {
+        "test": "ticket48_flow04_relation_probe_rollback.sql",
+        "candidate": 3,
+        "error": " baseline changed",
+        "baseline": 3,
+        "baseline_error": " baseline changed"
+      },
+      {
+        "test": "ticket48_flow04_side_timing_regression_rollback.sql",
+        "candidate": 3,
+        "error": " relation baseline changed",
+        "baseline": 3,
+        "baseline_error": " relation baseline changed"
+      },
+      {
+        "test": "ticket48_alternating_loaded_completion_live_rollback.sql",
+        "candidate": 3,
+        "error": " Candidate identity already used",
+        "baseline": 3,
+        "baseline_error": " Candidate identity already used"
+      },
+      {
+        "test": "ticket48_alternating_loaded_completion_rollback.sql",
+        "candidate": 3,
+        "error": " Candidate identity already used",
+        "baseline": 3,
+        "baseline_error": " Candidate identity already used"
+      },
+      {
+        "test": "ticket48_alternating_loaded_multisession_rollback.sql",
+        "candidate": 3,
+        "error": " Candidate identity already used",
+        "baseline": 3,
+        "baseline_error": " Candidate identity already used"
+      },
+      {
+        "test": "ticket48_alternating_loaded_observation_live_rollback.sql",
+        "candidate": 3,
+        "error": " Candidate identity already used",
+        "baseline": 3,
+        "baseline_error": " Candidate identity already used"
+      },
+      {
+        "test": "ticket48_alternating_loaded_observation_rollback.sql",
+        "candidate": 3,
+        "error": " Candidate identity already used",
+        "baseline": 3,
+        "baseline_error": " Candidate identity already used"
+      },
+      {
+        "test": "ticket48_approved_composer_mobility_scope_rollback.sql",
+        "candidate": 3,
+        "error": " function public.normalize_user_builder_outdoor_running_workout_v1(jsonb) does not exist",
+        "baseline": 3,
+        "baseline_error": " function public.normalize_user_builder_outdoor_running_workout_v1(jsonb) does not exist"
+      },
+      {
+        "test": "ticket48_approved_warmup_and_floor_lsit_rollback.sql",
+        "candidate": 3,
+        "error": " Non-Warmup changed EX166 {\"mechanic\": \"AMRAP\", \"reps_max\": 10, \"reps_min\": 6, \"load_strategy\": \"not_applicable\", \"reps_semantics\": \"total\", \"solver_version\": \"c2-prescription-v3-p1c\", \"target_rpe_max\": 8, \"target_rpe_min\": 6, \"tracking_modes\": [\"reps\"], \"simulation_only\": true, \"progression_axis\": \"none\", \"capability_family\": \"reps\", \"capability_m",
+        "baseline": 3,
+        "baseline_error": " Non-Warmup changed EX166 {\"mechanic\": \"AMRAP\", \"reps_max\": 10, \"reps_min\": 6, \"load_strategy\": \"not_applicable\", \"reps_semantics\": \"total\", \"solver_version\": \"c2-prescription-v3-p1c\", \"target_rpe_max\": 8, \"target_rpe_min\": 6, \"tracking_modes\": [\"reps\"], \"simulation_only\": true, \"progression_axis\": \"none\", \"capability_family\": \"reps\", \"capability_m"
+      },
+      {
+        "test": "ticket48_c2_mature_reference_temp.sql",
+        "candidate": 0,
+        "error": ""
+      },
+      {
+        "test": "ticket48_catalogue_mechanic_matrix.sql",
+        "candidate": 0,
+        "error": ""
+      },
+      {
+        "test": "ticket48_combined_count_direction_live_rollback.sql",
+        "candidate": 3,
+        "error": " function \"public.week_personal_program_prescription_v1(text,jsonb,text)\" does not exist",
+        "baseline": 3,
+        "baseline_error": " function \"public.week_personal_program_prescription_v1(text,jsonb,text)\" does not exist"
+      },
+      {
+        "test": "ticket48_combined_count_direction_rollback.sql",
+        "candidate": 3,
+        "error": " function \"exercise_preparation_count_projection_v1\" already exists with same argument types",
+        "baseline": 3,
+        "baseline_error": " function \"exercise_preparation_count_projection_v1\" already exists with same argument types"
+      },
+      {
+        "test": "ticket48_composer_strength_swap_gap_rollback.sql",
+        "candidate": 3,
+        "error": " Baseline differs NO_SAFE_SWAP",
+        "baseline": 3,
+        "baseline_error": " Baseline differs NO_SAFE_SWAP"
+      },
+      {
+        "test": "ticket48_composer_strength_swap_live_rollback.sql",
+        "candidate": 3,
+        "error": " COMPOSER_EXERCISE_INCOMPATIBLE_GYM021",
+        "baseline": 3,
+        "baseline_error": " COMPOSER_EXERCISE_INCOMPATIBLE_GYM021"
+      },
+      {
+        "test": "ticket48_composer_strength_swap_rollback.sql",
+        "candidate": 3,
+        "error": " Baseline differs NO_SAFE_SWAP",
+        "baseline": 3,
+        "baseline_error": " Baseline differs NO_SAFE_SWAP"
+      },
+      {
+        "test": "ticket48_confirm_selected_swap_candidate_rollback.sql",
+        "candidate": 0,
+        "error": ""
+      },
+      {
+        "test": "ticket48_confirmed_load_scope_multisession_live_rollback.sql",
+        "candidate": 3,
+        "error": " Unexpected live C2",
+        "baseline": 3,
+        "baseline_error": " Unexpected live C2"
+      },
+      {
+        "test": "ticket48_confirmed_load_scope_multisession_rollback.sql",
+        "candidate": 3,
+        "error": " Unexpected C2 source",
+        "baseline": 3,
+        "baseline_error": " Unexpected C2 source"
+      },
+      {
+        "test": "ticket48_confirmed_wod_controls_readonly.sql",
+        "candidate": 0,
+        "error": ""
+      },
+      {
+        "test": "ticket48_deck_progressive_side_accounting.sql",
+        "candidate": 0,
+        "error": ""
+      },
+      {
+        "test": "ticket48_deferred_group_occurrences_rollback.sql",
+        "candidate": 3,
+        "error": " function ugerod_private.wod_progressive_partial_for_slot_v1(jsonb, text, integer) does not exist",
+        "baseline": 3,
+        "baseline_error": " function ugerod_private.wod_progressive_partial_for_slot_v1(jsonb, text, integer) does not exist"
+      },
+      {
+        "test": "ticket48_duration_distance_side_estimates.sql",
+        "candidate": 0,
+        "error": ""
+      },
+      {
+        "test": "ticket48_emom_future_station_swap_live_rollback.sql",
+        "candidate": 3,
+        "error": " Unexpected live WOD future swap",
+        "baseline": 3,
+        "baseline_error": " Unexpected live WOD future swap"
+      },
+      {
+        "test": "ticket48_explicit_load_scope_live_rollback.sql",
+        "candidate": 3,
+        "error": " COMPOSER_EXERCISE_INCOMPATIBLE_EX308",
+        "baseline": 3,
+        "baseline_error": " COMPOSER_EXERCISE_INCOMPATIBLE_EX308"
+      },
+      {
+        "test": "ticket48_explicit_load_scope_rollback.sql",
+        "candidate": 3,
+        "error": " Unexpected C2 source",
+        "baseline": 3,
+        "baseline_error": " Unexpected C2 source"
+      },
+      {
+        "test": "ticket48_historical_preparation_envelope_rollback.sql",
+        "candidate": 3,
+        "error": " function \"exercise_preparation_repetition_envelope_v1\" already exists with same argument types",
+        "baseline": 3,
+        "baseline_error": " function \"exercise_preparation_repetition_envelope_v1\" already exists with same argument types"
+      },
+      {
+        "test": "ticket48_loaded_alternation_learning_live_rollback.sql",
+        "candidate": 3,
+        "error": " Candidate identity already used",
+        "baseline": 3,
+        "baseline_error": " Candidate identity already used"
+      },
+      {
+        "test": "ticket48_loaded_alternation_learning_rollback.sql",
+        "candidate": 3,
+        "error": " Candidate identity already used",
+        "baseline": 3,
+        "baseline_error": " Candidate identity already used"
+      },
+      {
+        "test": "ticket48_manual_wod_future_station_rollback.sql",
+        "candidate": 3,
+        "error": " Unexpected unvisited decision for SETS_REPS",
+        "baseline": 3,
+        "baseline_error": " Unexpected unvisited decision for SETS_REPS"
+      },
+      {
+        "test": "ticket48_manual_wod_occurrence_assignments_rollback.sql",
+        "candidate": 0,
+        "error": ""
+      },
+      {
+        "test": "ticket48_p2_side_metadata_and_exceptions.sql",
+        "candidate": 3,
+        "error": " Catalogue count changed",
+        "baseline": 3,
+        "baseline_error": " Catalogue count changed"
+      },
+      {
+        "test": "ticket48_p2_time_only_skill_fit_catalogue.sql",
+        "candidate": 3,
+        "error": " Catalogue count changed",
+        "baseline": 3,
+        "baseline_error": " Catalogue count changed"
+      },
+      {
+        "test": "ticket48_p3_comparable_side_capability_rollback.sql",
+        "candidate": 0,
+        "error": ""
+      },
+      {
+        "test": "ticket48_p3_distance_checkpoint_rollback.sql",
+        "candidate": 0,
+        "error": ""
+      },
+      {
+        "test": "ticket48_p3_ex474_dayj_rollback.sql",
+        "candidate": 3,
+        "error": " function public.week_personal_program_prescription_v1(character varying, jsonb, text) does not exist",
+        "baseline": 3,
+        "baseline_error": " function public.week_personal_program_prescription_v1(character varying, jsonb, text) does not exist"
+      },
+      {
+        "test": "ticket48_p3_explicit_side_checkpoint_rollback.sql",
+        "candidate": 0,
+        "error": ""
+      },
+      {
+        "test": "ticket48_p3_partial_wod_completion_rollback.sql",
+        "candidate": 0,
+        "error": ""
+      },
+      {
+        "test": "ticket48_p3_series_scope_transport_rollback.sql",
+        "candidate": 3,
+        "error": " function public.normalize_user_builder_outdoor_running_workout_v1(jsonb) does not exist",
+        "baseline": 3,
+        "baseline_error": " function public.normalize_user_builder_outdoor_running_workout_v1(jsonb) does not exist"
+      },
+      {
+        "test": "ticket48_preparation_count_slots_live_rollback.sql",
+        "candidate": 0,
+        "error": ""
+      },
+      {
+        "test": "ticket48_preparation_producers_checkpoint_rollback.sql",
+        "candidate": 3,
+        "error": " function public.week_plan_personal_program_v1(uuid, date, jsonb, unknown) does not exist",
+        "baseline": 3,
+        "baseline_error": " function public.week_plan_personal_program_v1(uuid, date, jsonb, unknown) does not exist"
+      },
+      {
+        "test": "ticket48_progressive_composer_nonregression_rollback.sql",
+        "candidate": 3,
+        "error": " Unexpected C2 source",
+        "baseline": 3,
+        "baseline_error": " Unexpected C2 source"
+      },
+      {
+        "test": "ticket48_progressive_swap_advisory_live_rollback.sql",
+        "candidate": 3,
+        "error": " Unexpected live WOD preservation functions",
+        "baseline": 3,
+        "baseline_error": " Unexpected live WOD preservation functions"
+      },
+      {
+        "test": "ticket48_progressive_swap_advisory_rollback.sql",
+        "candidate": 3,
+        "error": " Unexpected live WOD preservation functions",
+        "baseline": 3,
+        "baseline_error": " Unexpected live WOD preservation functions"
+      },
+      {
+        "test": "ticket48_progressive_swap_alternatives_rollback.sql",
+        "candidate": 0,
+        "error": ""
+      },
+      {
+        "test": "ticket48_publish_variants_live_rollback.sql",
+        "candidate": 3,
+        "error": " Unexpected live catalogue",
+        "baseline": 3,
+        "baseline_error": " Unexpected live catalogue"
+      },
+      {
+        "test": "ticket48_publish_variants_rollback.sql",
+        "candidate": 3,
+        "error": " Candidate identity already used",
+        "baseline": 3,
+        "baseline_error": " Candidate identity already used"
+      },
+      {
+        "test": "ticket48_rep_target_physical_totals.sql",
+        "candidate": 0,
+        "error": ""
+      },
+      {
+        "test": "ticket48_rotation_direction_live_rollback.sql",
+        "candidate": 3,
+        "error": " function \"public.week_personal_program_prescription_v1(text,jsonb,text)\" does not exist",
+        "baseline": 3,
+        "baseline_error": " function \"public.week_personal_program_prescription_v1(text,jsonb,text)\" does not exist"
+      },
+      {
+        "test": "ticket48_rotation_direction_rollback.sql",
+        "candidate": 3,
+        "error": " Unexpected modality contract",
+        "baseline": 3,
+        "baseline_error": " Unexpected modality contract"
+      },
+      {
+        "test": "ticket48_rotation_personal_program_live_rollback.sql",
+        "candidate": 3,
+        "error": " function public.week_personal_program_prescription_v1(character varying, jsonb, text) does not exist",
+        "baseline": 3,
+        "baseline_error": " function public.week_personal_program_prescription_v1(character varying, jsonb, text) does not exist"
+      },
+      {
+        "test": "ticket48_routine_movement_instructions_rollback.sql",
+        "candidate": 3,
+        "error": "",
+        "baseline": 3,
+        "baseline_error": ""
+      },
+      {
+        "test": "ticket48_sets_trackable_dose_live_rollback.sql",
+        "candidate": 3,
+        "error": " Unexpected series compatibility",
+        "baseline": 3,
+        "baseline_error": " Unexpected series compatibility"
+      },
+      {
+        "test": "ticket48_sets_trackable_dose_rollback.sql",
+        "candidate": 3,
+        "error": " Unexpected profile",
+        "baseline": 3,
+        "baseline_error": " Unexpected profile"
+      },
+      {
+        "test": "ticket48_shared_repetition_contract_live_rollback.sql",
+        "candidate": 3,
+        "error": " function public.week_personal_program_prescription_v1(character varying, jsonb, text) does not exist",
+        "baseline": 3,
+        "baseline_error": " function public.week_personal_program_prescription_v1(character varying, jsonb, text) does not exist"
+      },
+      {
+        "test": "ticket48_shared_repetition_contract_rollback.sql",
+        "candidate": 3,
+        "error": " function public.week_personal_program_prescription_v1(character varying, jsonb, text) does not exist",
+        "baseline": 3,
+        "baseline_error": " function public.week_personal_program_prescription_v1(character varying, jsonb, text) does not exist"
+      },
+      {
+        "test": "ticket48_shared_wod_swap_guard_readonly.sql",
+        "candidate": 0,
+        "error": ""
+      },
+      {
+        "test": "ticket48_skill_alternate_sets_live_rollback.sql",
+        "candidate": 3,
+        "error": " Unexpected live mode coverage",
+        "baseline": 3,
+        "baseline_error": " Unexpected live mode coverage"
+      },
+      {
+        "test": "ticket48_skill_alternate_sets_rollback.sql",
+        "candidate": 3,
+        "error": " Unexpected skill contract",
+        "baseline": 3,
+        "baseline_error": " Unexpected skill contract"
+      },
+      {
+        "test": "ticket48_skill_swap_shared_contract_live_rollback.sql",
+        "candidate": 0,
+        "error": ""
+      },
+      {
+        "test": "ticket48_skill_swap_shared_contract_rollback.sql",
+        "candidate": 3,
+        "error": " Baseline not reproduced {\"status\": \"AVAILABLE\", \"mutated\": false, \"block_key\": \"skill\", \"direction\": \"harder\", \"session_id\": \"febf4294-db2f-4e56-90ee-9e13251b2cfd\", \"substitute\": {\"id\": \"EX474\", \"name\": \"L-Sit une jambe parallettes\", \"tips\": \"La hauteur du bassin est prioritaire sur l’extension complète du genou.\", \"family\": \"Core\", \"region\": \"Cor",
+        "baseline": 3,
+        "baseline_error": " Baseline not reproduced {\"status\": \"AVAILABLE\", \"mutated\": false, \"block_key\": \"skill\", \"direction\": \"harder\", \"session_id\": \"c922f44d-bf2d-4f2e-8771-95273537ea74\", \"substitute\": {\"id\": \"EX474\", \"name\": \"L-Sit une jambe parallettes\", \"tips\": \"La hauteur du bassin est prioritaire sur l’extension complète du genou.\", \"family\": \"Core\", \"region\": \"Cor"
+      },
+      {
+        "test": "ticket48_stepup_wod_transport_rollback.sql",
+        "candidate": 0,
+        "error": ""
+      },
+      {
+        "test": "ticket48_strength_future_swap_live_rollback.sql",
+        "candidate": 3,
+        "error": " Unexpected live strength future swap",
+        "baseline": 3,
+        "baseline_error": " Unexpected live strength future swap"
+      },
+      {
+        "test": "ticket48_strength_future_swap_rollback.sql",
+        "candidate": 3,
+        "error": " function \"composer_strength_future_station_v1\" already exists with same argument types",
+        "baseline": 3,
+        "baseline_error": " function \"composer_strength_future_station_v1\" already exists with same argument types"
+      },
+      {
+        "test": "ticket48_swap_progress_neutral_rollback.sql",
+        "candidate": 0,
+        "error": ""
+      },
+      {
+        "test": "ticket48_tabata_swap_structured_live_rollback.sql",
+        "candidate": 3,
+        "error": " Unexpected live Tabata",
+        "baseline": 3,
+        "baseline_error": " Unexpected live Tabata"
+      },
+      {
+        "test": "ticket48_tabata_swap_structured_rollback.sql",
+        "candidate": 3,
+        "error": " Baseline not reproduced {\"status\": \"AVAILABLE\", \"mutated\": false, \"block_key\": \"tabata\", \"direction\": \"equivalent\", \"session_id\": \"7aff6a48-ee3c-42dd-a849-334e6b71bbba\", \"substitute\": {\"id\": \"EX414\", \"name\": \"Russian Twist poids du corps\", \"tips\": \"Garde une amplitude contrôlée et réduis l’inclinaison du buste si le bas du dos gêne.\", \"family\": \"C",
+        "baseline": 3,
+        "baseline_error": " Baseline not reproduced {\"status\": \"AVAILABLE\", \"mutated\": false, \"block_key\": \"tabata\", \"direction\": \"equivalent\", \"session_id\": \"3e62a0fa-effe-456e-82b4-88713d28dd6f\", \"substitute\": {\"id\": \"EX414\", \"name\": \"Russian Twist poids du corps\", \"tips\": \"Garde une amplitude contrôlée et réduis l’inclinaison du buste si le bas du dos gêne.\", \"family\": \"C"
+      },
+      {
+        "test": "ticket48_timed_wod_occurrence_assignments_rollback.sql",
+        "candidate": 3,
+        "error": " Unexpected live WOD future swap",
+        "baseline": 3,
+        "baseline_error": " Unexpected live WOD future swap"
+      },
+      {
+        "test": "ticket48_today_wod_swap_producer_rollback.sql",
+        "candidate": 0,
+        "error": ""
+      },
+      {
+        "test": "ticket48_transverse_alternating_c2_rollback.sql",
+        "candidate": 3,
+        "error": " Unexpected C2 source",
+        "baseline": 3,
+        "baseline_error": " Unexpected C2 source"
+      },
+      {
+        "test": "ticket48_transverse_wod_authority_rollback.sql",
+        "candidate": 3,
+        "error": " Unexpected C2 source",
+        "baseline": 3,
+        "baseline_error": " Unexpected C2 source"
+      },
+      {
+        "test": "ticket48_transverse_wod_live_transport_rollback.sql",
+        "candidate": 3,
+        "error": " Unexpected C2 source",
+        "baseline": 3,
+        "baseline_error": " Unexpected C2 source"
+      },
+      {
+        "test": "ticket48_transverse_wod_transport_rollback.sql",
+        "candidate": 3,
+        "error": " Unexpected C2 source",
+        "baseline": 3,
+        "baseline_error": " Unexpected C2 source"
+      },
+      {
+        "test": "ticket48_variable_loaded_alternation_readonly.sql",
+        "candidate": 0,
+        "error": ""
+      },
+      {
+        "test": "ticket48_variable_loaded_alternation_rollback.sql",
+        "candidate": 3,
+        "error": " function public.week_personal_program_prescription_v1(character varying, jsonb, text) does not exist",
+        "baseline": 3,
+        "baseline_error": " function public.week_personal_program_prescription_v1(character varying, jsonb, text) does not exist"
+      },
+      {
+        "test": "ticket48_variant_candidates_rollback.sql",
+        "candidate": 3,
+        "error": " Candidate identity already used",
+        "baseline": 3,
+        "baseline_error": " Candidate identity already used"
+      },
+      {
+        "test": "ticket48_variant_per_member_candidate_rollback.sql",
+        "candidate": 3,
+        "error": " Candidate identity already used",
+        "baseline": 3,
+        "baseline_error": " Candidate identity already used"
+      },
+      {
+        "test": "ticket48_variant_per_member_observation_rollback.sql",
+        "candidate": 3,
+        "error": " Candidate identity already used",
+        "baseline": 3,
+        "baseline_error": " Candidate identity already used"
+      },
+      {
+        "test": "ticket48_variant_selection_links_rollback.sql",
+        "candidate": 3,
+        "error": " Candidate identity already used",
+        "baseline": 3,
+        "baseline_error": " Candidate identity already used"
+      },
+      {
+        "test": "ticket48_warmup_swap_structured_live_rollback.sql",
+        "candidate": 3,
+        "error": " Unexpected live swap",
+        "baseline": 3,
+        "baseline_error": " Unexpected live swap"
+      },
+      {
+        "test": "ticket48_warmup_swap_structured_rollback.sql",
+        "candidate": 3,
+        "error": " Baseline not reproduced {\"status\": \"AVAILABLE\", \"mutated\": false, \"block_key\": \"warmup\", \"direction\": \"equivalent\", \"session_id\": \"b0d6e04c-c6f3-4d24-8936-61cd19ea3d8c\", \"substitute\": {\"id\": \"EX588\", \"name\": \"Alternating Seated Compression Lift\", \"tips\": \"Petite amplitude : garde le buste grand et évite de forcer sur les ischios.\", \"family\": \"Core",
+        "baseline": 3,
+        "baseline_error": " Baseline not reproduced {\"status\": \"AVAILABLE\", \"mutated\": false, \"block_key\": \"warmup\", \"direction\": \"equivalent\", \"session_id\": \"4e105250-0a83-4eac-bcf1-a9f67ed23e25\", \"substitute\": {\"id\": \"EX588\", \"name\": \"Alternating Seated Compression Lift\", \"tips\": \"Petite amplitude : garde le buste grand et évite de forcer sur les ischios.\", \"family\": \"Core"
+      },
+      {
+        "test": "ticket48_wod_future_station_swap_live_rollback.sql",
+        "candidate": 3,
+        "error": " Unexpected live WOD future swap",
+        "baseline": 3,
+        "baseline_error": " Unexpected live WOD future swap"
+      },
+      {
+        "test": "ticket48_wod_future_station_swap_rollback.sql",
+        "candidate": 3,
+        "error": " Unexpected live WOD guard",
+        "baseline": 3,
+        "baseline_error": " Unexpected live WOD guard"
+      },
+      {
+        "test": "ticket48_wod_swap_all_mechanics_diagnostic_rollback.sql",
+        "candidate": 3,
+        "error": " Unexpected C2 source",
+        "baseline": 3,
+        "baseline_error": " Unexpected C2 source"
+      },
+      {
+        "test": "ticket48_wod_swap_preserve_doses_live_rollback.sql",
+        "candidate": 3,
+        "error": " Unexpected live WOD preservation functions",
+        "baseline": 3,
+        "baseline_error": " Unexpected live WOD preservation functions"
+      },
+      {
+        "test": "ticket48_wod_swap_preserve_doses_rollback.sql",
+        "candidate": 3,
+        "error": " Unexpected finite workload finalizer c4_finalize_chipper_candidate_m41",
+        "baseline": 3,
+        "baseline_error": " Unexpected finite workload finalizer c4_finalize_chipper_candidate_m41"
+      },
+      {
+        "test": "ticket48_wod_swap_progress_guard_live_rollback.sql",
+        "candidate": 3,
+        "error": " Unexpected live WOD guard",
+        "baseline": 3,
+        "baseline_error": " Unexpected live WOD guard"
+      },
+      {
+        "test": "ticket48_wod_swap_progress_guard_rollback.sql",
+        "candidate": 3,
+        "error": " Unexpected WOD candidate",
+        "baseline": 3,
+        "baseline_error": " Unexpected WOD candidate"
+      },
+      {
+        "test": "ticket48_wod_swap_protocol_diagnostic_rollback.sql",
+        "candidate": 3,
+        "error": " Unexpected C2 source",
+        "baseline": 3,
+        "baseline_error": " Unexpected C2 source"
+      }
+    ],
+    "controle_complementaire_des_relations": {
+      "lignes_comparees": 356,
+      "jsonb_identiques": 356,
+      "representations_textuelles_identiques": 356,
+      "md5_dans_ordre_dev": "d7947461a650389db2daf6898b942254",
+      "md5_dans_ordre_fixture": "c14515152bc35755a7f3a0c5e9c300bd"
+    },
+    "perimetre": "Les scripts d’inversion manuelle et les fichiers SQL candidats ne sont pas exécutés comme des tests."
+  }
+}
