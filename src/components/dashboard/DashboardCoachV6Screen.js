@@ -25,6 +25,9 @@ import { reloadWorkoutSession } from '../../services/workoutService';
 import DashboardHistoryCalendarCoach from './DashboardHistoryCalendarCoach';
 import DashboardHeroVideo from './DashboardHeroVideo';
 import { getRoutineDay } from '../../services/routineService';
+import { dashboardCardPhoto, environmentPhoto, routinePhoto } from '../../utils/editorialPhotos';
+import usePersonalCovers from '../covers/usePersonalCovers';
+import CoverArtwork from '../covers/CoverArtwork';
 
 const darkBrandIcon = require('../../../assets/branding/ugerod-icon.png');
 const lightBrandIcon = require('../../../assets/branding/LOGO VERSION NOIR.png');
@@ -161,7 +164,7 @@ function TrainingCardGradient({isDark, wide = false}) {
   return <LinearGradient {...trainingCardGradient(isDark,wide)} pointerEvents="none" style={StyleSheet.absoluteFillObject}/>;
 }
 
-function TodayCard({ item, photo, isDark, palette, styles, onPress, disabled }) {
+function TodayCard({ item, photo, cover, isDark, palette, styles, onPress, disabled }) {
   const done = item.state === 'completed';
   const active = item.state === 'active';
   const status = done ? (item.time ? 'Réalisée · '+new Date(item.time).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}) : 'Réalisée') : active ? 'À reprendre' : 'À faire';
@@ -169,7 +172,7 @@ function TodayCard({ item, photo, isDark, palette, styles, onPress, disabled }) 
     accessibilityState={{disabled:Boolean(disabled)}} disabled={disabled} onPress={onPress}
     style={({pressed})=>[styles.todayCard,disabled&&{opacity:.55},pressed&&styles.pressed]}>
     <View style={styles.todayPhotoWrap}>
-      <Image source={photo} style={styles.todayPhoto} resizeMode="cover" accessible={false}/>
+      {item.kind==='routine'?<CoverArtwork entry={cover} defaultPhoto={photo}/>:<Image source={photo} style={styles.todayPhoto} resizeMode="cover" accessible={false}/>}
       <LinearGradient colors={isDark?['transparent','rgba(10,14,12,.25)']:['transparent','rgba(244,242,237,.18)']} style={StyleSheet.absoluteFill}/>
     </View>
     <View style={styles.todayCardBody}>
@@ -370,6 +373,8 @@ export default function DashboardCoachV6Screen() {
 
   const [snapshot, setSnapshot] = useState(null);
   const [firstName, setFirstName] = useState('');
+  const [coverOwnerId,setCoverOwnerId]=useState(null);
+  const routineCovers=usePersonalCovers(coverOwnerId,'routine');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(null);
@@ -395,6 +400,7 @@ export default function DashboardCoachV6Screen() {
       ]);
       setSnapshot(data);
       setFirstName(profile?.firstname?.trim() ?? '');
+      setCoverOwnerId(profile?.id??null);
     } catch (loadError) {
       console.warn('Coach dashboard v6', loadError);
       setError(
@@ -654,12 +660,12 @@ export default function DashboardCoachV6Screen() {
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.todayCarousel}>
                 {todayRows.map(item=><TodayCard key={item.key}
                   item={{...item,state:item.state==='completed'?'completed':item.state==='active'||Boolean(activeSessionId&&item.sessionId===activeSessionId)?'active':'planned'}}
-                  photo={item.environment==='OUTDOOR'?activityPhoto:buildPhoto} palette={palette} isDark={isDark} styles={styles}
+                  photo={environmentPhoto(item.environment)} palette={palette} isDark={isDark} styles={styles}
                   disabled={item.state!=='completed'&&(resuming||Boolean(activeSessionId&&activeSessionId!==item.sessionId))}
                   onPress={()=>handleTodayRowPress(item)}/>)}
                 {routineRows.map(item=><TodayCard key={'routine:'+item.id}
                   item={{kind:'routine',title:item.name,meta:Number(item.plannedMinutes)>0?item.plannedMinutes+' min':'',state:item.active?'active':item.completed?'completed':'planned'}}
-                  photo={activityPhoto} palette={palette} isDark={isDark} styles={styles}
+                  photo={routinePhoto(item.category)} cover={routineCovers.get('routine',item.id)} palette={palette} isDark={isDark} styles={styles}
                   disabled={item.archived||Boolean(activeSessionId)}
                   onPress={()=>router.push({pathname:'/routines',params:{routineId:item.id}})}/>)}
               </ScrollView>
@@ -680,20 +686,20 @@ export default function DashboardCoachV6Screen() {
           <View style={styles.trainingSpace}>
             <Text style={styles.trainingSpaceTitle}>MON ESPACE D’ENTRAÎNEMENT</Text>
             <Pressable accessibilityRole="button" accessibilityLabel="Mes routines" onPress={()=>router.push({pathname:'/(tabs)/planning',params:{trainingSection:'routines',routineId:''}})} style={({pressed})=>[styles.trainingCard,styles.trainingWide,pressed&&styles.pressed]}>
-              <Image source={activityPhoto} resizeMode="cover" style={styles.trainingPhoto} accessible={false}/>
+              <Image source={dashboardCardPhoto('routine',isDark)} resizeMode="cover" style={styles.trainingPhoto} accessible={false}/>
               <TrainingCardGradient isDark={isDark} wide/>
               <View style={styles.trainingTop}><View style={styles.trainingIcon}><Ionicons name="repeat-outline" size={22} color={isDark?"#FFFFFF":palette.text}/></View><Ionicons name="arrow-up-outline" style={styles.trainingArrow} size={22} color={palette.orange}/></View>
               <View style={styles.trainingCardCopy}><Text style={styles.trainingEyebrow}>MES HABITUDES</Text><Text style={styles.trainingTitle}>Mes routines</Text><Text style={styles.trainingSubtitle}>Créer, répéter, entretenir.</Text></View>
             </Pressable>
             <View style={styles.trainingGrid}>
               <Pressable accessibilityRole="button" accessibilityLabel="Mes modèles" onPress={()=>router.push({pathname:'/(tabs)/library',params:{section:'models',importDate:'',group:''}})} style={({pressed})=>[styles.trainingCard,styles.trainingSmall,pressed&&styles.pressed]}>
-                <Image source={buildPhoto} resizeMode="cover" style={styles.trainingPhoto} accessible={false}/>
+                <Image source={dashboardCardPhoto('model',isDark)} resizeMode="cover" style={styles.trainingPhoto} accessible={false}/>
                 <TrainingCardGradient isDark={isDark}/>
                 <View style={styles.trainingTop}><View style={styles.trainingIcon}><Ionicons name="albums-outline" size={18} color={isDark?"#FFFFFF":palette.text}/></View><Ionicons name="arrow-up-outline" style={styles.trainingArrow} size={20} color={palette.orange}/></View>
                 <View style={styles.trainingCardCopy}><Text style={styles.trainingTitleSmall}>Mes modèles</Text><Text style={styles.trainingSubtitle}>Mes séances à réutiliser</Text></View>
               </Pressable>
               <Pressable accessibilityRole="button" accessibilityLabel="Programmes" onPress={()=>router.push({pathname:'/(tabs)/planning',params:{trainingSection:'programmes',section:'mine',create:'0'}})} style={({pressed})=>[styles.trainingCard,styles.trainingSmall,pressed&&styles.pressed]}>
-                <Image source={coachPhoto} resizeMode="cover" style={styles.trainingPhoto} accessible={false}/>
+                <Image source={dashboardCardPhoto('programs',isDark)} resizeMode="cover" style={styles.trainingPhoto} accessible={false}/>
                 <TrainingCardGradient isDark={isDark}/>
                 <View style={styles.trainingTop}><View style={styles.trainingIcon}><Ionicons name="trophy-outline" size={18} color={isDark?"#FFFFFF":palette.text}/></View><Ionicons name="arrow-up-outline" style={styles.trainingArrow} size={20} color={palette.orange}/></View>
                 <View style={styles.trainingCardCopy}><Text style={styles.trainingTitleSmall}>Programmes</Text><Text style={styles.trainingSubtitle}>Mes objectifs sportifs</Text></View>
