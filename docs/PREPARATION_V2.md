@@ -7,3 +7,6 @@ Equipment is scoped to the current date and environment. Returning from profile 
 The daily multi-zone backend draft is deliberately untouched. Until that separate engine work is released, the current Upper+Lower only compatibility rule and explicit Full Body explanation stay in place. All existing scalar generation and protected session replacement/resume behavior are preserved.
 
 QA: pure selection and confirmation state checks, static screen wiring, existing Composer SSR cases plus stacked layout cases. Physical iPhone interaction and real generation remain manual acceptance tasks.
+
+## Equipment preference refinement
+The collapsed summary lists every selected equipment name, wrapping naturally on mobile. Last explicitly confirmed automatic selection is stored in existing AsyncStorage, keyed by authenticated account and environment. Fresh context restores only still-available equipment; first use stays empty. Restored choices remain selected but still require daily confirmation. Deliberately emptied drafts are preserved; changing location restores that location's own saved choice. Planned sessions retain priority and do not write automatic preferences. Local storage only, no cross-device sync or Supabase schema changes.

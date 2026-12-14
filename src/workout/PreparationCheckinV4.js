@@ -31,7 +31,9 @@ import { readComposerPreferences, legacyComposerTargetRegion, readDailyRegions, 
 import ComposerMuscleSelector from './ComposerMuscleSelector';
 import { DurationControl, PhotoChoiceGrid } from '../components/creation/CreationFrameControls';
 import { ENVIRONMENT_PHOTOS, EQUIPMENT_PHOTO } from '../utils/editorialPhotos';
-import { dailyEquipmentPatch, dailyEquipmentValues, dailyEquipmentReconcile, dailyEquipmentToggle, dailyEquipmentConfirmed } from '../utils/dailyEquipmentCheckin';
+import { dailyEquipmentPatch, dailyEquipmentValues, dailyEquipmentRestore, dailyEquipmentToggle, dailyEquipmentConfirmed, dailyEquipmentPreview } from '../utils/dailyEquipmentCheckin';
+import { readRememberedDailyEquipment, rememberDailyEquipment } from '../services/dailyEquipmentMemory';
+import { getAuthenticatedUserWithRetry } from '../lib/supabaseAuthRetry';
 import { getCurrentProfile } from '../services/profileService';
 import { preparationPrimaryActionLabel } from '../utils/preparationPrimaryActionLabel';
 
@@ -283,6 +285,7 @@ export default function PreparationCheckinV4() {
   const painSectionY = useRef(0);
   const preparationRef = useRef(preparation);
   const equipmentRequestRef = useRef(0);
+  const equipmentAccountRef = useRef(null);
   preparationRef.current = preparation;
 
   const duration = (todayComposer?.draft?.personal_program_version==='PERSONAL_PROGRAM_V1'&&Number(preparation?.duration)===Number(todayComposer.draft.duration_minutes)) || DURATIONS.includes(Number(preparation?.duration))
@@ -297,6 +300,7 @@ export default function PreparationCheckinV4() {
   const equipmentConfirmed = dailyEquipmentConfirmed(preparation, environmentCode, checkinDate)
     && equipmentLoadedEnvironment === environmentCode && !equipmentLoading && !equipmentError && !equipmentNeedsLogin;
   const selectedEquipmentCount = equipment.filter(name => name !== 'Poids du corps').length;
+  const equipmentPreview = dailyEquipmentPreview(equipment);
   const bodyweightSelected = equipment.length === 1 && equipment[0] === 'Poids du corps';
   const allEquipmentSelected = referenceEquipment.length > 0 &&
     referenceEquipment.every(item => equipment.includes(item.name)) && selectedEquipmentCount === referenceEquipment.length;
@@ -343,14 +347,17 @@ export default function PreparationCheckinV4() {
 
     setEquipmentLoading(true);
     setEquipmentLoadedEnvironment(null);
+    equipmentAccountRef.current = null;
     setEquipmentError('');
     setEquipmentNeedsLogin(false);
 
     try {
-      const [catalog, presetRows] = await Promise.all([
+      const [catalog, presetRows, user] = await Promise.all([
         getEquipmentCatalog(),
         getUserEnvironmentEquipmentPreset(environment),
+        getAuthenticatedUserWithRetry(),
       ]);
+      const rememberedNames = await readRememberedDailyEquipment(user.id,environment);
 
       if (requestId !== equipmentRequestRef.current) return;
 
@@ -365,7 +372,12 @@ export default function PreparationCheckinV4() {
           .map(x=>({id:x.id,name:x.name,detail:'Séance personnelle'}))];
       }
       setReferenceEquipment(available);
-      const normalized = dailyEquipmentReconcile(current, environment, localDateKey(), [...allowedNames]);
+      const accountContext = current?.equipmentCheckinUserId && current.equipmentCheckinUserId!==user.id
+        ? {...current,equipmentCheckinVersion:null}
+        : current;
+      const normalized = {...dailyEquipmentRestore(accountContext, environment, localDateKey(), [...allowedNames], rememberedNames),
+        equipmentCheckinUserId:user.id};
+      equipmentAccountRef.current=user.id;
       preparationRef.current = {...current,...normalized};
       updatePreparation(normalized);
       setEquipmentLoadedEnvironment(environment);
@@ -494,6 +506,8 @@ export default function PreparationCheckinV4() {
       surfaceCode: null,
       surfaceSelectionSource: null,
       ...dailyEquipmentPatch([],code,localDateKey()),
+      equipmentCheckinVersion:null, // Fresh context: restore only this location's saved choices.
+      equipmentCheckinUserId:null,
     };
     preparationRef.current = {...preparationRef.current,...patch};
     updatePreparation(patch);
@@ -543,6 +557,10 @@ export default function PreparationCheckinV4() {
     if(!current.length)return;
     changeEquipment(current,true);
     setEquipmentExpanded(false);
+    // Planned sessions have their own prescribed equipment, not the automatic preference.
+    if(!todayComposer && !composerLoading && !composerReadError && !composerSelectionRequired){
+      rememberDailyEquipment(equipmentAccountRef.current,environmentCode,current);
+    }
   }
 
   function selectReadiness(value) {
@@ -727,11 +745,12 @@ export default function PreparationCheckinV4() {
         <View style={styles.editorialSection} onLayout={event=>{equipmentSectionY.current=event.nativeEvent.layout.y;}}>
           <Text accessibilityRole="header" style={styles.sectionTitle}>Mon matériel</Text>
           <Pressable accessibilityRole="button" accessibilityState={{expanded:equipmentExpanded}}
-            accessibilityLabel={equipmentSummary+', '+selectedEquipmentCount+' équipements sélectionnés'}
+            accessibilityLabel={equipmentSummary+', '+selectedEquipmentCount+' équipements sélectionnés'+(equipmentPreview?', '+equipmentPreview:'')}
             onPress={()=>setEquipmentExpanded(value=>!value)} style={styles.equipmentSummaryRow}>
             <ExpoImage source={EQUIPMENT_PHOTO} style={styles.equipmentPhoto} contentFit="cover" accessible={false}/>
             <View style={styles.flexOne}>
               <Text style={styles.equipmentSummaryTitle}>{equipmentSummary}</Text>
+              {equipmentPreview?<Text style={styles.equipmentPreview}>{equipmentPreview}</Text>:null}
               <Text style={styles.focusHelp}>{selectedEquipmentCount}/{referenceEquipment.length} équipements sélectionnés</Text>
               <Text style={[styles.equipmentStatus,{color:equipmentConfirmed?colors.accent:colors.secondaryAccent}]}>{equipmentConfirmed?'Modifier':'À confirmer'}</Text>
             </View>
@@ -1008,6 +1027,7 @@ function createStyles(colors) {
     equipmentSummaryRow:{minHeight:88,flexDirection:'row',alignItems:'center',gap:12,padding:9,borderRadius:12,borderWidth:1,borderColor:colors.border,backgroundColor:colors.surface},
     equipmentPhoto:{width:72,height:72,borderRadius:8},
     equipmentSummaryTitle:{fontFamily:MANROPE.bold,fontSize:15,lineHeight:21,color:colors.text},
+    equipmentPreview:{fontFamily:MANROPE.medium,fontSize:13,lineHeight:18,color:colors.text,marginTop:3},
     equipmentStatus:{fontFamily:MANROPE.semiBold,fontSize:12,lineHeight:17,marginTop:4},
     equipmentExpanded:{gap:8},
     energyRow:{flexDirection:'row',gap:8},
