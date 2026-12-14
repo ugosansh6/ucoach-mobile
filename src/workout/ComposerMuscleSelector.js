@@ -6,6 +6,7 @@
 import React, { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import AthleticMuscleMap from '../components/body/AthleticMuscleMap';
+import CatalogueMuscleMap from '../components/body/mannequin/CatalogueMuscleMap';
 import { normalizeComposerRegions, toggleComposerRegion } from '../utils/composerPreferences';
 import { MUSCLE_NAMES, PRIMARY_MUSCLE_COLOR, SECONDARY_MUSCLE_COLOR } from '../utils/exerciseDetailMuscles';
 
@@ -35,7 +36,7 @@ const INTENT_MUSCLES = {
  * contract (Upper / Lower / Core / Full Body), extending it with Back.
  */
 export default function ComposerMuscleSelector({
-  value, values, onChange, colors, fontFamilies,
+  value, values, onChange, colors, fontFamilies, use3D = false, character = 'male', isDark = false,
 }) {
   const [side, setSide] = useState('front');
   const [inspected, setInspected] = useState(null);
@@ -52,6 +53,9 @@ export default function ComposerMuscleSelector({
     return mapped;
   }, [JSON.stringify(selectedRegions)]);
 
+  const primary = Object.keys(colorsByMuscle).filter(id => colorsByMuscle[id] === PRIMARY_MUSCLE_COLOR).map(id => ({ id }));
+  const secondary = Object.keys(colorsByMuscle).filter(id => colorsByMuscle[id] === SECONDARY_MUSCLE_COLOR).map(id => ({ id }));
+
   function choose(next) {
     setInspected(null);
     onChange(multiple ? toggleComposerRegion(selectedRegions, next) : next);
@@ -60,13 +64,40 @@ export default function ComposerMuscleSelector({
   }
 
   function selectMuscle(id) {
+    if (!MUSCLE_NAMES[id] || ['M14', 'M15', 'M16'].includes(id)) return;
     setInspected(id);
     const category = ['M02', 'M12', 'M13'].includes(id) ? 'Back'
-      : ['M06', 'M07', 'M08', 'M09'].includes(id) ? 'Lower'
+      : ['M06', 'M07', 'M08', 'M09', 'M18', 'M19'].includes(id) ? 'Lower'
         : ['M10', 'M11'].includes(id) ? 'Core' : 'Upper';
     onChange(multiple ? toggleComposerRegion(selectedRegions, category) : category);
     if (category === 'Back' || ['M07', 'M08', 'M12', 'M13'].includes(id)) setSide('back');
   }
+
+  const fallbackMap = (
+    <View>
+          <View style={{ flexDirection: 'row', gap: 5, marginBottom: 6 }}>
+            {[
+              { id: 'front', label: 'FACE' },
+              { id: 'back', label: 'DOS' },
+            ].map((option) => {
+              const selected = option.id === side;
+              return (
+                <Pressable key={option.id} onPress={() => setSide(option.id)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  style={{ flex: 1, borderRadius: 9, paddingVertical: 7, alignItems: 'center', backgroundColor: selected ? colors.accent : colors.background }}>
+                  <Text style={{ color: selected ? colors.textOnAccent : colors.textSecondary, fontFamily: fontFamilies.bold, fontSize: 10 }}>
+                    {option.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <View style={{ height: 260, overflow: 'hidden' }}>
+            <AthleticMuscleMap side={side} colorsByMuscle={colorsByMuscle} onTouch={selectMuscle} />
+          </View>
+    </View>
+  );
 
   return (
     <View>
@@ -99,27 +130,11 @@ export default function ComposerMuscleSelector({
           })}
         </View>
         <View style={{ flex: 1, minWidth: 0, borderRadius: 15, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, padding: 7 }}>
-          <View style={{ flexDirection: 'row', gap: 5, marginBottom: 6 }}>
-            {[
-              { id: 'front', label: 'FACE' },
-              { id: 'back', label: 'DOS' },
-            ].map((option) => {
-              const selected = option.id === side;
-              return (
-                <Pressable key={option.id} onPress={() => setSide(option.id)}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected }}
-                  style={{ flex: 1, borderRadius: 9, paddingVertical: 7, alignItems: 'center', backgroundColor: selected ? colors.accent : colors.background }}>
-                  <Text style={{ color: selected ? colors.textOnAccent : colors.textSecondary, fontFamily: fontFamilies.bold, fontSize: 10 }}>
-                    {option.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-          <View style={{ height: 260, overflow: 'hidden' }}>
-            <AthleticMuscleMap side={side} colorsByMuscle={colorsByMuscle} onTouch={selectMuscle} />
-          </View>
+          {use3D ? (
+            <CatalogueMuscleMap compact character={character} primary={primary} secondary={secondary}
+              hasSurfaceMuscles={primary.length + secondary.length > 0}
+              colors={colors} isDark={isDark} onMusclePress={selectMuscle} fallback={fallbackMap} />
+          ) : fallbackMap}
           {inspected ? <Text style={{ fontFamily: fontFamilies.medium, fontSize: 10, textAlign: 'center', color: colors.accent }} numberOfLines={2}>{MUSCLE_NAMES[inspected]}</Text> : null}
         </View>
       </View>

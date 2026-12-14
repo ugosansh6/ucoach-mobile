@@ -17,11 +17,13 @@ export default function CatalogueMuscleMap({ character = 'male', ...props }) {
   return <MuscleMap key={model} character={model} {...props} />;
 }
 
-function MuscleMap({ character, primary, secondary, hasSurfaceMuscles, fallback, colors, isDark, onMusclePress }) {
+function MuscleMap({ character, primary, secondary, hasSurfaceMuscles, fallback, colors, isDark, onMusclePress, compact = false }) {
   const [phase, setPhase] = useState(initialPhase);
   const [showColors, setShowColors] = useState(true);
   const [active, setActive] = useState(() => !AppState.currentState || AppState.currentState === 'active');
   const viewer = useRef(null);
+  const musclePressRef = useRef(onMusclePress);
+  musclePressRef.current = onMusclePress;
   const { height } = useWindowDimensions();
   const ready = phase === 'ready';
   const unavailable = phase === 'unavailable';
@@ -30,8 +32,8 @@ function MuscleMap({ character, primary, secondary, hasSurfaceMuscles, fallback,
     if (type === 'loading') setPhase((previous) => previous === 'waiting' ? 'loading' : previous);
     if (type === 'ready') setPhase((previous) => previous === 'unavailable' ? previous : 'ready');
     if (type === 'failure') setPhase('unavailable');
-    if (type === 'musclePress') onMusclePress?.(id);
-  }, [onMusclePress]);
+    if (type === 'musclePress') musclePressRef.current?.(id);
+  }, []);
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => setActive(state === 'active'));
@@ -77,7 +79,7 @@ function MuscleMap({ character, primary, secondary, hasSurfaceMuscles, fallback,
 
   return <View style={styles.root}>
     <View style={[styles.stage, {
-      height: Math.max(300, Math.min(480, Math.round(height * .49))),
+      height: compact ? 260 : Math.max(300, Math.min(480, Math.round(height * .49))),
       borderColor: colors.border,
       backgroundColor: colors.surface,
     }]}>
@@ -86,8 +88,8 @@ function MuscleMap({ character, primary, secondary, hasSurfaceMuscles, fallback,
         <ActivityIndicator color={colors.secondaryAccent} accessibilityLabel="Chargement du mannequin 3D" />
       </View>}
     </View>
-    {ready && <View style={styles.toolbar}>
-      {hasSurfaceMuscles ? <Pressable
+    {ready && <View style={[styles.toolbar, compact && styles.compactToolbar]}>
+      {hasSurfaceMuscles && !compact ? <Pressable
         accessibilityRole="switch"
         accessibilityState={{ checked: showColors }}
         accessibilityLabel="Colorer les muscles"
@@ -97,7 +99,7 @@ function MuscleMap({ character, primary, secondary, hasSurfaceMuscles, fallback,
         <Ionicons name="color-fill-outline" size={18} color={showColors ? colors.secondaryAccent : colors.text} />
         <Text style={[styles.label, { color: colors.text }]}>Colorer les muscles</Text>
       </Pressable> : <Text style={[styles.hint, { color: colors.textSecondary }]}>Glisser pour pivoter</Text>}
-      <View style={styles.controls}>
+      <View style={[styles.controls, compact && styles.compactControls]}>
         {cameraActions.map(({ action, label, icon }) => <Pressable
           key={action}
           accessibilityRole="button"
@@ -121,5 +123,7 @@ const styles = StyleSheet.create({
   toolbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 },
   hint: { fontFamily: fontFamilies.medium, fontSize: 12, lineHeight: 17 },
   controls: { flexDirection: 'row', gap: 6 },
+  compactToolbar: { justifyContent: 'center' },
+  compactControls: { justifyContent: 'center', flexWrap: 'wrap' },
   cameraButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: 10 },
 });

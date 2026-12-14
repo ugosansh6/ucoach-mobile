@@ -10,7 +10,6 @@ import {
   Alert,
   Image,
   Modal,
-  PanResponder,
   Pressable,
   SafeAreaView,
   ScrollView,
@@ -30,6 +29,8 @@ import {
 import { listComposersForLocalDate, selectComposerForDay } from '../services/composerService';
 import { readComposerPreferences, legacyComposerTargetRegion } from '../utils/composerPreferences';
 import ComposerMuscleSelector from './ComposerMuscleSelector';
+import { DurationControl } from '../components/creation/CreationFrameControls';
+import { getCurrentProfile } from '../services/profileService';
 import { preparationPrimaryActionLabel } from '../utils/preparationPrimaryActionLabel';
 
 const darkBrandIcon = require('../../assets/branding/ugerod-icon.png');
@@ -196,126 +197,6 @@ function isAuthSessionError(error) {
   );
 }
 
-function DurationControl({ value, onChange, colors, styles }) {
-  const [trackWidth, setTrackWidth] = useState(0);
-  const currentIndex = Math.max(0, DURATIONS.indexOf(value));
-  const step = trackWidth > 0 ? trackWidth / (DURATIONS.length - 1) : 0;
-
-  const dragOriginXRef = useRef(0);
-  const currentIndexRef = useRef(currentIndex);
-  const stepRef = useRef(step);
-  const trackWidthRef = useRef(trackWidth);
-  const valueRef = useRef(value);
-  const onChangeRef = useRef(onChange);
-
-  currentIndexRef.current = currentIndex;
-  stepRef.current = step;
-  trackWidthRef.current = trackWidth;
-  valueRef.current = value;
-  onChangeRef.current = onChange;
-
-  const updateFromXRef = useRef(null);
-  updateFromXRef.current = (x) => {
-    const liveTrackWidth = trackWidthRef.current;
-    const liveStep = stepRef.current;
-    if (!liveTrackWidth || !liveStep) return;
-
-    const clampedX = Math.max(0, Math.min(liveTrackWidth, x));
-    const nextIndex = Math.max(
-      0,
-      Math.min(DURATIONS.length - 1, Math.round(clampedX / liveStep))
-    );
-    const nextValue = DURATIONS[nextIndex];
-
-    if (nextValue !== valueRef.current) {
-      valueRef.current = nextValue;
-      onChangeRef.current(nextValue);
-    }
-  };
-
-  const knobPanResponder = useMemo(
-    () =>
-      PanResponder.create({
-        onStartShouldSetPanResponder: () => true,
-        onStartShouldSetPanResponderCapture: () => true,
-        onMoveShouldSetPanResponder: () => true,
-        onMoveShouldSetPanResponderCapture: () => true,
-        onPanResponderGrant: () => {
-          dragOriginXRef.current = currentIndexRef.current * stepRef.current;
-        },
-        onPanResponderMove: (_event, gestureState) => {
-          updateFromXRef.current?.(dragOriginXRef.current + gestureState.dx);
-        },
-        onPanResponderRelease: (_event, gestureState) => {
-          updateFromXRef.current?.(dragOriginXRef.current + gestureState.dx);
-        },
-        onPanResponderTerminate: (_event, gestureState) => {
-          updateFromXRef.current?.(dragOriginXRef.current + gestureState.dx);
-        },
-        onPanResponderTerminationRequest: () => false,
-        onShouldBlockNativeResponder: () => true,
-      }),
-    []
-  );
-
-  const knobLeft = currentIndex * step;
-  const durationColor =
-    value <= 30
-      ? colors.accent
-      : value >= 75
-        ? colors.secondaryAccent
-        : colors.text;
-
-  return (
-    <View style={styles.durationShell}>
-      <View style={styles.durationReadout}>
-        <Text style={[styles.durationValue, { color: durationColor }]}>{value}</Text>
-        <Text style={[styles.durationUnit, { color: durationColor }]}>MIN</Text>
-      </View>
-
-      <View style={styles.durationSliderColumn}>
-        <View
-          onLayout={(event) => {
-            const width = event.nativeEvent.layout.width;
-            trackWidthRef.current = width;
-            setTrackWidth(width);
-          }}
-          style={styles.durationTrackTouch}
-        >
-          <View style={styles.durationTrack}>
-            <View
-              style={[
-                styles.durationProgress,
-                { width: knobLeft, backgroundColor: durationColor },
-              ]}
-            />
-            <View style={styles.durationHitRow}>
-              {DURATIONS.map((item) => (
-                <Pressable
-                  key={item}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${item} minutes`}
-                  onPress={() => onChange(item)}
-                  style={styles.durationHit}
-                />
-              ))}
-            </View>
-            <View
-              {...knobPanResponder.panHandlers}
-              style={[
-                styles.durationKnob,
-                { left: knobLeft, borderColor: durationColor },
-              ]}
-            >
-              <Ionicons name="stopwatch-outline" size={18} color={colors.text} />
-            </View>
-          </View>
-        </View>
-      </View>
-    </View>
-  );
-}
-
 function SummaryCard({ title, value, icon, accent, selected, onPress, warning, styles, colors }) {
   return (
     <Pressable
@@ -459,6 +340,7 @@ export default function PreparationCheckinV4() {
   const { workout, preparation, updatePreparation } = useWorkout();
 
   const [sheet, setSheet] = useState(null);
+  const [mannequinCharacter, setMannequinCharacter] = useState('male');
   const [referenceEquipment, setReferenceEquipment] = useState([]);
   const [presetEquipmentNames, setPresetEquipmentNames] = useState([]);
   const [equipmentLoading, setEquipmentLoading] = useState(true);
@@ -694,6 +576,16 @@ export default function PreparationCheckinV4() {
     loadTodayComposer();
     return () => { active = false; };
   }, [updatePreparation,requestedPlanItemId]));
+
+  // Visual preference only: profile availability must never block preparation.
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    setMannequinCharacter('male');
+    getCurrentProfile().then(profile => {
+      if (active) setMannequinCharacter(profile?.gender === 'female' ? 'female' : 'male');
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []));
 
   function handleBack() {
     if (router.canGoBack()) router.back();
@@ -935,12 +827,10 @@ export default function PreparationCheckinV4() {
           </Text>
         ) : null}
 
-        <DurationControl
-          value={duration}
-          onChange={(next) => updatePreparation({ duration: next })}
-          colors={colors}
-          styles={styles}
-        />
+        <View style={styles.durationSection}>
+          <DurationControl value={duration} onChange={(next) => updatePreparation({ duration: next })}
+            colors={colors} durations={DURATIONS} />
+        </View>
 
         <View style={styles.cardGrid}>
           <SummaryCard
@@ -993,7 +883,7 @@ export default function PreparationCheckinV4() {
         <View style={styles.focusSection}>
           <Text style={styles.focusTitle}>Une envie aujourd’hui ?</Text>
           <Text style={styles.focusHelp}>Optionnel · UGEROD en tient compte.</Text>
-          <ComposerMuscleSelector value={focus} onChange={(region) => updatePreparation({ region })} colors={colors} fontFamilies={{ ...MANROPE, medium: MANROPE.semiBold }} />
+          <ComposerMuscleSelector value={focus} onChange={(region) => updatePreparation({ region })} colors={colors} fontFamilies={{ ...MANROPE, medium: MANROPE.semiBold }} use3D character={mannequinCharacter} isDark={isDark} />
         </View>
 
         <View style={styles.sessionActions}>
@@ -1348,72 +1238,7 @@ function createStyles(colors) {
       color: colors.textSecondary,
     },
 
-    durationShell: {
-      marginTop: 18,
-      minHeight: 116,
-      paddingHorizontal: 16,
-      paddingVertical: 14,
-      borderRadius: 18,
-      backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.border,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 20,
-    },
-    durationReadout: {
-      width: 106,
-      marginLeft: 4,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    durationValue: {
-      fontFamily: 'BebasNeue_400Regular',
-      fontSize: 64,
-      lineHeight: 62,
-      letterSpacing: 1.4,
-      textAlign: 'center',
-    },
-    durationUnit: {
-      fontFamily: MANROPE.bold,
-      fontSize: 12,
-      lineHeight: 16,
-      letterSpacing: 0.8,
-      marginTop: -2,
-      textAlign: 'center',
-    },
-    durationSliderColumn: { flex: 1, justifyContent: 'center' },
-    durationTrackTouch: { height: 60, justifyContent: 'center' },
-    durationTrack: {
-      height: 4,
-      borderRadius: 2,
-      backgroundColor: colors.borderStrong,
-      position: 'relative',
-    },
-    durationProgress: { height: 4, borderRadius: 2 },
-    durationHitRow: {
-      position: 'absolute',
-      left: -18,
-      right: -18,
-      top: -24,
-      bottom: -24,
-      flexDirection: 'row',
-      zIndex: 1,
-    },
-    durationHit: { flex: 1 },
-    durationKnob: {
-      position: 'absolute',
-      top: -19,
-      zIndex: 3,
-      width: 42,
-      height: 42,
-      marginLeft: -21,
-      borderRadius: 21,
-      borderWidth: 2,
-      backgroundColor: colors.surfaceElevated,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
+    durationSection: { marginTop: 18 },
 
     cardGrid: {
       marginTop: 14,

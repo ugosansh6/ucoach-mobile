@@ -61,6 +61,14 @@ for(const [mode,theme] of Object.entries(ugerodThemes)){
   assert.equal((zones.match(/aria-checked="true"/g)||[]).length,2,mode+' must display both selected zones');
   const legacy=renderToStaticMarkup(React.createElement(Zones,{...base,value:'Back'}));
   assert.match(legacy,/role="radio"/);
+  assert.match(legacy,/data-unchanged-silhouette/);
+  for(const character of ['male','female']){
+    const today=renderToStaticMarkup(React.createElement(Zones,{...base,value:'Lower',use3D:true,character,isDark:mode==='dark'}));
+    assert.match(today,new RegExp('data-catalogue-model="'+character+'"'));
+    assert.doesNotMatch(today,/data-unchanged-silhouette/);
+    assert.match(today,/Chargement du mannequin 3D/);
+    assert.equal((today.match(/aria-checked="true"/g)||[]).length,1);
+  }
   cases+=6;
 }
 console.log('PASS: '+cases+' actual-control SSR cases, both themes; icons/SVG stubbed, not interactive device validation');

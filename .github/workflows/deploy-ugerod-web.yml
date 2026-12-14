@@ -57,6 +57,8 @@ jobs:
           node scripts/qa-composer-wod-selection.cjs
           node scripts/qa-composer-preferences.cjs
           node scripts/qa-composer-preferences-ui.cjs
+          node scripts/qa-preparation-cta.cjs
+          node scripts/qa-athletic-muscle-map.cjs
           node scripts/qa-composer-shared-skill.cjs
           node scripts/qa-composer-outdoor.cjs
           node scripts/qa-composer-frame.cjs
