@@ -665,7 +665,7 @@ export default function DashboardCoachV6Screen() {
                   onPress={()=>handleTodayRowPress(item)}/>)}
                 {routineRows.map(item=><TodayCard key={'routine:'+item.id}
                   item={{kind:'routine',title:item.name,meta:Number(item.plannedMinutes)>0?item.plannedMinutes+' min':'',state:item.active?'active':item.completed?'completed':'planned'}}
-                  photo={routinePhoto(item.category)} cover={routineCovers.get('routine',item.id)} palette={palette} isDark={isDark} styles={styles}
+                  photo={routinePhoto(item.category,isDark)} cover={routineCovers.get('routine',item.id)} palette={palette} isDark={isDark} styles={styles}
                   disabled={item.archived||Boolean(activeSessionId)}
                   onPress={()=>router.push({pathname:'/routines',params:{routineId:item.id}})}/>)}
               </ScrollView>
