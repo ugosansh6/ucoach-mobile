@@ -7,7 +7,7 @@ const root = path.join(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const legacy = new Function(read('src/constants/equipmentUxCategories.js').replace(/export function /g, 'function ') + '\nreturn {getEquipmentUxSections,getEquipmentUxMeta,getEquipmentUxDisplayName};')();
 const source = read('src/utils/profileEquipmentCatalogueV2.js').replace(/^import[^\n]*\n/m, '').replace(/export (const|function) /g, '$1 ');
-const api = new Function('getEquipmentUxSections','getEquipmentUxMeta','getEquipmentUxDisplayName', source + '\nreturn {buildProfileEquipmentView,PROFILE_EQUIPMENT_ENVIRONMENTS};')(legacy.getEquipmentUxSections, legacy.getEquipmentUxMeta, legacy.getEquipmentUxDisplayName);
+const api = new Function('getEquipmentUxSections','getEquipmentUxMeta','getEquipmentUxDisplayName', source + '\nreturn {buildProfileEquipmentView,PROFILE_EQUIPMENT_ENVIRONMENTS,groupProfileEquipmentItems};')(legacy.getEquipmentUxSections, legacy.getEquipmentUxMeta, legacy.getEquipmentUxDisplayName);
 const catalog = [
   {id:'E00',name:'Poids du corps'}, {id:'E03',name:'Haltères',locations:['HOME','GYM_BOX']},
   {id:'E04',name:'Kettlebell',locations:['HOME','GYM_BOX']}, {id:'E28',name:'Poulie',locations:['GYM_BOX']},
@@ -16,6 +16,25 @@ const catalog = [
   {id:'E70',name:'Non utilisé',exercise_count:0,locations:['HOME']}, {id:'E03',name:'Doublon'}
 ];
 const ids = v => v.sections.flatMap(s=>s.items.map(i=>i.id));
+// Today's grid receives only the equipment already allowed by the check-in.
+const dailyItems = [
+  {id:'E09',name:'Medball',detail:'2×6 kg'},
+  {id:'E28',name:'Poulie',detail:'Séance personnelle'},
+  {id:'E03',name:'Haltères',detail:'2×10 kg'},
+  {id:'E06',name:'Barre de traction'},
+  {id:'E02',name:'Corde à sauter'},
+  {id:'E01',name:'Tapis de sol'},
+  {id:'E90',name:'Équipement historique',category:'Poids libre'},
+];
+const dailySections=api.groupProfileEquipmentItems(dailyItems);
+assert.deepEqual(dailySections.map(s=>s.key),['weights','structures','machines','cardio','functional','mobility']);
+assert.deepEqual(dailySections.flatMap(s=>s.items.map(i=>i.id)).sort(),dailyItems.map(i=>i.id).sort());
+assert.equal(dailySections[2].items[0].name,'Poulie');
+assert.equal(dailySections[2].items[0].displayName,'Poulie / câbles');
+assert.equal(dailySections[2].items[0].detail,'Séance personnelle');
+assert.equal(dailySections[0].items.find(i=>i.id==='E03').detail,'2×10 kg');
+assert.deepEqual(api.groupProfileEquipmentItems([]),[]);
+assert.deepEqual(api.groupProfileEquipmentItems([{id:'E06',name:'Barre de traction'}]).map(s=>s.key),['structures']);
 let v = api.buildProfileEquipmentView({catalog,environment:'BOX',selectedIds:['E03','E03','E28','E99','E00']});
 assert.equal(v.selectedCount,3);
 assert.ok(ids(v).includes('E28') && ids(v).includes('E99'));

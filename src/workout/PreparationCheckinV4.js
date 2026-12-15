@@ -33,6 +33,7 @@ import { DurationControl, PhotoChoiceGrid } from '../components/creation/Creatio
 import {CreationActionButton,CreationProgressiveSection} from '../components/creation/CreationProgressive';
 import {CHECKIN_STEPS,initialCheckinNav,openCheckinStep,advanceCheckinStep,invalidateCheckinSteps,firstIncompleteCheckinStep,gotoRequiredCheckinStep} from '../utils/dailyCheckinNavigation';
 import { ENVIRONMENT_PHOTOS, EQUIPMENT_PHOTO } from '../utils/editorialPhotos';
+import { groupProfileEquipmentItems } from '../utils/profileEquipmentCatalogueV2';
 import { dailyEquipmentPatch, dailyEquipmentValues, dailyEquipmentRestore, dailyEquipmentToggle, dailyEquipmentConfirmed } from '../utils/dailyEquipmentCheckin';
 import { readRememberedDailyEquipment, rememberDailyEquipment } from '../services/dailyEquipmentMemory';
 import { getAuthenticatedUserWithRetry } from '../lib/supabaseAuthRetry';
@@ -136,7 +137,7 @@ function buildReferenceEquipment(catalog, inventory) {
         detail = `×${quantity}`;
       }
 
-      return { id: item.id, name: item.name, detail };
+      return { id: item.id, name: item.name, category: item.category, detail };
     });
 }
 
@@ -210,25 +211,36 @@ function ChoiceChip({ label, selected, onPress, styles, colors, icon = null }) {
 }
 
 function EquipmentChoice({ item, selected, onPress, colors, styles, preview = false }) {
+  const displayName = item.displayName || item.name;
   return (
     <Pressable accessibilityRole={preview?'button':'checkbox'} accessibilityState={preview?{selected}:{checked:selected}}
-      accessibilityLabel={(item.detail?item.name+', '+item.detail:item.name)+(preview?', modifier la sélection':'')}
+      accessibilityLabel={(item.detail?displayName+', '+item.detail:displayName)+(preview?', modifier la sélection':'')}
       onPress={onPress} style={({ pressed }) => [styles.equipmentChoice,
         selected && styles.equipmentChoiceSelected, pressed && styles.pressed]}>
-      <Text style={styles.equipmentChoiceTitle}>{item.name}</Text>
-      {item.detail ? <Text style={styles.equipmentChoiceDetail}>{item.detail}</Text> : null}
-      {selected?<View pointerEvents="none" style={styles.equipmentDot} accessible={false}/>:null}
+      <View style={styles.equipmentChoiceCopy}>
+        <Text style={[styles.equipmentChoiceTitle, selected && styles.equipmentChoiceTitleSelected]}>{displayName}</Text>
+        {item.detail ? <Text style={styles.equipmentChoiceDetail}>{item.detail}</Text> : null}
+      </View>
+      <View pointerEvents="none" style={styles.equipmentCheckSlot} accessible={false}>
+        {selected ? <Ionicons name="checkmark" size={18} color={colors.secondaryAccent} accessible={false}/> : null}
+      </View>
     </Pressable>
   );
 }
 
 function EquipmentGrid({ items, equipment, onPress, styles, colors, preview = false }) {
-  return Array.from({length:Math.ceil(items.length/3)},(_,index)=>items.slice(index*3,index*3+3)).map(row=>
-    <View key={row[0].id} style={styles.equipmentGrid}>
-      {row.map(item=><EquipmentChoice key={item.id} item={item} selected={equipment.includes(item.name)}
-        onPress={()=>onPress(item.name)} styles={styles} colors={colors} preview={preview}/>)}
-      {Array.from({length:3-row.length},(_,index)=><View key={'empty-'+index} style={styles.equipmentSpacer} accessible={false}/>)}
-    </View>);
+  const sections = groupProfileEquipmentItems(items);
+  return <View style={styles.equipmentSections}>
+    {sections.map(section => <View key={section.key} style={styles.equipmentSection}>
+      <Text accessibilityRole="header" style={styles.equipmentCategoryTitle}>{section.label.toLocaleUpperCase('fr-FR')}</Text>
+      {Array.from({length:Math.ceil(section.items.length/2)},(_,index)=>section.items.slice(index*2,index*2+2)).map(row=>
+        <View key={row[0].id} style={styles.equipmentGrid}>
+          {row.map(item=><EquipmentChoice key={item.id} item={item} selected={equipment.includes(item.name)}
+            onPress={()=>onPress(item.name)} styles={styles} colors={colors} preview={preview}/>)}
+          {row.length===1?<View style={styles.equipmentSpacer} accessible={false}/>:null}
+        </View>)}
+    </View>)}
+  </View>;
 }
 
 function SheetShell({ visible, title, onClose, children, styles, colors, footer = null }) {
@@ -272,7 +284,7 @@ export default function PreparationCheckinV4() {
   const params=useLocalSearchParams();
   const requestedPlanItemId=Array.isArray(params?.planItemId)?params.planItemId[0]:params?.planItemId;
   const { colors, isDark } = useUgerodTheme();
-  const styles = useMemo(() => createStyles(colors), [colors]);
+  const styles = useMemo(() => createStyles(colors, isDark), [colors, isDark]);
   const brandIcon = isDark ? darkBrandIcon : lightBrandIcon;
   const { workout, preparation, updatePreparation } = useWorkout();
 
@@ -385,7 +397,7 @@ export default function PreparationCheckinV4() {
       if(current?.personalProgramEquipment===true && current?.equipmentEnvironmentCode===environment){
         for(const entry of catalog??[]) if((current?.equipment??[]).includes(entry.name)) allowedNames.add(entry.name);
         available = [...options,...(catalog??[]).filter(x=>allowedNames.has(x.name)&&!options.some(item=>item.name===x.name))
-          .map(x=>({id:x.id,name:x.name,detail:'Séance personnelle'}))];
+          .map(x=>({id:x.id,name:x.name,category:x.category,detail:'Séance personnelle'}))];
       }
       setReferenceEquipment(available);
       const accountContext = current?.equipmentCheckinUserId && current.equipmentCheckinUserId!==user.id
@@ -831,7 +843,7 @@ export default function PreparationCheckinV4() {
                   <ExpoImage source={EQUIPMENT_PHOTO} style={styles.equipmentPhoto} contentFit="cover" accessible={false}/>
                   <View style={styles.flexOne}>
                     <Text style={styles.equipmentSummaryTitle}>{environmentSummary(preparation)} · {equipmentSummary}</Text>
-                    <Text style={styles.focusHelp}>{selectedEquipmentCount}/{referenceEquipment.length} équipements sélectionnés</Text>
+                    <Text style={styles.equipmentSummaryCount}>{selectedEquipmentCount}/{referenceEquipment.length} équipements sélectionnés</Text>
                   </View>
                 </View>
                 {equipmentLoading?<ActivityIndicator color={colors.accent}/>:equipmentNeedsLogin||equipmentError?
@@ -841,22 +853,22 @@ export default function PreparationCheckinV4() {
                   </Pressable>:<>
                     <View style={styles.quickActions}>
                       <Pressable accessibilityRole="button" accessibilityState={{selected:bodyweightSelected}}
-                        onPress={()=>changeEquipment(['Poids du corps'])} style={[styles.quickButton,bodyweightSelected&&styles.quickButtonSelected]}>
-                        <Text style={[styles.quickButtonText,bodyweightSelected&&styles.quickButtonTextSelected]}>Poids du corps</Text>
+                        onPress={()=>changeEquipment(['Poids du corps'])} style={[styles.equipmentQuickButton,bodyweightSelected&&styles.equipmentChoiceSelected]}>
+                        <Text style={[styles.equipmentQuickText,bodyweightSelected&&styles.equipmentChoiceTitleSelected]}>Poids du corps</Text>
                       </Pressable>
                       <Pressable accessibilityRole="button" accessibilityState={{selected:allEquipmentSelected,disabled:referenceEquipment.length===0}}
                         disabled={referenceEquipment.length===0} onPress={selectAllProfileEquipment}
-                        style={[styles.quickButton,allEquipmentSelected&&styles.quickButtonSelected,referenceEquipment.length===0&&styles.primaryButtonPending]}>
-                        <Text style={[styles.quickButtonText,allEquipmentSelected&&styles.quickButtonTextSelected]}>Tout mon matériel</Text>
+                        style={[styles.equipmentQuickButton,allEquipmentSelected&&styles.equipmentChoiceSelected,referenceEquipment.length===0&&styles.primaryButtonPending]}>
+                        <Text style={[styles.equipmentQuickText,allEquipmentSelected&&styles.equipmentChoiceTitleSelected]}>Tout mon matériel</Text>
                       </Pressable>
                     </View>
                     {referenceEquipment.length?<EquipmentGrid items={referenceEquipment} equipment={equipment}
                       onPress={toggleEquipment} styles={styles} colors={colors}/>:<Text style={styles.focusHelp}>Aucun matériel enregistré pour ce lieu.</Text>}
                     <Pressable accessibilityRole="button" onPress={()=>router.push({
                       pathname:'/profile/equipment',params:{returnTo:'/workout/preparation',environment:environmentCode,view:'categories'}
-                    })} style={styles.inlineLink}>
-                      <Text style={styles.inlineLinkText}>Gérer mon matériel enregistré</Text>
-                      <Ionicons name="chevron-forward" size={18} color={colors.accent}/>
+                    })} style={({pressed})=>[styles.addEquipmentButton,pressed&&styles.pressed]}>
+                      <Ionicons name="add" size={20} color={colors.accent} accessible={false}/>
+                      <Text style={styles.addEquipmentButtonText}>Ajouter du matériel</Text>
                     </Pressable>
                   </>}
               </View>:null}
@@ -993,7 +1005,7 @@ export default function PreparationCheckinV4() {
   );
 }
 
-function createStyles(colors) {
+function createStyles(colors, isDark) {
   return StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.background },
     content: { paddingHorizontal: spacing.xl, paddingTop: 8, paddingBottom: 30, width:'100%',maxWidth:620,alignSelf:'center' },
@@ -1047,12 +1059,12 @@ function createStyles(colors) {
     stepTrack:{flex:1,flexDirection:'row',gap:5},
     stepSegment:{flex:1,height:5,borderRadius:3},
     stepContent:{gap:12},
-    equipmentDot:{position:'absolute',top:7,right:7,width:7,height:7,borderRadius:4,backgroundColor:colors.secondaryAccent},
 
     editorialSection: { marginTop: 28, gap: 10 },
     sectionTitle: {fontFamily:'BebasNeue_400Regular',fontSize:25,lineHeight:29,color:colors.text},
     contextRow:{minHeight:54,borderWidth:1,borderColor:colors.border,borderRadius:12,padding:12,flexDirection:'row',alignItems:'center',gap:10},
-    equipmentSummaryRow:{minHeight:88,flexDirection:'row',alignItems:'center',gap:12,padding:9,borderRadius:12,borderWidth:1,borderColor:colors.border,backgroundColor:colors.surface},
+    equipmentSummaryRow:{minHeight:88,flexDirection:'row',alignItems:'center',gap:12,padding:9,borderRadius:12,backgroundColor:colors.surface},
+    equipmentSummaryCount:{fontFamily:MANROPE.medium,fontSize:12,lineHeight:17,color:colors.textSecondary,marginTop:3},
     equipmentPhoto:{width:72,height:72,borderRadius:8},
     equipmentSummaryTitle:{fontFamily:MANROPE.bold,fontSize:15,lineHeight:21,color:colors.text},
     equipmentExpanded:{gap:8},
@@ -1248,24 +1260,22 @@ function createStyles(colors) {
     quickButtonSelected: {backgroundColor:colors.surface,borderColor:colors.secondaryAccent},
     quickButtonText: {fontFamily:MANROPE.semiBold,fontSize:12,lineHeight:17,color:colors.text,textAlign:'center'},
     quickButtonTextSelected:{color:colors.text},
-    equipmentGrid:{flexDirection:'row',gap:8},
+    equipmentQuickButton:{flex:1,minHeight:44,borderRadius:8,alignItems:'center',justifyContent:'center',paddingHorizontal:6,paddingVertical:8,backgroundColor:isDark?colors.surfaceElevated:colors.inputDisabled},
+    equipmentQuickText:{fontFamily:MANROPE.semiBold,fontSize:12,lineHeight:17,color:colors.textSecondary,textAlign:'center'},
+    equipmentSections:{gap:10},
+    equipmentSection:{gap:5},
+    equipmentCategoryTitle:{fontFamily:MANROPE.bold,fontSize:11,lineHeight:15,letterSpacing:0.3,color:colors.textSecondary},
+    equipmentGrid:{flexDirection:'row',gap:6},
     equipmentSpacer:{flex:1,minWidth:0},
-    equipmentChoice:{position:'relative',flex:1,minWidth:0,minHeight:62,paddingHorizontal:7,paddingTop:15,paddingBottom:8,borderRadius:10,borderWidth:1,borderColor:colors.border,backgroundColor:colors.surface,alignItems:'center',justifyContent:'center'},
-    equipmentChoiceSelected:{borderColor:colors.accent,backgroundColor:colors.surface},
-    equipmentChoiceTitle:{fontFamily:MANROPE.semiBold,fontSize:12,lineHeight:16,color:colors.text,textAlign:'center'},
-    equipmentChoiceDetail:{marginTop:2,fontFamily:MANROPE.regular,fontSize:10,lineHeight:14,color:colors.textSecondary,textAlign:'center'},
-    inlineLink: {
-      marginTop: 14,
-      minHeight: 44,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-    },
-    inlineLinkText: {
-      fontFamily: MANROPE.semiBold,
-      fontSize: 13,
-      color: colors.accent,
-    },
+    equipmentChoice:{flex:1,minWidth:0,minHeight:44,paddingHorizontal:10,paddingVertical:8,borderRadius:8,backgroundColor:isDark?colors.surfaceElevated:colors.inputDisabled,flexDirection:'row',alignItems:'center',gap:5},
+    equipmentChoiceSelected:{backgroundColor:colors.accentSoft},
+    equipmentChoiceCopy:{flex:1,minWidth:0},
+    equipmentCheckSlot:{width:18,alignItems:'center',justifyContent:'center'},
+    equipmentChoiceTitle:{fontFamily:MANROPE.semiBold,fontSize:12,lineHeight:16,color:colors.textSecondary,textAlign:'left'},
+    equipmentChoiceTitleSelected:{color:colors.text},
+    equipmentChoiceDetail:{marginTop:2,fontFamily:MANROPE.regular,fontSize:10,lineHeight:14,color:colors.textSecondary,textAlign:'left'},
+    addEquipmentButton:{minHeight:48,borderRadius:10,borderWidth:1,borderColor:colors.accent,backgroundColor:colors.background,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8,paddingHorizontal:12,paddingVertical:10},
+    addEquipmentButtonText:{fontFamily:MANROPE.semiBold,fontSize:13,lineHeight:18,color:isDark?colors.text:colors.accent},
     infoRow: {
       marginTop: 14,
       padding: 12,

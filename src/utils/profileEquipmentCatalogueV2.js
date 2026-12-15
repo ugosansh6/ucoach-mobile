@@ -75,6 +75,11 @@ function groupItems(items, selected, query = '') {
   });
 }
 
+// Reuse the same category presentation for a prefiltered inventory without changing eligibility.
+export function groupProfileEquipmentItems(items, selectedIds = []) {
+  return groupItems(items, new Set(selectedIds));
+}
+
 export function buildProfileEquipmentView({ catalog = [], environment = 'HOME', selectedIds = [], showOther = false, search = '' } = {}) {
   const byId = new Map();
   for (const item of catalog) {

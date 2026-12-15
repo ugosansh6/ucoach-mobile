@@ -144,7 +144,18 @@ console.log('PASS daily-only typography, persistent step numbers, active chevron
 
 assert.doesNotMatch(prep,/equipmentPreview|styles\.equipmentStatus/);
 assert.match(prep,/\{selectedEquipmentCount\}\/\{referenceEquipment.length\} équipements sélectionnés/);
-assert.match(prep,/\{selected\?<View pointerEvents="none" style=\{styles.equipmentDot\} accessible=\{false\}\/>:null\}/);
-assert.match(prep,/equipmentDot:\{position:'absolute',top:7,right:7,width:7,height:7,borderRadius:4,backgroundColor:colors.secondaryAccent\}/);
-assert.match(prep,/equipmentChoiceSelected:\{borderColor:colors.accent,backgroundColor:colors.surface\}/);
-console.log('PASS compact equipment summary and selected-only corner indicator');
+assert.match(prep,/const sections = groupProfileEquipmentItems\(items\)/);
+assert.match(prep,/section\.items\.slice\(index\*2,index\*2\+2\)/);
+assert.match(prep,/equipmentChoice:\{[^\n]*minHeight:44[^\n]*backgroundColor:isDark\?colors.surfaceElevated:colors.inputDisabled/);
+assert.doesNotMatch(prep,/equipmentChoice(?:Selected)?:\{[^\n]*border(?:Width|Color)/);
+assert.match(prep,/equipmentChoiceSelected:\{backgroundColor:colors.accentSoft\}/);
+assert.match(prep,/equipmentChoiceTitle:\{[^\n]*color:colors.textSecondary,textAlign:'left'/);
+assert.match(prep,/equipmentChoiceTitleSelected:\{color:colors.text\}/);
+assert.match(prep,/selected \? <Ionicons name="checkmark" size=\{18\} color=\{colors.secondaryAccent\}/);
+assert.match(prep,/selected=\{equipment.includes\(item.name\)\}/);
+assert.match(prep,/onPress=\{\(\)=>onPress\(item.name\)\}/);
+assert.match(prep,/addEquipmentButton:\{[^\n]*borderWidth:1,borderColor:colors.accent,backgroundColor:colors.background/);
+assert.match(prep,/pathname:'\/profile\/equipment',params:\{returnTo:'\/workout\/preparation',environment:environmentCode,view:'categories'\}/);
+assert.match(prep,/>Ajouter du matériel<\/Text>/);
+assert.doesNotMatch(prep,/equipmentDot/);
+console.log('PASS shared equipment categories, two columns, borderless selection and visible add button');
