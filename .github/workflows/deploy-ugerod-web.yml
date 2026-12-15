@@ -43,6 +43,7 @@ jobs:
 
       - name: Validate Composer structure editor
         run: |
+          node scripts/qa-session-overview.cjs
           node scripts/qa-composer-free-selection.cjs
           node scripts/qa-composer-architecture-editor.cjs
           node scripts/qa-composer-editor-wiring.cjs
