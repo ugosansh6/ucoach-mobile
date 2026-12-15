@@ -1,0 +1,8 @@
+# Aujourd'hui — parcours progressif (15/12/2026)
+
+- Validation utilisateur : même navigation que Mes routines, conserver les composants d'Aujourd'hui.
+- Composants communs CreationProgressiveSection / CreationActionButton, réutilisés par les routines sans changer leurs contrats. Étapes numérotées, résumés modifiables, progression kaki/orange, une section ouverte. Les étapes non révélées sont verrouillées.
+- DurationControl, PhotoChoiceGrid, EquipmentGrid, ComposerMuscleSelector 3D et sélecteur de douleurs existants conservés. Une seule action principale kaki par étape, aucun accordéon matériel imbriqué. Sélection matériel neutre, bord kaki et point orange.
+- Le retour sur une étape invalide sa validation; un changement de lieu invalide aussi le matériel. L'ancien contrôle de confirmation matériel/compte/lieu/jour et la confirmation de douleur restent obligatoires. Reprendre une séance reste accessible sans check-in. Le remplacement d'une séance commencée conserve l'alerte existante.
+- Aucun changement des services de génération, des migrations, des contrats de charge ou du moteur. Multizone automatique et inventaire V2 restent sur le candidat Codex non publié. À la reprise Codex : intégrer les commits distants, concilier PreparationCheckinV4.js en préservant ses nouveaux contrats d'inventaire et de multizone, ne pas écraser la navigation progressive.
+- Recette appareil : six étapes, réédition, quatre lieux, terrain extérieur, inventaire mémorisé et revalidation, retour du profil et des douleurs, séance planifiée, plusieurs plans, reprise et remplacement, White/Dark et création de routine. Les contrôles statiques et le build ne constituent pas une recette physique.

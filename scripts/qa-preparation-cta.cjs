@@ -41,7 +41,7 @@ assert.match(prep,/<PhotoChoiceGrid items=\{ENVIRONMENTS\} photos=\{ENVIRONMENT_
 assert.match(prep,/source=\{EQUIPMENT_PHOTO\}/);
 assert.doesNotMatch(prep,/function SummaryCard|visible=\{sheet === 'equipment'\}|visible=\{sheet === 'readiness'\}/);
 assert.ok(prep.indexOf('<ComposerMuscleSelector values=')<prep.indexOf('Avant de commencer.'));
-assert.ok(prep.indexOf('Avant de commencer.')<prep.indexOf('<View style={styles.sessionActions}>'));
+assert.ok(prep.indexOf('Avant de commencer.')<prep.indexOf('title={i===5?'));
 assert.match(prep,/if \(!equipmentConfirmed\) \{[\s\S]*?return;/);
 assert.match(prep,/if \(!painConfirmedToday\) \{[\s\S]*?return;/);
 assert.match(prep,/dailyEquipmentPatch\(\[\],code,localDateKey\(\)\)/);
@@ -51,8 +51,8 @@ assert.match(prep,/rememberDailyEquipment\(equipmentAccountRef\.current,environm
 assert.match(prep,/if\(!todayComposer && !composerLoading && !composerReadError && !composerSelectionRequired\)/);
 assert.match(prep,/equipmentCheckinVersion:null, \/\/ Fresh context/);
 assert.doesNotMatch(prep,/styles\.equipmentPreview/);
-assert.match(prep,/referenceEquipment\.filter\(item=>equipment\.includes\(item\.name\)\)/);
-assert.match(prep,/!equipmentExpanded && !equipmentLoading[\s\S]*?<EquipmentGrid items=\{retainedEquipment\} equipment=\{equipment\} onPress=\{\(\)=>setEquipmentExpanded\(true\)\}/);
+assert.match(prep,/sectionSummaries/);
+assert.doesNotMatch(prep,/setEquipmentExpanded/);
 assert.match(prep,/<EquipmentGrid items=\{referenceEquipment\} equipment=\{equipment\}[\s\S]*?onPress=\{toggleEquipment\}/);
 assert.match(prep,/function EquipmentGrid[\s\S]*?<EquipmentChoice/);
 assert.match(prep,/accessibilityRole=\{preview\?'button':'checkbox'\}/);
@@ -101,3 +101,23 @@ assert.ok(daily.dailyEquipmentMemoryKey('account-a','HOME')!==daily.dailyEquipme
 assert.ok(daily.dailyEquipmentMemoryKey('account-a','HOME')!==daily.dailyEquipmentMemoryKey('account-a','BOX'));
 assert.equal(daily.dailyEquipmentMemoryKey(null,'HOME'),null);
 console.log('PASS: preparation V2, visible equipment names, account/location memory, explicit check-in and safety gates');
+
+const navSource=fs.readFileSync(path.join(__dirname,'../src/utils/dailyCheckinNavigation.js'),'utf8');
+const navModel=new Function(navSource.replace(/export /g,'')+';return {initialCheckinNav,openCheckinStep,advanceCheckinStep,invalidateCheckinSteps,firstIncompleteCheckinStep,gotoRequiredCheckinStep}')();
+let nav=navModel.initialCheckinNav();
+assert.equal(navModel.openCheckinStep(nav,4),nav);
+for(let i=0;i<5;i++)nav=navModel.advanceCheckinStep(nav);
+assert.equal(nav.active,5);assert.equal(navModel.firstIncompleteCheckinStep(nav),-1);
+nav=navModel.openCheckinStep(nav,1);nav=navModel.invalidateCheckinSteps(nav,[2]);
+assert.equal(navModel.firstIncompleteCheckinStep(nav),1);
+nav=navModel.advanceCheckinStep(nav);assert.equal(navModel.firstIncompleteCheckinStep(nav),2);
+assert.equal(navModel.gotoRequiredCheckinStep(nav,2).active,2);
+assert.match(prep,/if\(nav.active===2&&!confirmEquipment\(\)\)return/);
+assert.match(prep,/const incomplete=firstIncompleteCheckinStep\(nav\)/);
+assert.match(prep,/<CreationProgressiveSection/);
+assert.match(prep,/locked=\{i>nav.revealed\}/);
+assert.match(prep,/selectionStyle="routine"/);
+assert.match(prep,/showTitle=\{false\}/);
+assert.match(prep,/if \(!painConfirmedToday\) \{/);
+for(const file of ['src/workout/PreparationCheckinV4.js','src/components/creation/CreationProgressive.js','src/utils/dailyCheckinNavigation.js','src/components/routines/RoutinePresentation.js'])require('@babel/parser').parse(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),{sourceType:'module',plugins:['jsx']});
+console.log('PASS progressive daily check-in: shared routine controls, sequential confirmation, invalidation and generation gates');

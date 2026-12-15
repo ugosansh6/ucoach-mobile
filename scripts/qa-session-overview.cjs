@@ -1,6 +1,6 @@
 const fs=require('node:fs'),assert=require('node:assert/strict');
 const model=fs.readFileSync('src/utils/sessionOverviewPresentation.js','utf8');
-const m=new Function(model.replace(/export /g,'')+';return {overviewRegions,duration,minutes,timeline,summary,dose,briefingText,defaultOpen}')();
+const m=new Function(model.replace(/export /g,'')+';return {overviewRegions,duration,minutes,timeline,summary,dose,briefingText,defaultOpen,timelineFocusStyle}')();
 assert.equal(m.overviewRegions({meta:{target_regions:['Upper','Back','Core']}}),'Haut du corps · Dos · Abdos/gainage');
 assert.equal(m.overviewRegions({meta:{composer_preferences:{preferred_regions:[]},target_region:'Full Body'}}),'');
 assert.equal(m.overviewRegions({preparationSnapshot:{dayPreferredRegions:['Upper','Lower'],region:'Full Body'}}),'Haut du corps · Jambes');
@@ -25,4 +25,12 @@ const hero=fs.readFileSync('src/components/workout/SessionOverviewEditorial.js',
 for(const code of [sheet,hero])require('@babel/parser').parse(code,{sourceType:'module',plugins:['jsx']});
 for(const needle of ['shouldShowWodContent(workout, { lifecycleReady })','expanded&&!maskedWod','!recordedInstances.has(exercise.sessionExerciseId)','onSelect={applySwap}','onPress={onClose}','playerExerciseArtworkFrames(exercise)','ExerciseArtworkGallery','<SessionPlanBPanel','<ExerciseDetail'])assert.ok(sheet.includes(needle),needle);
 assert.ok(hero.includes('w3_session_why_v1'));assert.ok(hero.includes('numberOfLines={expanded&&overflow?undefined:2}'));assert.ok(hero.includes('if(live)'));
-console.log('PASS session overview presentation and wiring');
+assert.deepEqual(m.timelineFocusStyle('warmup',null),{height:8,opacity:1});
+assert.deepEqual(m.timelineFocusStyle('warmup','warmup'),{height:14,opacity:1});
+assert.deepEqual(m.timelineFocusStyle('skill','warmup'),{height:8,opacity:0.34});
+assert.ok(sheet.includes('setSelectedBlock(block.key)'));
+assert.ok(sheet.includes("if(key!=='wod'||wodContentVisible)setExpandedBlocks"));
+assert.ok(sheet.includes('if(!maskedWod)setExpandedBlocks'));
+assert.ok(hero.includes('width=known?'));
+assert.ok(hero.includes('accessibilityState={{selected:segment.key===selectedKey}}'));
+console.log('PASS session overview presentation and wiring, timeline focus and locked WOD');
