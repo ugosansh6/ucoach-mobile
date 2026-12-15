@@ -59,6 +59,7 @@ jobs:
           node scripts/qa-composer-preferences.cjs
           node scripts/qa-composer-preferences-ui.cjs
           node scripts/qa-preparation-cta.cjs
+          node scripts/qa-profile-equipment-catalogue-v2.cjs
           node scripts/qa-athletic-muscle-map.cjs
           node scripts/qa-composer-shared-skill.cjs
           node scripts/qa-composer-outdoor.cjs
