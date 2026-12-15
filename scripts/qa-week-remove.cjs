@@ -105,7 +105,14 @@ check('refresh failure cannot report removal failure or restore card',()=>{
   assert.match(action,/Séance retirée\. Actualise Ma semaine/);
 });
 check('mobile sheet prevents tap-through and has accessible hit target',()=>{
-  assert.match(ui,/minHeight: 44, alignItems: 'center', justifyContent: 'center'/);
+  for (const name of ['removeConfirm', 'removeCancel']) {
+    const style = ui.match(new RegExp(`\\b${name}:\\s*\\{([^}]+)\\}`))?.[1];
+    assert.ok(style, `Style ${name} missing`);
+    const height = Number(style.match(/\bminHeight:\s*(\d+)/)?.[1]);
+    assert.ok(height >= 44, `${name} must preserve a 44-point target`);
+    assert.match(style, /\balignItems:\s*'center'/);
+    assert.match(style, /\bjustifyContent:\s*'center'/);
+  }
   assert.match(ui,/onPress=\{\(event\) => \{ event\?\.stopPropagation\?\.\(\); onConfirm\?\.\(\); \}\}/);
 });
 console.log(passed+' week removal regressions passed.');
