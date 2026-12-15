@@ -132,10 +132,15 @@ assert.match(progressiveVisual,/variant='routine'/);
 assert.match(progressiveVisual,/const daily=variant==='daily'/);
 assert.match(progressiveVisual,/daily\?\{\.\.\.s.heading,fontSize:active\?28:22/);
 assert.match(progressiveVisual,/daily\?<Text style=\{\{\.\.\.s.heading,fontSize:active\?28:24/);
-assert.match(progressiveVisual,/active\?'chevron-down':completed\?'checkmark-circle-outline':'ellipse-outline'/);
+assert.match(progressiveVisual,/daily\?\(active\?<Ionicons name="chevron-down"[^>]*\/>:null\):<Ionicons name=\{locked\?'lock-closed-outline':active\?'chevron-down':'create-outline'\}/);
+assert.doesNotMatch(progressiveVisual,/checkmark-circle-outline|ellipse-outline/);
+assert.match(prep,/contentContainerStyle=\{\[styles.content, showCheckin && styles.checkinContent\]\}/);
+assert.match(prep,/checkinContent:\{flexGrow:1,paddingBottom:16\}/);
+assert.match(prep,/progressiveCheckin:\{marginTop:12,gap:8,flexGrow:1,justifyContent:'space-between'\}/);
+assert.match(prep,/\{!showCheckin \? <View style=\{styles.bottomSpace\} \/> : null\}/);
 assert.match(progressiveVisual,/disabled=\{locked\}/);
 assert.match(progressiveVisual,/!daily&&completed&&!active\?c.accent/);
-console.log('PASS daily-only typography, persistent step numbers, status icons, compact progress, locked navigation retained');
+console.log('PASS daily-only typography, persistent step numbers, active-only chevron, adaptive spacing, compact progress, locked navigation retained');
 
 assert.doesNotMatch(prep,/equipmentPreview|styles\.equipmentStatus/);
 assert.match(prep,/\{selectedEquipmentCount\}\/\{referenceEquipment.length\} équipements sélectionnés/);

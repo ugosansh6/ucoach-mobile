@@ -731,7 +731,7 @@ export default function PreparationCheckinV4() {
       <ScrollView
         ref={scrollRef}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, showCheckin && styles.checkinContent]}
       >
         <View style={styles.header}>
           <Pressable onPress={handleBack} hitSlop={12} style={styles.headerButton}>
@@ -906,7 +906,7 @@ export default function PreparationCheckinV4() {
           </CreationProgressiveSection>)}
         </View>:null}
 
-        <View style={styles.bottomSpace} />
+        {!showCheckin ? <View style={styles.bottomSpace} /> : null}
       </ScrollView>
 
       <SheetShell
@@ -1039,7 +1039,9 @@ function createStyles(colors) {
     },
     dot: { color: colors.secondaryAccent },
     brandIcon: { width: 44, height: 44 },
-    progressiveCheckin:{marginTop:12,gap:8},
+    checkinContent:{flexGrow:1,paddingBottom:16},
+    // Use surplus viewport height between sections; keep the minimum gap and allow scrolling for long steps.
+    progressiveCheckin:{marginTop:12,gap:8,flexGrow:1,justifyContent:'space-between'},
     stepMeta:{flexDirection:'row',alignItems:'center',gap:12,marginBottom:5},
     stepMetaText:{fontFamily:MANROPE.medium,fontSize:12,lineHeight:17,color:colors.textSecondary,flexShrink:0},
     stepTrack:{flex:1,flexDirection:'row',gap:5},
