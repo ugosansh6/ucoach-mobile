@@ -114,15 +114,10 @@ assert.equal(selectedNames(equipment,['E02']).join('|'),'Tapis');
 assert.equal(selectedNames(equipment,['E01','E02','E03']).length,3);
 const thumb=fs.readFileSync('assets/composer-environments/equipment.webp');
 assert.equal(thumb.toString('ascii',0,4),'RIFF');assert.equal(thumb.toString('ascii',8,12),'WEBP');assert.ok(thumb.length<50000);
-assert.match(frame,/frameSurfaceLabel\(outdoorContext\)/);
-assert.match(frame,/disabled=\{!selectedOutdoorPlace\}/);
-assert.match(frame,/selectedOutdoorPlace\?\.surface && frameSurfaceValid\(outdoorContext\)/);
-assert.match(frame,/ATHLETICS_TRACK/);
-assert.match(frame,/running_allowed:!current.running_allowed/);
+assert.match(frame,/frameOutdoorSummary\(outdoorContext\)/);
+assert.match(frame,/setSheet\('outdoor-context'\)/);
 assert.match(ui,/frameCanContinue\(environmentCode,outdoorContext,equipmentLoading\)\)setStep\(1\)/);
-assert.match(ui,/selectableOutdoorPlaces\(\)\.map\(place/);
-assert.match(ui,/terrainOptionsForPlace\(selectedOutdoorPlace\)/);
-assert.match(ui,/frameSelectSurface\(current,terrain.code\)/);
+assert.match(ui,/<OutdoorContextSheet value=\{outdoorContext\}/);
 assert.doesNotMatch(frame,/Le lieu ne déclare|name=\{item.icon\}|checkmark-circle|ChoiceChip/);
 // Resolve the actual shared photo registry, not obsolete inline require paths.
 assert.match(ui,/import\s*\{ENVIRONMENT_PHOTOS,EQUIPMENT_PHOTO\}\s*from '\.\.\/utils\/editorialPhotos'/);

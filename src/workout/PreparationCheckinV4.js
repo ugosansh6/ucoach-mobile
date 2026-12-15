@@ -1,6 +1,6 @@
 import ExerciseName from '../components/exercises/ExerciseName';
-import { composerUsesOutdoorEngine } from '../utils/composerOutdoor';
-import { OUTDOOR_PLACES, selectableOutdoorPlaces, terrainOptionsForPlace } from '../constants/outdoorContext';
+import { composerOutdoorContext, composerUsesOutdoorEngine } from '../utils/composerOutdoor';
+import { frameOutdoorPlace, frameOutdoorSummary, frameSurfaceValid } from '../utils/composerFrame';
 import { Ionicons } from '@expo/vector-icons';
 import { Image as ExpoImage } from 'expo-image';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
@@ -30,6 +30,7 @@ import { listComposersForLocalDate, selectComposerForDay } from '../services/com
 import { readComposerPreferences, legacyComposerTargetRegion, readDailyRegions, dailyRegionPatch, toggleDailyRegion } from '../utils/composerPreferences';
 import ComposerMuscleSelector from './ComposerMuscleSelector';
 import { DurationControl, PhotoChoiceGrid } from '../components/creation/CreationFrameControls';
+import OutdoorContextSheet from '../components/creation/OutdoorContextSheet';
 import {CreationActionButton,CreationProgressiveSection} from '../components/creation/CreationProgressive';
 import {CHECKIN_STEPS,initialCheckinNav,openCheckinStep,advanceCheckinStep,invalidateCheckinSteps,firstIncompleteCheckinStep,gotoRequiredCheckinStep} from '../utils/dailyCheckinNavigation';
 import { ENVIRONMENT_PHOTOS, EQUIPMENT_PHOTO } from '../utils/editorialPhotos';
@@ -170,10 +171,7 @@ function environmentSummary(preparation) {
   const environment = ENVIRONMENTS.find((item) => item.code === code);
   if (code !== 'OUTDOOR') return environment?.label ?? 'Maison';
 
-  const place = OUTDOOR_PLACES.find(
-    (item) => item.code === preparation?.outdoorPlaceCode
-  );
-  return place ? place.label : 'Extérieur · à préciser';
+  return frameOutdoorSummary(composerOutdoorContext(preparation)) || 'Extérieur · à préciser';
 }
 
 function isAuthSessionError(error) {
@@ -183,30 +181,6 @@ function isAuthSessionError(error) {
     value.includes('jwt') ||
     value.includes('not authenticated') ||
     value.includes('session')
-  );
-}
-
-function ChoiceChip({ label, selected, onPress, styles, colors, icon = null }) {
-  return (
-    <Pressable
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.choiceChip,
-        selected && styles.choiceChipSelected,
-        pressed && styles.pressed,
-      ]}
-    >
-      {icon ? (
-        <Ionicons
-          name={icon}
-          size={17}
-          color={selected ? colors.textOnAccent : colors.textSecondary}
-        />
-      ) : null}
-      <Text style={[styles.choiceChipText, selected && styles.choiceChipTextSelected]}>
-        {label}
-      </Text>
-    </Pressable>
   );
 }
 
@@ -336,17 +310,11 @@ export default function PreparationCheckinV4() {
   const preferredRegions = todayComposer
     ? readComposerPreferences(todayComposer.preferences ?? todayComposer.draft ?? {}).preferred_regions
     : readDailyRegions(preparation);
-  const selectedPlace = OUTDOOR_PLACES.find(
-    (item) => item.code === preparation?.outdoorPlaceCode
-  );
-  const placeNeedsTerrain =
-    environmentCode === 'OUTDOOR' && Boolean(selectedPlace && !selectedPlace.surface);
-  const availableTerrainOptions = terrainOptionsForPlace(selectedPlace);
-  const effectiveOutdoorSurface =
-    preparation?.surfaceCode ?? selectedPlace?.surface ?? null;
+  const outdoorContext = composerOutdoorContext(preparation);
+  const effectiveOutdoorSurface = outdoorContext.surface_code;
   const outdoorContextComplete =
-    environmentCode !== 'OUTDOOR' ||
-    Boolean((selectedPlace||todayComposer?.draft?.personal_program_version==='PERSONAL_PROGRAM_V1') && effectiveOutdoorSurface);
+    environmentCode !== 'OUTDOOR' || frameSurfaceValid(outdoorContext) ||
+    Boolean(todayComposer?.draft?.personal_program_version === 'PERSONAL_PROGRAM_V1' && effectiveOutdoorSurface);
 
   const normalizedStatus = String(workout?.status ?? '').toLowerCase();
   const hasExistingSession =
@@ -482,6 +450,8 @@ export default function PreparationCheckinV4() {
               surfaceCode: draft.outdoor_context?.surface_code,
               runningAllowed: draft.outdoor_context?.running_allowed ?? true,
               reliableDistance: draft.outdoor_context?.reliable_distance ?? false,
+              ...(draft.outdoor_context?.calibration_opportunity != null
+                ? { calibrationOpportunity: draft.outdoor_context.calibration_opportunity } : {}),
             } : {}),
             ...dailyEquipmentPatch(plannedEquipment.length > 0 ? plannedEquipment : ['Poids du corps'],
               draft.environment_code ?? future.environment_code ?? 'HOME',date),
@@ -568,25 +538,18 @@ export default function PreparationCheckinV4() {
     setSheet(code==='OUTDOOR'?'location':null);
   }
 
-  function selectOutdoorPlace(item) {
-    updatePreparation({
-      outdoorPlaceCode: item.code,
-      surfaceCode: item.surface ?? null,
-      surfaceSelectionSource: item.surface ? 'place_inferred' : null,
-      formatCode: null,
-    });
-
-    // Piste et plage sont suffisamment explicites : le backend sait déjà
-    // en déduire le sol. On ne demande une deuxième information que lorsque
-    // le lieu est réellement ambigu.
-    if (item.surface) setSheet(null);
-  }
-
-  function selectTerrain(code) {
-    updatePreparation({
-      surfaceCode: code,
-      surfaceSelectionSource: 'user_selected',
-    });
+  function confirmOutdoorContext(context) {
+    const changed = context.place_code !== outdoorContext.place_code ||
+      context.surface_code !== outdoorContext.surface_code;
+    const patch = {
+      outdoorPlaceCode: context.place_code,
+      surfaceCode: context.surface_code,
+      surfaceSelectionSource: frameOutdoorPlace(context)?.surface ? 'place_inferred' : 'user_selected',
+      runningAllowed: context.running_allowed,
+      ...(changed ? { formatCode: null } : {}),
+    };
+    preparationRef.current = { ...preparationRef.current, ...patch };
+    updatePreparation(patch);
     setSheet(null);
   }
 
@@ -834,7 +797,7 @@ export default function PreparationCheckinV4() {
                 {environmentCode==='OUTDOOR'?<Pressable accessibilityRole="button" onPress={()=>setSheet('location')} style={styles.contextRow}>
                   <View style={styles.flexOne}>
                     <Text style={styles.equipmentSummaryTitle}>{environmentSummary(preparation)}</Text>
-                    <Text style={styles.focusHelp}>{outdoorContextComplete?'Modifier le lieu et le terrain':'Préciser le lieu et le terrain'}</Text>
+                    <Text style={styles.focusHelp}>{outdoorContextComplete ? 'Modifier le contexte extérieur' : 'Préciser le contexte extérieur'}</Text>
                   </View><Ionicons name="chevron-forward" size={20} color={colors.textSecondary}/>
                 </Pressable>:null}
               </View>:null}
@@ -934,72 +897,9 @@ export default function PreparationCheckinV4() {
         </Text>
       </SheetShell>
 
-      <SheetShell
-        visible={sheet === 'location'}
-        title="Où tu t’entraînes ?"
-        onClose={() => setSheet(null)}
-        styles={styles}
-        colors={colors}
-      >
-        <View style={styles.choiceGrid}>
-          {ENVIRONMENTS.map((item) => (
-            <ChoiceChip
-              key={item.code}
-              label={item.label}
-              icon={item.icon}
-              selected={environmentCode === item.code}
-              onPress={() => selectEnvironment(item.code)}
-              styles={styles}
-              colors={colors}
-            />
-          ))}
-        </View>
-
-        {environmentCode === 'OUTDOOR' ? (
-          <>
-            <Text style={styles.subsectionTitle}>1. Choisis le lieu</Text>
-            <Text style={styles.sheetHelp}>
-              Le lieu donne le contexte général de la séance.
-            </Text>
-            <View style={styles.choiceGrid}>
-              {selectableOutdoorPlaces().map((item) => (
-                <ChoiceChip
-                  key={item.code}
-                  label={item.label}
-                  selected={preparation?.outdoorPlaceCode === item.code}
-                  onPress={() => selectOutdoorPlace(item)}
-                  styles={styles}
-                  colors={colors}
-                />
-              ))}
-            </View>
-
-            {placeNeedsTerrain ? (
-              <>
-                <Text style={styles.subsectionTitle}>
-                  2. Quel est principalement le terrain ?
-                </Text>
-                <Text style={styles.sheetHelp}>
-                  On te le demande seulement quand le lieu ne suffit pas. UGEROD s’en sert
-                  pour les impacts, les déplacements et les exercices au sol.
-                </Text>
-                <View style={styles.choiceGrid}>
-                  {availableTerrainOptions.map((item) => (
-                    <ChoiceChip
-                      key={item.code}
-                      label={item.label}
-                      selected={preparation?.surfaceCode === item.code}
-                      onPress={() => selectTerrain(item.code)}
-                      styles={styles}
-                      colors={colors}
-                    />
-                  ))}
-                </View>
-              </>
-            ) : null}
-          </>
-        ) : null}
-      </SheetShell>
+      {sheet === 'location' && environmentCode === 'OUTDOOR' && (
+        <OutdoorContextSheet value={outdoorContext} onClose={() => setSheet(null)} onConfirm={confirmOutdoorContext} />
+      )}
 
     </SafeAreaView>
   );
@@ -1219,41 +1119,6 @@ function createStyles(colors, isDark) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-
-    subsectionTitle: {
-      marginTop: 22,
-      fontFamily: MANROPE.bold,
-      fontSize: 15,
-      lineHeight: 21,
-      letterSpacing: -0.2,
-      color: colors.text,
-    },
-    choiceGrid: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: 8,
-    },
-    choiceChip: {
-      minHeight: 44,
-      paddingHorizontal: 14,
-      paddingVertical: 10,
-      borderRadius: 22,
-      borderWidth: 1,
-      borderColor: colors.border,
-      backgroundColor: colors.surfaceElevated,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 7,
-    },
-    choiceChipSelected: { backgroundColor: colors.accent, borderColor: colors.accent },
-    choiceChipText: {
-      fontFamily: MANROPE.semiBold,
-      fontSize: 13,
-      lineHeight: 18,
-      letterSpacing: -0.1,
-      color: colors.textSecondary,
-    },
-    choiceChipTextSelected: { color: colors.textOnAccent },
 
     quickActions: { flexDirection: 'row', gap: 8 },
     quickButton: {flex:1,minHeight:44,borderRadius:10,alignItems:'center',justifyContent:'center',paddingHorizontal:6,backgroundColor:colors.surface,borderWidth:1,borderColor:colors.border},

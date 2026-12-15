@@ -2,8 +2,8 @@ import ExerciseName from '../components/exercises/ExerciseName';
 import { exerciseArtworkPath } from '../utils/exerciseArtwork';
 import ComposerOutdoorCardioPreview from '../components/workout/ComposerOutdoorCardioPreview';
 import ComposerMovementOverview, { ComposerMovementTabs } from '../components/workout/ComposerMovementOverview';
-import { selectableOutdoorPlaces, terrainOptionsForPlace } from '../constants/outdoorContext';
-import { frameOutdoorPlace, frameSurfaceValid, frameCanContinue, frameSelectPlace, frameSelectSurface, frameSurfaceLabel } from '../utils/composerFrame';
+import OutdoorContextSheet from '../components/creation/OutdoorContextSheet';
+import { frameCanContinue, frameOutdoorSummary } from '../utils/composerFrame';
 import { Image as ExpoImage } from 'expo-image';
 import {DurationControl,PhotoChoiceGrid} from '../components/creation/CreationFrameControls';
 import {ENVIRONMENT_PHOTOS,EQUIPMENT_PHOTO} from '../utils/editorialPhotos';
@@ -307,24 +307,15 @@ function summarizeEquipment(referenceEquipment, equipmentIds) {
 }
 
 
-function FrameSelectRow({ label, value, onPress, disabled = false, fixed = false, styles, colors }) {
-  const content = <>
-    <View style={styles.frameRowCopy}>
-      <Text style={styles.frameRowLabel}>{label}</Text>
-      <Text style={[styles.frameRowValue, !value && styles.frameRowPlaceholder]}>{value || 'Sélectionner'}</Text>
-    </View>
-    {!fixed ? <Ionicons name="chevron-down" size={20} color={colors.textSecondary} accessible={false}/> : null}
-  </>;
-  return fixed ? <View style={styles.frameRow}>{content}</View>
-    : <Pressable accessibilityRole="button" accessibilityLabel={label + ' : ' + (value || 'Sélectionner')} accessibilityState={{disabled}} disabled={disabled}
-      onPress={onPress} style={({pressed})=>[styles.frameRow,disabled&&styles.disabled,pressed&&styles.pressed]}>{content}</Pressable>;
-}
-
-function ChoiceChip({ label, selected, onPress, styles, colors, icon = null }) {
+function FrameSelectRow({ label, value, onPress, styles, colors }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="radio" accessibilityState={{ selected }} style={({ pressed }) => [styles.choiceChip, selected && styles.choiceChipSelected, pressed && styles.pressed]}>
-      {icon ? <Ionicons name={icon} size={16} color={selected ? colors.textOnAccent : colors.textSecondary} /> : null}
-      <Text style={[styles.choiceChipText, selected && styles.choiceChipTextSelected]}>{label}</Text>
+    <Pressable accessibilityRole="button" onPress={onPress}
+      style={({ pressed }) => [styles.frameRow, pressed && styles.pressed]}>
+      <View style={styles.frameRowCopy}>
+        <Text style={styles.frameRowLabel}>{label}</Text>
+        <Text style={[styles.frameRowValue, !value && styles.frameRowPlaceholder]}>{value || 'Préciser'}</Text>
+      </View>
+      <Ionicons name="chevron-down" size={20} color={colors.textSecondary} accessible={false} />
     </Pressable>
   );
 }
@@ -547,7 +538,6 @@ export default function WeekComposerV7() {
   const [environmentCode, setEnvironmentCode] = useState('HOME');
   const [outdoorEngineVersion, setOutdoorEngineVersion] = useState(COMPOSER_OUTDOOR_VERSION);
   const [outdoorContext, setOutdoorContext] = useState(() => composerOutdoorContext());
-  const selectedOutdoorPlace = frameOutdoorPlace(outdoorContext);
   const outdoorEngine = environmentCode === 'OUTDOOR' && outdoorEngineVersion === COMPOSER_OUTDOOR_VERSION;
   const outdoorTransport = outdoorEngine ? { outdoor_engine_version: outdoorEngineVersion, outdoor_context: outdoorContext } : {};
   const [preferredRegions, setPreferredRegions] = useState([]);
@@ -754,6 +744,7 @@ export default function WeekComposerV7() {
                 targetRegion: draft.target_region,
                 preferences: readComposerPreferences(draft),
                 environmentCode: draft.environment_code,
+                outdoorContext: draft.outdoor_context,
                 outdoorGym: draft.outdoor_engine_version === COMPOSER_OUTDOOR_VERSION && block.type === 'SKILL' && !readComposerPreferences(draft).skill_target_path_key,
                 equipmentIds: draft.equipment_ids ?? [],
                 limit: 30,
@@ -842,6 +833,7 @@ export default function WeekComposerV7() {
   async function chooseEnvironment(code) {
     setEnvironmentCode(code);
     if (code !== environmentCode) setOutdoorEngineVersion(COMPOSER_OUTDOOR_VERSION);
+    if (code === 'OUTDOOR') setSheet('outdoor-context');
     await loadEquipmentForEnvironment(code);
   }
 
@@ -962,6 +954,7 @@ export default function WeekComposerV7() {
           targetRegion,
           preferences: guidedComposer ? composerPreferences : null,
           environmentCode,
+          outdoorContext,
           outdoorGym: outdoorEngine && block.type === 'SKILL' && !skillTargetPath,
           equipmentIds,
           limit: 30, completeAutomaticCatalogue:freeSelection,
@@ -1140,7 +1133,7 @@ export default function WeekComposerV7() {
     try {
       const rows = await getComposerExerciseCandidates({
         blockType: activeBlock.type, focus: intent?.focus ?? 'General Fitness',
-        environmentCode, equipmentIds: nextEquipmentIds, manualCatalogue: true,
+        environmentCode, outdoorContext, equipmentIds: nextEquipmentIds, manualCatalogue: true,
         outdoorGym: freeSelection && outdoorEngine && activeBlock.type==='SKILL' && !skillTargetPath,
       });
       if (request !== pickerRequest.current) return;
@@ -1712,29 +1705,12 @@ export default function WeekComposerV7() {
                 <Text accessibilityRole="header" style={styles.frameSectionTitle}>Lieu d’entraînement</Text>
                 <PhotoChoiceGrid items={ENVIRONMENTS} photos={FRAME_PHOTOS} value={environmentCode} onChange={chooseEnvironment} colors={colors} disabled={equipmentLoading}/>
               </View>
-              {environmentCode === 'OUTDOOR' ? <View style={styles.frameOutdoorRows}>
-                <FrameSelectRow label="Environnement" value={selectedOutdoorPlace?.label}
-                  onPress={() => setSheet('outdoor-place')} styles={styles} colors={colors}/>
-                <FrameSelectRow label="Terrain" value={frameSurfaceLabel(outdoorContext)}
-                  disabled={!selectedOutdoorPlace} fixed={Boolean(selectedOutdoorPlace?.surface && frameSurfaceValid(outdoorContext))}
-                  onPress={() => setSheet('outdoor-terrain')} styles={styles} colors={colors}/>
-                {outdoorContext.place_code === 'ATHLETICS_TRACK' ?
-                  <View style={styles.frameRow}>
-                    <Text style={styles.frameInlineLabel}>{outdoorContext.running_allowed ? 'Course possible' : 'Sans course'}</Text>
-                    <Pressable accessibilityRole="button" accessibilityLabel={outdoorContext.running_allowed?'Choisir une séance sans course':'Autoriser la course'}
-                      onPress={()=>setOutdoorContext(current=>({...current,running_allowed:!current.running_allowed}))} style={styles.frameSmallAction}>
-                      <Text style={styles.frameActionText}>{outdoorContext.running_allowed ? 'Sans course' : 'Autoriser'}</Text>
-                    </Pressable>
-                  </View> :
-                  <Pressable accessibilityRole="switch" accessibilityLabel="Course possible" accessibilityState={{checked:outdoorContext.running_allowed}}
-                    onPress={()=>setOutdoorContext(current=>({...current,running_allowed:!current.running_allowed}))}
-                    style={styles.frameRow}>
-                    <Text style={styles.frameInlineLabel}>Course possible</Text>
-                    <View style={[styles.frameSwitch,outdoorContext.running_allowed&&styles.frameSwitchOn]}>
-                      <View style={[styles.frameSwitchKnob,outdoorContext.running_allowed&&styles.frameSwitchKnobOn]}/>
-                    </View>
-                  </Pressable>}
-              </View>:null}
+              {environmentCode === 'OUTDOOR' && (
+                <View style={styles.frameOutdoorRows}>
+                  <FrameSelectRow label="Entraînement extérieur" value={frameOutdoorSummary(outdoorContext)}
+                    onPress={() => setSheet('outdoor-context')} styles={styles} colors={colors} />
+                </View>
+              )}
               <View style={styles.frameSection}>
                 <Text accessibilityRole="header" style={styles.frameSectionTitle}>Choisir mon matériel</Text>
                 {equipmentLoading?<ActivityIndicator size="small" color={colors.accent}/>:<>
@@ -2258,49 +2234,10 @@ export default function WeekComposerV7() {
         <Text style={styles.sheetHelp}>Nouveau : {composerArchitectureDisplayTitle(architecture, environmentCode)} · {duration} min</Text>
         <PrimaryButton label="CONFIRMER LA MISE À JOUR" disabled={busy} onPress={() => addToWeek({ confirmReplacement: true })} styles={styles} colors={colors}/>
       </SheetShell>
-      <SheetShell visible={sheet === 'location'} title="Où tu t’entraînes ?" onClose={() => setSheet(null)} styles={styles} colors={colors}>
-        <View style={styles.choiceGrid}>
-          {ENVIRONMENTS.map((item) => (
-            <ChoiceChip
-              key={item.code}
-              label={item.label}
-              icon={item.icon}
-              selected={environmentCode === item.code}
-              onPress={async () => { await chooseEnvironment(item.code); setSheet(null); }}
-              styles={styles}
-              colors={colors}
-            />
-          ))}
-        </View>
-      </SheetShell>
-
-      <SheetShell visible={sheet === 'outdoor-place'} title="Environnement" onClose={()=>setSheet(null)} styles={styles} colors={colors}>
-        {selectableOutdoorPlaces().map(place=>{
-          const selected=place.code===outdoorContext.place_code;
-          return <Pressable key={place.code} accessibilityRole="radio" accessibilityState={{selected}}
-            onPress={()=>{setOutdoorContext(current=>frameSelectPlace(current,place.code));setSheet(null);}}
-            style={[styles.frameSheetOption,selected&&styles.frameSheetOptionSelected]}>
-            <Text style={[styles.frameSheetOptionText,selected&&styles.frameSheetOptionTextSelected]}>{place.label}</Text>
-            {selected?<Ionicons name="checkmark" size={20} color={colors.textOnAccent} accessible={false}/>:null}
-          </Pressable>;
-        })}
-      </SheetShell>
-      <SheetShell visible={sheet === 'outdoor-terrain'} title="Terrain" onClose={()=>setSheet(null)} styles={styles} colors={colors}>
-        {(selectedOutdoorPlace?.surface
-          ? [{code:selectedOutdoorPlace.surface,label:selectedOutdoorPlace.surface==='TRACK'?'Piste':selectedOutdoorPlace.surface==='SAND'?'Sable':'Herbe / sol souple'}]
-          : terrainOptionsForPlace(selectedOutdoorPlace)).map(terrain=>{
-          const selected=terrain.code===outdoorContext.surface_code;
-          return <Pressable key={terrain.code} accessibilityRole="radio" accessibilityState={{selected}}
-            onPress={()=>{setOutdoorContext(current=>frameSelectSurface(current,terrain.code));setSheet(null);}}
-            style={[styles.frameSheetOption,selected&&styles.frameSheetOptionSelected]}>
-            <Text style={[styles.frameSheetOptionText,selected&&styles.frameSheetOptionTextSelected]}>{terrain.label}</Text>
-            {selected?<Ionicons name="checkmark" size={20} color={colors.textOnAccent} accessible={false}/>:null}
-          </Pressable>;
-        })}
-      </SheetShell>
-
-
-
+      {sheet === 'outdoor-context' && environmentCode === 'OUTDOOR' && (
+        <OutdoorContextSheet value={outdoorContext} onClose={() => setSheet(null)}
+          onConfirm={(context) => { setOutdoorContext(context); setSheet(null); }} />
+      )}
 
     </SafeAreaView>
   );
@@ -2347,13 +2284,6 @@ function createStyles(colors) {
     frameRowLabel:{fontFamily:fontFamilies.medium,fontSize:12,lineHeight:16,color:colors.textSecondary},
     frameRowValue:{fontFamily:fontFamilies.semiBold,fontSize:17,lineHeight:23,color:colors.text},
     frameRowPlaceholder:{color:colors.textMuted},
-    frameInlineLabel:{flex:1,fontFamily:fontFamilies.semiBold,fontSize:15,color:colors.text},
-    frameSmallAction:{minHeight:44,justifyContent:'center',paddingHorizontal:3},
-    frameActionText:{fontFamily:fontFamilies.semiBold,fontSize:13,color:colors.text,textDecorationLine:'underline'},
-    frameSwitch:{width:48,height:28,borderRadius:14,padding:3,justifyContent:'center',backgroundColor:colors.borderStrong},
-    frameSwitchOn:{backgroundColor:colors.accent},
-    frameSwitchKnob:{width:22,height:22,borderRadius:11,backgroundColor:colors.textOnAccent,alignSelf:'flex-start'},
-    frameSwitchKnobOn:{alignSelf:'flex-end'},
     frameEquipmentRow:{minHeight:56,flexDirection:'row',alignItems:'center',gap:10,padding:7,borderWidth:1,borderColor:colors.border,borderRadius:12,backgroundColor:colors.surface},
     frameEquipmentPhoto:{width:52,height:39,borderRadius:7,backgroundColor:colors.surfacePressed},
     frameEquipmentTitle:{fontFamily:fontFamilies.semiBold,fontSize:14,lineHeight:19,color:colors.text},
@@ -2371,10 +2301,6 @@ function createStyles(colors) {
     frameEquipmentTagDetail:{fontFamily:fontFamilies.regular,fontSize:11,lineHeight:15,color:colors.textSecondary,textAlign:'center'},
     frameEquipmentTagDetailSelected:{fontFamily:fontFamilies.regular,fontSize:11,lineHeight:15,color:colors.textOnAccent},
     frameFooter:{width:'100%',maxWidth:820,alignSelf:'center',paddingHorizontal:spacing.xl,paddingTop:10,paddingBottom:12,backgroundColor:colors.background,borderTopWidth:1,borderTopColor:colors.border},
-    frameSheetOption:{minHeight:52,borderRadius:10,paddingHorizontal:14,paddingVertical:10,marginBottom:6,backgroundColor:colors.background,flexDirection:'row',alignItems:'center',gap:10},
-    frameSheetOptionSelected:{backgroundColor:colors.accent},
-    frameSheetOptionText:{flex:1,fontFamily:fontFamilies.semiBold,fontSize:15,color:colors.text,lineHeight:21},
-    frameSheetOptionTextSelected:{color:colors.textOnAccent},
     summaryGrid: { marginTop: 14, flexDirection: 'row', gap: 12 },
     summaryCard: { flex: 1, minHeight: 82, paddingHorizontal: 14, borderRadius: 17, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, flexDirection: 'row', alignItems: 'center', gap: 11 },
     summaryIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background },
@@ -2395,10 +2321,6 @@ function createStyles(colors) {
     focusTitle: { fontFamily: fontFamilies.semiBold, fontSize: 14, color: colors.text },
     focusHelp: { marginTop: 3, fontFamily: fontFamilies.regular, fontSize: 12, color: colors.textSecondary },
     focusRow: { marginTop: 12, gap: 8, paddingRight: 10 },
-    choiceChip: { minHeight: 39, paddingHorizontal: 13, borderRadius: 999, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, flexDirection: 'row', alignItems: 'center', gap: 6 },
-    choiceChipSelected: { backgroundColor: colors.accent, borderColor: colors.accent },
-    choiceChipText: { fontFamily: fontFamilies.semiBold, fontSize: 11, color: colors.textSecondary },
-    choiceChipTextSelected: { color: colors.textOnAccent },
     optionList: { gap: 12 },
     structureLink: { marginVertical: 12, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, minHeight: 38 },
     structureLinkText: { flex: 1, fontFamily: fontFamilies.semiBold, fontSize: 13, color: colors.accent },
@@ -2568,7 +2490,6 @@ function createStyles(colors) {
     sheetScrollContent: { paddingHorizontal: 20, paddingBottom: 22 },
     sheetHelp: { fontFamily: fontFamilies.regular, fontSize: 13, lineHeight: 20, color: colors.textSecondary, marginBottom: 14 },
     sheetNotice: { marginBottom: 14, padding: 12, borderRadius: 12, backgroundColor: colors.background, fontFamily: fontFamilies.medium, fontSize: 11, lineHeight: 17, color: colors.textSecondary },
-    choiceGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 9 },
     equipmentQuickRow: { flexDirection: 'row', gap: 9 },
     equipmentQuickButton: { flex: 1, minHeight: 48, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 10 },
     equipmentQuickButtonSelected: { backgroundColor: colors.accent, borderColor: colors.accent },

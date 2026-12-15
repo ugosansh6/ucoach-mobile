@@ -63,6 +63,7 @@ jobs:
           node scripts/qa-athletic-muscle-map.cjs
           node scripts/qa-composer-shared-skill.cjs
           node scripts/qa-composer-outdoor.cjs
+          node scripts/qa-ticket70-outdoor.cjs
           node scripts/qa-composer-frame.cjs
           node scripts/qa-week-presentation.cjs
           node scripts/qa-dashboard-v4.cjs

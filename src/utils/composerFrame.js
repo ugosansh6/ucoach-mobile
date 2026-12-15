@@ -30,6 +30,12 @@ export function frameSurfaceLabel(context) {
   return TERRAIN_OPTIONS.find(item => item.code === context.surface_code)?.label
     ?? (context.surface_code === 'TRACK' ? 'Piste' : '');
 }
+export function frameOutdoorSummary(context) {
+  const place = frameOutdoorPlace(context);
+  if (!place) return '';
+  return [place.label, place.surface ? '' : frameSurfaceLabel(context),
+    context.running_allowed === false ? 'Sans course' : ''].filter(Boolean).join(' · ');
+}
 export function frameDurationStep(durations, value, direction) {
   if (direction > 0) return durations.find(item => item > value) ?? value;
   if (direction < 0) return [...durations].reverse().find(item => item < value) ?? value;

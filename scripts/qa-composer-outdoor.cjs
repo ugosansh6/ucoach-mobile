@@ -54,7 +54,7 @@ const ui=fs.readFileSync('src/workout/WeekComposerV7.js','utf8');
 assert.match(ui,/outdoor_context: outdoorContext/);assert.match(ui,/outdoorGym: outdoorEngine/);
 assert.match(ui,/automatic_selection: outdoorEngine && !skillTargetPath/);
 assert.match(ui,/surface_code: outdoorContext.surface_code, outdoor_place_code: outdoorContext.place_code/);
-assert.match(fs.readFileSync('src/services/workoutGenerationService.js','utf8'),/composerUsesOutdoorEngine\(planned.draft\) \? 'week_compile_composer_outdoor_day_j_v1' : 'week_compile_composer_day_j_v1'/);
+assert.match(fs.readFileSync('src/services/workoutGenerationService.js','utf8'),/useOutdoorCompiler \? 'week_compile_composer_outdoor_day_j_v1' : 'week_compile_composer_day_j_v1'/);
 assert.match(fs.readFileSync('src/workout/PreparationCheckinV4.js','utf8'),/outdoorPlaceCode: draft.outdoor_context\?\.place_code/);
 console.log('PASS Outdoor context/reopen/actual terrain, legacy routing, block composition and exact existing Player course/interval timing, pause and outcomes');
 // Render the actual compact preview in both themes, including a shorter
@@ -87,6 +87,9 @@ async function testDayJTransport(){
  delete saved.draft.outdoor_engine_version;
  await finalize.finalizeComposerWorkoutSession({planItemId:'item',localDate:finalize.localDateKey(),preparation});
  assert.equal(calls[1].name,'week_compile_composer_day_j_v1');assert.equal('p_outdoor_context' in calls[1].args,false,'Preserve old RPC contracts');
+ await finalize.finalizeComposerWorkoutSession({planItemId:'item',localDate:finalize.localDateKey(),preparation:{...preparation,runningAllowed:false}});
+ assert.equal(calls[2].name,'week_compile_composer_outdoor_day_j_v1');
+ assert.equal(calls[2].args.p_outdoor_context.running_allowed,false,'An explicit Day-J restriction also reaches legacy drafts');
  console.log('PASS actual Day-J service RPC, current terrain/running preference, saved draft isolation and old draft route');
 }
 testDayJTransport().catch(error=>{console.error(error);process.exitCode=1;});

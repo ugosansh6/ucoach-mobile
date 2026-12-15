@@ -10,6 +10,8 @@ Socle documentaire du 13/11/2026 ; précédence produit actualisée le 19/11/202
 
 La décision autorisée de raccord Extérieur remplace la proposition générique Renforcement : base **Cardio extérieur**, **Gym / street workout** et **WOD** ajoutables dans l’éditeur intégré. Lieu/terrain/matériel explicites, durée et ordre conservés ; réutilisation des producteurs Outdoor et des autorités partagées, sans règle sportive ajoutée. Les brouillons historiques ne sont pas migrés ; le terrain du jour est transmis à la compilation du nouveau contrat. La distinction durée réservée / durée exacte du protocole reste visible. Cette précision prévaut pour Extérieur sur les anciens libellés ci-dessous. Voir [UGEROD.md](../UGEROD.md) et le suivi [#29](https://github.com/ugosansh6/ucoach-mobile/issues/29).
 
+Le panneau **Entraînement extérieur** est commun à Aujourd’hui et à Ma semaine. Il propose huit lieux et demande le terrain quand le lieu ne suffit pas à le déterminer. **Course à pied possible** est activé pour une nouvelle préparation. Une préparation existante conserve le choix enregistré. Quand le lieu empêche de courir, la contrainte s’applique à tous les blocs, aux remplacements, au Plan B et à la compilation Jour J. Le choix du lieu et l’autorisation de courir laissent au coach le choix du type de séance. [Suivi #70](https://github.com/ugosansh6/ucoach-mobile/issues/70)
+
 ## Doctrine commune
 
 - Coach simple en surface, intelligent dans ses décisions ; interface simple par défaut et explications à la demande.

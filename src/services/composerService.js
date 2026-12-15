@@ -5,6 +5,7 @@ import {
 } from '../lib/supabaseAuthRetry';
 import { readComposerPreferences } from '../utils/composerPreferences';
 import { composerFreeSelectionActive, composerFreeSeriesPreviewExercise } from '../utils/composerFreeSelection';
+import { OUTDOOR_RUNNING_EXERCISE_IDS } from '../utils/composerOutdoor';
 import { readCatalogueSurface } from './catalogueVisibility';
 
 const ENGINE_POLICY = 'c4-final-default';
@@ -86,6 +87,7 @@ export async function getComposerExerciseCandidates({
   targetRegion = null,
   preferences = null,
   environmentCode = 'HOME',
+  outdoorContext = null,
   outdoorGym = false,
   equipmentIds = [],
   limit = 8,
@@ -100,7 +102,7 @@ export async function getComposerExerciseCandidates({
     const regions = normalized.preferred_regions;
     const lists = await Promise.all((regions.length ? regions : [null]).map((region) =>
       getComposerExerciseCandidates({ blockType, focus, targetRegion: region,
-        environmentCode, outdoorGym, equipmentIds, limit, completeAutomaticCatalogue })));
+        environmentCode, outdoorContext, outdoorGym, equipmentIds, limit, completeAutomaticCatalogue })));
     const choices = new Map();
     for (const list of lists) for (const exercise of list) {
       const previous = choices.get(exercise.id);
@@ -120,6 +122,9 @@ export async function getComposerExerciseCandidates({
         .order('selection_weight', { ascending: false })
         .order('id', { ascending: true });
       if (visibilityColumn) query=query.eq(visibilityColumn,true);
+      if (environmentCode === 'OUTDOOR' && outdoorContext?.running_allowed === false) {
+        query = query.not('id', 'in', `(${OUTDOOR_RUNNING_EXERCISE_IDS.join(',')})`);
+      }
       if (!commonTrainingCatalogue && !completeAutomaticCatalogue) query = query.limit(targetRegion === 'Back' ? 160 : 80);
       if (blockType==='WARMUP') query=query.eq('warmup_eligible',true);
       else if (blockType==='TABATA') query=query.eq('tabata_eligible',true);

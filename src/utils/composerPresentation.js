@@ -166,6 +166,9 @@ function composerProgressionDose(dose, block) {
 }
 
 export function composerPreviewIssue(issue, environmentCode = 'BOX') {
+  if (issue?.reason === 'OUTDOOR_RUNNING_NOT_ALLOWED') {
+    return 'Ce lieu ne permet pas de courir. Retire les exercices de course ou modifie le contexte extérieur.';
+  }
   if (issue?.block_type === 'SKILL') {
     const reasons = {
       OUTDOOR_GYM_UNAVAILABLE: 'Aucun exercice Gym extérieur compatible avec le matériel déclaré. Vérifie ton matériel ou utilise un WOD.',

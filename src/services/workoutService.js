@@ -5,6 +5,7 @@ import { composerSessionPreferences, dailyRegionPatch } from '../utils/composerP
 import { machineAssistanceLabel } from '../utils/composerSkillExecution';
 import { hydrateComposerPlayerProgress, supportsPlayerCheckpoint } from '../utils/composerPlayerProgress';
 import { loadComposerPlayerProgress, flushComposerPlayerProgress } from './composerPlayerProgressService';
+import { OUTDOOR_RUNNING_EXERCISE_IDS } from '../utils/composerOutdoor';
 
 function getLocalDateKey(date = new Date()) {
   const year = date.getFullYear();
@@ -52,6 +53,10 @@ export async function markWorkoutSessionStarted({
     throw new Error('Une autre séance est déjà en cours. Termine-la ou reprends-la avant de démarrer celle-ci.');
   }
 
+  if (result?.status === 'OUTDOOR_RUNNING_NOT_ALLOWED') {
+    throw new Error('Cette séance contient de la course. Reviens à la préparation pour l’adapter au lieu.');
+  }
+
   if (result?.status !== 'IN_PROGRESS') {
     throw new Error(
       result?.status === 'CLOSED'
@@ -83,6 +88,10 @@ export async function markWorkoutWodRevealed({
   }
 
   const result = data ?? { status: 'UNKNOWN' };
+
+  if (result?.status === 'OUTDOOR_RUNNING_NOT_ALLOWED') {
+    throw new Error('Ce WOD contient de la course. Reviens à la préparation pour l’adapter au lieu.');
+  }
 
   if (result?.status !== 'WOD_REVEALED') {
     throw new Error(
@@ -2071,10 +2080,19 @@ export async function reloadWorkoutSession({
     ?? composerSessionPreferences(data.planning_context_json);
   const dailyRegions = data.planning_context_json?.daily_preferred_regions
     ?? data.generated_workout.meta?.daily_preferred_regions;
+  const savedOutdoor = data.planning_context_json?.composer_draft?.outdoor_context;
   const place = data.planning_context_json?.place_context;
-  const restoredCheckin = dailyRegions?.length > 1 ? {
+  const savedRunningAllowed = data.planning_context_json?.running_allowed ?? savedOutdoor?.running_allowed ??
+    (data.planning_context_json?.running_family?.reason === 'EXPLICIT_RUNNING_UNAVAILABLE_OR_NOT_WANTED' ? false : null);
+  if (data.planned_environment_code === 'OUTDOOR' && savedRunningAllowed === false &&
+    ['generated', 'in_progress'].includes(data.status) &&
+    (data.generated_workout.blocks ?? []).some((block) => block.running_protocol ||
+      block.exercises?.some((exercise) => OUTDOOR_RUNNING_EXERCISE_IDS.includes(exercise.exercise_id ?? exercise.id)))) {
+    throw new Error('Cette séance contient de la course. Reviens à la préparation pour l’adapter au lieu.');
+  }
+  const restoredCheckin = dailyRegions?.length > 1 || data.planned_environment_code === 'OUTDOOR' ? {
     ...preparationSnapshot,
-    ...dailyRegionPatch(dailyRegions),
+    ...(dailyRegions?.length > 1 ? dailyRegionPatch(dailyRegions) : {}),
     duration: data.duration_minutes ?? preparationSnapshot?.duration,
     readiness: ({ low: 4, normal: 6, high: 8 })[data.readiness]
       ?? (Number(data.readiness) || preparationSnapshot?.readiness),
@@ -2082,9 +2100,9 @@ export async function reloadWorkoutSession({
     painZones: data.injured_zones ?? preparationSnapshot?.painZones,
     environmentCode: data.planned_environment_code,
     surfaceCode: data.planned_surface_code,
-    outdoorPlaceCode: place?.place_code ?? preparationSnapshot?.outdoorPlaceCode,
-    runningAllowed: data.planning_context_json?.running_allowed ?? preparationSnapshot?.runningAllowed,
-    reliableDistance: data.planning_context_json?.reliable_distance ?? preparationSnapshot?.reliableDistance,
+    outdoorPlaceCode: place?.place_code ?? savedOutdoor?.place_code ?? preparationSnapshot?.outdoorPlaceCode,
+    runningAllowed: savedRunningAllowed ?? preparationSnapshot?.runningAllowed,
+    reliableDistance: data.planning_context_json?.reliable_distance ?? savedOutdoor?.reliable_distance ?? preparationSnapshot?.reliableDistance,
     progressionIntent: data.generated_workout.meta?.progression_intent ?? preparationSnapshot?.progressionIntent,
   } : preparationSnapshot;
   const mappedWorkout =

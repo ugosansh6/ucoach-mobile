@@ -426,11 +426,15 @@ export async function finalizeComposerWorkoutSession({
     ? preparation.painZones.filter(Boolean) : [];
   if (!painZones.length) throw new Error('Confirme les gênes du jour avant de lancer ta séance.');
   const equipped = selectedEquipmentNames(preparation);
+  const outdoorContext = normalizeEnvironment(preparation?.environmentCode) === 'OUTDOOR'
+    ? composerOutdoorContext(preparation, planned.draft.outdoor_context)
+    : null;
+  const useOutdoorCompiler = composerUsesOutdoorEngine(planned.draft) || outdoorContext?.running_allowed === false;
   let result;
   try {
     result = await runSupabaseRequestWithAuthRetry(() =>
-      supabase.rpc(composerUsesOutdoorEngine(planned.draft) ? 'week_compile_composer_outdoor_day_j_v1' : 'week_compile_composer_day_j_v1', {
-        ...(composerUsesOutdoorEngine(planned.draft) ? { p_outdoor_context: composerOutdoorContext(preparation, planned.draft.outdoor_context) } : {}),
+      supabase.rpc(useOutdoorCompiler ? 'week_compile_composer_outdoor_day_j_v1' : 'week_compile_composer_day_j_v1', {
+        ...(useOutdoorCompiler ? { p_outdoor_context: outdoorContext } : {}),
         p_user_id: user.id,
         p_plan_item_id: planItemId,
         p_local_date: localDate,
@@ -443,34 +447,45 @@ export async function finalizeComposerWorkoutSession({
   } catch (cause) {
     // A personal program carries authored doses not supported by the ordinary
     // Composer editor. Do not route its compatibility errors to that editor.
-    if (planned.draft?.personal_program_version === 'PERSONAL_PROGRAM_V1' &&
-        /COMPOSER_EXERCISE_INCOMPATIBLE_/.test(String(cause?.message ?? cause))) {
-      const error = new Error('Le matériel ou le lieu du jour ne permet pas de réaliser ce programme. Reviens au check-in pour vérifier tes choix. La séance planifiée est conservée.');
-      error.code = 'PERSONAL_PROGRAM_CONTEXT_INCOMPATIBLE';
-      throw error;
+    const message = String(cause?.message ?? cause);
+    if (message.includes('OUTDOOR_RUNNING_NOT_ALLOWED')) {
+      result = { status: 'RECOMPOSITION_REQUIRED', reason: 'OUTDOOR_RUNNING_NOT_ALLOWED' };
+    } else {
+      if (planned.draft?.personal_program_version === 'PERSONAL_PROGRAM_V1' &&
+          /COMPOSER_EXERCISE_INCOMPATIBLE_/.test(message)) {
+        const error = new Error('Le matériel ou le lieu du jour ne permet pas de réaliser ce programme. Reviens au check-in pour vérifier tes choix. La séance planifiée est conservée.');
+        error.code = 'PERSONAL_PROGRAM_CONTEXT_INCOMPATIBLE';
+        throw error;
+      }
+      if (/COMPOSER_MANUAL_/.test(message)) {
+        const error = new Error('Les paramètres personnalisés doivent être ajustés au contexte du jour. Reviens à Ma semaine pour modifier le dosage ou la mécanique.');
+        error.code = 'COMPOSER_NEEDS_RECOMPOSITION'; error.field = 'exercises'; throw error;
+      }
+      const skillIssue = message.match(/COMPOSER_(SKILL|CARDIO|WOD)_RECOMPOSITION_REQUIRED_([A-Z0-9_]+)/);
+      if (skillIssue) {
+        const error = new Error(composerPreviewIssue({ block_type: skillIssue[1], reason: skillIssue[2] }));
+        error.code = 'COMPOSER_NEEDS_RECOMPOSITION';
+        error.blockType = skillIssue[1]; error.reason = skillIssue[2];
+        throw error;
+      }
+      if (message.includes('COMPOSER_STRENGTH_RECOMPOSITION_REQUIRED')) {
+        const error = new Error('La forme du jour ou le matériel modifie le dosage : la séance personnalisée doit être ajustée dans Ma semaine avant de commencer.');
+        error.code = 'COMPOSER_NEEDS_RECOMPOSITION';
+        error.blockType = 'STRENGTH'; error.reason = 'STRENGTH_TIME_MISMATCH';
+        throw error;
+      }
+      if (/COMPOSER_(EXERCISE_INCOMPATIBLE|UNKNOWN_EXERCISE|MECHANIC_NOT_EXECUTABLE|DENSITY_EXCEEDS_BUDGET)/.test(message)) {
+        const error = new Error('Cette composition ne correspond plus au contexte du jour. Reviens à Ma semaine pour ajuster les mouvements, le matériel ou le format, puis confirme à nouveau.');
+        error.code = 'COMPOSER_NEEDS_RECOMPOSITION'; error.field = 'exercises'; throw error;
+      }
+      throw cause;
     }
-    if (/COMPOSER_MANUAL_/.test(String(cause?.message ?? cause))) {
-      const error = new Error('Les paramètres personnalisés doivent être ajustés au contexte du jour. Reviens à Ma semaine pour modifier le dosage ou la mécanique.');
-      error.code = 'COMPOSER_NEEDS_RECOMPOSITION'; error.field = 'exercises'; throw error;
-    }
-    const skillIssue = String(cause?.message ?? cause).match(/COMPOSER_(SKILL|CARDIO|WOD)_RECOMPOSITION_REQUIRED_([A-Z0-9_]+)/);
-    if (skillIssue) {
-      const error = new Error(composerPreviewIssue({ block_type: skillIssue[1], reason: skillIssue[2] }));
-      error.code = 'COMPOSER_NEEDS_RECOMPOSITION';
-      error.blockType = skillIssue[1]; error.reason = skillIssue[2];
-      throw error;
-    }
-    if (String(cause?.message ?? cause).includes('COMPOSER_STRENGTH_RECOMPOSITION_REQUIRED')) {
-      const error = new Error('La forme du jour ou le matériel modifie le dosage : la séance personnalisée doit être ajustée dans Ma semaine avant de commencer.');
-      error.code = 'COMPOSER_NEEDS_RECOMPOSITION';
-      error.blockType = 'STRENGTH'; error.reason = 'STRENGTH_TIME_MISMATCH';
-      throw error;
-    }
-    if (/COMPOSER_(EXERCISE_INCOMPATIBLE|UNKNOWN_EXERCISE|MECHANIC_NOT_EXECUTABLE|DENSITY_EXCEEDS_BUDGET)/.test(String(cause?.message ?? cause))) {
-      const error = new Error('Cette composition ne correspond plus au contexte du jour. Reviens à Ma semaine pour ajuster les mouvements, le matériel ou le format, puis confirme à nouveau.');
-      error.code = 'COMPOSER_NEEDS_RECOMPOSITION'; error.field = 'exercises'; throw error;
-    }
-    throw cause;
+  }
+  if (result?.reason === 'OUTDOOR_RUNNING_NOT_ALLOWED') {
+    const error = new Error(composerPreviewIssue(result));
+    error.code = 'COMPOSER_NEEDS_RECOMPOSITION';
+    error.field = 'exercises';
+    throw error;
   }
   if (result?.status === 'OTHER_SESSION_ACTIVE') {
     return {
