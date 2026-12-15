@@ -17,7 +17,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { spacing } from '../constants';
 import { useUgerodTheme } from '../contexts/UgerodThemeContext';
@@ -30,6 +30,8 @@ import { listComposersForLocalDate, selectComposerForDay } from '../services/com
 import { readComposerPreferences, legacyComposerTargetRegion, readDailyRegions, dailyRegionPatch, toggleDailyRegion } from '../utils/composerPreferences';
 import ComposerMuscleSelector from './ComposerMuscleSelector';
 import { DurationControl, PhotoChoiceGrid } from '../components/creation/CreationFrameControls';
+import {CreationActionButton,CreationProgressiveSection} from '../components/creation/CreationProgressive';
+import {CHECKIN_STEPS,initialCheckinNav,openCheckinStep,advanceCheckinStep,invalidateCheckinSteps,firstIncompleteCheckinStep,gotoRequiredCheckinStep} from '../utils/dailyCheckinNavigation';
 import { ENVIRONMENT_PHOTOS, EQUIPMENT_PHOTO } from '../utils/editorialPhotos';
 import { dailyEquipmentPatch, dailyEquipmentValues, dailyEquipmentRestore, dailyEquipmentToggle, dailyEquipmentConfirmed, dailyEquipmentPreview } from '../utils/dailyEquipmentCheckin';
 import { readRememberedDailyEquipment, rememberDailyEquipment } from '../services/dailyEquipmentMemory';
@@ -213,8 +215,9 @@ function EquipmentChoice({ item, selected, onPress, colors, styles, preview = fa
       accessibilityLabel={(item.detail?item.name+', '+item.detail:item.name)+(preview?', modifier la sélection':'')}
       onPress={onPress} style={({ pressed }) => [styles.equipmentChoice,
         selected && styles.equipmentChoiceSelected, pressed && styles.pressed]}>
-      <Text style={[styles.equipmentChoiceTitle, selected && {color:colors.textOnAccent}]}>{item.name}</Text>
-      {item.detail ? <Text style={[styles.equipmentChoiceDetail,selected&&{color:colors.textOnAccent}]}>{item.detail}</Text> : null}
+      <Text style={styles.equipmentChoiceTitle}>{item.name}</Text>
+      {item.detail ? <Text style={styles.equipmentChoiceDetail}>{item.detail}</Text> : null}
+      <View style={[styles.equipmentDot,{backgroundColor:selected?colors.secondaryAccent:colors.borderStrong}]} accessible={false}/>
     </Pressable>
   );
 }
@@ -276,7 +279,12 @@ export default function PreparationCheckinV4() {
   const [sheet, setSheet] = useState(null);
   const [mannequinCharacter, setMannequinCharacter] = useState('male');
   const [referenceEquipment, setReferenceEquipment] = useState([]);
-  const [equipmentExpanded, setEquipmentExpanded] = useState(false);
+  const [nav,setNav]=useState(initialCheckinNav);
+  const [replacingExisting,setReplacingExisting]=useState(false);
+  const sectionLayouts=useRef({});
+  const scrollTarget=useRef(null);
+  const navRef=useRef(nav);
+  navRef.current=nav;
   const [equipmentLoadedEnvironment, setEquipmentLoadedEnvironment] = useState(null);
   const [equipmentLoading, setEquipmentLoading] = useState(true);
   const [equipmentError, setEquipmentError] = useState('');
@@ -290,8 +298,7 @@ export default function PreparationCheckinV4() {
   const hydratedComposerDateRef = useRef(null);
   const painScreenOpenedRef = useRef(null);
   const scrollRef = useRef(null);
-  const equipmentSectionY = useRef(0);
-  const painSectionY = useRef(0);
+  const sectionTitles=['Durée','Lieu','Mon matériel','Ton énergie','Tes zones musculaires','Ton état physique'];
   const preparationRef = useRef(preparation);
   const equipmentRequestRef = useRef(0);
   const equipmentAccountRef = useRef(null);
@@ -311,9 +318,6 @@ export default function PreparationCheckinV4() {
   const selectedEquipmentCount = equipment.filter(name => name !== 'Poids du corps').length;
   const equipmentPreview = dailyEquipmentPreview(equipment);
   const bodyweightSelected = equipment.length === 1 && equipment[0] === 'Poids du corps';
-  const retainedEquipment = bodyweightSelected
-    ? [{id:'bodyweight',name:'Poids du corps',detail:null}]
-    : referenceEquipment.filter(item=>equipment.includes(item.name));
   const allEquipmentSelected = referenceEquipment.length > 0 &&
     referenceEquipment.every(item => equipment.includes(item.name)) && selectedEquipmentCount === referenceEquipment.length;
   const focus = preparation?.region ?? null;
@@ -451,6 +455,8 @@ export default function PreparationCheckinV4() {
             : [];
           hydratedComposerDateRef.current = identity;
           setPainConfirmedToday(false);
+          setNav(initialCheckinNav());
+          setReplacingExisting(false);
           const plannedContext = {
             duration: Number(draft.duration_minutes ?? future.duration_minutes ?? 45),
             environmentCode: draft.environment_code ?? future.environment_code ?? 'HOME',
@@ -495,7 +501,29 @@ export default function PreparationCheckinV4() {
     return () => { active = false; };
   }, []));
 
+  function revealCheckinStep(index,required=false){
+    scrollTarget.current=index;
+    setNav(old=>required?gotoRequiredCheckinStep(old,index):openCheckinStep(old,index));
+  }
+
+  function scrollToActiveCheckin(){
+    const index=scrollTarget.current;
+    if(index==null||navRef.current.active!==index||sectionLayouts.current[index]==null)return;
+    scrollTarget.current=null;
+    scrollRef.current?.scrollTo({y:Math.max(0,sectionLayouts.current[index]-10),animated:true});
+  }
+  useEffect(()=>{
+    if(scrollTarget.current!==nav.active)return;
+    const frame=requestAnimationFrame(scrollToActiveCheckin);
+    return ()=>cancelAnimationFrame(frame);
+  },[nav.active,nav.revealed]);
+
   function handleBack() {
+    if((!hasExistingSession||replacingExisting)&&nav.active>0){
+      revealCheckinStep(nav.active-1);
+      return;
+    }
+    if(replacingExisting){setReplacingExisting(false);setNav(initialCheckinNav());return;}
     if (router.canGoBack()) router.back();
     else router.replace('/(tabs)');
   }
@@ -509,7 +537,7 @@ export default function PreparationCheckinV4() {
     setEquipmentLoadedEnvironment(null);
     setEquipmentLoading(true);
     setReferenceEquipment([]);
-    setEquipmentExpanded(false);
+    setNav(old=>invalidateCheckinSteps(old,[1,2]));
     const patch = {
       environmentCode: code,
       formatCode: null,
@@ -564,15 +592,15 @@ export default function PreparationCheckinV4() {
   }
 
   function confirmEquipment() {
-    if(equipmentLoading||equipmentLoadedEnvironment!==environmentCode||equipmentError||equipmentNeedsLogin)return;
+    if(equipmentLoading||equipmentLoadedEnvironment!==environmentCode||equipmentError||equipmentNeedsLogin)return false;
     const current=dailyEquipmentValues(preparationRef.current,environmentCode,localDateKey());
-    if(!current.length)return;
+    if(!current.length)return false;
     changeEquipment(current,true);
-    setEquipmentExpanded(false);
     // Planned sessions have their own prescribed equipment, not the automatic preference.
     if(!todayComposer && !composerLoading && !composerReadError && !composerSelectionRequired){
       rememberDailyEquipment(equipmentAccountRef.current,environmentCode,current);
     }
+    return true;
   }
 
   function selectReadiness(value) {
@@ -600,18 +628,20 @@ export default function PreparationCheckinV4() {
       return;
     }
     if (!outdoorContextComplete) {
+      revealCheckinStep(1,true);
       setSheet('location');
       return;
     }
     if (!equipmentConfirmed) {
-      setEquipmentExpanded(true);
-      scrollRef.current?.scrollTo({y:equipmentSectionY.current,animated:true});
+      revealCheckinStep(2,true);
       return;
     }
     if (!painConfirmedToday) {
-      scrollRef.current?.scrollTo({y:painSectionY.current,animated:true});
+      revealCheckinStep(5,true);
       return;
     }
+    const incomplete=firstIncompleteCheckinStep(nav);
+    if(incomplete!==-1){revealCheckinStep(incomplete,true);return;}
 
     updatePreparation({
       duration,
@@ -667,6 +697,32 @@ export default function PreparationCheckinV4() {
     painConfirmedToday &&
     outdoorContextComplete;
 
+  const checkinAvailable=!composerLoading&&!composerReadError&&!composerSelectionRequired;
+  const showCheckin=checkinAvailable&&(!hasExistingSession||replacingExisting);
+  const equipmentReady=!equipmentLoading&&!equipmentError&&!equipmentNeedsLogin&&equipmentLoadedEnvironment===environmentCode&&equipment.length>0;
+  const sectionSummaries=[
+    duration+' min',environmentSummary(preparation),
+    equipmentLoading?'Chargement…':equipmentNeedsLogin||equipmentError?'À confirmer':bodyweightSelected?'Poids du corps':selectedEquipmentCount?selectedEquipmentCount+' équipement'+(selectedEquipmentCount>1?'s':''):'À choisir',
+    readinessOption.label,
+    preferredRegions.length?preferredRegions.map(region=>({'Full Body':'Corps entier',Upper:'Haut du corps',Back:'Dos',Lower:'Jambes',Core:'Abdos/gainage'})[region]??region).join(' · '):'Le coach choisit',
+    painConfirmedToday?summarizePain(painZones):'À renseigner',
+  ];
+  function proceedCheckin(){
+    if(!checkinAvailable)return;
+    if(nav.active===1&&!outdoorContextComplete){setSheet('location');return;}
+    if(nav.active===2&&!confirmEquipment())return;
+    if(nav.active===5){
+      handleGenerate({replaceExisting:hasExistingSession&&replacingExisting});
+      return;
+    }
+    scrollTarget.current=nav.active+1;
+    delete sectionLayouts.current[nav.active+1];
+    setNav(advanceCheckinStep);
+  }
+  function sectionCompleted(i){
+    return nav.completed.includes(i)&&(i!==1||outdoorContextComplete)&&(i!==2||equipmentConfirmed);
+  }
+
   return (
     <SafeAreaView style={styles.screen}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
@@ -693,7 +749,7 @@ export default function PreparationCheckinV4() {
           <Text style={styles.composerSavedKicker}>TES SÉANCES DU JOUR</Text>
           {todayComposers.map((item,index)=><Pressable key={item.planItemId} accessibilityRole="button"
             accessibilityState={{selected:todayComposer?.planItemId===item.planItemId}}
-            onPress={()=>{if(todayComposer?.planItemId!==item.planItemId){setComposerLoading(true);setTodayComposer(null);setPainConfirmedToday(false);router.setParams({planItemId:item.planItemId});}}}
+            onPress={()=>{if(todayComposer?.planItemId!==item.planItemId){setComposerLoading(true);setTodayComposer(null);setPainConfirmedToday(false);setNav(initialCheckinNav());setReplacingExisting(false);router.setParams({planItemId:item.planItemId});}}}
             style={[styles.composerChoice,{borderColor:todayComposer?.planItemId===item.planItemId?colors.accent:colors.border,backgroundColor:todayComposer?.planItemId===item.planItemId?colors.accentSoft:colors.surface}]}>
             <View style={{flex:1,minWidth:0}}>
               <Text style={styles.composerSavedBlockTitle}>{index+1}. {item.draft?.architecture?.title??item.draft?.intent?.label??'Séance personnalisée'}</Text>
@@ -737,156 +793,120 @@ export default function PreparationCheckinV4() {
           </Text>
         ) : null}
 
-        <View style={styles.durationSection}>
-          <DurationControl value={duration} onChange={(next) => updatePreparation({ duration: next })}
-            colors={colors} durations={DURATIONS} />
-        </View>
+        {hasExistingSession&&!replacingExisting?<View style={styles.sessionActions}>
+          <CreationActionButton primary icon="play-outline" title={todayComposer&&workout.sessionId!==todayComposer.sessionId?'Reprendre une autre séance':'Reprendre ma séance'}
+            onPress={()=>router.replace({pathname:'/workout/session',params:{sessionId:workout.sessionId}})}/>
+          {!todayComposer&&checkinAvailable?<CreationActionButton icon="refresh-outline" title="Préparer une nouvelle séance" onPress={()=>{setNav(initialCheckinNav());setReplacingExisting(true);scrollTarget.current=0;}}/>:null}
+        </View>:null}
+        {composerLoading?<View style={styles.sessionActions}><ActivityIndicator color={colors.accent}/><Text style={styles.focusHelp}>Vérification de ta séance du jour…</Text></View>:null}
+        {composerSelectionRequired&&!composerLoading&&!composerReadError?<Text style={styles.focusHelp}>Choisis la séance à préparer ci-dessus.</Text>:null}
 
-        <View style={styles.editorialSection}>
-          <Text accessibilityRole="header" style={styles.sectionTitle}>Où on s’entraîne ?</Text>
-          <PhotoChoiceGrid items={ENVIRONMENTS} photos={ENVIRONMENT_PHOTOS} value={environmentCode}
-            onChange={selectEnvironment} colors={colors} reselect />
-          {environmentCode==='OUTDOOR'?<Pressable accessibilityRole="button" onPress={()=>setSheet('location')} style={styles.contextRow}>
-            <View style={styles.flexOne}>
-              <Text style={styles.equipmentSummaryTitle}>{environmentSummary(preparation)}</Text>
-              <Text style={styles.focusHelp}>{outdoorContextComplete?'Modifier le lieu et le terrain':'Préciser le lieu et le terrain'}</Text>
-            </View><Ionicons name="chevron-forward" size={20} color={colors.textSecondary}/>
-          </Pressable>:null}
-        </View>
-
-        <View style={styles.editorialSection} onLayout={event=>{equipmentSectionY.current=event.nativeEvent.layout.y;}}>
-          <Text accessibilityRole="header" style={styles.sectionTitle}>Mon matériel</Text>
-          <Pressable accessibilityRole="button" accessibilityState={{expanded:equipmentExpanded}}
-            accessibilityLabel={equipmentSummary+', '+selectedEquipmentCount+' équipements sélectionnés'+(equipmentPreview?', '+equipmentPreview:'')}
-            onPress={()=>setEquipmentExpanded(value=>!value)} style={styles.equipmentSummaryRow}>
-            <ExpoImage source={EQUIPMENT_PHOTO} style={styles.equipmentPhoto} contentFit="cover" accessible={false}/>
-            <View style={styles.flexOne}>
-              <Text style={styles.equipmentSummaryTitle}>{equipmentSummary}</Text>
-               <Text style={styles.focusHelp}>{selectedEquipmentCount}/{referenceEquipment.length} équipements sélectionnés</Text>
-              <Text style={[styles.equipmentStatus,{color:equipmentConfirmed?colors.accent:colors.secondaryAccent}]}>{equipmentConfirmed?'Modifier':'À confirmer'}</Text>
-            </View>
-            <Ionicons name={equipmentExpanded?'chevron-up':'chevron-down'} size={21} color={colors.textSecondary}/>
-          </Pressable>
-          {!equipmentExpanded && !equipmentLoading && !equipmentError && !equipmentNeedsLogin && equipmentLoadedEnvironment===environmentCode && retainedEquipment.length>0?
-            <EquipmentGrid items={retainedEquipment} equipment={equipment} onPress={()=>setEquipmentExpanded(true)}
-              styles={styles} colors={colors} preview/>:null}
-          {equipmentExpanded?<View style={styles.equipmentExpanded}>
-            {equipmentLoading?<ActivityIndicator color={colors.accent}/>:equipmentNeedsLogin||equipmentError?
-              <Pressable onPress={()=>loadEquipment(environmentCode)} style={styles.errorRow}>
-                <Ionicons name="alert-circle-outline" size={18} color={colors.error}/>
-                <Text style={styles.errorText}>{equipmentNeedsLogin?'Reconnecte-toi pour récupérer ton matériel.':equipmentError} Réessayer.</Text>
-              </Pressable>:<>
-                <View style={styles.quickActions}>
-                  <Pressable accessibilityRole="button" accessibilityState={{selected:bodyweightSelected}}
-                    onPress={()=>changeEquipment(['Poids du corps'])} style={[styles.quickButton,bodyweightSelected&&styles.quickButtonSelected]}>
-                    <Text style={[styles.quickButtonText,bodyweightSelected&&styles.quickButtonTextSelected]}>Poids du corps</Text>
-                  </Pressable>
-                  <Pressable accessibilityRole="button" accessibilityState={{selected:allEquipmentSelected,disabled:referenceEquipment.length===0}}
-                    disabled={referenceEquipment.length===0} onPress={selectAllProfileEquipment}
-                    style={[styles.quickButton,allEquipmentSelected&&styles.quickButtonSelected,referenceEquipment.length===0&&styles.primaryButtonPending]}>
-                    <Text style={[styles.quickButtonText,allEquipmentSelected&&styles.quickButtonTextSelected]}>Tout mon matériel</Text>
-                  </Pressable>
-                </View>
-                {referenceEquipment.length?<EquipmentGrid items={referenceEquipment} equipment={equipment}
-                  onPress={toggleEquipment} styles={styles} colors={colors}/>:<Text style={styles.focusHelp}>Aucun matériel enregistré pour ce lieu.</Text>}
-                <Pressable accessibilityRole="button" onPress={()=>router.push({
-                  pathname:'/profile/equipment',params:{returnTo:'/workout/preparation',environment:environmentCode,view:'categories'}
-                })} style={styles.inlineLink}>
-                  <Text style={styles.inlineLinkText}>Gérer mon matériel enregistré</Text>
-                  <Ionicons name="chevron-forward" size={18} color={colors.accent}/>
-                </Pressable>
-                <Pressable accessibilityRole="button" accessibilityState={{disabled:equipment.length===0}} disabled={equipment.length===0}
-                  onPress={confirmEquipment} style={[styles.equipmentConfirmButton,equipment.length===0&&styles.primaryButtonPending]}>
-                  <Text style={styles.primaryButtonText}>Valider ma sélection</Text>
-                </Pressable>
-            </>}
-          </View>:null}
-        </View>
-
-        <View style={styles.editorialSection}>
-          <Text accessibilityRole="header" style={styles.sectionTitle}>Ton énergie du jour</Text>
-          <View style={styles.energyRow}>
-            {READINESS_OPTIONS.map(item=>{
-              const selected=readinessOption.value===item.value;
-              return <Pressable key={item.value} accessibilityRole="radio" accessibilityState={{selected}}
-                accessibilityLabel={item.label+', '+item.description} onPress={()=>selectReadiness(item.value)}
-                style={[styles.energyCard,selected&&styles.quickButtonSelected]}>
-                <Ionicons name={item.icon} size={25} color={selected?colors.textOnAccent:colors.textSecondary}/>
-                <Text style={[styles.energyLabel,selected&&styles.quickButtonTextSelected]}>{item.label}</Text>
-              </Pressable>;
-            })}
+        {showCheckin?<View style={styles.progressiveCheckin}>
+          <View style={styles.stepMeta}>
+            <Text style={styles.stepMetaText}>{sectionTitles[nav.active]}</Text>
+            <Text style={styles.stepMetaText}>{nav.active+1} / {CHECKIN_STEPS.length}</Text>
           </View>
-        </View>
+          <View style={styles.stepTrack}>
+            {CHECKIN_STEPS.map((key,i)=><View key={key} style={[styles.stepSegment,{backgroundColor:i===nav.active?colors.secondaryAccent:sectionCompleted(i)?colors.accent:colors.border}]}/>)}
+          </View>
 
-        <View style={styles.focusSection}>
-          <Text accessibilityRole="header" style={styles.sectionTitle}>Qu’est-ce qu’on travaille ?</Text>
-          <Text style={styles.focusHelp}>{todayComposer
-            ? 'Zones de ta séance planifiée · Modifiables dans Ma semaine.'
-            : 'Optionnel · Haut du corps et jambes peuvent être associés.'}</Text>
-          <ComposerMuscleSelector values={preferredRegions} onChange={(regions) => updatePreparation(dailyRegionPatch(regions))}
-            regionToggle={toggleDailyRegion} readOnly={Boolean(todayComposer)}
-            colors={colors} fontFamilies={{ ...MANROPE, medium: MANROPE.semiBold }} use3D character={mannequinCharacter} isDark={isDark} stacked />
-          {!todayComposer && preferredRegions.includes('Upper') && preferredRegions.includes('Lower')
-            ? <Text style={styles.focusHelp}>UGEROD préparera une séance corps entier.</Text> : null}
-        </View>
-
-        <View style={styles.editorialSection} onLayout={event=>{painSectionY.current=event.nativeEvent.layout.y;}}>
-          <Text accessibilityRole="header" style={styles.sectionTitle}>Avant de commencer.</Text>
-          <Text style={styles.focusHelp}>Une douleur ou une gêne particulière aujourd’hui ?</Text>
-          <Pressable accessibilityRole="radio" accessibilityState={{selected:painConfirmedToday&&painZones.includes('Aucune')}}
-            onPress={confirmNoPain} style={[styles.painChoice,painConfirmedToday&&painZones.includes('Aucune')&&styles.painChoiceSafe]}>
-            <Ionicons name="shield-checkmark-outline" size={23} color={colors.success}/>
-            <View style={styles.flexOne}><Text style={styles.painChoiceTitle}>Aucune gêne</Text></View>
-            <Ionicons name={painConfirmedToday&&painZones.includes('Aucune')?'checkmark-circle':'ellipse-outline'} size={22} color={painConfirmedToday&&painZones.includes('Aucune')?colors.success:colors.textMuted}/>
-          </Pressable>
-          <Pressable accessibilityRole="button" accessibilityState={{selected:painConfirmedToday&&!painZones.includes('Aucune')}}
-            onPress={openPainZones} style={[styles.painChoice,painConfirmedToday&&!painZones.includes('Aucune')&&{borderColor:colors.secondaryAccent}]}>
-            <Ionicons name="medical-outline" size={23} color={colors.secondaryAccent}/>
-            <View style={styles.flexOne}><Text style={styles.painChoiceTitle}>Signaler une gêne</Text>
-              {painConfirmedToday&&!painZones.includes('Aucune')?<Text style={styles.painChoiceText}>{summarizePain(painZones)}</Text>:null}</View>
-            <Ionicons name="chevron-forward" size={20} color={colors.textMuted}/>
-          </Pressable>
-        </View>
-
-        <View style={styles.sessionActions}>
-          {hasExistingSession ? (
-            <>
-              <Pressable
-                onPress={() => router.replace({ pathname: '/workout/session', params: { sessionId: workout.sessionId } })}
-                style={({ pressed }) => [styles.primaryButton, pressed && styles.pressed]}
-              >
-                <Text style={styles.primaryButtonText}>{todayComposer && workout.sessionId !== todayComposer.sessionId ? 'Reprendre une autre séance' : 'Reprendre ma séance'}</Text>
-                <Ionicons name="play" size={21} color={colors.background} />
-              </Pressable>
-
-              {!todayComposer&&!composerSelectionRequired?<Pressable
-                onPress={() => handleGenerate({ replaceExisting: true })}
-                disabled={equipmentLoading}
-                style={({ pressed }) => [
-                  styles.newSessionButton,
-                  !canGenerate && styles.primaryButtonPending,
-                  pressed && !equipmentLoading && styles.pressed,
-                ]}
-              >
-                <Text style={styles.newSessionButtonText}>Remplacer la séance existante</Text>
-                <Ionicons name="refresh-outline" size={20} color={colors.accent} />
-              </Pressable>:null}
-            </>
-          ) : (
-            <Pressable
-              onPress={() => handleGenerate()}
-              disabled={equipmentLoading||composerSelectionRequired}
-              style={({ pressed }) => [
-                styles.primaryButton,
-                !canGenerate && styles.primaryButtonPending,
-                pressed && !equipmentLoading && styles.pressed,
-              ]}
-            >
-              <Text style={styles.primaryButtonText}>{composerSelectionRequired?'Choisis ta séance':preparationPrimaryActionLabel({ hasComposer: Boolean(todayComposer), canGenerate })}</Text>
-              <Ionicons name="arrow-forward" size={21} color={colors.background} />
-            </Pressable>
-          )}
-        </View>
+          {CHECKIN_STEPS.map((key,i)=><CreationProgressiveSection key={key} index={i} title={sectionTitles[i]} shortTitle={sectionTitles[i]}
+            summary={i<=nav.revealed?sectionSummaries[i]:null} active={nav.active===i} completed={sectionCompleted(i)} locked={i>nav.revealed}
+            onOpen={()=>revealCheckinStep(i)} onLayout={event=>{sectionLayouts.current[i]=event.nativeEvent.layout.y;scrollToActiveCheckin();}}>
+            {nav.active===i?<View style={styles.stepContent}>
+              {i===0?<DurationControl value={duration} onChange={(next) => updatePreparation({ duration: next })}
+                colors={colors} durations={DURATIONS} showTitle={false}/>:null}
+              {i===1?<View style={styles.stepContent}>
+                <PhotoChoiceGrid items={ENVIRONMENTS} photos={ENVIRONMENT_PHOTOS} value={environmentCode}
+                  onChange={selectEnvironment} colors={colors} reselect selectionStyle="routine"/>
+                {environmentCode==='OUTDOOR'?<Pressable accessibilityRole="button" onPress={()=>setSheet('location')} style={styles.contextRow}>
+                  <View style={styles.flexOne}>
+                    <Text style={styles.equipmentSummaryTitle}>{environmentSummary(preparation)}</Text>
+                    <Text style={styles.focusHelp}>{outdoorContextComplete?'Modifier le lieu et le terrain':'Préciser le lieu et le terrain'}</Text>
+                  </View><Ionicons name="chevron-forward" size={20} color={colors.textSecondary}/>
+                </Pressable>:null}
+              </View>:null}
+              {i===2?<View style={styles.stepContent}>
+                <View style={styles.equipmentSummaryRow}>
+                  <ExpoImage source={EQUIPMENT_PHOTO} style={styles.equipmentPhoto} contentFit="cover" accessible={false}/>
+                  <View style={styles.flexOne}>
+                    <Text style={styles.equipmentSummaryTitle}>{environmentSummary(preparation)} · {equipmentSummary}</Text>
+                    <Text style={styles.focusHelp}>{selectedEquipmentCount}/{referenceEquipment.length} équipements sélectionnés</Text>
+                    {equipmentPreview?<Text style={styles.equipmentStatus}>{equipmentPreview}</Text>:null}
+                  </View>
+                </View>
+                {equipmentLoading?<ActivityIndicator color={colors.accent}/>:equipmentNeedsLogin||equipmentError?
+                  <Pressable onPress={()=>loadEquipment(environmentCode)} style={styles.errorRow}>
+                    <Ionicons name="alert-circle-outline" size={18} color={colors.error}/>
+                    <Text style={styles.errorText}>{equipmentNeedsLogin?'Reconnecte-toi pour récupérer ton matériel.':equipmentError} Réessayer.</Text>
+                  </Pressable>:<>
+                    <View style={styles.quickActions}>
+                      <Pressable accessibilityRole="button" accessibilityState={{selected:bodyweightSelected}}
+                        onPress={()=>changeEquipment(['Poids du corps'])} style={[styles.quickButton,bodyweightSelected&&styles.quickButtonSelected]}>
+                        <Text style={[styles.quickButtonText,bodyweightSelected&&styles.quickButtonTextSelected]}>Poids du corps</Text>
+                      </Pressable>
+                      <Pressable accessibilityRole="button" accessibilityState={{selected:allEquipmentSelected,disabled:referenceEquipment.length===0}}
+                        disabled={referenceEquipment.length===0} onPress={selectAllProfileEquipment}
+                        style={[styles.quickButton,allEquipmentSelected&&styles.quickButtonSelected,referenceEquipment.length===0&&styles.primaryButtonPending]}>
+                        <Text style={[styles.quickButtonText,allEquipmentSelected&&styles.quickButtonTextSelected]}>Tout mon matériel</Text>
+                      </Pressable>
+                    </View>
+                    {referenceEquipment.length?<EquipmentGrid items={referenceEquipment} equipment={equipment}
+                      onPress={toggleEquipment} styles={styles} colors={colors}/>:<Text style={styles.focusHelp}>Aucun matériel enregistré pour ce lieu.</Text>}
+                    <Pressable accessibilityRole="button" onPress={()=>router.push({
+                      pathname:'/profile/equipment',params:{returnTo:'/workout/preparation',environment:environmentCode,view:'categories'}
+                    })} style={styles.inlineLink}>
+                      <Text style={styles.inlineLinkText}>Gérer mon matériel enregistré</Text>
+                      <Ionicons name="chevron-forward" size={18} color={colors.accent}/>
+                    </Pressable>
+                  </>}
+              </View>:null}
+              {i===3?<View style={styles.stepContent}>
+                <Text style={styles.focusHelp}>Comment te sens-tu aujourd’hui ?</Text>
+                <View style={styles.energyRow}>
+                  {READINESS_OPTIONS.map(item=>{
+                    const selected=readinessOption.value===item.value;
+                    return <Pressable key={item.value} accessibilityRole="radio" accessibilityState={{selected}}
+                      accessibilityLabel={item.label+', '+item.description} onPress={()=>selectReadiness(item.value)}
+                      style={[styles.energyCard,selected&&styles.quickButtonSelected]}>
+                      <Ionicons name={item.icon} size={25} color={selected?colors.secondaryAccent:colors.textSecondary}/>
+                      <Text style={[styles.energyLabel,selected&&styles.quickButtonTextSelected]}>{item.label}</Text>
+                    </Pressable>;
+                  })}
+                </View>
+              </View>:null}
+              {i===4?<View style={styles.stepContent}>
+                <Text style={styles.focusHelp}>{todayComposer
+                  ? 'Zones de ta séance planifiée · Modifiables dans Ma semaine.'
+                  : 'Optionnel · Haut du corps et jambes peuvent être associés.'}</Text>
+                <ComposerMuscleSelector values={preferredRegions} onChange={(regions) => updatePreparation(dailyRegionPatch(regions))}
+                  regionToggle={toggleDailyRegion} readOnly={Boolean(todayComposer)}
+                  colors={colors} fontFamilies={{ ...MANROPE, medium: MANROPE.semiBold }} use3D character={mannequinCharacter} isDark={isDark} stacked />
+                {!todayComposer && preferredRegions.includes('Upper') && preferredRegions.includes('Lower')
+                  ? <Text style={styles.focusHelp}>UGEROD préparera une séance corps entier.</Text> : null}
+              </View>:null}
+              {i===5?<View style={styles.stepContent}>
+                <Text style={styles.focusHelp}>Avant de commencer. Une douleur ou une gêne particulière aujourd’hui ?</Text>
+                <Pressable accessibilityRole="radio" accessibilityState={{selected:painConfirmedToday&&painZones.includes('Aucune')}}
+                  onPress={confirmNoPain} style={[styles.painChoice,painConfirmedToday&&painZones.includes('Aucune')&&styles.painChoiceSafe]}>
+                  <Ionicons name="shield-checkmark-outline" size={23} color={colors.success}/>
+                  <View style={styles.flexOne}><Text style={styles.painChoiceTitle}>Aucune gêne</Text></View>
+                  <Ionicons name={painConfirmedToday&&painZones.includes('Aucune')?'checkmark-circle':'ellipse-outline'} size={22} color={painConfirmedToday&&painZones.includes('Aucune')?colors.success:colors.textMuted}/>
+                </Pressable>
+                <Pressable accessibilityRole="button" accessibilityState={{selected:painConfirmedToday&&!painZones.includes('Aucune')}}
+                  onPress={openPainZones} style={[styles.painChoice,painConfirmedToday&&!painZones.includes('Aucune')&&{borderColor:colors.secondaryAccent}]}>
+                  <Ionicons name="medical-outline" size={23} color={colors.secondaryAccent}/>
+                  <View style={styles.flexOne}><Text style={styles.painChoiceTitle}>Signaler une gêne</Text>
+                    {painConfirmedToday&&!painZones.includes('Aucune')?<Text style={styles.painChoiceText}>{summarizePain(painZones)}</Text>:null}</View>
+                  <Ionicons name="chevron-forward" size={20} color={colors.textMuted}/>
+                </Pressable>
+              </View>:null}
+              <CreationActionButton primary icon={i===5?'arrow-forward-outline':'arrow-down-outline'}
+                title={i===5?(todayComposer?preparationPrimaryActionLabel({ hasComposer: Boolean(todayComposer), canGenerate }):replacingExisting?'Générer une nouvelle séance':'Générer ma séance'):'Continuer'}
+                disabled={(i===2&&!equipmentReady)||(i===5&&(!painConfirmedToday||equipmentLoading))} onPress={proceedCheckin}/>
+            </View>:null}
+          </CreationProgressiveSection>)}
+        </View>:null}
 
         <View style={styles.bottomSpace} />
       </ScrollView>
@@ -1029,7 +1049,13 @@ function createStyles(colors) {
       color: colors.textSecondary,
     },
 
-    durationSection: { marginTop: 18 },
+    progressiveCheckin:{marginTop:18,gap:12},
+    stepMeta:{flexDirection:'row',justifyContent:'space-between',alignItems:'center'},
+    stepMetaText:{fontFamily:MANROPE.regular,fontSize:12,lineHeight:17,color:colors.textSecondary},
+    stepTrack:{flexDirection:'row',gap:5},
+    stepSegment:{flex:1,height:4,borderRadius:3},
+    stepContent:{gap:12},
+    equipmentDot:{width:7,height:7,borderRadius:4,marginTop:4},
 
     editorialSection: { marginTop: 28, gap: 10 },
     sectionTitle: {fontFamily:'BebasNeue_400Regular',fontSize:25,lineHeight:29,color:colors.text},
@@ -1228,13 +1254,13 @@ function createStyles(colors) {
 
     quickActions: { flexDirection: 'row', gap: 8 },
     quickButton: {flex:1,minHeight:44,borderRadius:10,alignItems:'center',justifyContent:'center',paddingHorizontal:6,backgroundColor:colors.surface,borderWidth:1,borderColor:colors.border},
-    quickButtonSelected: {backgroundColor:colors.accent,borderColor:colors.accent},
+    quickButtonSelected: {backgroundColor:colors.surface,borderColor:colors.secondaryAccent},
     quickButtonText: {fontFamily:MANROPE.semiBold,fontSize:12,lineHeight:17,color:colors.text,textAlign:'center'},
-    quickButtonTextSelected:{color:colors.textOnAccent},
+    quickButtonTextSelected:{color:colors.text},
     equipmentGrid:{flexDirection:'row',gap:8},
     equipmentSpacer:{flex:1,minWidth:0},
     equipmentChoice:{flex:1,minWidth:0,minHeight:62,paddingHorizontal:5,paddingVertical:8,borderRadius:10,borderWidth:1,borderColor:colors.border,backgroundColor:colors.surface,alignItems:'center',justifyContent:'center'},
-    equipmentChoiceSelected:{borderColor:colors.accent,backgroundColor:colors.accent},
+    equipmentChoiceSelected:{borderColor:colors.accent,backgroundColor:colors.surface},
     equipmentChoiceTitle:{fontFamily:MANROPE.semiBold,fontSize:12,lineHeight:16,color:colors.text,textAlign:'center'},
     equipmentChoiceDetail:{marginTop:2,fontFamily:MANROPE.regular,fontSize:10,lineHeight:14,color:colors.textSecondary,textAlign:'center'},
     inlineLink: {
