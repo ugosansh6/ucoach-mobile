@@ -37,8 +37,13 @@ declare
   protected_snapshot jsonb;
   simulation uuid;
 begin
+  perform set_config('ugerod.daily_preferred_regions','{Lower}',true);
   result:=public.d_generate_daily_multi_region_v1(athlete,'General Fitness',45,'normal',array['Upper','Back'],
     p_inventory=>inventory,p_available_equipment=>gear,p_environment_code=>'HOME',p_candidate_count=>8);
+  if current_setting('ugerod.daily_preferred_regions',true) is distinct from '{Lower}' then
+    raise exception 'Home generation leaked its preferences into the caller';
+  end if;
+  perform set_config('ugerod.daily_preferred_regions','',true);
   saved:=(result->>'session_id')::uuid;
   if saved is null or result->>'status' is distinct from 'generated' then
     raise exception 'Initial daily generation failed: %',result-'generated_workout';
@@ -64,7 +69,11 @@ begin
   select generated_workout into refreshed_plan from public.workout_sessions where id=refreshed;
 
   begin
+    perform set_config('ugerod.daily_preferred_regions','{Lower}',true);
     result:=public.change_workout_session_plan_fast_v3(athlete,refreshed);
+    if current_setting('ugerod.daily_preferred_regions',true) is distinct from '{Lower}' then
+      raise exception 'Plan B leaked its preferences into the caller';
+    end if;
     if result->>'status'='APPLIED' then
       simulation:=(result->>'new_session_id')::uuid;
       if (select planning_context_json->'daily_preferred_regions' from public.workout_sessions where id=simulation)
@@ -155,10 +164,15 @@ begin
     raise exception 'Outdoor did not reuse the same preference: %',result-'generated_workout';
   end if;
 
+  perform set_config('ugerod.daily_preferred_regions','{Lower}',true);
   result:=public.generate_environment_daily_multi_region_v1(athlete,'OUTDOOR',array['Upper','Back','Lower','Core'],
     p_duration_minutes=>55,p_inventory=>'[]',p_available_equipment=>'{}',p_surface_code=>'ROAD',
     p_requested_format_code=>'OUTDOOR_CONDITIONING',p_outdoor_place_code=>'PARK',p_candidate_count=>8,
     p_zone_terms=>array['Épaule','Haut du dos / nuque','Genou'],p_replace_session_id=>saved);
+  if current_setting('ugerod.daily_preferred_regions',true) is distinct from '{Lower}' then
+    raise exception 'The rejected Outdoor replacement leaked its preferences into the caller';
+  end if;
+  perform set_config('ugerod.daily_preferred_regions','',true);
   if result->>'code' is distinct from 'DAILY_MULTI_REGION_COVERAGE_UNAVAILABLE'
     or (select to_jsonb(s) from public.workout_sessions s where s.id=saved) is distinct from saved_snapshot
     or (select count(*) from public.workout_sessions where user_id=athlete)<>1 then

@@ -1,5 +1,8 @@
 -- Daily multizone generation. Changes functions and grants only.
 -- Existing generators remain the authority for safety, protocols and persistence.
+-- Managed PostgreSQL permits set_config in the body but rejects an unknown
+-- custom parameter in CREATE FUNCTION SET for a non-superuser migration role.
+-- Each entrypoint restores its transaction-local context before returning.
 
 create or replace function public.daily_multi_region_normalize_v1(p_regions text[])
 returns text[] language plpgsql immutable security invoker
@@ -573,12 +576,12 @@ create function public.d_generate_daily_multi_region_v1(
 )
 returns jsonb language plpgsql security definer
 set search_path to public, pg_temp
-set ugerod.daily_preferred_regions to ''
 as $fn$
 declare
   v_regions text[]:=public.daily_multi_region_normalize_v1(p_preferred_regions);
   v_result jsonb;
   v_detail text;
+  v_previous_regions text:=current_setting('ugerod.daily_preferred_regions',true);
 begin
   if auth.uid() is null or auth.uid() is distinct from p_user_id then
     raise exception 'Forbidden user' using errcode='42501';
@@ -586,47 +589,53 @@ begin
   if p_preferred_regions is null or coalesce(p_environment_code,'') not in ('HOME','BOX') then
     raise exception 'Invalid daily preference context' using errcode='22023';
   end if;
-  if cardinality(v_regions)>1 and not public.body_zone_terms_all_known(coalesce(p_zone_terms,'{}'::text[])) then
-    raise exception using errcode='UG002',message='DAILY_MULTI_REGION_COVERAGE_UNAVAILABLE',
-      detail='{"reason":"UNKNOWN_PHYSICAL_RESTRICTION"}';
-  end if;
-
-  perform set_config('ugerod.daily_preferred_regions',v_regions::text,true);
-  if cardinality(v_regions)>1 then
-    if exists(select 1 from public.workout_sessions s
-      where s.user_id=p_user_id and s.status in ('generated','in_progress')
-        and coalesce(s.started_local_date,s.generation_local_date)=coalesce(p_anchor_date,current_date)
-        and s.planning_context_json ? 'composer_draft') then
-      return jsonb_build_object('status','NOT_READY','code','DAILY_MULTI_REGION_COVERAGE_UNAVAILABLE',
-        'reason','EXISTING_AUTHORED_SESSION','session_persisted',false);
+  <<daily_scope>>
+  begin
+    if cardinality(v_regions)>1 and not public.body_zone_terms_all_known(coalesce(p_zone_terms,'{}'::text[])) then
+      raise exception using errcode='UG002',message='DAILY_MULTI_REGION_COVERAGE_UNAVAILABLE',
+        detail='{"reason":"UNKNOWN_PHYSICAL_RESTRICTION"}';
     end if;
-    if p_replace_session_id is not null then
-      v_result:=ugerod_private.daily_replace_session_v1(
-        p_user_id,p_replace_session_id,p_anchor_date,p_replace_started);
-      if coalesce(v_result->>'status','') not in ('DISCARDED','REPLACED_BEFORE_START','REPLACED_AFTER_START') then
-        return v_result;
+
+    perform set_config('ugerod.daily_preferred_regions',v_regions::text,true);
+    if cardinality(v_regions)>1 then
+      if exists(select 1 from public.workout_sessions s
+        where s.user_id=p_user_id and s.status in ('generated','in_progress')
+          and coalesce(s.started_local_date,s.generation_local_date)=coalesce(p_anchor_date,current_date)
+          and s.planning_context_json ? 'composer_draft') then
+        v_result:=jsonb_build_object('status','NOT_READY','code','DAILY_MULTI_REGION_COVERAGE_UNAVAILABLE',
+          'reason','EXISTING_AUTHORED_SESSION','session_persisted',false);
+        exit daily_scope;
+      end if;
+      if p_replace_session_id is not null then
+        v_result:=ugerod_private.daily_replace_session_v1(
+          p_user_id,p_replace_session_id,p_anchor_date,p_replace_started);
+        if coalesce(v_result->>'status','') not in ('DISCARDED','REPLACED_BEFORE_START','REPLACED_AFTER_START') then
+          exit daily_scope;
+        end if;
       end if;
     end if;
-  end if;
-  v_result:=public.d_generate_adaptive_session_v3(
-    p_user_id,p_focus_override,p_duration_minutes,p_readiness,
-    case when cardinality(v_regions)=1 then v_regions[1] end,
-    p_progression_intent_override,p_zone_terms,p_inventory,p_available_equipment,
-    p_max_complexity,p_max_difficulty,p_candidate_count,p_policy_key,p_anchor_date,
-    p_force_recalculate_started,p_protected_session_exercise_ids,
-    p_environment_code,p_surface_code,p_environment_source
-  );
-  if cardinality(v_regions)>1 and p_replace_session_id is not null
-    and lower(coalesce(v_result->>'status',''))<>'generated' then
-    raise exception using errcode='UG002',message='DAILY_MULTI_REGION_COVERAGE_UNAVAILABLE',
-      detail=jsonb_build_object('reason',coalesce(v_result->>'reason_code',v_result->>'reason',v_result->>'status'),
-        'missing_regions',coalesce(v_result#>'{architecture,daily_multi_region_coverage,missing_regions}',to_jsonb(v_regions)))::text;
-  end if;
-  return ugerod_private.daily_generation_result_v1(p_user_id,v_result,v_regions);
-exception when sqlstate 'UG002' then
-  get stacked diagnostics v_detail=pg_exception_detail;
-  return v_detail::jsonb||jsonb_build_object(
-    'status','NOT_READY','code','DAILY_MULTI_REGION_COVERAGE_UNAVAILABLE','session_persisted',false);
+    v_result:=public.d_generate_adaptive_session_v3(
+      p_user_id,p_focus_override,p_duration_minutes,p_readiness,
+      case when cardinality(v_regions)=1 then v_regions[1] end,
+      p_progression_intent_override,p_zone_terms,p_inventory,p_available_equipment,
+      p_max_complexity,p_max_difficulty,p_candidate_count,p_policy_key,p_anchor_date,
+      p_force_recalculate_started,p_protected_session_exercise_ids,
+      p_environment_code,p_surface_code,p_environment_source
+    );
+    if cardinality(v_regions)>1 and p_replace_session_id is not null
+      and lower(coalesce(v_result->>'status',''))<>'generated' then
+      raise exception using errcode='UG002',message='DAILY_MULTI_REGION_COVERAGE_UNAVAILABLE',
+        detail=jsonb_build_object('reason',coalesce(v_result->>'reason_code',v_result->>'reason',v_result->>'status'),
+          'missing_regions',coalesce(v_result#>'{architecture,daily_multi_region_coverage,missing_regions}',to_jsonb(v_regions)))::text;
+    end if;
+    v_result:=ugerod_private.daily_generation_result_v1(p_user_id,v_result,v_regions);
+  exception when sqlstate 'UG002' then
+    get stacked diagnostics v_detail=pg_exception_detail;
+    v_result:=v_detail::jsonb||jsonb_build_object(
+      'status','NOT_READY','code','DAILY_MULTI_REGION_COVERAGE_UNAVAILABLE','session_persisted',false);
+  end daily_scope;
+  perform set_config('ugerod.daily_preferred_regions',coalesce(v_previous_regions,''),true);
+  return v_result;
 end;
 $fn$;
 
@@ -644,12 +653,12 @@ create function public.generate_environment_daily_multi_region_v1(
 )
 returns jsonb language plpgsql security definer
 set search_path to public, pg_temp
-set ugerod.daily_preferred_regions to ''
 as $fn$
 declare
   v_regions text[]:=public.daily_multi_region_normalize_v1(p_preferred_regions);
   v_result jsonb;
   v_detail text;
+  v_previous_regions text:=current_setting('ugerod.daily_preferred_regions',true);
 begin
   if auth.uid() is null or auth.uid() is distinct from p_user_id then
     raise exception 'Forbidden user' using errcode='42501';
@@ -657,51 +666,56 @@ begin
   if p_preferred_regions is null or coalesce(p_environment_code,'') not in ('GYM','OUTDOOR') then
     raise exception 'Invalid daily preference context' using errcode='22023';
   end if;
-  if cardinality(v_regions)>1 and not public.body_zone_terms_all_known(coalesce(p_zone_terms,'{}'::text[])) then
-    raise exception using errcode='UG002',message='DAILY_MULTI_REGION_COVERAGE_UNAVAILABLE',
-      detail='{"reason":"UNKNOWN_PHYSICAL_RESTRICTION"}';
-  end if;
+  <<daily_scope>>
+  begin
+    if cardinality(v_regions)>1 and not public.body_zone_terms_all_known(coalesce(p_zone_terms,'{}'::text[])) then
+      raise exception using errcode='UG002',message='DAILY_MULTI_REGION_COVERAGE_UNAVAILABLE',
+        detail='{"reason":"UNKNOWN_PHYSICAL_RESTRICTION"}';
+    end if;
 
-  perform set_config('ugerod.daily_preferred_regions',v_regions::text,true);
-  if cardinality(v_regions)>1 and p_replace_session_id is not null then
-    perform pg_advisory_xact_lock(hashtextextended(
-      'ugerod:environment-generation:'||p_user_id::text||':'||coalesce(p_anchor_date,current_date)::text,0));
-    v_result:=ugerod_private.daily_replace_session_v1(p_user_id,p_replace_session_id,p_anchor_date,false);
-    if v_result->>'status' is distinct from 'DISCARDED' then return v_result; end if;
-  end if;
-  v_result:=public.generate_environment_session_v4(
-    p_user_id,p_environment_code,p_surface_code,
-    case
-      when p_requested_format_code is not null or cardinality(v_regions)<2 then p_requested_format_code
-      when p_environment_code='OUTDOOR' then 'OUTDOOR_CONDITIONING_WOD'
-      when p_environment_code='GYM' then 'GYM_STRENGTH'
-    end,
-    p_execution_style,p_user_focus,p_duration_minutes,p_readiness,
-    case when cardinality(v_regions)=1 then v_regions[1] end,
-    case when p_environment_code='OUTDOOR' then coalesce(p_progression_intent,'MAINTAIN')
-      else p_progression_intent end,
-    p_zone_terms,p_inventory,p_available_equipment,p_outdoor_place_code,
-    p_reliable_distance,p_running_allowed,p_calibration_opportunity,p_max_complexity,p_max_difficulty,
-    p_candidate_count,p_policy_key,p_start_now,p_anchor_date
-  );
-  if cardinality(v_regions)>1 and p_replace_session_id is not null
-    and lower(coalesce(v_result->>'status','')) not in ('generated','started') then
-    raise exception using errcode='UG002',message='DAILY_MULTI_REGION_COVERAGE_UNAVAILABLE',
-      detail=jsonb_build_object('reason',coalesce(v_result->>'reason_code',v_result->>'reason',v_result->>'status'),
-        'missing_regions',coalesce(v_result#>'{architecture,daily_multi_region_coverage,missing_regions}',to_jsonb(v_regions)))::text;
-  end if;
-  if cardinality(v_regions)>1 and p_environment_code='OUTDOOR'
-    and lower(v_result->>'status') in ('generated','started') then
-    update public.workout_sessions
-    set planning_context_json=coalesce(planning_context_json,'{}'::jsonb)||jsonb_build_object(
-      'running_allowed',p_running_allowed,'reliable_distance',p_reliable_distance)
-    where id=(v_result->>'session_id')::uuid and user_id=p_user_id;
-  end if;
-  return ugerod_private.daily_generation_result_v1(p_user_id,v_result,v_regions);
-exception when sqlstate 'UG002' then
-  get stacked diagnostics v_detail=pg_exception_detail;
-  return v_detail::jsonb||jsonb_build_object(
-    'status','NOT_READY','code','DAILY_MULTI_REGION_COVERAGE_UNAVAILABLE','session_persisted',false);
+    perform set_config('ugerod.daily_preferred_regions',v_regions::text,true);
+    if cardinality(v_regions)>1 and p_replace_session_id is not null then
+      perform pg_advisory_xact_lock(hashtextextended(
+        'ugerod:environment-generation:'||p_user_id::text||':'||coalesce(p_anchor_date,current_date)::text,0));
+      v_result:=ugerod_private.daily_replace_session_v1(p_user_id,p_replace_session_id,p_anchor_date,false);
+      if v_result->>'status' is distinct from 'DISCARDED' then exit daily_scope; end if;
+    end if;
+    v_result:=public.generate_environment_session_v4(
+      p_user_id,p_environment_code,p_surface_code,
+      case
+        when p_requested_format_code is not null or cardinality(v_regions)<2 then p_requested_format_code
+        when p_environment_code='OUTDOOR' then 'OUTDOOR_CONDITIONING_WOD'
+        when p_environment_code='GYM' then 'GYM_STRENGTH'
+      end,
+      p_execution_style,p_user_focus,p_duration_minutes,p_readiness,
+      case when cardinality(v_regions)=1 then v_regions[1] end,
+      case when p_environment_code='OUTDOOR' then coalesce(p_progression_intent,'MAINTAIN')
+        else p_progression_intent end,
+      p_zone_terms,p_inventory,p_available_equipment,p_outdoor_place_code,
+      p_reliable_distance,p_running_allowed,p_calibration_opportunity,p_max_complexity,p_max_difficulty,
+      p_candidate_count,p_policy_key,p_start_now,p_anchor_date
+    );
+    if cardinality(v_regions)>1 and p_replace_session_id is not null
+      and lower(coalesce(v_result->>'status','')) not in ('generated','started') then
+      raise exception using errcode='UG002',message='DAILY_MULTI_REGION_COVERAGE_UNAVAILABLE',
+        detail=jsonb_build_object('reason',coalesce(v_result->>'reason_code',v_result->>'reason',v_result->>'status'),
+          'missing_regions',coalesce(v_result#>'{architecture,daily_multi_region_coverage,missing_regions}',to_jsonb(v_regions)))::text;
+    end if;
+    if cardinality(v_regions)>1 and p_environment_code='OUTDOOR'
+      and lower(v_result->>'status') in ('generated','started') then
+      update public.workout_sessions
+      set planning_context_json=coalesce(planning_context_json,'{}'::jsonb)||jsonb_build_object(
+        'running_allowed',p_running_allowed,'reliable_distance',p_reliable_distance)
+      where id=(v_result->>'session_id')::uuid and user_id=p_user_id;
+    end if;
+    v_result:=ugerod_private.daily_generation_result_v1(p_user_id,v_result,v_regions);
+  exception when sqlstate 'UG002' then
+    get stacked diagnostics v_detail=pg_exception_detail;
+    v_result:=v_detail::jsonb||jsonb_build_object(
+      'status','NOT_READY','code','DAILY_MULTI_REGION_COVERAGE_UNAVAILABLE','session_persisted',false);
+  end daily_scope;
+  perform set_config('ugerod.daily_preferred_regions',coalesce(v_previous_regions,''),true);
+  return v_result;
 end;
 $fn$;
 
@@ -1029,16 +1043,21 @@ end;$new$);
   if md5(definition)<>'ffb7c8a0fcf54a9968cdd9f2f35f3610' then
     raise exception 'Rebase daily multizone integration on %',fn;
   end if;
-  definition:=pg_temp.daily_region_replace_once(definition,$old$ SET statement_timeout TO '30s'$old$,$new$ SET statement_timeout TO '30s'
- SET ugerod.daily_preferred_regions TO ''$new$);
+  definition:=pg_temp.daily_region_replace_once(definition,$old$begin
+  if auth.uid() is not null$old$,$new$begin
+  <<daily_scope>>
+  begin
+  if auth.uid() is not null$new$);
   definition:=pg_temp.daily_region_replace_once(definition,$old$  v_error text := null;$old$,$new$  v_error text := null;
   v_regions text[];
+  v_previous_regions text:=current_setting('ugerod.daily_preferred_regions',true);
+  v_scoped_result jsonb;
   v_daily_detail text;$new$);
   definition:=pg_temp.daily_region_replace_once(definition,$old$  v_environment := upper(coalesce(v_session.planned_environment_code,'UNKNOWN'));$old$,$new$  v_environment := upper(coalesce(v_session.planned_environment_code,'UNKNOWN'));
   if jsonb_typeof(v_session.planning_context_json->'daily_preferred_regions')='array' then
     v_regions:=array(select jsonb_array_elements_text(v_session.planning_context_json->'daily_preferred_regions'));
-    perform set_config('ugerod.daily_preferred_regions',v_regions::text,true);
-  end if;$new$);
+  end if;
+  perform set_config('ugerod.daily_preferred_regions',coalesce(v_regions::text,''),true);$new$);
   definition:=pg_temp.daily_region_replace_once(definition,$old$    return public.change_gym_session_plan_fast_v2(p_user_id,p_session_id)
       || jsonb_build_object('whole_session_router_version','whole-session-environment-router-v4');$old$,$new$    v_result:=public.change_gym_session_plan_fast_v2(p_user_id,p_session_id);
     if cardinality(v_regions)>1 and v_result->>'status'='APPLIED' then
@@ -1073,6 +1092,19 @@ $function$$old$,$new$exception when sqlstate 'UG002' then
   get stacked diagnostics v_daily_detail=pg_exception_detail;
   return v_daily_detail::jsonb||jsonb_build_object('status','NOT_AVAILABLE',
     'reason','DAILY_MULTI_REGION_COVERAGE_UNAVAILABLE','session_id',p_session_id,'mutated',false);
+end;
+$function$$new$);
+  -- All return paths in the reviewed router pass the result out through one
+  -- exit, where the previous setting is restored even on structured refusal.
+  if regexp_count(definition,E'^[ \\t]*return[ \\t]+[^;]+;',1,'iw')<>7 then
+    raise exception 'Unexpected return sites in Plan B multizone';
+  end if;
+  definition:=regexp_replace(definition,E'^([ \\t]*)return[ \\t]+([^;]+);',
+    E'\\1v_scoped_result:=(\\2); exit daily_scope;', 'giw');
+  definition:=pg_temp.daily_region_replace_once(definition,$old$end;
+$function$$old$,$new$  end daily_scope;
+  perform set_config('ugerod.daily_preferred_regions',coalesce(v_previous_regions,''),true);
+  return v_scoped_result;
 end;
 $function$$new$);
   execute definition;
