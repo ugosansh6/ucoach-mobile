@@ -1,6 +1,13 @@
 import ExerciseDetail from '../exercises/ExerciseDetail';
 import { getExerciseById } from '../../services/exerciseService';
 import ExerciseName from '../exercises/ExerciseName';
+import ExerciseArtwork from '../exercises/ExerciseArtwork';
+import ExerciseArtworkGallery from '../exercises/ExerciseArtworkGallery';
+import {playerExerciseArtworkFrames} from '../../utils/exerciseArtwork';
+import {resolveExerciseNames} from '../../utils/exerciseNames';
+import {useExerciseNamePreference} from '../../contexts/ExerciseNameContext';
+import {overviewRegions,duration,minutes,timeline,summary,dose,defaultOpen} from '../../utils/sessionOverviewPresentation';
+import {SessionOverviewHero,SessionOverviewTimeline,useOverviewBriefing} from './SessionOverviewEditorial';
 import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -270,7 +277,8 @@ export default function SessionOverviewSheet({
   onSkipSkill,
   onAlternateSession,
 }) {
-  const { colors } = useUgerodTheme();
+  const { colors, isDark } = useUgerodTheme();
+  const {mode:nameMode}=useExerciseNamePreference();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const { workout, setGeneratedWorkoutPreservingProgress } = useWorkout();
 
@@ -290,9 +298,15 @@ export default function SessionOverviewSheet({
   const plannedDuration =
     Number(workout?.plannedDuration ?? workout?.preparationSnapshot?.durationMinutes ?? workout?.preparationSnapshot?.duration) || null;
   const progress = blocks.length > 0 ? completedBlocks / blocks.length : 0;
+  const underway=Boolean(workout?.sessionStarted||progressRecorded);
+  const segments=useMemo(()=>timeline(blocks),[blocks]);
+  const [expandedBlocks,setExpandedBlocks]=useState({});
+  const [artworkViewer,setArtworkViewer]=useState(null);
   // The athlete chose the Composer WOD; reveal its content immediately.
   // Automatic WODs still require server-confirmed lifecycle reveal.
   const wodContentVisible = shouldShowWodContent(workout, { lifecycleReady });
+  const briefingRevision=JSON.stringify([workout?.generatedAt,wodContentVisible,blocks.map(b=>[b.key,b.duration,b.exercises.map(e=>[e.sessionExerciseId,e.exerciseId??e.id,e.prescription])])]);
+  const briefing=useOverviewBriefing({enabled:visible&&lifecycleReady,sessionId:workout?.sessionId,revision:briefingRevision});
 
   const [availability, setAvailability] = useState(null);
   const [loadingAvailability, setLoadingAvailability] = useState(false);
@@ -344,6 +358,7 @@ export default function SessionOverviewSheet({
       setSwapExercise(null);
       setSwapError('');
       setDetailExercise(null);
+      setArtworkViewer(null);
     }
   }, [visible]);
 
@@ -409,71 +424,38 @@ export default function SessionOverviewSheet({
 
   return (
     <>
-      <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+      <Modal visible={visible} animationType="slide" onRequestClose={artworkViewer?()=>setArtworkViewer(null):onClose}>
         <SafeAreaView style={styles.screen}>
           <View style={styles.header}>
-            <View style={styles.headerCopy}>
-              <Text style={styles.eyebrow}>TA SÉANCE DU JOUR</Text>
-              <Text style={styles.title}>Voici ta séance.</Text>
-              <Text style={styles.subtitle}>
-                {plannedDuration ? `${plannedDuration} min · ` : ''}{environmentLabel(code)}
-              </Text>
-              {typeof onOpenWhy === 'function' ? (
-                <Pressable
-                  onPress={onOpenWhy}
-                  accessibilityRole="button"
-                  accessibilityLabel="Pourquoi cette séance ?"
-                  style={({ pressed }) => [styles.whyButton, pressed && styles.pressed]}
-                >
-                  <Ionicons name="help-circle-outline" size={16} color={colors.accent} />
-                  <Text style={styles.whyButtonText}>Pourquoi cette séance ?</Text>
-                </Pressable>
-              ) : null}
-            </View>
-            <Pressable onPress={onClose} hitSlop={10} style={styles.closeButton}>
-              <Ionicons name="close" size={22} color={colors.text} />
-            </Pressable>
+            <View style={styles.headerCopy}><Text style={styles.title}>TON PROGRAMME<Text style={styles.titleAccent}>.</Text></Text></View>
+            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Fermer le programme" hitSlop={8} style={styles.closeButton}><Ionicons name="close" size={25} color={colors.text}/></Pressable>
           </View>
-
-          <View style={styles.progressMeta}>
-            <Text style={styles.progressLabel}>{completedBlocks}/{blocks.length} blocs terminés</Text>
-            <Text style={styles.progressPercent}>{Math.round(progress * 100)}%</Text>
-          </View>
-          <View style={styles.progressTrack}>
-            <View style={[styles.progressFill, { width: `${Math.round(progress * 100)}%` }]} />
-          </View>
-
-          <ScrollView
-            style={styles.scroll}
-            contentContainerStyle={styles.content}
-            showsVerticalScrollIndicator={false}
-          >
+          {underway?<><View style={styles.progressMeta}><Text style={styles.progressLabel}>{completedBlocks}/{blocks.length} blocs terminés</Text><Text style={styles.progressPercent}>{Math.round(progress*100)}%</Text></View><View style={styles.progressTrack}><View style={[styles.progressFill,{width:Math.round(progress*100)+'%'}]}/></View></>:null}
+          <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+            <SessionOverviewHero colors={colors} environment={code} location={code==='GYM'?'Salle de sport':['HOME','BOX','OUTDOOR'].includes(code)?environmentLabel(code):null} duration={duration(plannedDuration)} regions={overviewRegions(workout)} briefing={briefing} onOpenWhy={onOpenWhy}/>
+            <SessionOverviewTimeline segments={segments} colors={colors}/>
             <View style={styles.whiteboard}>
-              {blocks.map((block, blockIndex) => {
-                const active = blockIndex === activeBlockIndex && !block.done;
-                const maskedWod = block.key === 'wod' && !wodContentVisible;
-
-                return (
-                  <View key={`${block.key}:${blockIndex}`} style={[styles.block, blockIndex > 0 && styles.blockBorder]}>
-                    <View style={styles.blockHeader}>
-                      <View style={[styles.blockIndex, active && styles.blockIndexActive, block.done && styles.blockIndexDone]}>
-                        {block.done ? (
-                          <Ionicons name="checkmark" size={14} color={colors.textOnAccent} />
-                        ) : (
-                          <Text style={[styles.blockIndexText, active && styles.blockIndexTextActive]}>
-                            {String(blockIndex + 1).padStart(2, '0')}
-                          </Text>
-                        )}
-                      </View>
-
+              {blocks.map((block,blockIndex)=>{
+                const active=underway&&blockIndex===activeBlockIndex&&!block.done;
+                const maskedWod=block.key==='wod'&&!wodContentVisible;
+                const expanded=!maskedWod&&(expandedBlocks[block.key]??defaultOpen(block,maskedWod,underway,active));
+                const segment=segments[blockIndex], info=summary(block,maskedWod);
+                return <View key={block.key+':'+blockIndex} style={styles.block}>
+                  <View style={styles.rail}>
+                    <Text style={styles.railTime}>{minutes(segment?.start)??'—'}</Text>
+                    <View style={[styles.railDot,{backgroundColor:segment?.color??colors.accent}]}>{underway&&block.done?<Ionicons name="checkmark" size={10} color="#FFFFFF"/>:null}</View>
+                    {blockIndex<blocks.length-1?<View style={styles.railLine}/>:null}
+                  </View>
+                  <View style={styles.blockContent}>
+                    <Pressable disabled={maskedWod} accessibilityRole={maskedWod?undefined:'button'} accessibilityState={maskedWod?undefined:{expanded}} accessibilityLabel={block.title+', '+(minutes(block.duration)??'durée non renseignée')+(info?', '+info:'')} onPress={()=>setExpandedBlocks(old=>({...old,[block.key]:!expanded}))} style={styles.blockHeader}>
                       <View style={styles.blockHeaderCopy}>
                         <View style={styles.blockTitleRow}>
-                          <Text style={[styles.blockTitle, active && styles.blockTitleActive]}>{block.title}</Text>
-                          {block.duration ? <Text style={styles.blockDuration}>{block.duration} min</Text> : null}
+                          <Text style={[styles.blockTitle,active&&styles.blockTitleActive]}>{block.title}</Text>
+                          {block.duration!=null?<Text style={styles.blockDuration}>{minutes(block.duration)}</Text>:null}
+                          <Ionicons name={maskedWod?'lock-closed-outline':expanded?'chevron-up':'chevron-down'} color={colors.textSecondary} size={19}/>
                         </View>
-                        <Text style={[styles.blockState, active && styles.blockStateActive]}>
-                          {block.done ? 'Terminé' : active ? 'En cours' : maskedWod ? 'À découvrir' : 'À venir'}
-                        </Text>
+                        {info?<Text style={styles.blockState}>{info}</Text>:null}
+                        {underway?<Text style={[styles.blockState,active&&styles.blockStateActive]}>{block.done?'Terminé':active?'En cours':maskedWod?'À découvrir':'À venir'}</Text>:null}
                         {block.protocolLabel && !maskedWod ? (
                           <View style={{gap:3}}>
                             <Text style={styles.blockProtocol}>{block.protocolLabel}</Text>
@@ -481,117 +463,46 @@ export default function SessionOverviewSheet({
                           </View>
                         ) : null}
                       </View>
-                    </View>
-
-                    {maskedWod ? (
-                      <View style={styles.maskedWod}>
-                        <Ionicons name="lock-closed-outline" size={17} color={colors.secondaryAccent} />
-                        <Text style={styles.maskedWodText}>Le contenu du WOD reste masqué jusqu’à son bloc.</Text>
-                      </View>
-                    ) : (
-                      <View style={styles.exerciseList}>
-                        {block.exercises.map((exercise, exerciseIndex) => {
-                          const status = exerciseStatus(exercise);
-                          const cursorExerciseMatches =
-                            active &&
-                            (playerCursor?.sessionExerciseId
-                              ? exercise?.sessionExerciseId === playerCursor.sessionExerciseId
-                              : Number.isFinite(Number(playerCursor?.exerciseIndex))
-                                ? exerciseIndex === Number(playerCursor.exerciseIndex)
-                                : false);
-                          const current =
-                            cursorExerciseMatches ||
-                            (active && !playerCursor && exerciseIndex === block.firstPendingIndex);
-                          const canSwap =
-                            status === 'pending' && Boolean(exercise.sessionExerciseId) && !recordedInstances.has(exercise.sessionExerciseId);
-
-                          return (
-                            <View
-                              key={exercise.sessionExerciseId ?? `${block.key}:${exercise.id ?? exerciseIndex}:${exerciseIndex}`}
-                              style={[styles.exerciseRow, current && styles.exerciseRowCurrent]}
-                            >
-                              <View style={styles.exerciseMarker}>
-                                {status === 'completed' ? (
-                                  <Ionicons name="checkmark-circle" size={17} color={colors.accent} />
-                                ) : status === 'not_completed' ? (
-                                  <Ionicons name="close-circle" size={17} color={colors.secondaryAccent} />
-                                ) : current ? (
-                                  <View style={styles.currentDot} />
-                                ) : (
-                                  <View style={styles.futureDot} />
-                                )}
-                              </View>
-
-                              <View style={styles.exerciseCopy}>
-                                <ExerciseName style={[styles.exerciseName, current && styles.exerciseNameCurrent]} exercise={exercise} fallback={exercise.name ?? 'Exercice'}/>
-                                {exercise.prescription ? (
-                                  <PrescriptionLine text={exercise.prescription} styles={styles} />
-                                ) : null}
-                              </View>
-
-                              {canSwap ? (
-                                <Pressable
-                                  accessibilityLabel={`Remplacer ${exercise.name ?? 'cet exercice'}`}
-                                  onPress={() => {
-                                    setSwapError('');
-                                    setSwapExercise(exercise);
-                                  }}
-                                  style={styles.moreButton}
-                                >
-                                  <Ionicons name="swap-horizontal-outline" size={21} color={colors.secondaryAccent} />
-                                </Pressable>
-                              ) : null}
-                              <Pressable
-                                onPress={() =>
-                                  setDetailExercise({
-                                    exercise,
-                                    blockTitle: block.title,
-                                    canSwap,
-                                  })
-                                }
-                                accessibilityRole="button"
-                                accessibilityLabel={`Détails de ${exercise.name ?? 'l’exercice'}`}
-                                style={({ pressed }) => [styles.moreButton, pressed && styles.pressed]}
-                              >
-                                <Ionicons name="ellipsis-horizontal" size={21} color={colors.textSecondary} />
-                              </Pressable>
-                            </View>
-                          );
-                        })}
-                      </View>
-                    )}
+                    </Pressable>
+                    {expanded&&!maskedWod?<View style={styles.exerciseList}>
+                      {block.exercises.map((exercise,exerciseIndex)=>{
+                        const status=exerciseStatus(exercise);
+                        const cursorExerciseMatches=active&&(playerCursor?.sessionExerciseId?exercise?.sessionExerciseId===playerCursor.sessionExerciseId:Number.isFinite(Number(playerCursor?.exerciseIndex))?exerciseIndex===Number(playerCursor.exerciseIndex):false);
+                        const current=underway&&(cursorExerciseMatches||(active&&!playerCursor&&exerciseIndex===block.firstPendingIndex));
+                        const canSwap=status==='pending'&&Boolean(exercise.sessionExerciseId)&&!recordedInstances.has(exercise.sessionExerciseId);
+                        const name=resolveExerciseNames(exercise,nameMode,{fallback:exercise.name??'Exercice'}).primary;
+                        const frames=playerExerciseArtworkFrames(exercise);
+                        const representative=frames.find(f=>f.key==='end')??frames.find(f=>f.key==='hold')??frames[0];
+                        const prescription=dose(exercise,block.key);
+                        return <View key={exercise.sessionExerciseId??(block.key+':'+(exercise.id??exerciseIndex)+':'+exerciseIndex)} style={[styles.exerciseRow,current&&styles.exerciseRowCurrent]}>
+                          <Pressable disabled={!frames.length} accessibilityRole={frames.length?'button':undefined} accessibilityLabel={frames.length?'Agrandir : '+name:undefined} onPress={()=>setArtworkViewer({frames,name,index:Math.max(0,frames.indexOf(representative))})} style={styles.artworkButton}>
+                            <ExerciseArtwork imagePath={representative?.uri} colors={colors} size={84}/>
+                          </Pressable>
+                          <Pressable accessibilityRole="button" accessibilityLabel={'Détails de '+name} style={styles.exerciseCopy} onPress={()=>setDetailExercise({exercise,blockTitle:block.title,canSwap})}>
+                            <Text style={[styles.exerciseName,current&&styles.exerciseNameCurrent]}>{name}</Text>
+                            {prescription?<PrescriptionLine text={prescription} styles={styles}/>:null}
+                            {underway&&status!=='pending'?<Text style={styles.blockState}>{status==='completed'?'Terminé':status==='adapted'?'Adapté':'Non terminé'}</Text>:null}
+                          </Pressable>
+                          {canSwap?<Pressable accessibilityRole="button" accessibilityLabel={'Remplacer '+name} onPress={()=>{setSwapError('');setSwapExercise(exercise)}} style={styles.moreButton}><Ionicons name="swap-horizontal-outline" size={21} color={colors.secondaryAccent}/></Pressable>:null}
+                        </View>;
+                      })}
+                    </View>:null}
                   </View>
-                );
+                </View>;
               })}
             </View>
-
-            {showPlanB ? (
-              <Pressable
-                onPress={onPlanB}
-                style={({ pressed }) => [styles.planBButton, pressed && styles.pressed]}
-              >
-                <View style={styles.planBIcon}>
-                  <Ionicons name="shuffle-outline" size={19} color={colors.textOnAccent} />
-                </View>
-                <View style={styles.planBCopy}>
-                  <Text style={styles.planBTitle}>Plan B</Text>
-                  <Text style={styles.planBHint}>Une autre proposition avant ton premier exercice.</Text>
-                </View>
-                <Ionicons name="chevron-forward" size={18} color={colors.secondaryAccent} />
-              </Pressable>
-            ) : null}
+            {showPlanB?<Pressable onPress={onPlanB} accessibilityRole="button" style={({pressed})=>[styles.planBButton,pressed&&styles.pressed]}><Ionicons name="shuffle-outline" size={19} color={colors.secondaryAccent}/><Text style={styles.planBTitle}>Plan B</Text><Ionicons name="chevron-forward" size={16} color={colors.textSecondary}/></Pressable>:null}
           </ScrollView>
-
           <View style={styles.footer}>
-            <Pressable onPress={onClose} style={({ pressed }) => [styles.primaryButton, pressed && styles.pressed]}>
-              <Text style={styles.primaryButtonText}>
-                {lifecycleReady && workout?.sessionStarted
-                  ? 'RETOURNER À MA SÉANCE'
-                  : 'VOIR LE PREMIER BLOC'}
-              </Text>
-              <Ionicons name="arrow-forward" size={19} color={colors.textOnAccent} />
+            <Pressable onPress={onClose} accessibilityRole="button" style={({pressed})=>[styles.primaryButton,{backgroundColor:isDark?'#F4F5F1':'#171B17'},pressed&&styles.pressed]}>
+              <Text style={[styles.primaryButtonText,{color:isDark?'#171B17':'#FFFFFF'}]}>{lifecycleReady&&workout?.sessionStarted?'RETOURNER À MA SÉANCE':'VOIR LE PREMIER BLOC'}</Text>
+              <Ionicons name="arrow-forward" size={19} color={isDark?'#171B17':'#FFFFFF'}/>
             </Pressable>
           </View>
+          {artworkViewer?<View style={styles.artworkOverlay} accessibilityViewIsModal>
+            <View style={styles.viewerHeader}><Text style={styles.viewerTitle}>{artworkViewer.name}</Text><Pressable accessibilityRole="button" accessibilityLabel="Fermer les illustrations" onPress={()=>setArtworkViewer(null)} style={styles.closeButton}><Ionicons name="close" size={26} color="#FFFFFF"/></Pressable></View>
+            <ExerciseArtworkGallery key={artworkViewer.name+':'+artworkViewer.index} frames={artworkViewer.frames} name={artworkViewer.name} colors={colors} expanded initialIndex={artworkViewer.index}/>
+          </View>:null}
         </SafeAreaView>
         <SessionPlanBPanel
           visible={planBOpen}
@@ -684,202 +595,28 @@ function ExerciseDetailModal({ visible, exercise, canSwap, onClose, onSwap, colo
 }
 
 function createStyles(colors) {
-  return StyleSheet.create({
-    screen: { flex: 1, backgroundColor: colors.background },
-    header: {
-      paddingHorizontal: 20,
-      paddingTop: 16,
-      paddingBottom: 14,
-      flexDirection: 'row',
-      alignItems: 'flex-start',
-      borderBottomWidth: 1,
-      borderBottomColor: colors.border,
-    },
-    headerCopy: { flex: 1 },
-    eyebrow: {
-      fontFamily: 'Manrope_700Bold',
-      fontSize: 10,
-      letterSpacing: 1.2,
-      color: colors.accent,
-    },
-    title: {
-      marginTop: 5,
-      fontFamily: 'Manrope_800ExtraBold',
-      fontSize: 32,
-      lineHeight: 38,
-      color: colors.text,
-    },
-    subtitle: {
-      marginTop: 4,
-      fontFamily: 'Manrope_500Medium',
-      fontSize: 14,
-      color: colors.textSecondary,
-    },
-    whyButton: {
-      alignSelf: 'flex-start',
-      marginTop: 10,
-      minHeight: 34,
-      paddingHorizontal: 11,
-      borderRadius: 17,
-      borderWidth: 1,
-      borderColor: colors.border,
-      backgroundColor: colors.surface,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 6,
-    },
-    whyButtonText: {
-      fontFamily: 'Manrope_700Bold',
-      fontSize: 11,
-      color: colors.text,
-    },
-    closeButton: {
-      width: 44,
-      height: 44,
-      borderRadius: 22,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderWidth: 1,
-      borderColor: colors.border,
-      backgroundColor: colors.surface,
-    },
-    progressMeta: {
-      paddingHorizontal: 20,
-      paddingTop: 13,
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-    },
-    progressLabel: { fontFamily: 'Manrope_600SemiBold', fontSize: 11, color: colors.textSecondary },
-    progressPercent: { fontFamily: 'Manrope_700Bold', fontSize: 11, color: colors.secondaryAccent },
-    progressTrack: {
-      height: 4,
-      marginHorizontal: 20,
-      marginTop: 8,
-      borderRadius: 2,
-      overflow: 'hidden',
-      backgroundColor: colors.border,
-    },
-    progressFill: { height: 4, backgroundColor: colors.secondaryAccent },
-    scroll: { flex: 1 },
-    content: { paddingHorizontal: 20, paddingTop: 18, paddingBottom: 24 },
-    whiteboard: {
-      borderRadius: 18,
-      borderWidth: 1,
-      borderColor: colors.border,
-      backgroundColor: colors.surface,
-      overflow: 'hidden',
-    },
-    block: { paddingHorizontal: 15, paddingVertical: 15 },
-    blockBorder: { borderTopWidth: 1, borderTopColor: colors.border },
-    blockHeader: { flexDirection: 'row', alignItems: 'center', gap: 11 },
-    blockIndex: {
-      width: 34,
-      height: 34,
-      borderRadius: 17,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderWidth: 1,
-      borderColor: colors.border,
-      backgroundColor: colors.surface,
-    },
-    blockIndexActive: { borderColor: colors.secondaryAccent, backgroundColor: colors.secondaryAccentSoft },
-    blockIndexDone: { borderColor: colors.accent, backgroundColor: colors.accent },
-    blockIndexText: { fontFamily: 'Manrope_700Bold', fontSize: 10, color: colors.textMuted },
-    blockIndexTextActive: { color: colors.secondaryAccent },
-    blockHeaderCopy: { flex: 1 },
-    blockTitleRow: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
-    blockTitle: { flex: 1, fontFamily: 'Manrope_800ExtraBold', fontSize: 18, color: colors.text },
-    blockTitleActive: { color: colors.secondaryAccent },
-    blockDuration: { fontFamily: 'Manrope_600SemiBold', fontSize: 11, color: colors.textMuted },
-    blockState: { marginTop: 2, fontFamily: 'Manrope_500Medium', fontSize: 10, color: colors.textMuted },
-    blockStateActive: { color: colors.secondaryAccent },
-    blockProtocol: { marginTop: 4, fontFamily: 'Manrope_700Bold', fontSize: 10, lineHeight: 15, color: colors.accent },
-    exerciseList: { marginTop: 11, marginLeft: 44, gap: 2 },
-    exerciseRow: {
-      minHeight: 48,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 9,
-      paddingVertical: 7,
-      borderTopWidth: 1,
-      borderTopColor: colors.border,
-    },
-    exerciseRowCurrent: {
-      marginLeft: -8,
-      paddingLeft: 8,
-      borderLeftWidth: 3,
-      borderLeftColor: colors.secondaryAccent,
-      backgroundColor: colors.secondaryAccentSoft,
-      borderRadius: 8,
-    },
-    exerciseMarker: { width: 18, alignItems: 'center' },
-    currentDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.secondaryAccent },
-    futureDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.border },
-    exerciseCopy: { flex: 1, minWidth: 0 },
-    exerciseName: { fontFamily: 'Manrope_700Bold', fontSize: 13, color: colors.text },
-    exerciseNameCurrent: { color: colors.secondaryAccent },
-    exercisePrescription: { marginTop: 3, fontFamily: 'Manrope_500Medium', fontSize: 12, lineHeight: 17, color: colors.textSecondary },
-    exercisePrescriptionStrong: { fontFamily: 'Manrope_800ExtraBold', fontSize: 13, color: colors.accent },
-    exercisePrescriptionLarge: { marginTop: 7, fontSize: 16, lineHeight: 23, color: colors.text },
-    exercisePrescriptionStrongLarge: { fontSize: 18, color: colors.text },
-    moreButton: { width: 44, height: 44, marginRight: -4, flexShrink: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: 'transparent' },
-    swapButton: {
-      minHeight: 32,
-      paddingHorizontal: 9,
-      borderRadius: 10,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 4,
-      borderWidth: 1,
-      borderColor: colors.secondaryAccent,
-      backgroundColor: colors.background,
-    },
-    swapText: { fontFamily: 'Manrope_700Bold', fontSize: 10, color: colors.secondaryAccent },
-    maskedWod: {
-      marginTop: 12,
-      marginLeft: 44,
-      paddingVertical: 10,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 8,
-    },
-    maskedWodText: { flex: 1, fontFamily: 'Manrope_500Medium', fontSize: 11, lineHeight: 16, color: colors.textSecondary },
-    planBButton: {
-      marginTop: 16,
-      minHeight: 64,
-      paddingHorizontal: 14,
-      borderRadius: 16,
-      borderWidth: 1,
-      borderColor: colors.secondaryAccent,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 11,
-      backgroundColor: colors.secondaryAccentSoft,
-    },
-    planBIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.secondaryAccent },
-    planBCopy: { flex: 1 },
-    planBTitle: { fontFamily: 'Manrope_800ExtraBold', fontSize: 14, color: colors.text },
-    planBHint: { marginTop: 2, fontFamily: 'Manrope_500Medium', fontSize: 10, color: colors.textSecondary },
-    footer: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 16, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.background },
-    primaryButton: { minHeight: 54, borderRadius: 16, backgroundColor: colors.accent, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
-    primaryButtonText: { fontFamily: 'Manrope_800ExtraBold', fontSize: 13, letterSpacing: 0.2, color: colors.textOnAccent },
-    detailScreen: { flex: 1, backgroundColor: colors.background },
-    detailHeader: { paddingHorizontal: 20, paddingTop: 14, paddingBottom: 14, flexDirection: 'row', alignItems: 'flex-start', gap: 12, borderBottomWidth: 1, borderBottomColor: colors.border },
-    detailHeaderCopy: { flex: 1 },
-    detailEyebrow: { fontFamily: 'Manrope_700Bold', fontSize: 10, letterSpacing: 1, textTransform: 'uppercase', color: colors.accent },
-    detailTitle: { marginTop: 4, fontFamily: 'Manrope_800ExtraBold', fontSize: 28, lineHeight: 34, color: colors.text },
-    detailContent: { paddingHorizontal: 20, paddingTop: 18, paddingBottom: 36 },
-    detailPrescriptionCard: { padding: 16, borderRadius: 16, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
-    detailImage: { width: '100%', height: 240, marginTop: 16, borderRadius: 18, backgroundColor: colors.surface },
-    detailImageFallback: { minHeight: 210, marginTop: 16, borderRadius: 18, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 20 },
-    detailImageFallbackIcon: { width: 68, height: 68, borderRadius: 34, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accentSoft },
-    detailImageFallbackText: { fontFamily: 'Manrope_600SemiBold', fontSize: 12, color: colors.textSecondary, textAlign: 'center' },
-    detailSection: { marginTop: 18, paddingTop: 16, borderTopWidth: 1, borderTopColor: colors.border },
-    detailSectionLabel: { fontFamily: 'Manrope_800ExtraBold', fontSize: 10, letterSpacing: 0.8, color: colors.textSecondary },
-    detailBody: { marginTop: 7, fontFamily: 'Manrope_500Medium', fontSize: 14, lineHeight: 22, color: colors.text },
-    detailSwapButton: { minHeight: 52, marginTop: 22, borderRadius: 15, borderWidth: 1, borderColor: colors.secondaryAccent, backgroundColor: colors.secondaryAccentSoft, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 14 },
-    detailSwapText: { fontFamily: 'Manrope_800ExtraBold', fontSize: 13, color: colors.text },
-    pressed: { opacity: 0.78 },
-  });
+ return StyleSheet.create({
+ screen:{flex:1,backgroundColor:colors.background},
+ header:{paddingHorizontal:16,paddingTop:8,paddingBottom:7,flexDirection:'row',alignItems:'center',gap:8},
+ headerCopy:{flex:1,minWidth:0},title:{fontFamily:'BebasNeue_400Regular',fontSize:31,lineHeight:36,letterSpacing:.7,color:colors.text},titleAccent:{color:colors.secondaryAccent},
+ closeButton:{width:44,height:44,alignItems:'center',justifyContent:'center',flexShrink:0},
+ progressMeta:{paddingHorizontal:16,paddingTop:5,flexDirection:'row',justifyContent:'space-between',alignItems:'center'},
+ progressLabel:{fontFamily:'Manrope_600SemiBold',fontSize:11,color:colors.textSecondary},progressPercent:{fontFamily:'Manrope_700Bold',fontSize:11,color:colors.secondaryAccent},
+ progressTrack:{height:4,marginHorizontal:16,marginTop:6,marginBottom:8,borderRadius:2,overflow:'hidden',backgroundColor:colors.border},progressFill:{height:4,backgroundColor:colors.secondaryAccent},
+ scroll:{flex:1},content:{paddingHorizontal:16,paddingTop:5,paddingBottom:18},whiteboard:{gap:0},
+ block:{flexDirection:'row',alignItems:'stretch',gap:9,paddingBottom:16},
+ rail:{width:40,alignItems:'center',alignSelf:'stretch',gap:5,paddingTop:3},railTime:{fontFamily:'Manrope_600SemiBold',fontSize:10,lineHeight:14,color:colors.textSecondary,textAlign:'center'},railDot:{width:11,height:11,borderRadius:6,alignItems:'center',justifyContent:'center'},railLine:{width:2,flex:1,minHeight:12,marginBottom:-16,backgroundColor:colors.border},
+ blockContent:{flex:1,minWidth:0},blockHeader:{minHeight:44,justifyContent:'center',paddingBottom:5},blockHeaderCopy:{flex:1,minWidth:0},blockTitleRow:{flexDirection:'row',alignItems:'center',gap:6},
+ blockTitle:{flex:1,minWidth:0,fontFamily:'BebasNeue_400Regular',fontSize:25,lineHeight:29,letterSpacing:.45,color:colors.text},blockTitleActive:{color:colors.secondaryAccent},blockDuration:{fontFamily:'Manrope_700Bold',fontSize:12,color:colors.text,flexShrink:0},
+ blockState:{marginTop:2,fontFamily:'Manrope_500Medium',fontSize:11,lineHeight:16,color:colors.textSecondary},blockStateActive:{color:colors.secondaryAccent},blockProtocol:{marginTop:3,fontFamily:'Manrope_600SemiBold',fontSize:11,lineHeight:16,color:colors.textSecondary},
+ exerciseList:{marginTop:5,gap:0},exerciseRow:{minHeight:94,flexDirection:'row',alignItems:'center',gap:8,paddingVertical:7,borderTopWidth:1,borderTopColor:colors.border},exerciseRowCurrent:{backgroundColor:colors.secondaryAccentSoft,borderRadius:8},
+ artworkButton:{width:84,height:84,flexShrink:0,borderRadius:10,overflow:'hidden'},
+ exerciseCopy:{flex:1,minWidth:0,minHeight:44,justifyContent:'center',paddingVertical:2},exerciseName:{fontFamily:'Manrope_700Bold',fontSize:14,lineHeight:19,color:colors.text},exerciseNameCurrent:{color:colors.secondaryAccent},
+ exercisePrescription:{marginTop:4,fontFamily:'Manrope_500Medium',fontSize:12,lineHeight:18,color:colors.textSecondary},exercisePrescriptionStrong:{fontFamily:'Manrope_700Bold',fontSize:13,color:colors.text},exercisePrescriptionLarge:{marginTop:7,fontSize:16,lineHeight:23,color:colors.text},exercisePrescriptionStrongLarge:{fontSize:18,color:colors.text},
+ moreButton:{width:40,minHeight:44,flexShrink:0,alignItems:'center',justifyContent:'center'},
+ planBButton:{minHeight:44,marginTop:2,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8},planBTitle:{fontFamily:'Manrope_700Bold',fontSize:13,color:colors.textSecondary},
+ footer:{paddingHorizontal:16,paddingTop:10,paddingBottom:14,borderTopWidth:1,borderTopColor:colors.border,backgroundColor:colors.background},
+ primaryButton:{minHeight:54,borderRadius:16,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:10},primaryButtonText:{fontFamily:'BebasNeue_400Regular',fontSize:23,letterSpacing:.8},
+ artworkOverlay:{...StyleSheet.absoluteFillObject,zIndex:20,backgroundColor:'#101114',paddingBottom:12},viewerHeader:{flexDirection:'row',alignItems:'center',paddingHorizontal:16,paddingVertical:8,gap:10},viewerTitle:{flex:1,fontFamily:'Manrope_700Bold',fontSize:17,color:'#FFFFFF'},pressed:{opacity:.78}
+ });
 }
