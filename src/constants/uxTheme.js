@@ -23,6 +23,8 @@ export const ugerodThemes = {
       surface: '#11151A',
       surfaceElevated: '#171C22',
       surfacePressed: '#1E252D',
+      equipmentSelected: '#303B2C',
+      equipmentNeutral: '#171C22',
 
       // Identité UGEROD commune aux deux thèmes : kaki + orange.
       accent: UGEROD_BRAND_COLORS.khaki,
@@ -68,6 +70,8 @@ export const ugerodThemes = {
       surface: '#F7F8F3',
       surfaceElevated: '#FFFFFF',
       surfacePressed: '#EEF1ED',
+      equipmentSelected: '#E5EDDE',
+      equipmentNeutral: '#F1F1F1',
 
       // Même identité de marque que le thème sombre.
       accent: UGEROD_BRAND_COLORS.khaki,

@@ -15,8 +15,8 @@ const DEFAULT_IMAGES = {
   mobility: require('../../../assets/editorial-photos/mobilite-home-1844073c.webp'),
 };
 const h = React.createElement;
-const FONTS = { regular: 'Manrope_400Regular', medium: 'Manrope_500Medium', bold: 'Manrope_700Bold', title: 'BebasNeue_400Regular' };
-const palette = (c, isDark) => ({background:c.background,surface:c.surface,neutral:isDark?c.surfaceElevated:c.inputDisabled,selected:c.accentSoft,text:c.text,muted:c.textSecondary,line:c.border,kaki:c.accent,orange:c.secondaryAccent,cta:c.accent,ctaText:c.textOnAccent,error:c.error});
+const FONTS = { regular: 'Manrope_400Regular', medium: 'Manrope_500Medium', semiBold: 'Manrope_600SemiBold', bold: 'Manrope_700Bold', title: 'BebasNeue_400Regular' };
+const palette = c => ({background:c.background,surface:c.surface,neutral:c.equipmentNeutral,selected:c.equipmentSelected,text:c.text,muted:c.textSecondary,line:c.border,kaki:c.accent,orange:c.secondaryAccent,cta:c.accent,ctaText:c.textOnAccent,error:c.error});
 const initialUi = () => ({ query: '', expanded: ['weights'], showOther: false, overlay: null });
 
 /**
@@ -37,7 +37,7 @@ export default function ProfileEquipmentCatalogV2({
 }) {
   const [ui, setUi] = useState(initialUi);
   const {colors}=useUgerodTheme();
-  const p = palette(colors, isDark);
+  const p = palette(colors);
   const busy = isLoading || isSaving || loadFailed;
   const navigationPending=Boolean(pendingNavigation);
   const { query, expanded, showOther, overlay } = ui;
@@ -85,13 +85,13 @@ export default function ProfileEquipmentCatalogV2({
         onPress: () => onToggle?.(item.id, item), style: styles.tileSelection,
       },
       h(View,{style:styles.tileTitleRow},
-        text(item.displayName, { flex:1, minWidth:0, fontFamily: FONTS.medium, color:checked?p.text:p.muted }),
+        text(item.displayName, { flex:1, minWidth:0, fontFamily: FONTS.semiBold, fontSize:15,lineHeight:20,color:checked?p.text:p.muted }),
         h(View,{pointerEvents:'none',accessible:false,style:styles.ownedMark},checked?icon('checkmark',p.orange,18):null)),
-      checked && !configurableItem(item) && summary(item) ? text(summary(item), { color: p.muted, fontSize: 11, marginTop: 3 }) : null),
+      checked && !configurableItem(item) && summary(item) ? text(summary(item), { color: p.muted, fontSize: 12, lineHeight:17, marginTop: 3 }) : null),
       configurableItem(item) ? h(Pressable,{
         testID:'profile-equipment-configure-'+item.id,accessibilityRole:'button',accessibilityLabel:'Configurer '+item.displayName,
         disabled:busy,onPress:()=>openEditor(item),style:styles.tileConfig,
-      },text(summary(item),{flex:1,minWidth:0,color:p.muted,fontSize:11}),icon('options-outline',p.kaki,19)):null);
+      },text(summary(item),{flex:1,minWidth:0,color:p.muted,fontSize:12,lineHeight:17}),icon('options-outline',p.kaki,19)):null);
   };
   const category = section => {
     const searching = Boolean(query.trim());
@@ -108,11 +108,11 @@ export default function ProfileEquipmentCatalogV2({
         onPress: () => setUi(prev => ({ ...prev, expanded: prev.expanded.includes(section.key) ? prev.expanded.filter(k => k !== section.key) : [...prev.expanded, section.key] })) },
         h(Image, { accessible: false, source: categoryImages[section.key] || DEFAULT_IMAGES[section.key], resizeMode: 'cover', style: styles.categoryImage }),
         h(View, { style: styles.categoryCopy },
-          text(section.label, { fontFamily: FONTS.bold, fontSize: 14 }),
+          text(section.label, { fontFamily: FONTS.bold, fontSize: 16,lineHeight:22 }),
           h(View,{style:styles.categoryMeta},
             h(View,{accessible:false,style:[styles.categoryTrack,{backgroundColor:p.neutral}]},
               h(View,{style:[styles.categoryFill,{backgroundColor:p.kaki,width:(100*section.selectedCount/section.items.length)+'%'}]})),
-            text(section.selectedCount + '/' + section.items.length + ' sélectionnés', { fontSize: 11, color: p.muted }))),
+            text(section.selectedCount + '/' + section.items.length + ' sélectionnés', { fontSize: 13,lineHeight:18, color: p.muted }))),
         icon(open ? 'chevron-up' : 'chevron-down', p.muted, 18)),
       open ? h(View, { style: styles.tileGrid }, ...paired) : null);
   };
@@ -135,7 +135,7 @@ export default function ProfileEquipmentCatalogV2({
               accessibilityRole: 'tab', accessibilityState: { selected: environment === e.key, disabled: isLoading||isSaving },
               disabled: isLoading||isSaving, onPress: () => { if (environment !== e.key) { Keyboard.dismiss(); onEnvironmentChange?.(e.key); } },
               style: [styles.tab, { backgroundColor: environment === e.key ? p.cta : p.neutral }] },
-              text(e.label, { fontSize: 11, textAlign: 'center', fontFamily: environment === e.key ? FONTS.bold : FONTS.medium, color: environment === e.key ? p.ctaText : p.muted })))),
+              text(e.label, { fontSize: 13,lineHeight:18, textAlign: 'center', fontFamily: environment === e.key ? FONTS.bold : FONTS.semiBold, color: environment === e.key ? p.ctaText : p.muted })))),
           h(View, { style: [styles.search, { backgroundColor: p.neutral }] },
             icon('search-outline'),
             h(TextInput, { testID: 'profile-equipment-search', accessibilityLabel: 'Rechercher un équipement',
@@ -144,7 +144,7 @@ export default function ProfileEquipmentCatalogV2({
               style: [styles.searchInput, { color: p.text }] }),
             query ? control('Effacer la recherche', 'close', () => updateUi({ query: '' })) : null),
           errorMessage ? text(errorMessage, { color: p.error, marginBottom: 12 }, { accessibilityRole: 'alert' }) : null,
-          h(View, { style: styles.summaryLine }, text('Équipements disponibles', { fontFamily: FONTS.bold }), text(view.selectedCount + ' sélectionnés', { color: p.muted, fontSize: 11 })),
+          h(View, { style: styles.summaryLine }, text('Équipements disponibles', { fontFamily: FONTS.bold,fontSize:15,lineHeight:20 }), text(view.selectedCount + ' sélectionnés', { color: p.muted, fontSize: 13,lineHeight:18 })),
           loadFailed ? h(Pressable,{accessibilityRole:'button',onPress:onRetry,style:styles.panelClose},text('Réessayer le chargement',{fontFamily:FONTS.bold})) : isLoading ? h(ActivityIndicator, { color: p.kaki, size: 'large', style: { margin: 24 } })
             : h(View, { testID: 'profile-equipment-categories', style: styles.categories }, ...view.sections.map(category),
               view.sections.length ? null : text('Aucun équipement correspondant.', { color: p.muted, padding: 18, textAlign: 'center' }),
@@ -163,30 +163,30 @@ export default function ProfileEquipmentCatalogV2({
           text(String(view.selectedCount), { fontSize: 13, fontFamily: FONTS.bold }))),
       h(View, { style: [styles.footer, { backgroundColor: p.background, borderTopColor: p.line }] },
         h(View, { style: styles.summaryLine },
-          h(View, { style: styles.legend }, h(View, { style: [styles.legendSample, { backgroundColor:p.selected }] },icon('checkmark',p.orange,14)), text('Matériel de mon inventaire', { color: p.muted, fontSize: 11 })),
-          text(view.selectedCount + ' équipements', { color: p.muted, fontSize: 11 })),
+          h(View, { style: styles.legend }, h(View, { style: [styles.legendSample, { backgroundColor:p.selected }] },icon('checkmark',p.orange,14)), text('Matériel de mon inventaire', { color: p.muted, fontSize: 12,lineHeight:17 })),
+          text(view.selectedCount + ' équipements', { color: p.muted, fontSize: 12,lineHeight:17 })),
         validationMessage ? text(validationMessage,{color:p.error,fontSize:12,marginBottom:8}) : null,
         h(Pressable, { testID: 'profile-equipment-save', accessibilityRole: 'button',
           disabled: !canSave || busy, accessibilityState: { disabled: !canSave || busy },
           onPress: () => onSave?.(), style: [styles.save, { backgroundColor: p.cta, opacity: !canSave || busy ? 0.45 : 1 }] },
-          isSaving ? h(ActivityIndicator, { color: p.ctaText }) : text(saved ? 'Matériel enregistré' : 'Enregistrer mon matériel', { color: p.ctaText, fontFamily: FONTS.bold, fontSize: 14 })))),
+          isSaving ? h(ActivityIndicator, { color: p.ctaText }) : text(saved ? 'Matériel enregistré' : 'Enregistrer mon matériel', { color: p.ctaText, fontFamily: FONTS.bold, fontSize: 15,lineHeight:20 })))),
     h(Modal, { visible: Boolean(overlay)||navigationPending, transparent: true, animationType: 'fade', onRequestClose: dismiss },
       h(KeyboardAvoidingView, { style: styles.modalRoot, behavior: Platform.OS === 'ios' ? 'padding' : undefined },
         h(Pressable, { style: styles.backdrop, accessibilityRole: 'button', accessibilityLabel: 'Fermer le panneau', onPress: dismiss }),
         navigationPending ? h(SafeAreaView,{accessibilityViewIsModal:true,style:[styles.sheet,{backgroundColor:p.surface,padding:18,gap:12}]},text('MODIFICATIONS NON ENREGISTRÉES',{fontFamily:FONTS.title,fontSize:27}),text('Tu peux rester ici pour enregistrer ton matériel, ou quitter sans conserver les changements.',{color:p.muted}),h(Pressable,{accessibilityRole:'button',style:[styles.save,{backgroundColor:p.cta}],onPress:onCancelNavigation},text('Rester et continuer',{color:p.ctaText,fontFamily:FONTS.bold})),h(Pressable,{accessibilityRole:'button',style:[styles.panelClose,{borderColor:p.line,margin:0}],onPress:onConfirmNavigation},text('Quitter sans enregistrer',{fontFamily:FONTS.bold}))) : null,
         drawer ? h(SafeAreaView, { testID: 'profile-equipment-drawer', accessibilityViewIsModal: true, style: [styles.drawer, { backgroundColor: p.background, borderColor: p.line }] },
           h(View, { style: styles.panelHeader },
-            h(View, { style: styles.headerCopy }, text(['MON INVENTAIRE',h(Text,{key:'dot',style:{color:p.orange}},'.')], { fontFamily: FONTS.title, fontSize: 28 }), text(location + ' · ' + view.selectedCount + ' équipements', { color: p.muted, fontSize: 12 })),
+            h(View, { style: styles.headerCopy }, text(['MON INVENTAIRE',h(Text,{key:'dot',style:{color:p.orange}},'.')], { fontFamily: FONTS.title, fontSize: 28 }), text(location + ' · ' + view.selectedCount + ' équipements', { color: p.muted, fontSize: 14,lineHeight:20 })),
             control('Fermer mon inventaire', 'close', dismiss)),
           h(ScrollView, { contentContainerStyle: styles.drawerContent, keyboardShouldPersistTaps: 'handled' },
             !view.selectedCount ? text('Aucun équipement sélectionné.', { color: p.muted }) : null,
             ...view.inventorySections.map(section => h(View, { key: section.key, style: styles.drawerGroup },
               h(View,{style:styles.drawerGroupHeader},
-                text(section.label.toUpperCase(), { color: p.muted, fontSize: 11, fontFamily: FONTS.bold }),
-                text(String(section.items.length),{color:p.muted,fontSize:11})),
+                text(section.label.toUpperCase(), { color: p.text, fontSize: 14,lineHeight:20, fontFamily: FONTS.bold }),
+                text(String(section.items.length),{color:p.muted,fontSize:13,lineHeight:18})),
               ...section.items.map((item,index) => h(View, { key: item.id,testID:'profile-equipment-drawer-row-'+item.id,
                 style: [styles.drawerRow, { borderBottomColor:p.line,borderBottomWidth:index<section.items.length-1?StyleSheet.hairlineWidth:0 }] },
-                h(View, { style: styles.headerCopy }, text(item.displayName, { fontFamily: FONTS.medium }), summary(item) ? text(summary(item), { color: p.muted, fontSize: 11, marginTop: 3 }) : null),
+                h(View, { style: styles.headerCopy }, text(item.displayName, { fontFamily: FONTS.semiBold,fontSize:15,lineHeight:20 }), summary(item) ? text(summary(item), { color: p.muted, fontSize: 12, lineHeight:17, marginTop: 3 }) : null),
                 configurableItem(item) ? control('Configurer ' + item.displayName, 'options-outline', () => openEditor(item, true),{style:[styles.control,styles.drawerConfig,{backgroundColor:p.neutral}]}) : null,
                 control('Retirer ' + item.displayName, 'close', () => onToggle?.(item.id, item))))))),
           h(Pressable, { style: [styles.drawerClose, { borderColor: p.kaki }], accessibilityRole: 'button', onPress: dismiss },
@@ -202,7 +202,7 @@ export default function ProfileEquipmentCatalogV2({
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  text: { fontFamily: FONTS.regular, fontSize: 13 },
+  text: { fontFamily: FONTS.regular, fontSize: 15,lineHeight:20 },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingTop: 10, paddingBottom: 5, gap: 8 },
   headerCopy: { flex: 1, minWidth: 0 },
   region: { flex: 1, position: 'relative' },
@@ -211,7 +211,7 @@ const styles = StyleSheet.create({
   tabs: { flexDirection: 'row', gap: 3, padding: 3,borderRadius:10, marginBottom: 12 },
   tab: { flex: 1, minHeight: 44, borderRadius: 7, justifyContent: 'center', paddingHorizontal: 2 },
   search: { flexDirection: 'row', alignItems: 'center', borderRadius: 10, paddingHorizontal: 12, gap: 8, minHeight: 46, marginBottom: 15 },
-  searchInput: { flex: 1, minWidth: 0, fontFamily: FONTS.regular, fontSize: 13, paddingVertical: 9 },
+  searchInput: { flex: 1, minWidth: 0, fontFamily: FONTS.regular, fontSize: 15,lineHeight:20, paddingVertical: 9 },
   summaryLine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6, marginBottom: 9 },
   categories: { gap: 8 },
   category: { borderBottomWidth:StyleSheet.hairlineWidth,paddingBottom:8 },
