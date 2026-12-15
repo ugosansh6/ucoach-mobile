@@ -29,7 +29,7 @@ export function CreationProgressiveSection({index,title,shortTitle,summary,activ
     <Text style={daily?{...s.heading,fontSize:active?28:22,lineHeight:active?32:26,letterSpacing:0.35,color:locked?c.textSecondary:c.text}:active?{...s.label,fontSize:18,lineHeight:25}:s.muted}>{daily?(active?title:shortTitle).toLocaleUpperCase('fr-FR'):active?title:shortTitle}</Text>
     {!active&&summary?<Text style={daily?{...s.muted,fontFamily:fontFamilies.medium,fontSize:13,lineHeight:18}:s.label}>{summary}</Text>:null}
    </View>
-   {daily?(active?<Ionicons name="chevron-down" size={20} color={c.secondaryAccent} accessible={false}/>:null):<Ionicons name={locked?'lock-closed-outline':active?'chevron-down':'create-outline'} size={18} color={c.textMuted} accessible={false}/>}
+   {daily?(active||completed?<Ionicons name={active?'chevron-down':'checkmark-circle-outline'} size={20} color={active?c.secondaryAccent:c.accent} accessible={false}/>:null):<Ionicons name={locked?'lock-closed-outline':active?'chevron-down':'create-outline'} size={18} color={c.textMuted} accessible={false}/>}
   </Pressable>
   {active?<View style={{gap:12}}>{children}</View>:null}
  </Animated.View>;
