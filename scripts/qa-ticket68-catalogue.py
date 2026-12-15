@@ -35,7 +35,7 @@ def main():
     }
     assert set(historic) == missing_before and len(historic) == 56
 
-    migration = (ROOT / "supabase/migrations/20261214155410_ticket68_qualify_historic_load_contracts.sql").read_text()
+    migration = (ROOT / "supabase/migrations/20261215084149_ticket68_qualify_historic_load_contracts.sql").read_text()
     declared = re.findall(
         r"\('([A-Z0-9]+)','(E[0-9]+)','([a-z_]+)',(\d),(false|true),'([a-z_]+)'\)",
         migration,

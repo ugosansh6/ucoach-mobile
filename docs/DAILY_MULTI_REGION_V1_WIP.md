@@ -6,6 +6,8 @@ Référence moteur `26887ffaa353ec0ac458f98c1fdd294ef33fcdb5` sur `ux-navigation
 
 La connexion SQL managée à `ugerod-staging` renvoie `28P01` pour le rôle `postgres`, aussi bien sur une lecture que sur la consultation des versions de migrations. Le service de journaux répond et le projet est déclaré actif. Ces signaux ne permettent pas de préciser l’origine du rejet au-delà de l’authentification SQL. La copie isolée fournit la recette du moteur. La vérification Edge et WebGL sur staging reste à réaliser après rétablissement de son accès SQL.
 
+**Recette DEV du 15 décembre 2026.** La migration `20261215084139` et les Edge Functions `coach-handler` v22, `environment-session-handler` v4 et `generate-workout` v19 sont actives dans `ugoach`. Le contexte multizone est restauré après les appels, y compris les refus et Plan B. Les anciens appels ont été rejoués dans les quatre lieux et la copie a retrouvé ses définitions et données après annulation. Le diagnostic de latence Maison est suivi séparément. [Ticket performance #69](https://github.com/ugosansh6/ucoach-mobile/issues/69)
+
 ## Comportement
 
 - Préparation utilise un ensemble ordonné `Upper, Back, Lower, Core`. Le bouton de zone et la sélection du mannequin modifient la même préférence. Une sélection vide correspond à UGEROD choisit. Corps entier est un choix exclusif. L’ancien état local explicite Haut du corps + Jambes est reconnu comme deux zones.
@@ -18,7 +20,7 @@ La connexion SQL managée à `ugerod-staging` renvoie `28P01` pour le rôle `pos
 
 ## Recette reproductible
 
-Appliquer la [migration](../supabase/migrations/20261214120000_daily_multi_region_v1.sql) sur une copie de qualification. Les empreintes des fonctions remplacées sont contrôlées avant réécriture. La migration versionne les fonctions et leurs permissions. Les jeux de données de test s’exécutent sous transaction avec `ROLLBACK`.
+Appliquer la [migration](../supabase/migrations/20261215084139_daily_multi_region_v1.sql) sur une copie de qualification. Les empreintes des fonctions remplacées sont contrôlées avant réécriture. La migration versionne les fonctions et leurs permissions. Les jeux de données de test s’exécutent sous transaction avec `ROLLBACK`.
 
 ```sh
 psql "$UGEROD_QA_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/qa/daily_multi_region_primitives.sql

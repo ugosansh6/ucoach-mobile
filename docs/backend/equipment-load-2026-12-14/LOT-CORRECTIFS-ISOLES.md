@@ -4,6 +4,8 @@
 
 Le Web public continue à utiliser DEV. Une lecture après la qualification confirme 443 fiches sportives consultables, 84 sémantiques numériques existantes, zéro fiche V23 ouverte aux sélections et l’absence des deux migrations #68. La qualification a eu lieu sur PostgreSQL 17.12 local, par socket Unix, avec des profils synthétiques et des transactions annulées.
 
+**Recette DEV du 15 décembre 2026.** Le périmètre intermédiaire a été installé sous les versions `20261215084139`, `20261215084144` et `20261215084149`. Le contrôle DEV confirme 26 contrats ajoutés, 360 exercices encore sélectionnables sur les deux autorités historiques et aucune ouverture V23. Le candidat `c45143e` reste en réserve pour Mon matériel V2. Une sauvegarde de quantité depuis l’ancien client a été confirmée en copie isolée sans être reprise par le moteur V2 après la première sauvegarde V2 du lieu. Les quatre arbitrages `EX515`, `GYM022`, `GYM008` et `EX530` restent ouverts. [Suivi #68](https://github.com/ugosansh6/ucoach-mobile/issues/68)
+
 ## Charges et progression
 
 | Cas | Résultat observé |
@@ -13,7 +15,7 @@ Le Web public continue à utiliser DEV. Une lecture après la qualification conf
 | Barre EX487 | Une disponibilité discrète déclarée renvoie 60 kg pour un plafond de 65 kg lorsque 65 kg manque à la liste. Depuis 60 kg, le premier palier disponible de la fixture est 75 kg. Une autre fixture confirme 150 kg pour une capacité de 150 kg et une disponibilité régulière jusqu’à 200 kg. |
 | Résistance élastique ou assistance | Les 12 profils élastiques gardent leur progression qualitative, y compris le sens inversé de l’assistance. Le contrepoids des machines conserve son champ et la valeur 0 kg. |
 
-C4 et le prochain palier des programmes utilisent la même sélection des charges déclarées. La correction agrège les configurations identiques. Une intersection entre réglages de deux plages différentes reste à qualifier. Les plages historiques déclarées gardent leur provenance. Le calcul du stock de disques, son affectation à plusieurs barres et l’inventaire par lieu relèvent des lots suivants. [Résolveur commun](../../../supabase/migrations/20261214155025_ticket68_realizable_inventory_loads.sql)
+C4 et le prochain palier des programmes utilisent la même sélection des charges déclarées. La correction agrège les configurations identiques. Une intersection entre réglages de deux plages différentes reste à qualifier. Les plages historiques déclarées gardent leur provenance. Le calcul du stock de disques, son affectation à plusieurs barres et l’inventaire par lieu relèvent des lots suivants. [Résolveur commun](../../../supabase/migrations/20261215084144_ticket68_realizable_inventory_loads.sql)
 
 ## Qualification des 56 historiques
 
@@ -23,7 +25,7 @@ Les nouveaux contrats n’alimentent pas encore le prochain palier automatique d
 
 **Les 30 autres décisions sont préparées par ID.** Les 22 appareils ou poulies, trois Smith et trois traîneaux ont besoin de la configuration réelle pour identifier la charge affichée, ajoutée ou effective. Deux exercices demandent une clarification du geste ou du lest facultatif. `GYM008` conserve sa fiche historique et son minimum d’un haltère. `EX530` conserve sa version au poids du corps et son suivi existant. Les mesures d’une poulie, d’une Smith, d’un traîneau ou de deux machines de configurations différentes restent indépendantes.
 
-[Les 56 décisions individuelles](contrats-historiques-56.csv) · [Migration historique](../../../supabase/migrations/20261214155410_ticket68_qualify_historic_load_contracts.sql) · [Matrice complète des 443 exercices](matrice-qualification-443.csv)
+[Les 56 décisions individuelles](contrats-historiques-56.csv) · [Migration historique](../../../supabase/migrations/20261215084149_ticket68_qualify_historic_load_contracts.sql) · [Matrice complète des 443 exercices](matrice-qualification-443.csv)
 
 ## Préparation des 83 V23
 
