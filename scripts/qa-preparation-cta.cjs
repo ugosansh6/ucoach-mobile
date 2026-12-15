@@ -159,3 +159,15 @@ assert.match(prep,/pathname:'\/profile\/equipment',params:\{returnTo:'\/workout\
 assert.match(prep,/>Ajouter du matériel<\/Text>/);
 assert.doesNotMatch(prep,/equipmentDot/);
 console.log('PASS shared equipment categories, two columns, borderless selection and visible add button');
+
+assert.match(prep,/equipmentSummaryCount:\{fontFamily:MANROPE.medium,fontSize:14,lineHeight:20/);
+assert.match(prep,/equipmentSummaryTitle:\{fontFamily:MANROPE.bold,fontSize:16,lineHeight:22/);
+assert.match(prep,/equipmentQuickText:\{fontFamily:MANROPE.semiBold,fontSize:15,lineHeight:20/);
+assert.match(prep,/equipmentCategoryTitle:\{fontFamily:MANROPE.bold,fontSize:14,lineHeight:20,letterSpacing:0.2,color:colors.text\}/);
+assert.match(prep,/equipmentChoiceTitle:\{fontFamily:MANROPE.semiBold,fontSize:15,lineHeight:20,color:colors.textSecondary,textAlign:'left'\}/);
+assert.match(prep,/equipmentChoiceDetail:\{marginTop:2,fontFamily:MANROPE.medium,fontSize:12,lineHeight:17/);
+assert.match(prep,/addEquipmentButtonText:\{fontFamily:MANROPE.semiBold,fontSize:15,lineHeight:20/);
+assert.match(prep,/equipmentChoice:\{[^\n]*minHeight:44/);
+assert.match(prep,/equipmentChoiceSelected:\{backgroundColor:colors.accentSoft\}/);
+assert.match(prep,/section\.items\.slice\(index\*2,index\*2\+2\)/);
+console.log('PASS readable equipment type matching location labels, flexible tile height and unchanged selection styling');
