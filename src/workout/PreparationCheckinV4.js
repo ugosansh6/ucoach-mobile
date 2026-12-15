@@ -885,8 +885,7 @@ export default function PreparationCheckinV4() {
                 <ComposerMuscleSelector values={preferredRegions} onChange={(regions) => updatePreparation(dailyRegionPatch(regions))}
                   regionToggle={toggleDailyRegion} readOnly={Boolean(todayComposer)} showExtendedMuscles={!todayComposer}
                   colors={colors} fontFamilies={{ ...MANROPE, medium: MANROPE.semiBold }} use3D character={mannequinCharacter} isDark={isDark} stacked />
-                {!todayComposer && preferredRegions.includes('Upper') && preferredRegions.includes('Lower')
-                  ? <Text style={styles.focusHelp}>UGEROD préparera une séance corps entier.</Text> : null}
+
               </View>:null}
               {i===5?<View style={styles.stepContent}>
                 <Text style={styles.focusHelp}>Avant de commencer. Une douleur ou une gêne particulière aujourd’hui ?</Text>
