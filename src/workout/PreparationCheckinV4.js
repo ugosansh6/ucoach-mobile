@@ -282,6 +282,7 @@ export default function PreparationCheckinV4() {
   const [nav,setNav]=useState(initialCheckinNav);
   const [replacingExisting,setReplacingExisting]=useState(false);
   const sectionLayouts=useRef({});
+  const checkinY=useRef(null);
   const scrollTarget=useRef(null);
   const navRef=useRef(nav);
   navRef.current=nav;
@@ -502,15 +503,17 @@ export default function PreparationCheckinV4() {
   }, []));
 
   function revealCheckinStep(index,required=false){
+    if(index!==navRef.current.active)delete sectionLayouts.current[index];
     scrollTarget.current=index;
     setNav(old=>required?gotoRequiredCheckinStep(old,index):openCheckinStep(old,index));
+    if(index===navRef.current.active)requestAnimationFrame(scrollToActiveCheckin);
   }
 
   function scrollToActiveCheckin(){
     const index=scrollTarget.current;
-    if(index==null||navRef.current.active!==index||sectionLayouts.current[index]==null)return;
+    if(index==null||navRef.current.active!==index||sectionLayouts.current[index]==null||checkinY.current==null)return;
     scrollTarget.current=null;
-    scrollRef.current?.scrollTo({y:Math.max(0,sectionLayouts.current[index]-10),animated:true});
+    scrollRef.current?.scrollTo({y:Math.max(0,checkinY.current+sectionLayouts.current[index]-10),animated:true});
   }
   useEffect(()=>{
     if(scrollTarget.current!==nav.active)return;
@@ -801,7 +804,7 @@ export default function PreparationCheckinV4() {
         {composerLoading?<View style={styles.sessionActions}><ActivityIndicator color={colors.accent}/><Text style={styles.focusHelp}>Vérification de ta séance du jour…</Text></View>:null}
         {composerSelectionRequired&&!composerLoading&&!composerReadError?<Text style={styles.focusHelp}>Choisis la séance à préparer ci-dessus.</Text>:null}
 
-        {showCheckin?<View style={styles.progressiveCheckin}>
+        {showCheckin?<View style={styles.progressiveCheckin} onLayout={event=>{checkinY.current=event.nativeEvent.layout.y;scrollToActiveCheckin();}}>
           <View style={styles.stepMeta}>
             <Text style={styles.stepMetaText}>{sectionTitles[nav.active]}</Text>
             <Text style={styles.stepMetaText}>{nav.active+1} / {CHECKIN_STEPS.length}</Text>
@@ -1063,7 +1066,7 @@ function createStyles(colors) {
     equipmentSummaryRow:{minHeight:88,flexDirection:'row',alignItems:'center',gap:12,padding:9,borderRadius:12,borderWidth:1,borderColor:colors.border,backgroundColor:colors.surface},
     equipmentPhoto:{width:72,height:72,borderRadius:8},
     equipmentSummaryTitle:{fontFamily:MANROPE.bold,fontSize:15,lineHeight:21,color:colors.text},
-    equipmentStatus:{fontFamily:MANROPE.semiBold,fontSize:12,lineHeight:17,marginTop:4},
+    equipmentStatus:{fontFamily:MANROPE.semiBold,fontSize:12,lineHeight:17,marginTop:4,color:colors.textSecondary},
     equipmentExpanded:{gap:8},
     energyRow:{flexDirection:'row',gap:8},
     energyCard:{flex:1,minHeight:76,borderWidth:1,borderColor:colors.border,borderRadius:12,backgroundColor:colors.surface,alignItems:'center',justifyContent:'center',gap:7,padding:8},
