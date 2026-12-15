@@ -429,7 +429,8 @@ export async function finalizeComposerWorkoutSession({
   const outdoorContext = normalizeEnvironment(preparation?.environmentCode) === 'OUTDOOR'
     ? composerOutdoorContext(preparation, planned.draft.outdoor_context)
     : null;
-  const useOutdoorCompiler = composerUsesOutdoorEngine(planned.draft) || outdoorContext?.running_allowed === false;
+  const useOutdoorCompiler = outdoorContext !== null &&
+    (composerUsesOutdoorEngine(planned.draft) || outdoorContext.running_allowed === false);
   let result;
   try {
     result = await runSupabaseRequestWithAuthRetry(() =>

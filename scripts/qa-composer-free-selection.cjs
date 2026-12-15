@@ -20,7 +20,7 @@ async function exerciseEditorFallback(helper, check) {
    architecture:{blocks:[{type:'SKILL',minutes:15},{type:'WARMUP',minutes:8}]},
    latestComposition,selectedItem,selectionMap,freeSelection,
    candidateMap:{SKILL:[{id:'existing-a'},{id:'existing-b'}]},
-   guidedComposer:false,composerPreferences:null,outdoorEngine:false,skillTargetPath:null,skillEngineVersion:null,
+   guidedComposer:false,composerPreferences:null,outdoorEngine:false,outdoorContext:null,skillTargetPath:null,skillEngineVersion:null,
    environmentCode:'HOME',targetRegion:'Lower',equipmentIds:[],intent:{focus:'Strength'},dateKey:'2026-12-11',
    getComposerExerciseCandidates:async({blockType})=>{
     if(catalogueUnavailable)throw Error('catalogue unavailable');
