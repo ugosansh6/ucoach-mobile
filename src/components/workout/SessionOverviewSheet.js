@@ -299,7 +299,9 @@ export default function SessionOverviewSheet({
     Number(workout?.plannedDuration ?? workout?.preparationSnapshot?.durationMinutes ?? workout?.preparationSnapshot?.duration) || null;
   const progress = blocks.length > 0 ? completedBlocks / blocks.length : 0;
   const underway=Boolean(workout?.sessionStarted||progressRecorded);
-  const segments=useMemo(()=>timeline(blocks),[blocks]);
+  const segments=useMemo(()=>timeline(blocks).map((segment,index)=>({...segment,title:blocks[index].title})),[blocks]);
+  const [selectedBlock,setSelectedBlock]=useState(null);
+  const selectedKey=blocks.some(block=>block.key===selectedBlock)?selectedBlock:null;
   const [expandedBlocks,setExpandedBlocks]=useState({});
   const [artworkViewer,setArtworkViewer]=useState(null);
   // The athlete chose the Composer WOD; reveal its content immediately.
@@ -359,6 +361,7 @@ export default function SessionOverviewSheet({
       setSwapError('');
       setDetailExercise(null);
       setArtworkViewer(null);
+      setSelectedBlock(null);
     }
   }, [visible]);
 
@@ -433,7 +436,10 @@ export default function SessionOverviewSheet({
           {underway?<><View style={styles.progressMeta}><Text style={styles.progressLabel}>{completedBlocks}/{blocks.length} blocs terminés</Text><Text style={styles.progressPercent}>{Math.round(progress*100)}%</Text></View><View style={styles.progressTrack}><View style={[styles.progressFill,{width:Math.round(progress*100)+'%'}]}/></View></>:null}
           <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
             <SessionOverviewHero colors={colors} environment={code} location={code==='GYM'?'Salle de sport':['HOME','BOX','OUTDOOR'].includes(code)?environmentLabel(code):null} duration={duration(plannedDuration)} regions={overviewRegions(workout)} briefing={briefing} onOpenWhy={onOpenWhy}/>
-            <SessionOverviewTimeline segments={segments} colors={colors}/>
+            <SessionOverviewTimeline segments={segments} colors={colors} selectedKey={selectedKey} onSelect={key=>{
+              setSelectedBlock(key);
+              if(key!=='wod'||wodContentVisible)setExpandedBlocks(old=>({...old,[key]:true}));
+            }}/>
             <View style={styles.whiteboard}>
               {blocks.map((block,blockIndex)=>{
                 const active=underway&&blockIndex===activeBlockIndex&&!block.done;
@@ -447,7 +453,10 @@ export default function SessionOverviewSheet({
                     {blockIndex<blocks.length-1?<View style={styles.railLine}/>:null}
                   </View>
                   <View style={styles.blockContent}>
-                    <Pressable disabled={maskedWod} accessibilityRole={maskedWod?undefined:'button'} accessibilityState={maskedWod?undefined:{expanded}} accessibilityLabel={block.title+', '+(minutes(block.duration)??'durée non renseignée')+(info?', '+info:'')} onPress={()=>setExpandedBlocks(old=>({...old,[block.key]:!expanded}))} style={styles.blockHeader}>
+                    <Pressable accessibilityRole="button" accessibilityState={maskedWod?{selected:selectedKey===block.key}:{expanded,selected:selectedKey===block.key}} accessibilityLabel={block.title+', '+(minutes(block.duration)??'durée non renseignée')+(info?', '+info:'')} onPress={()=>{
+                      setSelectedBlock(block.key);
+                      if(!maskedWod)setExpandedBlocks(old=>({...old,[block.key]:!expanded}));
+                    }} style={styles.blockHeader}>
                       <View style={styles.blockHeaderCopy}>
                         <View style={styles.blockTitleRow}>
                           <Text style={[styles.blockTitle,active&&styles.blockTitleActive]}>{block.title}</Text>

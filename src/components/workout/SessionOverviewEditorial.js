@@ -1,10 +1,10 @@
-import {useEffect,useState} from 'react';
-import {Image,Pressable,StyleSheet,Text,View} from 'react-native';
+import {useEffect,useRef,useState} from 'react';
+import {Animated,Image,Pressable,StyleSheet,Text,View} from 'react-native';
 import {Ionicons} from '@expo/vector-icons';
 import {LinearGradient} from 'expo-linear-gradient';
 import {supabase} from '../../lib/supabase';
 import {ENVIRONMENT_PHOTOS} from '../../utils/editorialPhotos';
-import {briefingText,minutes} from '../../utils/sessionOverviewPresentation';
+import {briefingText,minutes,timelineFocusStyle} from '../../utils/sessionOverviewPresentation';
 
 // Same reveal-aware RPC as the existing why sheet. No generation dependency.
 export function useOverviewBriefing({enabled,sessionId,revision}){
@@ -47,9 +47,26 @@ export function SessionOverviewHero({colors,environment,location,duration,region
  {briefing.text?<CoachExcerpt key={briefing.text} note={briefing.text} colors={colors}/>:briefing.loading?<View style={s.coachRow}><Text style={s.quote}>“</Text><Text style={[s.coachText,s.coachCopy,{color:colors.textSecondary}]}>Le coach prépare son explication…</Text></View>:briefing.failed?<Pressable onPress={briefing.retry} accessibilityRole="button" style={s.coachRow}><Text style={s.quote}>“</Text><Text style={[s.coachText,s.coachCopy,{color:colors.textSecondary}]}>Mot du coach indisponible. Réessayer</Text></Pressable>:typeof onOpenWhy==='function'?<Pressable onPress={onOpenWhy} accessibilityRole="button"><Text style={[s.coachText,{color:colors.textSecondary}]}>Pourquoi cette séance ?</Text></Pressable>:null}
  </View></View>;
 }
-export function SessionOverviewTimeline({segments,colors}){
- if(!segments.length)return null;const known=segments.some(b=>b.duration!=null);
- return <View style={s.timeline} accessibilityLabel="Répartition des durées des blocs">{segments.map((b,i)=><View key={b.key+':'+i} accessible accessibilityLabel={b.key+' · '+(minutes(b.duration)??'durée non renseignée')} style={[s.segment,{backgroundColor:b.color},known?(b.duration==null?{width:8,backgroundColor:colors.borderStrong??colors.border}:{flex:b.duration}):{flex:1}]}/>)}</View>;
+function TimelineSegment({segment,selectedKey,known,colors,onSelect}){
+ const target=timelineFocusStyle(segment.key,selectedKey);
+ const height=useRef(new Animated.Value(target.height)).current;
+ const opacity=useRef(new Animated.Value(target.opacity)).current;
+ useEffect(()=>{
+  const transition=Animated.parallel([
+   Animated.timing(height,{toValue:target.height,duration:150,useNativeDriver:false}),
+   Animated.timing(opacity,{toValue:target.opacity,duration:150,useNativeDriver:false}),
+  ]);
+  transition.start();return ()=>transition.stop();
+ },[height,opacity,target.height,target.opacity]);
+ const width=known?(segment.duration==null?{width:8}:{flex:segment.duration}):{flex:1};
+ return <Pressable accessibilityRole="button" accessibilityState={{selected:segment.key===selectedKey}} accessibilityLabel={segment.title+' · '+(minutes(segment.duration)??'durée non renseignée')} onPress={()=>onSelect(segment.key)} hitSlop={{top:10,bottom:10,left:0,right:0}} style={[s.segmentTouch,width]}>
+  <Animated.View pointerEvents="none" style={[s.segment,{height,opacity,backgroundColor:known&&segment.duration==null?(colors.borderStrong??colors.border):segment.color}]}/>
+ </Pressable>;
+}
+export function SessionOverviewTimeline({segments,colors,selectedKey,onSelect}){
+ if(!segments.length)return null;
+ const known=segments.some(b=>b.duration!=null);
+ return <View style={s.timeline} accessibilityLabel="Répartition des durées des blocs">{segments.map((b,i)=><TimelineSegment key={b.key+':'+i} segment={b} known={known} colors={colors} selectedKey={selectedKey} onSelect={onSelect}/>)}</View>;
 }
 const s=StyleSheet.create({
  hero:{position:'relative',overflow:'hidden',borderRadius:16,borderWidth:1,minHeight:116},
@@ -62,5 +79,5 @@ const s=StyleSheet.create({
  quote:{fontFamily:'Manrope_800ExtraBold',fontSize:64,lineHeight:64,color:'#FF6B19',marginTop:-9,marginBottom:-19,includeFontPadding:false},
  coachCopy:{flex:1,minWidth:0,position:'relative'},coachText:{fontFamily:'Manrope_600SemiBold',fontSize:14,lineHeight:21},
  measure:{position:'absolute',top:0,left:0,right:0,opacity:0},chevron:{width:18,alignSelf:'center',alignItems:'center'},
- timeline:{flexDirection:'row',gap:3,height:9,marginTop:16,marginBottom:19},segment:{minWidth:3,borderRadius:3}
+ timeline:{flexDirection:'row',gap:3,height:20,alignItems:'center',marginTop:11,marginBottom:13},segmentTouch:{height:20,minWidth:3,justifyContent:'center'},segment:{width:'100%',borderRadius:3}
 });

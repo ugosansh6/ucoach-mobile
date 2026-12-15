@@ -14,3 +14,6 @@ export function summary(b,masked){if(masked)return 'À découvrir pendant la sé
 export function dose(e,key){const text=typeof e?.prescription==='string'?e.prescription.trim():'';if(!text||!['skill','strength','gym','street_gym'].includes(key)||/repos|récup|rest|recovery/i.test(text))return text;const p=e.prescriptionJson??e.prescription_json??{};const r=p.rest_between_sets_seconds??p.rest_seconds;if(r==null||r===''||!Number.isFinite(Number(r))||Number(r)<0||Number(p.sets)===1)return text;return text+' · Repos '+Number(r)+' s'}
 export function briefingText(data){const t=typeof data?.briefing?.text==='string'&&data.briefing.text.trim()?data.briefing.text:data?.briefing_text;return typeof t==='string'?t.trim():''}
 export function defaultOpen(b,masked,underway,active){return !masked&&(underway?active&&!b.done:['skill','strength','gym','street_gym','wod'].includes(b.key))}
+
+// Visual focus is independent of progress and of the reveal contract.
+export function timelineFocusStyle(key,selectedKey){return {height:key===selectedKey?14:8,opacity:selectedKey&&key!==selectedKey?0.34:1}}
