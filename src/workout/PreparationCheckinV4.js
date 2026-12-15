@@ -299,7 +299,7 @@ export default function PreparationCheckinV4() {
   const hydratedComposerDateRef = useRef(null);
   const painScreenOpenedRef = useRef(null);
   const scrollRef = useRef(null);
-  const sectionTitles=['Durée','Lieu','Mon matériel','Ton énergie','Tes zones musculaires','Ton état physique'];
+  const sectionTitles=['Durée','Lieu','Mon matériel','Mon énergie','Mes zones musculaires','Mon état physique'];
   const preparationRef = useRef(preparation);
   const equipmentRequestRef = useRef(0);
   const equipmentAccountRef = useRef(null);
@@ -747,7 +747,6 @@ export default function PreparationCheckinV4() {
           <Image source={brandIcon} style={styles.brandIcon} resizeMode="contain" />
         </View>
 
-        <Text style={styles.intro}>Prépare ton entraînement du jour.</Text>
         {todayComposers.length>1&&!composerReadError?<View style={styles.composerSavedCard}>
           <Text style={styles.composerSavedKicker}>TES SÉANCES DU JOUR</Text>
           {todayComposers.map((item,index)=><Pressable key={item.planItemId} accessibilityRole="button"
@@ -805,15 +804,14 @@ export default function PreparationCheckinV4() {
         {composerSelectionRequired&&!composerLoading&&!composerReadError?<Text style={styles.focusHelp}>Choisis la séance à préparer ci-dessus.</Text>:null}
 
         {showCheckin?<View style={styles.progressiveCheckin} onLayout={event=>{checkinY.current=event.nativeEvent.layout.y;scrollToActiveCheckin();}}>
-          <View style={styles.stepMeta}>
-            <Text style={styles.stepMetaText}>{sectionTitles[nav.active]}</Text>
-            <Text style={styles.stepMetaText}>{nav.active+1} / {CHECKIN_STEPS.length}</Text>
-          </View>
-          <View style={styles.stepTrack}>
-            {CHECKIN_STEPS.map((key,i)=><View key={key} style={[styles.stepSegment,{backgroundColor:i===nav.active?colors.secondaryAccent:sectionCompleted(i)?colors.accent:colors.border}]}/>)}
+          <View style={styles.stepMeta} accessibilityLabel={'Étape '+(nav.active+1)+' sur '+CHECKIN_STEPS.length}>
+            <View style={styles.stepTrack}>
+              {CHECKIN_STEPS.map((key,i)=><View key={key} style={[styles.stepSegment,{backgroundColor:i===nav.active?colors.secondaryAccent:sectionCompleted(i)?colors.accent:colors.border}]}/>)}
+            </View>
+            <Text style={styles.stepMetaText}>{nav.active+1}/{CHECKIN_STEPS.length}</Text>
           </View>
 
-          {CHECKIN_STEPS.map((key,i)=><CreationProgressiveSection key={key} index={i} title={sectionTitles[i]} shortTitle={sectionTitles[i]}
+          {CHECKIN_STEPS.map((key,i)=><CreationProgressiveSection key={key} variant="daily" index={i} title={sectionTitles[i]} shortTitle={sectionTitles[i]}
             summary={i<=nav.revealed?sectionSummaries[i]:null} active={nav.active===i} completed={sectionCompleted(i)} locked={i>nav.revealed}
             onOpen={()=>revealCheckinStep(i)} onLayout={event=>{sectionLayouts.current[i]=event.nativeEvent.layout.y;scrollToActiveCheckin();}}>
             {nav.active===i?<View style={styles.stepContent}>
@@ -1043,19 +1041,11 @@ function createStyles(colors) {
     },
     dot: { color: colors.secondaryAccent },
     brandIcon: { width: 44, height: 44 },
-    intro: {
-      marginTop: 4,
-      fontFamily: MANROPE.regular,
-      fontSize: 15,
-      lineHeight: 22,
-      color: colors.textSecondary,
-    },
-
-    progressiveCheckin:{marginTop:18,gap:12},
-    stepMeta:{flexDirection:'row',justifyContent:'space-between',alignItems:'center'},
-    stepMetaText:{fontFamily:MANROPE.regular,fontSize:12,lineHeight:17,color:colors.textSecondary},
-    stepTrack:{flexDirection:'row',gap:5},
-    stepSegment:{flex:1,height:4,borderRadius:3},
+    progressiveCheckin:{marginTop:12,gap:8},
+    stepMeta:{flexDirection:'row',alignItems:'center',gap:12,marginBottom:5},
+    stepMetaText:{fontFamily:MANROPE.medium,fontSize:12,lineHeight:17,color:colors.textSecondary,flexShrink:0},
+    stepTrack:{flex:1,flexDirection:'row',gap:5},
+    stepSegment:{flex:1,height:5,borderRadius:3},
     stepContent:{gap:12},
     equipmentDot:{width:7,height:7,borderRadius:4,marginTop:4},
 

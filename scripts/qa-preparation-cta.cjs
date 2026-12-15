@@ -121,3 +121,18 @@ assert.match(prep,/showTitle=\{false\}/);
 assert.match(prep,/if \(!painConfirmedToday\) \{/);
 for(const file of ['src/workout/PreparationCheckinV4.js','src/components/creation/CreationProgressive.js','src/utils/dailyCheckinNavigation.js','src/components/routines/RoutinePresentation.js'])require('@babel/parser').parse(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),{sourceType:'module',plugins:['jsx']});
 console.log('PASS progressive daily check-in: shared routine controls, sequential confirmation, invalidation and generation gates');
+
+const progressiveVisual=fs.readFileSync(path.join(__dirname,'../src/components/creation/CreationProgressive.js'),'utf8');
+assert.match(prep,/<CreationProgressiveSection key=\{key\} variant="daily"/);
+assert.doesNotMatch(prep,/Prépare ton entraînement du jour\./);
+assert.doesNotMatch(prep,/<Text style=\{styles.stepMetaText\}>\{sectionTitles\[nav.active\]\}/);
+assert.match(prep,/\{nav.active\+1\}\/\{CHECKIN_STEPS.length\}/);
+assert.match(prep,/stepTrack:\{flex:1,/);
+assert.match(progressiveVisual,/variant='routine'/);
+assert.match(progressiveVisual,/const daily=variant==='daily'/);
+assert.match(progressiveVisual,/daily\?\{\.\.\.s.heading,fontSize:active\?28:22/);
+assert.match(progressiveVisual,/daily\?<Text style=\{\{\.\.\.s.heading,fontSize:active\?28:24/);
+assert.match(progressiveVisual,/active\?'chevron-down':completed\?'checkmark-circle-outline':'ellipse-outline'/);
+assert.match(progressiveVisual,/disabled=\{locked\}/);
+assert.match(progressiveVisual,/!daily&&completed&&!active\?c.accent/);
+console.log('PASS daily-only typography, persistent step numbers, status icons, compact progress, locked navigation retained');
