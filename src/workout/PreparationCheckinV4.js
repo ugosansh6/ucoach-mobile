@@ -33,7 +33,7 @@ import { DurationControl, PhotoChoiceGrid } from '../components/creation/Creatio
 import {CreationActionButton,CreationProgressiveSection} from '../components/creation/CreationProgressive';
 import {CHECKIN_STEPS,initialCheckinNav,openCheckinStep,advanceCheckinStep,invalidateCheckinSteps,firstIncompleteCheckinStep,gotoRequiredCheckinStep} from '../utils/dailyCheckinNavigation';
 import { ENVIRONMENT_PHOTOS, EQUIPMENT_PHOTO } from '../utils/editorialPhotos';
-import { dailyEquipmentPatch, dailyEquipmentValues, dailyEquipmentRestore, dailyEquipmentToggle, dailyEquipmentConfirmed, dailyEquipmentPreview } from '../utils/dailyEquipmentCheckin';
+import { dailyEquipmentPatch, dailyEquipmentValues, dailyEquipmentRestore, dailyEquipmentToggle, dailyEquipmentConfirmed } from '../utils/dailyEquipmentCheckin';
 import { readRememberedDailyEquipment, rememberDailyEquipment } from '../services/dailyEquipmentMemory';
 import { getAuthenticatedUserWithRetry } from '../lib/supabaseAuthRetry';
 import { getCurrentProfile } from '../services/profileService';
@@ -217,7 +217,7 @@ function EquipmentChoice({ item, selected, onPress, colors, styles, preview = fa
         selected && styles.equipmentChoiceSelected, pressed && styles.pressed]}>
       <Text style={styles.equipmentChoiceTitle}>{item.name}</Text>
       {item.detail ? <Text style={styles.equipmentChoiceDetail}>{item.detail}</Text> : null}
-      <View style={[styles.equipmentDot,{backgroundColor:selected?colors.secondaryAccent:colors.borderStrong}]} accessible={false}/>
+      {selected?<View pointerEvents="none" style={styles.equipmentDot} accessible={false}/>:null}
     </Pressable>
   );
 }
@@ -317,7 +317,6 @@ export default function PreparationCheckinV4() {
   const equipmentConfirmed = dailyEquipmentConfirmed(preparation, environmentCode, checkinDate)
     && equipmentLoadedEnvironment === environmentCode && !equipmentLoading && !equipmentError && !equipmentNeedsLogin;
   const selectedEquipmentCount = equipment.filter(name => name !== 'Poids du corps').length;
-  const equipmentPreview = dailyEquipmentPreview(equipment);
   const bodyweightSelected = equipment.length === 1 && equipment[0] === 'Poids du corps';
   const allEquipmentSelected = referenceEquipment.length > 0 &&
     referenceEquipment.every(item => equipment.includes(item.name)) && selectedEquipmentCount === referenceEquipment.length;
@@ -833,7 +832,6 @@ export default function PreparationCheckinV4() {
                   <View style={styles.flexOne}>
                     <Text style={styles.equipmentSummaryTitle}>{environmentSummary(preparation)} · {equipmentSummary}</Text>
                     <Text style={styles.focusHelp}>{selectedEquipmentCount}/{referenceEquipment.length} équipements sélectionnés</Text>
-                    {equipmentPreview?<Text style={styles.equipmentStatus}>{equipmentPreview}</Text>:null}
                   </View>
                 </View>
                 {equipmentLoading?<ActivityIndicator color={colors.accent}/>:equipmentNeedsLogin||equipmentError?
@@ -1047,7 +1045,7 @@ function createStyles(colors) {
     stepTrack:{flex:1,flexDirection:'row',gap:5},
     stepSegment:{flex:1,height:5,borderRadius:3},
     stepContent:{gap:12},
-    equipmentDot:{width:7,height:7,borderRadius:4,marginTop:4},
+    equipmentDot:{position:'absolute',top:7,right:7,width:7,height:7,borderRadius:4,backgroundColor:colors.secondaryAccent},
 
     editorialSection: { marginTop: 28, gap: 10 },
     sectionTitle: {fontFamily:'BebasNeue_400Regular',fontSize:25,lineHeight:29,color:colors.text},
@@ -1055,7 +1053,6 @@ function createStyles(colors) {
     equipmentSummaryRow:{minHeight:88,flexDirection:'row',alignItems:'center',gap:12,padding:9,borderRadius:12,borderWidth:1,borderColor:colors.border,backgroundColor:colors.surface},
     equipmentPhoto:{width:72,height:72,borderRadius:8},
     equipmentSummaryTitle:{fontFamily:MANROPE.bold,fontSize:15,lineHeight:21,color:colors.text},
-    equipmentStatus:{fontFamily:MANROPE.semiBold,fontSize:12,lineHeight:17,marginTop:4,color:colors.textSecondary},
     equipmentExpanded:{gap:8},
     energyRow:{flexDirection:'row',gap:8},
     energyCard:{flex:1,minHeight:76,borderWidth:1,borderColor:colors.border,borderRadius:12,backgroundColor:colors.surface,alignItems:'center',justifyContent:'center',gap:7,padding:8},
@@ -1251,7 +1248,7 @@ function createStyles(colors) {
     quickButtonTextSelected:{color:colors.text},
     equipmentGrid:{flexDirection:'row',gap:8},
     equipmentSpacer:{flex:1,minWidth:0},
-    equipmentChoice:{flex:1,minWidth:0,minHeight:62,paddingHorizontal:5,paddingVertical:8,borderRadius:10,borderWidth:1,borderColor:colors.border,backgroundColor:colors.surface,alignItems:'center',justifyContent:'center'},
+    equipmentChoice:{position:'relative',flex:1,minWidth:0,minHeight:62,paddingHorizontal:7,paddingTop:15,paddingBottom:8,borderRadius:10,borderWidth:1,borderColor:colors.border,backgroundColor:colors.surface,alignItems:'center',justifyContent:'center'},
     equipmentChoiceSelected:{borderColor:colors.accent,backgroundColor:colors.surface},
     equipmentChoiceTitle:{fontFamily:MANROPE.semiBold,fontSize:12,lineHeight:16,color:colors.text,textAlign:'center'},
     equipmentChoiceDetail:{marginTop:2,fontFamily:MANROPE.regular,fontSize:10,lineHeight:14,color:colors.textSecondary,textAlign:'center'},

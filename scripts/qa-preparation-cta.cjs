@@ -136,3 +136,10 @@ assert.match(progressiveVisual,/active\?'chevron-down':completed\?'checkmark-cir
 assert.match(progressiveVisual,/disabled=\{locked\}/);
 assert.match(progressiveVisual,/!daily&&completed&&!active\?c.accent/);
 console.log('PASS daily-only typography, persistent step numbers, status icons, compact progress, locked navigation retained');
+
+assert.doesNotMatch(prep,/equipmentPreview|styles\.equipmentStatus/);
+assert.match(prep,/\{selectedEquipmentCount\}\/\{referenceEquipment.length\} équipements sélectionnés/);
+assert.match(prep,/\{selected\?<View pointerEvents="none" style=\{styles.equipmentDot\} accessible=\{false\}\/>:null\}/);
+assert.match(prep,/equipmentDot:\{position:'absolute',top:7,right:7,width:7,height:7,borderRadius:4,backgroundColor:colors.secondaryAccent\}/);
+assert.match(prep,/equipmentChoiceSelected:\{borderColor:colors.accent,backgroundColor:colors.surface\}/);
+console.log('PASS compact equipment summary and selected-only corner indicator');
