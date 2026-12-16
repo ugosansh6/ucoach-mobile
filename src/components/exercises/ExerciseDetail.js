@@ -103,7 +103,7 @@ export default function ExerciseDetail({ visible=true, embedded=false, exercise,
         <Pressable accessibilityRole="button" accessibilityLabel="Fermer la fiche" onPress={onClose} style={styles.iconButton}><Ionicons name="close" size={22} color={colors.text}/></Pressable>
       </View>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
-        <ExerciseArtworkGallery key={frameKey} frames={frames} name={exercise.name} colors={colors} onVisibleFrameChange={onVisibleFrameChange} onOpen={i=>setViewer({key:frameKey,index:i})}/>
+        <ExerciseArtworkGallery key={frameKey} frames={frames} name={exercise.name} colors={colors} onVisibleFrameChange={onVisibleFrameChange} paused={enlarged} onOpen={i=>setViewer({key:frameKey,index:i})}/>
         <View style={{gap:5}}>
           {Number.isInteger(index)&&count>0?<Text style={styles.kicker}>EXERCICE {index+1}/{count}</Text>:null}
           <ExerciseName exercise={exercise} detail accessibilityRole="header" style={styles.title}/>

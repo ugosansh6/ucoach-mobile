@@ -718,11 +718,40 @@ function ugerodFrames(id) {
   return typeof id==='string' && Object.hasOwn(UGEROD_FEMALE_ARTWORK,id) ? UGEROD_FEMALE_ARTWORK[id] : null;
 }
 
+// User-approved motion demos (16 Dec 2026, #48). Pin unchanged animated bytes.
+const ANIMATION_REVISION = '29a1dc8be4b469a86e38c4b1db93e55a273e6edc';
+export const UGEROD_ANIMATED_ARTWORK = Object.freeze({
+  "EXW014": {
+    "path": "assets/exercices/EXW014/EXW014_animation.webp",
+    "poster": "assets/exercices/EXW014/EXW014_poster.webp"
+  },
+  "EX529": {
+    "path": "assets/exercices/EX529/EX529_animation.webp",
+    "poster": "assets/exercices/EX529/EX529_poster.webp"
+  },
+  "EX145": {
+    "path": "assets/exercices/EX145/EX145_animation.webp",
+    "poster": "assets/exercices/EX145/EX145_poster.webp"
+  },
+  "EX322": {
+    "path": "assets/exercices/EX322/EX322_animation.webp",
+    "poster": "assets/exercices/EX322/EX322_poster.webp"
+  },
+  "EX111": {
+    "path": "assets/exercices/EX111 American KB Swing/EX111_animation.webp"
+  },
+  "EX422": {
+    "path": "assets/exercices/EX422/EX422_animation.webp"
+  }
+});
+const animatedArtwork = id => typeof id === 'string' && Object.hasOwn(UGEROD_ANIMATED_ARTWORK,id) ? UGEROD_ANIMATED_ARTWORK[id] : null;
+const animationUri = path => ugerodUri({path,revision:ANIMATION_REVISION});
+
 function qualificationFrames(id) {
   return typeof id === 'string' && Object.hasOwn(catalogueV23, id) ? catalogueV23[id].frames : [];
 }
 
-export function exerciseArtworkPath(id, existing = null) {
+function staticExerciseArtworkPath(id, existing = null) {
   // Preserve explicit, valid catalogue images if supplied in the future.
   if (typeof existing === 'string' && /^https:\/\//i.test(existing)) return existing;
   const [qualificationFrame] = qualificationFrames(id);
@@ -730,6 +759,13 @@ export function exerciseArtworkPath(id, existing = null) {
   const own = ugerodFrames(id);
   if (own) return ugerodUri(own[0]);
   return typeof id === 'string' && Object.hasOwn(EXERCISE_ARTWORK,id) ? SOURCE + EXERCISE_ARTWORK[id] : null;
+}
+
+// List thumbnails stay still; for animation-only movements use a derived poster.
+export function exerciseArtworkPath(id, existing = null) {
+  const still = staticExerciseArtworkPath(id, existing);
+  const poster = animatedArtwork(id)?.poster;
+  return still ?? (poster ? animationUri(poster) : null);
 }
 
 // Ordered source frames, verified against the pinned manifest and Git tree.
@@ -1457,9 +1493,9 @@ const SOURCE_FRAMES = Object.freeze({
 // A related source's full movement must not replace the prescribed variant.
 const POSITION_ONLY = new Set(["EX_C03","EX412","EX430","EX450","EX470","EX562","RTN_HIGH_PLANK","EX458","EX471","EX479"]);
 const FRAME_LABELS = {start:'Départ',mid:'Intermédiaire',end:'Arrivée',hold:'Position',representative:'Position'};
-export function exerciseArtworkFrames(id, existing = null) {
-  const mapped = exerciseArtworkPath(id);
-  const effective = exerciseArtworkPath(id,existing);
+function staticExerciseArtworkFrames(id, existing = null) {
+  const mapped = staticExerciseArtworkPath(id);
+  const effective = staticExerciseArtworkPath(id,existing);
   if (!effective) return [];
   const qualification = qualificationFrames(id);
   if (qualification.length && effective === mapped) {
@@ -1472,6 +1508,21 @@ export function exerciseArtworkFrames(id, existing = null) {
   const frames = SOURCE_FRAMES[sourceId];
   if (!frames?.length) return [{key:'position',label:'Position',uri:effective}];
   return frames.map(key=>({key,label:FRAME_LABELS[key],uri:SOURCE+'images/'+sourceId+'/'+key+'.webp'}));
+}
+
+// Motion is the first gallery item. Keep the existing static resolver and its order.
+export function exerciseArtworkFrames(id, existing = null) {
+  const animation = animatedArtwork(id);
+  if (!animation) return staticExerciseArtworkFrames(id, existing);
+  const uri = animationUri(animation.path);
+  const posterUri = exerciseArtworkPath(id);
+  // An animation-only thumbnail is not a second gallery position. Explicit
+  // catalogue images other than the generated poster remain consultable.
+  const stillExisting = existing === uri || (animation.poster && existing === animationUri(animation.poster)) ? null : existing;
+  return [
+    {key:'animation',label:'Animation',uri,character:'female',posterUri},
+    ...staticExerciseArtworkFrames(id, stillExisting),
+  ];
 }
 
 // Player rows may be session instances or routine snapshots. Never match by name.

@@ -24,7 +24,7 @@ assert.equal(f.describeExerciseEquipment([makeRequirement(1,'UNKNOWN')],gearName
 assert.equal(f.describeExerciseEquipment([makeRequirement(1,'E03',0)],gearNames),null);
 console.log('PASS library back filter and translations, required equipment alternatives, quantities, optional groups and unknown data');
 const artworkSource=fs.readFileSync('src/utils/exerciseArtwork.js','utf8').replace(/^import .*$/gm,'').replaceAll('export const ','const ').replaceAll('export function ','function ');
-const artwork=new Function('catalogueV23',artworkSource+'\nreturn {EXERCISE_ARTWORK,UGEROD_FEMALE_ARTWORK,exerciseArtworkPath,exerciseArtworkFrames,playerExerciseArtworkFrames};')(catalogueV23);
+const artwork=new Function('catalogueV23',artworkSource+'\nreturn {EXERCISE_ARTWORK,UGEROD_FEMALE_ARTWORK,UGEROD_ANIMATED_ARTWORK,exerciseArtworkPath,exerciseArtworkFrames,playerExerciseArtworkFrames};')(catalogueV23);
 assert.equal(Object.keys(artwork.EXERCISE_ARTWORK).length,210);
 assert.equal(Object.keys(artwork.EXERCISE_ARTWORK).filter(id=>id.startsWith('RTN_')).length,24);
 for(const [id,value] of Object.entries(artwork.EXERCISE_ARTWORK)){assert.match(value,/^images\/[a-z0-9-]+\/(?:start|end|mid|hold)\.webp$/);if(!Object.hasOwn(artwork.UGEROD_FEMALE_ARTWORK,id))assert.ok(artwork.exerciseArtworkPath(id).endsWith(value));}
@@ -75,8 +75,9 @@ let ownCount=0;
 for(const id of ownIds){
  const frames=artwork.exerciseArtworkFrames(id,artwork.exerciseArtworkPath(id));
  assert.deepEqual(frames,artwork.playerExerciseArtworkFrames({exerciseId:id}),id);
- assert.equal(artwork.exerciseArtworkPath(id),frames[0].uri,id);
- for(const frame of frames){
+ const staticFrames=frames.filter(frame=>frame.key!=='animation');
+ assert.equal(artwork.exerciseArtworkPath(id),staticFrames[0].uri,id);
+ for(const frame of staticFrames){
   const path=decodeURIComponent(frame.uri.split(/\/[0-9a-f]{40}\//)[1]);
   assert.ok(path.startsWith('assets/exercices/'),id);
   assert.ok(fs.existsSync(path),path);
@@ -87,13 +88,42 @@ for(const id of ownIds){
  }
 }
 assert.equal(ownCount,85);
-assert.deepEqual(artwork.exerciseArtworkFrames('EX422').map(f=>f.key),['start','end']);
+assert.deepEqual(artwork.exerciseArtworkFrames('EX422').map(f=>f.key),['animation','start','end']);
 assert.deepEqual(artwork.exerciseArtworkFrames('EX559').map(f=>f.key),['start','mid','end']);
 assert.equal(artwork.exerciseArtworkFrames('EX480').length,1);
 assert.equal(artwork.exerciseArtworkFrames('EX480','https://example.com/owned.webp')[0].uri,'https://example.com/owned.webp');
 assert.equal(character({...artwork.exerciseArtworkFrames('EX480','https://example.com/owned.webp')[0],availability:'ready'}),null);
 assert.equal(artwork.playerExerciseArtworkFrames({exercise_id:null,id:'EX480'}).length,0);
-console.log('PASS UGEROD female artwork: 62 exact IDs, 85 existing assets, ordered positions and matching muscle map');
+console.log('PASS UGEROD female artwork: 62 exact IDs, 85 existing static assets, ordered positions and matching muscle map');
+
+const animatedIds=['EX111','EX145','EX322','EX422','EX529','EXW014'];
+assert.deepEqual(Object.keys(artwork.UGEROD_ANIMATED_ARTWORK).sort(),animatedIds);
+const animationBytes={"EXW014":{"sha":"45c32878945c94818a18b5ae23db623fb6fdb388","bytes":427574},"EX529":{"sha":"54b6d16060b72693aa9115f5436822fa6ba95d08","bytes":369084},"EX145":{"sha":"4ef5e83c9052cba7adf599401a020e52812d41a0","bytes":371750},"EX322":{"sha":"f7169a4aa32185add627282cc6077f09671538ea","bytes":409810},"EX111":{"sha":"f64a18351b6864fc6cd258d8c3a3301fade8266e","bytes":321634},"EX422":{"sha":"134134ffc40c558a7366963432b534e33567c573","bytes":383102}};
+for(const id of animatedIds){
+ const frames=artwork.exerciseArtworkFrames(id);
+ const animation=frames[0];
+ assert.deepEqual(frames.map(f=>f.key),['EX111','EX422'].includes(id)?['animation','start','end']:['animation'],id);
+ assert.equal(animation.label,'Animation');
+ assert.equal(animation.character,'female');
+ assert.equal(character({...animation,availability:'ready'}),'female');
+ assert.equal(animation.posterUri,artwork.exerciseArtworkPath(id),id);
+ assert.ok(fs.existsSync(decodeURIComponent(animation.posterUri.split(/\/[0-9a-f]{40}\//)[1])),id);
+ const file=fs.readFileSync(artwork.UGEROD_ANIMATED_ARTWORK[id].path);
+ const hash=require('node:crypto').createHash('sha1').update('blob '+file.length+'\0').update(file).digest('hex');
+ assert.equal(file.length,animationBytes[id].bytes,id);
+ assert.equal(hash,animationBytes[id].sha,id);
+ assert.equal(file.toString('ascii',8,12),'WEBP',id);
+ assert.equal(file.includes(Buffer.from('ANIM')),true,id);
+ assert.deepEqual(artwork.exerciseArtworkFrames(id,artwork.exerciseArtworkPath(id)),frames,id);
+ assert.deepEqual(artwork.playerExerciseArtworkFrames({exerciseId:id}),frames,id);
+ assert.deepEqual(artwork.exerciseArtworkFrames(id,'https://example.com/owned.webp').map(f=>f.key),['animation','position'],id);
+}
+const gallerySource=fs.readFileSync('src/components/exercises/ExerciseArtworkGallery.js','utf8');
+assert.match(gallerySource,/from 'expo-image'/);
+assert.match(gallerySource,/<AnimatedImage[^>]*autoplay/);
+assert.match(gallerySource,/i===index&&!paused/);
+require('@babel/parser').parse(gallerySource,{sourceType:'module',plugins:['jsx']});
+console.log('PASS six exact WebP animations, immutable original bytes, static thumbnails, animation-first gallery and preserved stills');
 
 
 // Session instance IDs, routine snapshots, and replacements must select the exact movement.

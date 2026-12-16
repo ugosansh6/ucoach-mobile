@@ -1,11 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Image as AnimatedImage } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { fontFamilies } from '../../constants/typography';
 
-// A paged, horizontally scrollable sequence of still illustrations, not a video.
+// A paged gallery: approved motion demos followed by the static positions.
 // The same component is used in the exercise card and its enlarged viewer.
-export default function ExerciseArtworkGallery({frames, name, colors, expanded=false, initialIndex=0, onOpen, onVisibleFrameChange, maxHeight=340}) {
+export default function ExerciseArtworkGallery({frames, name, colors, expanded=false, initialIndex=0, onOpen, onVisibleFrameChange, maxHeight=340, paused=false}) {
   const windowSize=useWindowDimensions();
   const fallbackWidth=Math.max(1,expanded?windowSize.width:Math.min(788,windowSize.width-32));
   const [size,setSize]=useState(null);
@@ -56,10 +57,16 @@ export default function ExerciseArtworkGallery({frames, name, colors, expanded=f
         {frames.map((frame,i)=><View key={frame.key} style={{width,height,overflow:'hidden'}}>
           {availability[frame.uri]==='unavailable'?<View style={styles.placeholder}><Ionicons name="image-outline" size={34} color={muted}/><Text style={{color:muted,fontSize:12}}>Visuel non disponible</Text><Pressable accessibilityRole="button" onPress={()=>setAvailability(v=>({...v,[frame.uri]:'pending'}))} style={styles.retry}><Text style={{color:foreground,fontSize:13}}>Réessayer</Text></Pressable></View>
           :<Pressable disabled={expanded} accessibilityRole={expanded?undefined:'button'} accessibilityLabel={expanded?undefined:'Agrandir : '+name+' · '+frame.label} onPress={()=>onOpen?.(i)} style={styles.slide}>
-            <Image source={{uri:frame.uri}} resizeMode="contain" style={styles.image}
+            {frame.key==='animation' ? (
+              i===index&&!paused ? <AnimatedImage source={{uri:frame.uri}} contentFit="contain" autoplay style={styles.image}
+                onLoad={()=>setAvailability(v=>({...v,[frame.uri]:'ready'}))}
+                onError={()=>setAvailability(v=>({...v,[frame.uri]:'unavailable'}))}
+                accessibilityLabel={'Animation de '+name}/> :
+                <Image source={{uri:frame.posterUri}} resizeMode="contain" style={styles.image} accessible={false}/>
+            ) : <Image source={{uri:frame.uri}} resizeMode="contain" style={styles.image}
               onLoad={()=>setAvailability(v=>({...v,[frame.uri]:'ready'}))}
               onError={()=>setAvailability(v=>({...v,[frame.uri]:'unavailable'}))}
-              accessibilityLabel={'Démonstration de '+name+(frames.length>1?' · '+frame.label:'')}/>
+              accessibilityLabel={'Démonstration de '+name+(frames.length>1?' · '+frame.label:'')}/>} 
             {!expanded?<View pointerEvents="none" style={styles.enlarge}><Ionicons name="expand-outline" size={18} color="#fff"/></View>:null}
           </Pressable>}
         </View>)}
@@ -67,7 +74,7 @@ export default function ExerciseArtworkGallery({frames, name, colors, expanded=f
     </View>
     {frames.length>1?<View style={styles.indicators}>
       <Text style={{color:muted,fontSize:12,fontFamily:fontFamilies.medium}}>{frames[index]?.label} · {index+1}/{frames.length}</Text>
-      <View style={styles.dots}>{frames.map((frame,i)=><Pressable key={frame.key} accessibilityRole="button" accessibilityLabel={'Afficher la position : '+frame.label} accessibilityState={{selected:i===index}} onPress={()=>goTo(i)} style={styles.dotTouch}><View style={[styles.dot,{backgroundColor:i===index?(expanded?'#fff':colors.accent):(expanded?'#63666a':colors.border),width:i===index?16:6}]}/></Pressable>)}</View>
+      <View style={styles.dots}>{frames.map((frame,i)=><Pressable key={frame.key} accessibilityRole="button" accessibilityLabel={'Afficher : '+frame.label} accessibilityState={{selected:i===index}} onPress={()=>goTo(i)} style={styles.dotTouch}><View style={[styles.dot,{backgroundColor:i===index?(expanded?'#fff':colors.accent):(expanded?'#63666a':colors.border),width:i===index?16:6}]}/></Pressable>)}</View>
     </View>:null}
   </View>;
 }

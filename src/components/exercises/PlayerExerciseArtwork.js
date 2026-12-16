@@ -22,9 +22,9 @@ function Artwork({frames,name,colors,compact,maxHeight}) {
   const close=()=>setViewer(null);
   return <>
     {compact?<Pressable accessibilityRole="button" accessibilityLabel={'Agrandir : '+name} onPress={()=>setViewer(0)} style={{width:60,height:60,flexShrink:0,borderRadius:9,overflow:'hidden',backgroundColor:colors.surfacePressed,alignItems:'center',justifyContent:'center'}}>
-      {failed?<Ionicons name="image-outline" size={20} color={colors.textMuted}/>:<Image source={{uri:frames[0].uri}} resizeMode="contain" style={{width:'100%',height:'100%'}} onError={()=>setFailed(true)} accessible={false}/>}
+      {failed?<Ionicons name="image-outline" size={20} color={colors.textMuted}/>:<Image source={{uri:frames[0].posterUri??frames[0].uri}} resizeMode="contain" style={{width:'100%',height:'100%'}} onError={()=>setFailed(true)} accessible={false}/>}
       <View pointerEvents="none" style={{position:'absolute',right:3,bottom:3,backgroundColor:'rgba(0,0,0,.65)',borderRadius:8,padding:2}}><Ionicons name="expand-outline" size={12} color="#fff"/></View>
-    </Pressable>:<ExerciseArtworkGallery frames={frames} name={name} colors={colors} maxHeight={maxHeight} onOpen={setViewer}/>}
+    </Pressable>:<ExerciseArtworkGallery frames={frames} name={name} colors={colors} maxHeight={maxHeight} paused={viewer!==null} onOpen={setViewer}/>}
     {viewer!==null?<Modal visible animationType="fade" presentationStyle="fullScreen" onRequestClose={close}>
       <SafeAreaView style={{flex:1,backgroundColor:'#101114'}}>
         <StatusBar style="light"/>

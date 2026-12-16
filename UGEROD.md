@@ -38,6 +38,8 @@ La **V2.2 est activée en DEV depuis le 9 décembre 2026 à 18:37 UTC**, avec da
 
 La **V2.3 est importée et ouverte à la consultation en DEV** : 83 nouveaux mouvements sportifs et cinq routines, 490 fiches au total. Les huit poses masculines approuvées sont rattachées à quatre fiches par identifiant stable. Le personnage de l’illustration visible continue de piloter les cartes 3D et 2D. L'ouverture de la sélection manuelle et automatique reste fermée pour les nouveautés et conditionnée aux critères FLOW-01 à 05 et à la qualification. EX633/EX673 restent sans illustration. [Bilan V2.3](docs/audits/catalogue-2026-12-06/V23-QUALIFICATION.md)
 
+**Illustrations animées — arbitrage du 16 décembre 2026.** Les WebP animés validés par Ugo s’affichent en première position dans les galeries de la fiche et du Player, suivis des illustrations statiques déjà présentes dans leur ordre d’origine. Les vignettes restent fixes ; pour les mouvements sans illustration antérieure, une miniature est extraite du premier photogramme. L’animation est lue uniquement dans la galerie active, sans effet sur la prescription, le minuteur ou la sélection des mouvements. Lot initial : EX111, EX145, EX322, EX422, EX529, EXW014 ; recette appareil et thèmes à vérifier dans [#48](https://github.com/ugosansh6/ucoach-mobile/issues/48).
+
 Les correctifs #48 de contexte matériel, de faisabilité, de remplacement et de durée par côté sont actifs en DEV. La recette intégrée et les conditions d’ouverture sont suivies séparément de la publication Web. [Convergence et recette #48](docs/audits/catalogue-2026-12-06/CAT48-RECETTE-OUVERTURE.md)
 
 ## Synthèse Mouvements — décision du 24 novembre 2026
