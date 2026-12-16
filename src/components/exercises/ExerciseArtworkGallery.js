@@ -74,7 +74,7 @@ export default function ExerciseArtworkGallery({frames, name, colors, expanded=f
     </View>
     {frames.length>1?<View style={styles.indicators}>
       <Text style={{color:muted,fontSize:12,fontFamily:fontFamilies.medium}}>{frames[index]?.label} · {index+1}/{frames.length}</Text>
-      <View style={styles.dots}>{frames.map((frame,i)=><Pressable key={frame.key} accessibilityRole="button" accessibilityLabel={'Afficher : '+frame.label} accessibilityState={{selected:i===index}} onPress={()=>goTo(i)} style={styles.dotTouch}><View style={[styles.dot,{backgroundColor:i===index?(expanded?'#fff':colors.accent):(expanded?'#63666a':colors.border),width:i===index?16:6}]}/></Pressable>)}</View>
+      <View style={styles.dots}>{frames.map((frame,i)=><Pressable key={frame.key} accessibilityRole="button" accessibilityLabel={frame.key==='animation'?'Afficher l’animation':'Afficher la position : '+frame.label} accessibilityState={{selected:i===index}} onPress={()=>goTo(i)} style={styles.dotTouch}><View style={[styles.dot,{backgroundColor:i===index?(expanded?'#fff':colors.accent):(expanded?'#63666a':colors.border),width:i===index?16:6}]}/></Pressable>)}</View>
     </View>:null}
   </View>;
 }

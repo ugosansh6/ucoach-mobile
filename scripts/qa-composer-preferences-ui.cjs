@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 'use strict';
 // Render the actual new controls with React Native Web in both existing themes.
-// Icons, static silhouettes and platform-specific WebGL host are stubs.
-// ExerciseDetail and CatalogueMuscleMap are real; SSR checks wiring, not WebGL.
+// Icons, static silhouettes, the Expo animated-image renderer and WebGL host are stubs.
+// ExerciseDetail, ExerciseArtworkGallery and CatalogueMuscleMap are real; SSR checks wiring, not actual media playback or WebGL.
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
@@ -27,6 +27,11 @@ function load(file){
     if(id.endsWith('UgerodThemeContext'))return {useUgerodTheme:()=>({colors:exerciseNameColors})};
     if(id.startsWith('.')&&id.endsWith('.json'))return require(path.resolve(path.dirname(filename),id));
     if(id==='expo-status-bar')return {StatusBar:()=>null};
+    // Expo's TypeScript/native entry point is not a Node SSR module. Keep the
+    // real gallery and record the animated renderer's source, label and autoplay.
+    if(id==='expo-image')return {Image:({source,accessibilityLabel,contentFit,autoplay})=>React.createElement('img',{
+      src:source?.uri,alt:accessibilityLabel,'data-animated-webp':autoplay?'true':'false','data-content-fit':contentFit
+    })};
     if(id.endsWith('services/exerciseService'))return {getExerciseMuscles:async()=>[],getExerciseEquipmentDetail:async()=>null};
     if(id==='@expo/vector-icons')return {Ionicons:()=>React.createElement('span',{'aria-hidden':true})};
     if(id.endsWith('AthleticMuscleMap'))return {default:()=>React.createElement('span',{'data-unchanged-silhouette':true}),__esModule:true};
@@ -90,6 +95,8 @@ console.log('PASS: '+cases+' actual-control SSR cases, both themes; icons/SVG st
 
 const Overview=load('src/components/workout/ComposerMovementOverview.js');
 const Detail=load('src/components/exercises/ExerciseDetail.js').default;
+const Gallery=load('src/components/exercises/ExerciseArtworkGallery.js').default;
+const {exerciseArtworkFrames}=load('src/utils/exerciseArtwork.js');
 for(const theme of Object.values(ugerodThemes)){
  const colors=theme.colors;
  const summary=renderToStaticMarkup(React.createElement(Overview.default,{minutes:60,environment:'Maison',intent:{focus:'Strength'},regions:['Haut du corps'],colors}));
@@ -127,8 +134,28 @@ for(const theme of Object.values(ugerodThemes)){
  assert.doesNotMatch(hipSwitch,/data-catalogue-model|data-(?:male|female)-silhouette/);
  assert.match(hipSwitch,/Afficher la position : Départ/);
  assert.match(hipSwitch,/Afficher la position : Arrivée/);
+ assert.match(hipSwitch,/Afficher l’animation/);
+ assert.match(hipSwitch,/data-animated-webp="true"/);
+ assert.match(hipSwitch,/data-content-fit="contain"/);
+ assert.match(hipSwitch,/EX422_animation\.webp/);
+ assert.match(hipSwitch,/alt="Animation de 90\/90 Hip Switch"/);
+ assert.ok(hipSwitch.indexOf('data-animated-webp="true"')<hipSwitch.indexOf('Agrandir : 90/90 Hip Switch · Départ'));
+ const animationOnly=renderToStaticMarkup(React.createElement(Detail,{exercise:{id:'EX145',name:'No-Push-up Burpee'},colors}));
+ assert.match(animationOnly,/data-animated-webp="true"/);
+ assert.match(animationOnly,/EX145_animation\.webp/);
+ assert.doesNotMatch(animationOnly,/Afficher la position :|Afficher l’animation/);
+ const galleryProps={frames:exerciseArtworkFrames('EX422'),name:'90/90 Hip Switch',colors};
+ const paused=renderToStaticMarkup(React.createElement(Gallery,{...galleryProps,paused:true}));
+ assert.doesNotMatch(paused,/data-animated-webp|EX422_animation\.webp/);
+ assert.match(paused,/EX422start\.png/);
+ const laterPosition=renderToStaticMarkup(React.createElement(Gallery,{...galleryProps,initialIndex:1}));
+ assert.doesNotMatch(laterPosition,/data-animated-webp|EX422_animation\.webp/);
+ assert.match(laterPosition,/EX422start\.png/);
+ const expandedMotion=renderToStaticMarkup(React.createElement(Gallery,{...galleryProps,expanded:true}));
+ assert.match(expandedMotion,/data-animated-webp="true"/);
+ assert.match(expandedMotion,/EX422_animation\.webp/);
 }
-console.log('PASS compact movement header, solo/mixed tabs, reusable exercise detail in both themes (SSR, not device)');
+console.log('PASS compact movement header, solo/mixed tabs, reusable exercise detail and animation/positions in both themes (SSR with media stub, not device playback)');
 
 for(const theme of Object.values(ugerodThemes)){
  const exercise={id:'EX321',name:'Band Row',instructions:'Tire avec contrôle',equipmentNames:['Élastiques']};
