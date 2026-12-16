@@ -6,7 +6,7 @@ import ExerciseArtworkGallery from '../exercises/ExerciseArtworkGallery';
 import {playerExerciseArtworkFrames} from '../../utils/exerciseArtwork';
 import {resolveExerciseNames} from '../../utils/exerciseNames';
 import {useExerciseNamePreference} from '../../contexts/ExerciseNameContext';
-import {overviewRegions,duration,minutes,timeline,summary,dose,defaultOpen,overviewTimeSummary} from '../../utils/sessionOverviewPresentation';
+import {overviewRegions,overviewEquipment,overviewCanChangeWod,duration,minutes,timeline,summary,dose,defaultOpen,overviewTimeSummary} from '../../utils/sessionOverviewPresentation';
 import {SessionOverviewHero,SessionOverviewTimeline,useOverviewBriefing} from './SessionOverviewEditorial';
 import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -24,6 +24,7 @@ import { useUgerodTheme } from '../../contexts/UgerodThemeContext';
 import { useWorkout } from '../../contexts/WorkoutContext';
 import { workoutSwapTiming } from '../../utils/workoutSwapChoices';
 import WorkoutSwapSheet from './WorkoutSwapSheet';
+import SessionFormatSheet from './SessionFormatSheet';
 import { composerSwapProtectedInstanceIds, composerCanSwapFutureWodStation } from '../../utils/composerPlayerProgress';
 import { checkpointComposerPlayerProgress } from '../../services/composerPlayerProgressService';
 import {
@@ -305,7 +306,7 @@ export default function SessionOverviewSheet({
   const [artworkViewer,setArtworkViewer]=useState(null);
   // Overview visibility is independent of the Player's reveal/start lifecycle.
   const timeSummary=overviewTimeSummary(segments,workout,plannedDuration);
-  const briefingRevision=JSON.stringify([workout?.generatedAt,blocks.map(b=>[b.key,b.duration,b.exercises.map(e=>[e.sessionExerciseId,e.exerciseId??e.id,e.prescription])])]);
+  const briefingRevision=JSON.stringify([workout?.generatedAt,workout?.format,workout?.formatVariant,blocks.map(b=>[b.key,b.duration,b.exercises.map(e=>[e.sessionExerciseId,e.exerciseId??e.id,e.prescription])])]);
   const briefing=useOverviewBriefing({enabled:visible&&lifecycleReady,sessionId:workout?.sessionId,revision:briefingRevision});
 
   const [availability, setAvailability] = useState(null);
@@ -318,8 +319,10 @@ export default function SessionOverviewSheet({
   const availabilityRequest = useRef(0);
   const [swapError, setSwapError] = useState('');
   const [detailExercise, setDetailExercise] = useState(null);
+  const [formatOpen,setFormatOpen]=useState(false);
   const recordedInstances = useMemo(() => new Set(composerSwapProtectedInstanceIds(workout)), [workout]);
 
+  const canChangeWod=visible&&lifecycleReady&&overviewCanChangeWod(workout,blocks.find(b=>b.key==='wod'),recordedInstances);
   const workoutRef = useRef(workout);
   workoutRef.current = workout;
   const refreshAvailability = useCallback(async ({ checkpoint = true } = {}) => {
@@ -355,6 +358,7 @@ export default function SessionOverviewSheet({
 
   useEffect(() => {
     if (!visible) {
+      setFormatOpen(false);
       setSwapExercise(null);
       setSwapError('');
       setDetailExercise(null);
@@ -433,7 +437,7 @@ export default function SessionOverviewSheet({
           </View>
           {underway?<><View style={styles.progressMeta}><Text style={styles.progressLabel}>{completedBlocks}/{blocks.length} blocs terminés</Text><Text style={styles.progressPercent}>{Math.round(progress*100)}%</Text></View><View style={styles.progressTrack}><View style={[styles.progressFill,{width:Math.round(progress*100)+'%'}]}/></View></>:null}
           <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-            <SessionOverviewHero colors={colors} environment={code} location={code==='GYM'?'Salle de sport':['HOME','BOX','OUTDOOR'].includes(code)?environmentLabel(code):null} duration={duration(plannedDuration)} regions={overviewRegions(workout)} briefing={briefing} onOpenWhy={onOpenWhy}/>
+            <SessionOverviewHero colors={colors} environment={code} location={code==='GYM'?'Salle de sport':['HOME','BOX','OUTDOOR'].includes(code)?environmentLabel(code):null} duration={duration(plannedDuration)} regions={overviewRegions(workout)} equipment={overviewEquipment(workout)} briefing={briefing} onOpenWhy={onOpenWhy}/>
             <SessionOverviewTimeline segments={segments} colors={colors} selectedKey={selectedKey} onSelect={key=>{
               setSelectedBlock(key);
               setExpandedBlocks(old=>({...old,[key]:true}));
@@ -470,6 +474,11 @@ export default function SessionOverviewSheet({
                         ) : null}
                       </View>
                     </Pressable>
+                    {block.key==='wod'&&canChangeWod?<Pressable accessibilityRole="button" accessibilityLabel="Modifier la mécanique du WOD" disabled={Boolean(swapBusy||busyAction||planBOpen)} onPress={()=>setFormatOpen(true)} style={styles.formatAction}>
+                      <Ionicons name="options-outline" size={17} color={colors.secondaryAccent}/>
+                      <Text style={styles.formatActionText}>Modifier la mécanique</Text>
+                      <Ionicons name="chevron-forward" size={15} color={colors.secondaryAccent}/>
+                    </Pressable>:null}
                     {expanded?<View style={styles.exerciseList}>
                       {block.exercises.map((exercise,exerciseIndex)=>{
                         const status=exerciseStatus(exercise);
@@ -522,6 +531,7 @@ export default function SessionOverviewSheet({
             <ExerciseArtworkGallery key={artworkViewer.name+':'+artworkViewer.index} frames={artworkViewer.frames} name={artworkViewer.name} colors={colors} expanded initialIndex={artworkViewer.index}/>
           </View>:null}
         </SafeAreaView>
+        {formatOpen?<SessionFormatSheet visible={visible} onClose={()=>setFormatOpen(false)}/>:null}
         <SessionPlanBPanel
           visible={planBOpen}
           canRegeneratePlanB={canRegeneratePlanB}
@@ -628,6 +638,7 @@ function createStyles(colors) {
  blockContent:{flex:1,minWidth:0},blockHeader:{minHeight:44,justifyContent:'center',paddingBottom:5},blockHeaderCopy:{flex:1,minWidth:0},blockTitleRow:{flexDirection:'row',alignItems:'center',gap:6},
  blockTitle:{flex:1,minWidth:0,fontFamily:'BebasNeue_400Regular',fontSize:25,lineHeight:29,letterSpacing:.45,color:colors.text},blockTitleActive:{color:colors.secondaryAccent},blockDuration:{fontFamily:'Manrope_700Bold',fontSize:12,color:colors.text,flexShrink:0},
  blockState:{marginTop:2,fontFamily:'Manrope_500Medium',fontSize:11,lineHeight:16,color:colors.textSecondary},blockStateActive:{color:colors.secondaryAccent},blockProtocol:{marginTop:3,fontFamily:'Manrope_600SemiBold',fontSize:11,lineHeight:16,color:colors.textSecondary},
+ formatAction:{minHeight:44,flexDirection:'row',alignItems:'center',gap:7,alignSelf:'flex-start'},formatActionText:{fontFamily:'Manrope_700Bold',fontSize:12,lineHeight:18,color:colors.secondaryAccent},
  exerciseList:{marginTop:5,gap:0},exerciseRow:{minHeight:94,flexDirection:'row',alignItems:'center',gap:8,paddingVertical:7,borderTopWidth:1,borderTopColor:colors.border},exerciseRowCurrent:{backgroundColor:colors.secondaryAccentSoft,borderRadius:8},
  artworkButton:{width:84,height:84,flexShrink:0,borderRadius:10,overflow:'hidden'},
  exerciseCopy:{flex:1,minWidth:0,minHeight:44,justifyContent:'center',paddingVertical:2},exerciseName:{fontFamily:'Manrope_700Bold',fontSize:14,lineHeight:19,color:colors.text},exerciseNameCurrent:{color:colors.secondaryAccent},
@@ -639,3 +650,4 @@ function createStyles(colors) {
  artworkOverlay:{...StyleSheet.absoluteFillObject,zIndex:20,backgroundColor:'#101114',paddingBottom:12},viewerHeader:{flexDirection:'row',alignItems:'center',paddingHorizontal:16,paddingVertical:8,gap:10},viewerTitle:{flex:1,fontFamily:'Manrope_700Bold',fontSize:17,color:'#FFFFFF'},pressed:{opacity:.78}
  });
 }
+

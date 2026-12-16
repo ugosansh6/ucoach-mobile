@@ -450,7 +450,7 @@ export function WorkoutProvider({ children }) {
     }, []);
 
   const setGeneratedWorkoutPreservingProgress =
-    useCallback((generatedWorkout) => {
+    useCallback((generatedWorkout, {resetUnstartedWodRuntime=false}={}) => {
       setWorkout((current) => {
         const sameSession =
           Boolean(current.sessionId) &&
@@ -544,7 +544,10 @@ export function WorkoutProvider({ children }) {
               generatedWorkout?.wodRevealed
             ),
           wodRuntime:
-            generatedWorkout?.composerPlayerProgress?.rebased ? generatedWorkout.wodRuntime : current.wodRuntime,
+            resetUnstartedWodRuntime && !current.wodStarted && !current.wodStartedAt &&
+              !current.wodRuntime?.started && !current.wodRuntime?.finished &&
+              !generatedWorkout?.wodStarted && !generatedWorkout?.wodRuntime?.started ? null
+              : generatedWorkout?.composerPlayerProgress?.rebased ? generatedWorkout.wodRuntime : current.wodRuntime,
           executionEvents:
             current.executionEvents,
           sessionStarted:
@@ -740,3 +743,4 @@ export function useWorkout() {
 
   return context;
 }
+

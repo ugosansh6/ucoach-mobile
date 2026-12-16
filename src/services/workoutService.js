@@ -1333,6 +1333,7 @@ function mapGeneratedWorkout(data, preparation) {
       wodBlock?.variant ??
       null,
     plannedDuration,
+    overviewEquipment: Array.isArray(preparation?.equipment) ? preparation.equipment : null,
     generatedAt:
       data?.meta?.generated_at ??
       new Date().toISOString(),
@@ -2143,6 +2144,7 @@ export async function reloadWorkoutSession({
 
   return {
     ...enriched,
+    overviewEquipment: Array.isArray(data.available_equipment) ? data.available_equipment : null,
     // Preserve only the authored transition reserve for the read-only overview.
     overviewComposerTransitionMinutes: String(enriched?.meta?.source??'').toLowerCase()==='w11_composer'
       ? overviewComposerTransitionReserve(data.planning_context_json?.composer_draft)
@@ -2564,3 +2566,4 @@ export async function completeWorkoutSession({
       analysis,
   };
 }
+

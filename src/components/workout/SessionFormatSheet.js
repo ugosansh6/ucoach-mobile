@@ -1,3 +1,4 @@
+import { hydrateEnvironmentSessionExerciseIds } from '../../services/environmentSessionRuntimeService';
 import { checkpointComposerPlayerProgress } from '../../services/composerPlayerProgressService';
 import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -49,31 +50,36 @@ export default function SessionFormatSheet({
   const [changing, setChanging] = useState(null);
   const changingRef=useRef(false);
   const [error, setError] = useState('');
+  const [pendingRefresh,setPendingRefresh]=useState(null);
+  const pendingRef=useRef(null);
+  const requestRef=useRef(0);
+  const [lockedReason,setLockedReason]=useState('');
 
   const loadOptions = useCallback(async () => {
-    if (!workout?.sessionId) return;
-
+    if (!workout?.sessionId || pendingRef.current) return;
+    const request=++requestRef.current;
     try {
       setLoading(true);
       setError('');
-      const result = await getWorkoutFormatOptions(
-        workout.sessionId
-      );
+      setOptions([]);
+      setLockedReason('');
+      const result = await getWorkoutFormatOptions(workout.sessionId);
+      if(request!==requestRef.current)return;
       setOptions(result?.options ?? []);
+      if(result?.formatLocked)setLockedReason(result?.wodStartedAt?'Le WOD a déjà commencé.':'Nombre de modifications autorisées atteint.');
     } catch (loadError) {
-      setError(
-        loadError?.message ??
-          'Impossible de charger les formats.'
-      );
+      if(request!==requestRef.current)return;
+      setError(loadError?.message ?? 'Impossible de charger les mécaniques.');
       setOptions([]);
     } finally {
-      setLoading(false);
+      if(request===requestRef.current)setLoading(false);
     }
   }, [workout?.sessionId]);
 
   useEffect(() => {
     if (!visible) return;
     loadOptions();
+    return ()=>{requestRef.current++;};
   }, [loadOptions, visible]);
 
   useEffect(() => {
@@ -81,108 +87,98 @@ export default function SessionFormatSheet({
     setOptions([]);
     setError('');
     setChanging(null);
+    setLockedReason('');
   }, [visible]);
 
+  async function refreshApplied(pending) {
+    const {result,option,sessionId,preparationSnapshot,environment}=pending;
+    const refreshed=await reloadWorkoutSession({
+      confirmComposerProgressRebase:true,sessionId,preparationSnapshot,
+    });
+    const hydrated=['GYM','OUTDOOR'].includes(environment)
+      ?await hydrateEnvironmentSessionExerciseIds(refreshed):refreshed;
+    setGeneratedWorkoutPreservingProgress({
+      ...hydrated,
+      formatChangeCount:Number(result?.format_change_count??hydrated?.formatChangeCount??0),
+      formatChangeLimit:Number(result?.format_change_limit??hydrated?.formatChangeLimit??3),
+      remainingFormatChanges:Number(result?.remaining_format_changes??hydrated?.remainingFormatChanges??0),
+      formatLocked:Boolean(result?.format_locked??hydrated?.formatLocked??false),
+    },{resetUnstartedWodRuntime:result?.mutated===true});
+    if(typeof onApplied==='function')await onApplied({result,workout:hydrated,option});
+    pendingRef.current=null;
+    setPendingRefresh(null);
+    onClose?.();
+  }
+
+  async function retryRefresh(){
+    if(changingRef.current||!pendingRef.current)return;
+    changingRef.current=true;
+    setChanging(pendingRef.current.option.option_id??pendingRef.current.option.mechanic);
+    setError('');
+    try{await refreshApplied(pendingRef.current);}
+    catch{setError('La mécanique a été modifiée, mais la séance n’a pas pu être rechargée. Réessaie.');}
+    finally{changingRef.current=false;setChanging(null);}
+  }
+
   async function selectOption(option) {
-    if (
-      !option?.selectable ||
-      option?.current ||
-      changingRef.current || changing ||
-      !workout?.sessionId
-    ) {
-      return;
-    }
+    if (!option?.selectable || option?.current || changingRef.current || changing ||
+        loading || pendingRef.current || !workout?.sessionId ||
+        workout?.sessionClosed || ['completed','abandoned'].includes(workout?.status) ||
+        workout?.wodStarted || workout?.wodStartedAt || workout?.wodRuntime?.started ||
+        workout?.wodRuntime?.finished || workout?.timedRuntimes?.wod?.started) return;
 
     try {
       changingRef.current=true;
       setChanging(option.option_id ?? option.mechanic);
       setError('');
-
       await checkpointComposerPlayerProgress(workout);
-      const result = await changeWorkoutFormat({
-        sessionId: workout.sessionId,
-        mechanic: option.mechanic,
-        variantKey: option.variant_key ?? null,
+      const result=await changeWorkoutFormat({
+        sessionId:workout.sessionId,mechanic:option.mechanic,variantKey:option.variant_key??null,
       });
-
-      const refreshed = await reloadWorkoutSession({
-        confirmComposerProgressRebase: true,
-        sessionId: workout.sessionId,
-        preparationSnapshot:
-          workout?.preparationSnapshot ?? null,
-      });
-
-      setGeneratedWorkoutPreservingProgress({
-        ...refreshed,
-        formatChangeCount: Number(
-          result?.format_change_count ??
-            refreshed?.formatChangeCount ??
-            0
-        ),
-        formatChangeLimit: Number(
-          result?.format_change_limit ??
-            refreshed?.formatChangeLimit ??
-            3
-        ),
-        formatLocked: Boolean(
-          result?.format_locked ??
-            refreshed?.formatLocked ??
-            false
-        ),
-      });
-
-      if (typeof onApplied === 'function') {
-        await onApplied({
-          result,
-          workout: refreshed,
-          option,
-        });
+      const pending={result,option,sessionId:workout.sessionId,
+        preparationSnapshot:workout?.preparationSnapshot??null,
+        environment:String(workout?.meta?.environment_code??workout?.meta?.environmentCode??workout?.preparationSnapshot?.environmentCode??'').toUpperCase()};
+      pendingRef.current=pending;setPendingRefresh(pending);
+      await refreshApplied(pending);
+    } catch(changeError) {
+      if(pendingRef.current){
+        setError('La mécanique a été modifiée, mais la séance n’a pas pu être rechargée. Réessaie.');
+      }else{
+        if(changeError?.classification==='NOT_RECOMMENDED'){
+          setOptions(current=>current.map(item=>item.option_id===option.option_id?{...item,selectable:false,compatible:false,classification:'NOT_RECOMMENDED',rejectionMessage:changeError.message}:item));
+        }else if(['LOCKED_AFTER_WOD_START','LOCKED_AFTER_FORMAT_CHANGE_LIMIT'].includes(changeError?.classification)){
+          setOptions(current=>current.map(item=>({...item,selectable:false})));
+        }
+        setError(changeError?.message??'Impossible de changer la mécanique.');
       }
-
-      onClose?.();
-    } catch (changeError) {
-      if(changeError?.classification==='NOT_RECOMMENDED'){
-        setOptions(current=>current.map(item=>item.option_id===option.option_id?{...item,selectable:false,compatible:false,classification:'NOT_RECOMMENDED',rejectionMessage:changeError.message}:item));
-      }
-      setError(
-        changeError?.message ??
-          'Impossible de changer le format.'
-      );
     } finally {
       changingRef.current=false;
       setChanging(null);
     }
   }
 
+  const preventClose=Boolean(changing||pendingRefresh);
   return (
     <Modal
       visible={Boolean(visible)}
       transparent
       animationType="slide"
-      onRequestClose={() => !changing && onClose?.()}
+      onRequestClose={() => !preventClose && onClose?.()}
     >
       <SafeAreaView style={styles.root}>
         <Pressable
           style={styles.backdrop}
-          disabled={Boolean(changing)}
+          disabled={preventClose}
           onPress={() => onClose?.()}
         />
         <View style={styles.sheet}>
           <View style={styles.handle} />
           <View style={styles.header}>
             <View style={styles.headerCopy}>
-              <Text style={styles.eyebrow}>
-                FORMAT DU WOD
-              </Text>
-              <Text style={styles.title}>
-                Choisis ta mécanique
-              </Text>
-              <Text style={styles.subtitle}>
-                UGEROD vérifie complètement la cohérence du format au moment où tu le choisis.
-              </Text>
+              <Text style={styles.title}>Mécanique du WOD</Text>
             </View>
             <Pressable
-              disabled={Boolean(changing)}
+              disabled={preventClose}
               onPress={() => onClose?.()}
               style={styles.close}
             >
@@ -198,6 +194,11 @@ export default function SessionFormatSheet({
             <Text style={styles.error}>{error}</Text>
           ) : null}
 
+          {lockedReason?<Text style={styles.subtitle}>{lockedReason}</Text>:null}
+          {error&&!loading&&!changing&&(pendingRefresh||options.length===0)?
+            <Pressable accessibilityRole="button" onPress={pendingRefresh?retryRefresh:loadOptions} style={styles.retry}>
+              <Text style={styles.retryText}>{pendingRefresh?'Recharger la séance':'Réessayer'}</Text>
+            </Pressable>:null}
           {loading ? (
             <ActivityIndicator
               color={colors.accent}
@@ -216,12 +217,14 @@ export default function SessionFormatSheet({
               const disabled =
                 !option?.selectable ||
                 option?.current ||
-                Boolean(changing);
+                Boolean(changing||pendingRefresh||loading);
 
               return (
                 <Pressable
                   key={key}
                   disabled={disabled}
+                  accessibilityRole="button"
+                  accessibilityState={{disabled,selected:Boolean(option?.current)}}
                   onPress={() => selectOption(option)}
                   style={[
                     styles.option,
@@ -255,7 +258,7 @@ export default function SessionFormatSheet({
                     <Ionicons
                       name="checkmark-circle"
                       size={20}
-                      color={colors.accent}
+                      color={colors.secondaryAccent}
                     />
                   ) : (
                     <Ionicons
@@ -292,8 +295,6 @@ function createStyles(colors) {
       paddingTop: 10,
       paddingBottom: 18,
       backgroundColor: colors.background,
-      borderWidth: 1,
-      borderColor: colors.border,
     },
     handle: {
       width: 42,
@@ -333,12 +334,8 @@ function createStyles(colors) {
     close: {
       width: 40,
       height: 40,
-      borderRadius: 20,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.border,
     },
     error: {
       marginTop: 14,
@@ -350,25 +347,20 @@ function createStyles(colors) {
     loader: {
       marginTop: 24,
     },
-    list: {
-      paddingTop: 16,
-      paddingBottom: 8,
-      gap: 9,
-    },
+    retry:{minHeight:44,justifyContent:'center'},retryText:{fontFamily:'Manrope_700Bold',fontSize:13,color:colors.secondaryAccent},
+    list: {paddingTop:10,paddingBottom:8},
     option: {
       minHeight: 68,
-      borderRadius: 16,
-      paddingHorizontal: 15,
+      paddingHorizontal: 2,
       paddingVertical: 12,
-      borderWidth: 1,
-      borderColor: colors.border,
-      backgroundColor: colors.surface,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
       flexDirection: 'row',
       alignItems: 'center',
       gap: 12,
     },
     disabled: {
-      opacity: 0.42,
+      opacity: 0.72,
     },
     optionCopy: {
       flex: 1,
@@ -388,3 +380,4 @@ function createStyles(colors) {
     },
   });
 }
+

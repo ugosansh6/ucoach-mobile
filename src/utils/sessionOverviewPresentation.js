@@ -6,6 +6,24 @@ export function overviewRegions(w={}){
  const known=[...new Set((a??[m.target_region??s.region??w?.stimulus?.target_region]).filter(x=>Object.hasOwn(labels,x)))];
  return known.includes('Full Body')?'Full Body':known.map(x=>labels[x]).join(' · ');
 }
+// The displayed inventory is the session's declared availability, not a
+// fabricated list of required equipment or the user's complete profile.
+export function overviewEquipment(w={}){
+ const values=Array.isArray(w?.overviewEquipment)?w.overviewEquipment:[];
+ const names=[...new Set(values.filter(x=>typeof x==='string').map(x=>x.trim()).filter(Boolean))];
+ const equipment=names.filter(x=>!['aucun','poids du corps'].includes(x.toLowerCase()));
+ return equipment.length?equipment.join(' · '):names.some(x=>['aucun','poids du corps'].includes(x.toLowerCase()))?'Sans matériel':'';
+}
+export function overviewCanChangeWod(workout,block,recordedInstances=new Set()){
+ return Boolean(workout?.sessionId && !workout.sessionClosed &&
+  !['completed','abandoned'].includes(workout.status) &&
+  !workout.wodStarted && !workout.wodStartedAt && !workout.wodRuntime?.started &&
+  !workout.wodRuntime?.finished && !workout.timedRuntimes?.wod?.started &&
+  !workout.formatLocked && block?.key==='wod' && block.exercises?.length &&
+  !block.done && !(workout.validatedBlocks??[]).includes('wod') &&
+  block.exercises.every(e=>!recordedInstances.has(e.sessionExerciseId) &&
+    !['completed','adapted','skipped','not_completed'].includes(e.userExecutionStatus??e.status)));
+}
 export function duration(v){return v!=null&&v!==''&&Number.isFinite(Number(v))&&Number(v)>0?Number(v):null}
 export function minutes(v){return Number.isFinite(v)&&v>=0?String(Math.round(v*100)/100).replace('.',',')+' min':null}
 const colors={unlock:'#A8B5A2',tabata:'#C4B28F',warmup:'#93A88B',skill:'#879675',strength:'#646F5E',gym:'#646F5E',street_gym:'#646F5E',conditioning:'#CB965C',wod:'#FF6B19',cardio:'#E8A15D',cooldown:'#B5BDAF'};
@@ -60,3 +78,4 @@ export function overviewTimeSummary(segments,workout,plannedDuration){
  const remaining=available!=null&&available>=training?Math.round((available-training-(transition??0))*100)/100:null;
  return {training,transition,remaining:remaining!=null&&remaining>=0?remaining:null};
 }
+

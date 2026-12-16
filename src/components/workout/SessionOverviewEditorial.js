@@ -29,13 +29,16 @@ function CoachExcerpt({note,colors}){
  </View><View style={s.chevron}>{overflow?<Ionicons name={expanded?'chevron-up':'chevron-down'} size={17} color={colors.textSecondary}/>:null}</View>
  </Pressable>;
 }
-export function SessionOverviewHero({colors,environment,location,duration,regions,briefing,onOpenWhy}){
+export function SessionOverviewHero({colors,environment,location,duration,regions,equipment,briefing,onOpenWhy}){
  const photo=ENVIRONMENT_PHOTOS[environment],bg=colors.background;
- return <View style={[s.hero,{backgroundColor:bg}]}>
+ const [equipmentExpanded,setEquipmentExpanded]=useState(false);
+ const equipmentLong=Boolean(equipment&&equipment.length>65);
+ return <View style={s.heroGroup}>
+ <View style={[s.hero,{backgroundColor:bg}]}>
  {photo?<View pointerEvents="none" accessible={false} style={s.photoLayer}>
  <Image source={photo} resizeMode="cover" style={s.photo} accessible={false}/>
- <LinearGradient colors={[bg,bg+'E8',bg+'55']} locations={[0,.55,1]} start={{x:0,y:.5}} end={{x:1,y:.5}} style={StyleSheet.absoluteFill}/>
- <LinearGradient colors={[bg+'00',bg+'BB',bg]} locations={[0,.45,1]} style={StyleSheet.absoluteFill}/>
+ <LinearGradient colors={[bg+'A8',bg+'CC',bg+'A8']} locations={[0,.5,1]} start={{x:0,y:.5}} end={{x:1,y:.5}} style={StyleSheet.absoluteFill}/>
+ <LinearGradient colors={[bg+'44',bg+'33',bg]} locations={[0,.55,1]} style={StyleSheet.absoluteFill}/>
  </View>:null}
  <View style={s.heroCopy}>
  <View style={s.metadata}>
@@ -44,6 +47,12 @@ export function SessionOverviewHero({colors,environment,location,duration,region
  {location?<Text style={[s.heroTitle,{color:colors.text}]}>{location.toUpperCase()}</Text>:null}
  </View>
  {regions?<Text style={[s.regions,{color:colors.text}]}>{regions}</Text>:null}
+ {equipment?<Pressable disabled={!equipmentLong} accessibilityRole={equipmentLong?'button':undefined} accessibilityState={equipmentLong?{expanded:equipmentExpanded}:undefined} accessibilityLabel={equipmentLong?(equipmentExpanded?'Réduire':'Afficher')+' le matériel disponible : '+equipment:undefined} onPress={()=>setEquipmentExpanded(v=>!v)} style={s.equipmentRow}>
+ <Text style={[s.equipment,{color:colors.text}]} numberOfLines={equipmentLong&&!equipmentExpanded?1:undefined}>{equipment==='Sans matériel'?equipment:'Matériel disponible : '+equipment}</Text>
+ {equipmentLong?<Ionicons name={equipmentExpanded?'chevron-up':'chevron-down'} size={15} color={colors.textSecondary}/>:null}
+ </Pressable>:null}
+ </View></View>
+ <View style={s.briefingCopy}>
  {briefing.text?<CoachExcerpt key={briefing.text} note={briefing.text} colors={colors}/>:briefing.loading?<View style={s.coachRow}><Text style={s.quote}>“</Text><Text style={[s.coachText,s.coachCopy,{color:colors.textSecondary}]}>Le coach prépare son explication…</Text></View>:briefing.failed?<Pressable onPress={briefing.retry} accessibilityRole="button" style={s.coachRow}><Text style={s.quote}>“</Text><Text style={[s.coachText,s.coachCopy,{color:colors.textSecondary}]}>Mot du coach indisponible. Réessayer</Text></Pressable>:typeof onOpenWhy==='function'?<Pressable onPress={onOpenWhy} accessibilityRole="button"><Text style={[s.coachText,{color:colors.textSecondary}]}>Pourquoi cette séance ?</Text></Pressable>:null}
  </View></View>;
 }
@@ -69,15 +78,16 @@ export function SessionOverviewTimeline({segments,colors,selectedKey,onSelect}){
  return <View style={s.timeline} accessibilityLabel="Répartition des durées des blocs">{segments.map((b,i)=><TimelineSegment key={b.key+':'+i} segment={b} known={known} colors={colors} selectedKey={selectedKey} onSelect={onSelect}/>)}</View>;
 }
 const s=StyleSheet.create({
- hero:{position:'relative',overflow:'hidden',borderRadius:16,minHeight:116},
+ heroGroup:{gap:4},hero:{position:'relative',overflow:'hidden',borderRadius:16,minHeight:108,justifyContent:'center'},
  photoLayer:{...StyleSheet.absoluteFillObject,overflow:'hidden'},photo:{width:'100%',height:'100%'},
- heroCopy:{paddingHorizontal:14,paddingVertical:13,gap:7},
- metadata:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',columnGap:11,rowGap:3},
- heroTitle:{fontFamily:'BebasNeue_400Regular',fontSize:29,lineHeight:34,letterSpacing:.6,flexShrink:1},
- metaDivider:{width:1,height:23},regions:{fontFamily:'Manrope_700Bold',fontSize:14,lineHeight:20},
+ heroCopy:{paddingHorizontal:14,paddingVertical:18,gap:5,alignItems:'center',justifyContent:'center'},briefingCopy:{paddingHorizontal:10,paddingTop:5},
+ metadata:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'center',columnGap:11,rowGap:3},
+ heroTitle:{fontFamily:'BebasNeue_400Regular',fontSize:29,lineHeight:34,letterSpacing:.6,flexShrink:1,textAlign:'center'},
+ metaDivider:{width:1,height:23},regions:{fontFamily:'Manrope_700Bold',fontSize:14,lineHeight:20,textAlign:'center'},equipmentRow:{flexDirection:'row',justifyContent:'center',alignItems:'center',gap:4,maxWidth:'100%',paddingVertical:4},equipment:{fontFamily:'Manrope_500Medium',fontSize:12,lineHeight:17,textAlign:'center',flexShrink:1},
  coachRow:{flexDirection:'row',alignItems:'flex-start',gap:7,paddingTop:2},
  quote:{fontFamily:'Manrope_800ExtraBold',fontSize:64,lineHeight:64,color:'#FF6B19',marginTop:-9,marginBottom:-19,includeFontPadding:false},
  coachCopy:{flex:1,minWidth:0,position:'relative'},coachText:{fontFamily:'Manrope_600SemiBold',fontSize:14,lineHeight:21},
  measure:{position:'absolute',top:0,left:0,right:0,opacity:0},chevron:{width:18,alignSelf:'center',alignItems:'center'},
  timeline:{flexDirection:'row',gap:3,height:20,alignItems:'center',marginTop:11,marginBottom:13},segmentTouch:{height:20,minWidth:3,justifyContent:'center'},segment:{width:'100%',borderRadius:3}
 });
+

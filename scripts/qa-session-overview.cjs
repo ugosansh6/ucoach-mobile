@@ -1,6 +1,6 @@
 const fs=require('node:fs'),assert=require('node:assert/strict');
 const model=fs.readFileSync('src/utils/sessionOverviewPresentation.js','utf8');
-const m=new Function(model.replace(/export /g,'')+';return {overviewRegions,duration,minutes,timeline,summary,dose,briefingText,defaultOpen,timelineFocusStyle,overviewTimeSummary,overviewComposerTransitionReserve}')();
+const m=new Function(model.replace(/export /g,'')+';return {overviewRegions,overviewEquipment,overviewCanChangeWod,duration,minutes,timeline,summary,dose,briefingText,defaultOpen,timelineFocusStyle,overviewTimeSummary,overviewComposerTransitionReserve}')();
 assert.equal(m.overviewRegions({meta:{target_regions:['Upper','Back','Core']}}),'Haut du corps · Dos · Abdos/gainage');
 assert.equal(m.overviewRegions({meta:{composer_preferences:{preferred_regions:[]},target_region:'Full Body'}}),'');
 assert.equal(m.overviewRegions({preparationSnapshot:{dayPreferredRegions:['Upper','Lower'],region:'Full Body'}}),'Haut du corps · Jambes');
@@ -20,6 +20,17 @@ assert.equal(m.defaultOpen({key:'strength'},false,false,false),true);
 assert.equal(m.defaultOpen({key:'warmup'},false,false,false),false);
 assert.equal(m.briefingText({briefing:{text:' vrai message '}}),'vrai message');
 assert.equal(m.briefingText({}), '');
+assert.equal(m.overviewEquipment({overviewEquipment:['Aucun']}),'Sans matériel');
+assert.equal(m.overviewEquipment({overviewEquipment:['Haltères','Haltères','Barre','Aucun']}),'Haltères · Barre');
+assert.equal(m.overviewEquipment({preparationSnapshot:{equipment:['Poids du corps']}}),'');
+const wod={key:'wod',exercises:[{sessionExerciseId:'wod-id',status:'pending'}]};
+const workout={sessionId:'fixture',status:'generated'};
+assert.equal(m.overviewCanChangeWod(workout,wod),true);
+assert.equal(m.overviewCanChangeWod({...workout,wodRevealed:true,sessionStarted:true},wod),true);
+for(const patch of [{wodStarted:true},{wodStartedAt:'started'},{wodRuntime:{started:true}},{wodRuntime:{finished:true}},{timedRuntimes:{wod:{started:true}}},{formatLocked:true},{sessionClosed:true},{status:'completed'},{validatedBlocks:['wod']}])assert.equal(m.overviewCanChangeWod({...workout,...patch},wod),false);
+assert.equal(m.overviewCanChangeWod(workout,wod,new Set(['wod-id'])),false);
+assert.equal(m.overviewCanChangeWod(workout,{...wod,key:'conditioning'}),false);
+assert.equal(m.overviewCanChangeWod(workout,{...wod,exercises:[]}),false);
 const sheet=fs.readFileSync('src/components/workout/SessionOverviewSheet.js','utf8');
 const hero=fs.readFileSync('src/components/workout/SessionOverviewEditorial.js','utf8');
 for(const code of [sheet,hero])require('@babel/parser').parse(code,{sourceType:'module',plugins:['jsx']});
@@ -80,7 +91,7 @@ const mocks={
  '../../utils/composerPlayerProgress':{composerSwapProtectedInstanceIds:()=>['done'],composerCanSwapFutureWodStation:()=>false},
  './SessionOverviewEditorial':{SessionOverviewHero:'Hero',SessionOverviewTimeline:'Timeline',useOverviewBriefing:()=>({text:''})},
  '../../services/exerciseService':{}, '../../services/workoutService':{}, '../../services/environmentSessionRuntimeService':{}, '../../services/composerPlayerProgressService':{},
- './WorkoutSwapSheet':'Swap','./SessionPlanBPanel':'PlanB','../exercises/ExerciseDetail':'Detail','../exercises/ExerciseName':'Name','../exercises/ExerciseArtwork':'Art','../exercises/ExerciseArtworkGallery':'Gallery',
+ './WorkoutSwapSheet':'Swap','./SessionFormatSheet':'FormatSheet','./SessionPlanBPanel':'PlanB','../exercises/ExerciseDetail':'Detail','../exercises/ExerciseName':'Name','../exercises/ExerciseArtwork':'Art','../exercises/ExerciseArtworkGallery':'Gallery',
 };
 const mod={exports:{}};
 new Function('require','module','exports',transformSync(sheet,{loader:'jsx',format:'cjs',jsx:'automatic'}).code)(
@@ -89,12 +100,21 @@ function elements(n){if(Array.isArray(n))return n.flatMap(elements);if(!n||typeo
 for(const mode of ['light','dark']){
  palette=themes[mode].colors; isDark=mode==='dark';
  for(const env of ['HOME','BOX','GYM','OUTDOOR']){
-  fixture={meta:{source:'c4_auto',environment_code:env,architecture:{transition_recovery_minutes:4}},plannedDuration:45,format:'AMRAP',wodRevealed:false,rawBlocks:[{block_key:'warmup',duration_minutes:6},{block_key:'wod',duration_minutes:33}],exercises:[
+  fixture={sessionId:'fixture',overviewEquipment:['Barre','Haltères'],meta:{source:'c4_auto',environment_code:env,architecture:{transition_recovery_minutes:4}},plannedDuration:45,format:'AMRAP',wodRevealed:false,rawBlocks:[{block_key:'warmup',duration_minutes:6},{block_key:'wod',duration_minutes:33}],exercises:[
    {id:'EX01',name:'Warm-up example',sessionExerciseId:'done',blockKey:'warmup',prescription:'2 × 10 reps'},
    {id:'EX02',name:'WOD example',sessionExerciseId:'pending',blockKey:'wod',prescription:'10 reps'}]};
   state=[];index=0;let closed=0;
   let all=elements(mod.exports.default({visible:true,lifecycleReady:true,onClose:()=>closed++}));
   const textNode=t=>all.find(n=>n.type==='Text'&&n.props.children===t);
+  const heroProps=all.find(n=>n.type==='Hero').props;
+  assert.equal(heroProps.equipment,'Barre · Haltères');
+  const formatButton=all.find(n=>n.type==='Pressable'&&n.props.accessibilityLabel==='Modifier la mécanique du WOD');
+  assert.ok(formatButton);formatButton.props.onPress();
+  index=0;all=elements(mod.exports.default({visible:true,lifecycleReady:true,onClose:()=>closed++}));
+  const formatSheet=all.find(n=>n.type==='FormatSheet');
+  assert.ok(formatSheet?.props.visible);formatSheet.props.onClose();
+  index=0;all=elements(mod.exports.default({visible:true,lifecycleReady:true,onClose:()=>closed++}));
+  assert.ok(!all.some(n=>n.type==='FormatSheet'));
   assert.ok(textNode('39 min'));assert.ok(textNode('Temps d’entraînement'));
   assert.ok(textNode('AMRAP'));assert.ok(textNode('WOD example'));
   assert.ok(all.some(n=>n.type==='Pressable'&&n.props.accessibilityLabel==='Remplacer WOD example'));
@@ -107,6 +127,96 @@ for(const mode of ['light','dark']){
   wodHeader.props.onPress();index=0;all=elements(mod.exports.default({visible:true,lifecycleReady:true,onClose(){}}));
   assert.ok(!textNode('WOD example'));
   assert.equal(all.find(n=>n.type==='Pressable'&&n.props.accessibilityLabel?.startsWith('WOD,')).props.accessibilityState.expanded,false);
+  // A collapsed WOD still exposes the action; a started or locked WOD never does.
+  assert.ok(all.some(n=>n.type==='Pressable'&&n.props.accessibilityLabel==='Modifier la mécanique du WOD'));
+  for(const flags of [{wodStarted:true},{wodRuntime:{started:true}},{formatLocked:true},{sessionClosed:true}]){
+   const before=fixture;fixture={...fixture,...flags};state=[];index=0;
+   all=elements(mod.exports.default({visible:true,lifecycleReady:true,onClose(){}}));
+   assert.ok(!all.some(n=>n.type==='Pressable'&&n.props.accessibilityLabel==='Modifier la mécanique du WOD'));
+   fixture=before;
+  }
  }
  console.log('PASS real overview JSX: four environments, '+mode+', WOD toggle, action and protected movement');
 }
+
+
+// Real header: photo/metadata are centered; the coach is outside the photo.
+const editorialMod={exports:{}};
+const editorialNative={...native,Image:'Image',StyleSheet:{create:x=>x,absoluteFillObject:{},absoluteFill:{}}};
+const editorialMocks={...mocks,'react-native':editorialNative,'expo-linear-gradient':{LinearGradient:'Gradient'},
+ '../../lib/supabase':{},'../../utils/editorialPhotos':{ENVIRONMENT_PHOTOS:{BOX:'photo'}}};
+new Function('require','module','exports',transformSync(hero,{loader:'jsx',format:'cjs',jsx:'automatic'}).code)(
+ name=>{assert.ok(Object.hasOwn(editorialMocks,name),name);return editorialMocks[name]},editorialMod,editorialMod.exports);
+for(const mode of ['light','dark']){
+ state=[];index=0;
+ const tree=editorialMod.exports.SessionOverviewHero({colors:themes[mode].colors,environment:'BOX',duration:45,location:'Box',regions:'Haut du corps · Dos',equipment:'Barre · Haltères',briefing:{text:'Mot réel du coach'}});
+ const nodes=elements(tree), title=nodes.find(n=>n.type==='Text'&&n.props.children==='45 MIN');
+ assert.equal(title.props.style[0].textAlign,'center');
+ assert.ok(nodes.some(n=>n.type==='Text'&&n.props.children==='Matériel disponible : Barre · Haltères'));
+ const photoHeader=tree.props.children[0];
+ assert.ok(!elements(photoHeader).some(n=>typeof n.type==='function'&&n.props.note==='Mot réel du coach'));
+ assert.ok(elements(tree.props.children[1]).some(n=>n.props.note==='Mot réel du coach'));
+}
+console.log('PASS centered metadata and independent coach, both themes');
+
+// Exercise the actual shared selector with mock Edge responses, without touching DEV sessions.
+async function testFormatSelector(){
+ const source=fs.readFileSync('src/components/workout/SessionFormatSheet.js','utf8');
+ const valid={option_id:'EMOM',mechanic:'EMOM',selectable:true,classification:'FINAL_VALIDATION_ON_SELECTION'};
+ const current={option_id:'AMRAP',mechanic:'AMRAP',current:true,selectable:false};
+ const unavailable={option_id:'FOR_TIME',mechanic:'FOR_TIME',selectable:false,classification:'PREMIUM_REQUIRED'};
+ for(const env of ['HOME','BOX','GYM','OUTDOOR']){
+  const events=[];let values=[],refs=[],effects=[],ix=0,refreshFails=false,denied=false,lock=false,closed=0;
+  let applied=null;
+  const w={sessionId:'fixture',meta:{environment_code:env},format:'AMRAP',preparationSnapshot:{equipment:['Barre']},validatedBlocks:['warmup']};
+  const React={useState(v){let pos=ix++;if(!(pos in values))values[pos]=typeof v==='function'?v():v;return [values[pos],next=>values[pos]=typeof next==='function'?next(values[pos]):next]},useRef(v){let pos=ix++;return refs[pos]??(refs[pos]={current:v})},useEffect(fn){effects.push(fn)},useCallback:fn=>fn,useMemo:fn=>fn()};
+  const fm={
+   ...mocks,react:React,'react-native':{...native,ActivityIndicator:'ActivityIndicator'},
+   '../../contexts/UgerodThemeContext':{useUgerodTheme:()=>({colors:themes.dark.colors})},
+   '../../contexts/WorkoutContext':{useWorkout:()=>({workout:w,setGeneratedWorkoutPreservingProgress:(next,flags)=>{events.push('apply');applied={next,flags}}})},
+   '../../services/composerPlayerProgressService':{checkpointComposerPlayerProgress:async()=>events.push('checkpoint')},
+   '../../services/environmentSessionRuntimeService':{hydrateEnvironmentSessionExerciseIds:async refreshed=>{events.push('hydrate');return refreshed}},
+   '../../services/sessionMutationService':{
+    getWorkoutFormatOptions:async()=>{events.push('options');return {options:[current,valid,unavailable],formatLocked:lock}},
+    changeWorkoutFormat:async args=>{events.push('mutate');assert.equal(args.sessionId,'fixture');assert.equal(args.mechanic,'EMOM');if(denied)throw Object.assign(new Error('Refus moteur'),{classification:'NOT_RECOMMENDED'});return {mutated:true,format_change_count:1,remaining_format_changes:2}},
+    reloadWorkoutSession:async args=>{events.push('reload');assert.equal(args.confirmComposerProgressRebase,true);if(refreshFails)throw Error('offline');return {...w,format:'EMOM',exercises:[]}},
+   }
+  };
+  const mod={exports:{}};
+  new Function('require','module','exports',transformSync(source,{loader:'jsx',format:'cjs',jsx:'automatic'}).code)(
+    name=>{assert.ok(Object.hasOwn(fm,name),name);return fm[name]},mod,mod.exports);
+  function render(){ix=0;effects=[];return elements(mod.exports.default({visible:true,onClose:()=>closed++}));}
+  function option(nodes,id){return nodes.find(n=>n.type==='Pressable'&&elements(n).some(t=>t.type==='Text'&&t.props.children===id));}
+  render();effects[0]();await new Promise(r=>setImmediate(r));
+  let nodes=render();
+  assert.ok(option(nodes,'AMRAP').props.disabled);
+  assert.ok(option(nodes,'FOR_TIME').props.disabled);
+  assert.equal(option(nodes,'EMOM').props.disabled,false);
+  // A refused candidate must not reload, apply, or consume a second client mutation.
+  if(env==='HOME'){
+   denied=true;await option(nodes,'EMOM').props.onPress();nodes=render();
+   assert.ok(option(nodes,'EMOM').props.disabled);assert.equal(applied,null);assert.equal(closed,0);
+   assert.deepEqual(events,['options','checkpoint','mutate']);continue;
+  }
+  // If the server commits but reload fails, retry only reload (never re-submit).
+  if(env==='OUTDOOR')refreshFails=true;
+  await option(nodes,'EMOM').props.onPress();
+  if(refreshFails){
+   assert.equal(applied,null);assert.equal(closed,0);
+   nodes=render();assert.ok(option(nodes,'EMOM').props.disabled);
+   refreshFails=false;
+   const retry=nodes.find(n=>n.type==='Pressable'&&elements(n).some(t=>t.type==='Text'&&t.props.children==='Recharger la séance'));
+   assert.ok(retry);await retry.props.onPress();
+   assert.equal(events.filter(x=>x==='mutate').length,1);
+  }
+  assert.equal(closed,1);assert.equal(applied.next.format,'EMOM');
+  assert.equal(applied.next.formatChangeCount,1);assert.equal(applied.next.remainingFormatChanges,2);
+  assert.equal(applied.flags.resetUnstartedWodRuntime,true);
+  assert.ok(events.indexOf('checkpoint')<events.indexOf('mutate'));
+  assert.ok(events.indexOf('mutate')<events.indexOf('reload'));
+  assert.ok(events.indexOf('reload')<events.indexOf('apply'));
+  assert.equal(events.includes('hydrate'),['GYM','OUTDOOR'].includes(env));
+ }
+ console.log('PASS shared format sheet: options, denial, select/checkpoint/reload, specialized hydration, retry without resubmission');
+}
+testFormatSelector().catch(error=>{console.error(error);process.exitCode=1;});
