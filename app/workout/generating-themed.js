@@ -429,7 +429,7 @@ export default function GeneratingThemedScreen() {
           </Text>
         </View>
 
-        <View style={styles.stepsCard}>
+        <View style={styles.stepsList}>
           {STEPS.map((step, index) => {
             const done = index < activeStep;
             const active = index === activeStep;
@@ -451,7 +451,7 @@ export default function GeneratingThemedScreen() {
         </View>
 
         <View style={styles.bottomArea}>
-          <View style={styles.statusCard}>
+          <View style={styles.statusRow}>
             <View style={styles.dots}>
               <View style={[styles.dot, { backgroundColor: colors.accent }]} />
               <View style={[styles.dot, { backgroundColor: isDark ? colors.text : colors.borderStrong }]} />
@@ -514,16 +514,12 @@ function createStyles(colors) {
       lineHeight: 22,
       color: colors.textSecondary,
     },
-    stepsCard: {
-      borderRadius: 18,
-      backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.border,
-      overflow: 'hidden',
+    stepsList: {
+      width: '100%',
     },
     stepRow: {
       minHeight: 62,
-      paddingHorizontal: spacing.lg,
+      paddingHorizontal: 0,
       flexDirection: 'row',
       alignItems: 'center',
       gap: spacing.md,
@@ -553,13 +549,8 @@ function createStyles(colors) {
     stepTextActive: { fontFamily: 'Manrope_700Bold', color: colors.text },
     stepTextDone: { color: colors.textSecondary },
     bottomArea: { marginTop: 'auto', paddingTop: 26 },
-    statusCard: {
+    statusRow: {
       minHeight: 48,
-      paddingHorizontal: 16,
-      borderRadius: 15,
-      borderWidth: 1,
-      borderColor: colors.border,
-      backgroundColor: colors.surfaceElevated,
       flexDirection: 'row',
       alignItems: 'center',
       gap: 12,
@@ -647,3 +638,4 @@ function createStyles(colors) {
     secondaryButtonText: { fontFamily: 'Manrope_600SemiBold', fontSize: 12, color: colors.textSecondary },
   });
 }
+

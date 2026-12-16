@@ -266,3 +266,62 @@ for(const mode of ['light','dark']){
   }
   console.log('PASS active-only questions alongside actual titles, accessible summaries, real shared component states, routine isolation and contrast: '+mode);
 }
+
+
+
+// Real generation screen: flat progress list and status, same states and behavior.
+{
+  const generating=fs.readFileSync(path.join(__dirname,'../app/workout/generating-themed.js'),'utf8');
+  assert.match(fs.readFileSync(path.join(__dirname,'../app/workout/generating.js'),'utf8'),/GeneratingThemedScreen/);
+  assert.doesNotMatch(generating,/stepsCard|statusCard/);
+  const cjs=transformSync(generating,{loader:'jsx',format:'cjs',jsx:'automatic'}).code;
+  const labels=['Analyse de tes paramètres','Temps disponible','Matériel','Forme du jour','Construction de la séance'];
+  let theme,platformLabel,env,activeStep,stateCursor=0,modeParam,nav=[];
+  const native={Image:'Image',Pressable:'Pressable',SafeAreaView:'SafeAreaView',ScrollView:'ScrollView',Text:'Text',View:'View',StyleSheet:{create:x=>x}};
+  const hooks={
+    useState(initial){const i=stateCursor++;return [i===4?activeStep:i===5?12:initial,()=>{}]},
+    useCallback:fn=>fn,useMemo:fn=>fn(),useRef:value=>({current:value}),useEffect(){},
+  };
+  const loaderMocks={
+    'react':hooks,'react/jsx-runtime':{jsx,jsxs:jsx},'react-native':native,
+    '@expo/vector-icons':{Ionicons:'Ionicons'},'expo-linear-gradient':{LinearGradient:'Gradient'},
+    'expo-router':{router:{replace:v=>nav.push(v)},useLocalSearchParams:()=>modeParam},
+    'expo-status-bar':{StatusBar:'StatusBar'},
+    '../../src/constants':{spacing:{sm:8,md:12,lg:16,xl:24},typography:{display:{fontFamily:'BebasNeue_400Regular'}}},
+    '../../src/contexts/UgerodThemeContext':{useUgerodTheme:()=>({colors:theme.colors,isDark:theme.isDark})},
+    '../../src/contexts/WorkoutContext':{useWorkout:()=>({preparation:{environmentCode:env,outdoorPlaceCode:'PARK',surfaceCode:'ROAD'},workout:{exercises:[]},setGeneratedWorkout(){},setGeneratedWorkoutPreservingProgress(){}})},
+    '../../src/services/workoutGenerationService':{},
+    '../../src/utils/playerSessionHydration':{resolveControlResumeSessionId:()=>null},
+    '../../src/utils/composerPreferences':{},
+    '../../assets/branding/ugerod-icon.png':'dark-logo','../../assets/branding/LOGO VERSION NOIR.png':'light-logo',
+  };
+  const loaderModule={exports:{}};
+  new Function('require','module','exports',cjs)(name=>{assert.ok(Object.hasOwn(loaderMocks,name),name);return loaderMocks[name]},loaderModule,loaderModule.exports);
+  for(const name of ['light','dark']){
+    theme=themes[name];
+    for(const [code,label] of [['HOME','MAISON'],['BOX','BOX'],['GYM','SALLE'],['OUTDOOR','EXTÉRIEUR']]){
+      env=code;platformLabel=label;
+      for(const fixtureMode of [{},{mode:'composer',planItemId:'fixture',date:'2026-12-16'}]){
+        modeParam=fixtureMode;
+        for(const active of [0,2,4]){
+          activeStep=active;stateCursor=0;nav=[];
+          const rendered=loaderModule.exports.default(), all=nodes(rendered);
+          const list=all.find(n=>n.type==='View'&&n.props.style?.width==='100%'&&labels.every(l=>nodes(n).some(t=>t.type==='Text'&&t.props.children===l)));
+          assert.ok(list);
+          for(const k of ['borderWidth','borderRadius','backgroundColor'])assert.equal(list.props.style[k],undefined);
+          assert.equal(nodes(list).filter(n=>n.type==='Ionicons'&&n.props.name==='checkmark').length,active);
+          const status=all.find(n=>n.type==='Text'&&Array.isArray(n.props.children)&&n.props.children.includes(platformLabel)&&n.props.children.includes(12));
+          assert.ok(status);
+          const statusRow=all.find(n=>n.type==='View'&&n.props.style?.minHeight===48&&nodes(n).includes(status));
+          assert.ok(statusRow);
+          for(const k of ['borderWidth','borderRadius','backgroundColor'])assert.equal(statusRow.props.style[k],undefined);
+          assert.ok(all.some(n=>n.type==='Gradient'));
+          const back=all.find(n=>n.type==='Pressable'&&nodes(n).some(t=>t.type==='Ionicons'&&t.props.name==='arrow-back'));
+          assert.ok(back);back.props.onPress();assert.equal(nav.length,1);
+          assert.equal(typeof nav[0]==='string'?nav[0]:nav[0].pathname,'/workout/preparation');
+        }
+      }
+    }
+  }
+  console.log('PASS borderless real generation JSX: 4 places, 2 themes, daily/Composer, 3 progress states, timer and return');
+}
