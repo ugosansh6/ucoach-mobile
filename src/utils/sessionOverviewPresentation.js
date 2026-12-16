@@ -17,3 +17,46 @@ export function defaultOpen(b,masked,underway,active){return !masked&&(underway?
 
 // Visual focus is independent of progress and of the reveal contract.
 export function timelineFocusStyle(key,selectedKey){return {height:key===selectedKey?14:8,opacity:selectedKey&&key!==selectedKey?0.34:1}}
+
+// All durations here are read-only estimates from the compiled plan, not actuals.
+function nonNegativeMinutes(value){
+ return (typeof value==='number'||typeof value==='string'&&value.trim()!=='')&&Number.isFinite(Number(value))&&Number(value)>=0?Number(value):null;
+}
+function sumKnownMinutes(values){
+ if(!values.length||values.some(v=>v==null))return null;
+ return Math.round(values.reduce((sum,v)=>sum+v,0)*100)/100;
+}
+// The authored Composer architecture reserves the difference between its own
+// estimated total and allocated blocks. Never derive this reserve from today's
+// requested slot minus compiled work (which may be intentionally underfilled).
+export function overviewComposerTransitionReserve(draft){
+ const explicit=nonNegativeMinutes(draft?.architecture?.transitionReserveMinutes??draft?.architecture?.transition_reserve_minutes);
+ if(explicit!=null)return explicit;
+ if(draft?.personal_program_version||!Array.isArray(draft?.architecture?.blocks))return null;
+ const estimate=duration(draft.estimated_minutes);
+ const allocated=sumKnownMinutes(draft.architecture.blocks.map(b=>duration(b?.minutes)));
+ return estimate!=null&&allocated!=null&&estimate>=allocated?Math.round((estimate-allocated)*100)/100:null;
+}
+
+export function overviewTimeSummary(segments,workout,plannedDuration){
+ const training=sumKnownMinutes(segments.map(segment=>duration(segment.duration)));
+ const available=duration(plannedDuration);
+ const architecture=workout?.meta?.architecture;
+ const legacy=workout?.meta?.session_architecture;
+ let transition=nonNegativeMinutes(architecture?.transition_recovery_minutes??legacy?.transition_budget_minutes);
+ if(transition==null&&String(workout?.meta?.source??'').toLowerCase()==='w11_composer'){
+  const reserve=nonNegativeMinutes(workout.overviewComposerTransitionMinutes);
+  // Compiler EMOM/HIIT remainder is explicitly outside the block duration;
+  // include it only when identified by the Composer authority.
+  const inside=(Array.isArray(workout.rawBlocks)?workout.rawBlocks:[]).filter(b=>{
+   const params=b?.mechanic_json?.parameters??{};
+   return b?.mechanic_json?.source==='W11_COMPOSER_DAY_J'&&duration(params.duration_minutes)===duration(b.duration_minutes)&&duration(b.duration_minutes)!=null;
+  }).map(b=>nonNegativeMinutes(b.mechanic_json.parameters.transition_budget_minutes)).filter(v=>v!=null);
+  if(reserve!=null||inside.length)transition=(reserve??0)+inside.reduce((sum,v)=>sum+v,0);
+ }
+ // Incomplete or stale durations never produce an invented balance.
+ if(training==null)return {training:null,transition:null,remaining:null};
+ if(transition!=null&&available!=null&&training+transition>available+0.01)return {training,transition:null,remaining:null};
+ const remaining=available!=null&&available>=training?Math.round((available-training-(transition??0))*100)/100:null;
+ return {training,transition,remaining:remaining!=null&&remaining>=0?remaining:null};
+}

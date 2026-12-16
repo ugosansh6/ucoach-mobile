@@ -31,7 +31,7 @@ function CoachExcerpt({note,colors}){
 }
 export function SessionOverviewHero({colors,environment,location,duration,regions,briefing,onOpenWhy}){
  const photo=ENVIRONMENT_PHOTOS[environment],bg=colors.background;
- return <View style={[s.hero,{backgroundColor:bg,borderColor:colors.border}]}>
+ return <View style={[s.hero,{backgroundColor:bg}]}>
  {photo?<View pointerEvents="none" accessible={false} style={s.photoLayer}>
  <Image source={photo} resizeMode="cover" style={s.photo} accessible={false}/>
  <LinearGradient colors={[bg,bg+'E8',bg+'55']} locations={[0,.55,1]} start={{x:0,y:.5}} end={{x:1,y:.5}} style={StyleSheet.absoluteFill}/>
@@ -69,7 +69,7 @@ export function SessionOverviewTimeline({segments,colors,selectedKey,onSelect}){
  return <View style={s.timeline} accessibilityLabel="Répartition des durées des blocs">{segments.map((b,i)=><TimelineSegment key={b.key+':'+i} segment={b} known={known} colors={colors} selectedKey={selectedKey} onSelect={onSelect}/>)}</View>;
 }
 const s=StyleSheet.create({
- hero:{position:'relative',overflow:'hidden',borderRadius:16,borderWidth:1,minHeight:116},
+ hero:{position:'relative',overflow:'hidden',borderRadius:16,minHeight:116},
  photoLayer:{...StyleSheet.absoluteFillObject,overflow:'hidden'},photo:{width:'100%',height:'100%'},
  heroCopy:{paddingHorizontal:14,paddingVertical:13,gap:7},
  metadata:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',columnGap:11,rowGap:3},

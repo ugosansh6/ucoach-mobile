@@ -53,6 +53,30 @@ assert.match(sheet,/<ExerciseDetail embedded/);
 assert.match(sheet,/request.current !== token \|\| !sameContext\(snapshot\)/);
 assert.match(sheet,/detailRequest.current === token && sameContext\(snapshot\)/);
 parse(sheet,{sourceType:'module',plugins:['jsx']});
+const themeSource=fs.readFileSync('src/constants/uxTheme.js','utf8');
+const themes=new Function(themeSource.replace(/export /g,'')+';return ugerodThemes;')();
+const stylesFor=new Function('StyleSheet',sheet.slice(sheet.indexOf('function createStyles(colors, isDark)'))+';return createStyles;')({create:s=>s,hairlineWidth:1,absoluteFillObject:{}});
+for(const [mode,theme] of Object.entries(themes)){
+ const styles=stylesFor(theme.colors,mode==='dark');
+ for(const key of ['current','option','sheet','filter','filterSelected']){
+  assert.equal(styles[key].borderWidth,undefined);
+  assert.equal(styles[key].borderRadius,undefined);
+ }
+ for(const key of ['current','option']){
+  assert.equal(styles[key].backgroundColor,undefined);
+  assert.equal(styles[key].borderBottomWidth,1);
+ }
+ assert.equal(styles.select.borderTopWidth,undefined);
+ assert.ok(styles.select.minHeight>=44);
+ assert.ok(styles.filter.minHeight>=44);
+ assert.equal(styles.filterSelected.borderBottomColor,theme.colors.secondaryAccent);
+ assert.equal(styles.selectText.color,mode==='dark'?theme.colors.secondaryAccent:theme.colors.text);
+ assert.equal(styles.detailRow.minHeight,64);
+}
+assert.match(sheet,/accessibilityState=\{\{ selected: activeBrowse.filter === filter \}\}/);
+assert.match(sheet,/onPress=\{loadMore\}/);
+assert.match(sheet,/undo \? renderOption\(undo\) : null/);
+console.log('PASS shared flat replacement styles in both themes; controls and selection retained');
 const detail=fs.readFileSync('src/components/exercises/ExerciseDetail.js','utf8');
 assert.match(detail,/return embedded \? \(visible \? content : null\)/);
 parse(detail,{sourceType:'module',plugins:['jsx']});
@@ -111,3 +135,36 @@ async function verifyProgressiveRequests() {
   console.log('PASS progressive alternatives, deduplication, directional search, stale responses, exact exclusions, and shared details');
 }
 Promise.all([verifyRequests(),verifyProgressiveRequests()]).catch(error => { console.error(error); process.exitCode = 1; });
+
+// Render a real Swap sheet fixture in both themes. Fiche and choice stay distinct.
+const {transformSync}=require('esbuild');
+const jsx=(type,props)=>({type,props});
+const catalogRows=new Map([['EX1',{id:'EX1',name:'Current'}],['EX2',{id:'EX2',name:'Candidate'}]]);
+let activeTheme,dark,detailCalls=0;
+const util=new Function(source.replaceAll('export function ','function ')+';return {workoutSwapChoices,workoutSwapUndo,workoutSwapBrowseChoices,workoutSwapBrowseDirections,workoutSwapBrowsePrefix};')();
+const mocks={
+ react:{useEffect(){},useMemo:fn=>fn(),useRef:v=>({current:v}),useState:v=>[v?.rows instanceof Map?{key:'EX1|EX2',rows:catalogRows}:v,()=>{}]},
+ 'react/jsx-runtime':{jsx,jsxs:jsx},'react-native':{ActivityIndicator:'ActivityIndicator',Image:'Image',Modal:'Modal',Pressable:'Pressable',SafeAreaView:'SafeAreaView',ScrollView:'ScrollView',StyleSheet:{create:s=>s,hairlineWidth:1,absoluteFillObject:{}},Text:'Text',View:'View'},
+ '@expo/vector-icons':{Ionicons:'Ionicons'},
+ '../../contexts/ExerciseNameContext':{useExerciseNamePreference:()=>({mode:'bilingual'})},'../../contexts/UgerodThemeContext':{useUgerodTheme:()=>({colors:activeTheme,isDark:dark})},
+ '../../services/workoutService':{},'../../services/exerciseService':{getExerciseById:async()=>{detailCalls++;return null}},
+ '../../utils/exerciseCatalogue':{exerciseImageUri:()=>null},'../../utils/exerciseNames':{exerciseNameEntry:()=>true},
+ '../../utils/composerFreeSelection':{},'../../utils/composerPresentation':{},'../../utils/workoutSwapChoices':util,
+ '../exercises/ExerciseName':'ExerciseName','../exercises/ExerciseDetail':'ExerciseDetail',
+};
+const mod={exports:{}};
+new Function('require','module','exports',transformSync(sheet,{loader:'jsx',format:'cjs',jsx:'automatic'}).code)(name=>{assert.ok(Object.hasOwn(mocks,name),name);return mocks[name]},mod,mod.exports);
+function elements(n){if(Array.isArray(n))return n.flatMap(elements);if(!n||typeof n!=='object'||!n.props)return [];return [n,...elements(n.props.children)]}
+for(const mode of ['light','dark']){
+ activeTheme=themes[mode].colors;dark=mode==='dark';detailCalls=0;const applied=[];
+ const fixture={visible:true,exercise:{exerciseId:'EX1',sessionExerciseId:'station',prescription:'3 × 6 reps'},availability:item({harder:option('EX2')}),onSelect:x=>applied.push(x),onClose(){}};
+ const all=elements(mod.exports.default(fixture));
+ const choose=all.find(n=>n.type==='Pressable'&&elements(n).some(t=>t.type==='Text'&&t.props.children==='Choisir cet exercice'));
+ assert.ok(choose);assert.ok(!choose.props.disabled);
+ const detail=all.find(n=>n.type==='Pressable'&&n.props.accessibilityLabel==='Voir la fiche Candidate');
+ assert.ok(detail);detail.props.onPress();assert.equal(detailCalls,1);assert.equal(applied.length,0);
+ choose.props.onPress();assert.deepEqual(applied,[{direction:'harder',exerciseId:'EX2',undo:false}]);
+ const protectedSheet=elements(mod.exports.default({...fixture,protectedTarget:true}));
+ assert.ok(!protectedSheet.some(n=>n.type==='Text'&&n.props.children==='Choisir cet exercice'));
+ console.log('PASS real Swap JSX: '+mode+', explicit selection, distinct detail, protected target');
+}

@@ -6,7 +6,7 @@ import ExerciseArtworkGallery from '../exercises/ExerciseArtworkGallery';
 import {playerExerciseArtworkFrames} from '../../utils/exerciseArtwork';
 import {resolveExerciseNames} from '../../utils/exerciseNames';
 import {useExerciseNamePreference} from '../../contexts/ExerciseNameContext';
-import {overviewRegions,duration,minutes,timeline,summary,dose,defaultOpen} from '../../utils/sessionOverviewPresentation';
+import {overviewRegions,duration,minutes,timeline,summary,dose,defaultOpen,overviewTimeSummary} from '../../utils/sessionOverviewPresentation';
 import {SessionOverviewHero,SessionOverviewTimeline,useOverviewBriefing} from './SessionOverviewEditorial';
 import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -37,7 +37,6 @@ import {
 } from '../../services/environmentSessionRuntimeService';
 
 import SessionPlanBPanel from './SessionPlanBPanel';
-import { shouldShowWodContent } from '../../utils/sessionWodVisibility';
 
 const LABELS = {
   unlock: 'Unlock',
@@ -247,7 +246,7 @@ function buildBlocks(workout) {
       source,
       title: source?.label_fr ?? source?.label ?? source?.title ?? LABELS[key] ?? key,
       duration: readDuration(source),
-      protocolLabel: conditioningProtocolLabel(source, rows),
+      protocolLabel: conditioningProtocolLabel(source, rows) ?? (key==='wod' && workout?.format && workout.format!=='WOD' ? workout.format : null),
       mixedProtocolDoses: blockMechanic(source)==='CARDIO_MIXED_INTERVALS' ? [readableDurationSeconds(blockParameters(source)?.work_seconds ?? blockParameters(source)?.machine_seconds), readableDurationSeconds(blockParameters(source)?.support_seconds)] : null,
       exercises: rows,
       done,
@@ -304,10 +303,9 @@ export default function SessionOverviewSheet({
   const selectedKey=blocks.some(block=>block.key===selectedBlock)?selectedBlock:null;
   const [expandedBlocks,setExpandedBlocks]=useState({});
   const [artworkViewer,setArtworkViewer]=useState(null);
-  // The athlete chose the Composer WOD; reveal its content immediately.
-  // Automatic WODs still require server-confirmed lifecycle reveal.
-  const wodContentVisible = shouldShowWodContent(workout, { lifecycleReady });
-  const briefingRevision=JSON.stringify([workout?.generatedAt,wodContentVisible,blocks.map(b=>[b.key,b.duration,b.exercises.map(e=>[e.sessionExerciseId,e.exerciseId??e.id,e.prescription])])]);
+  // Overview visibility is independent of the Player's reveal/start lifecycle.
+  const timeSummary=overviewTimeSummary(segments,workout,plannedDuration);
+  const briefingRevision=JSON.stringify([workout?.generatedAt,blocks.map(b=>[b.key,b.duration,b.exercises.map(e=>[e.sessionExerciseId,e.exerciseId??e.id,e.prescription])])]);
   const briefing=useOverviewBriefing({enabled:visible&&lifecycleReady,sessionId:workout?.sessionId,revision:briefingRevision});
 
   const [availability, setAvailability] = useState(null);
@@ -438,34 +436,33 @@ export default function SessionOverviewSheet({
             <SessionOverviewHero colors={colors} environment={code} location={code==='GYM'?'Salle de sport':['HOME','BOX','OUTDOOR'].includes(code)?environmentLabel(code):null} duration={duration(plannedDuration)} regions={overviewRegions(workout)} briefing={briefing} onOpenWhy={onOpenWhy}/>
             <SessionOverviewTimeline segments={segments} colors={colors} selectedKey={selectedKey} onSelect={key=>{
               setSelectedBlock(key);
-              if(key!=='wod'||wodContentVisible)setExpandedBlocks(old=>({...old,[key]:true}));
+              setExpandedBlocks(old=>({...old,[key]:true}));
             }}/>
             <View style={styles.whiteboard}>
               {blocks.map((block,blockIndex)=>{
                 const active=underway&&blockIndex===activeBlockIndex&&!block.done;
-                const maskedWod=block.key==='wod'&&!wodContentVisible;
-                const expanded=!maskedWod&&(expandedBlocks[block.key]??defaultOpen(block,maskedWod,underway,active));
-                const segment=segments[blockIndex], info=summary(block,maskedWod);
+                const expanded=expandedBlocks[block.key]??defaultOpen(block,false,underway,active);
+                const segment=segments[blockIndex], info=summary(block,false);
                 return <View key={block.key+':'+blockIndex} style={styles.block}>
                   <View style={styles.rail}>
                     <Text style={styles.railTime}>{minutes(segment?.start)??'—'}</Text>
                     <View style={[styles.railDot,{backgroundColor:segment?.color??colors.accent}]}>{underway&&block.done?<Ionicons name="checkmark" size={10} color="#FFFFFF"/>:null}</View>
-                    {blockIndex<blocks.length-1?<View style={styles.railLine}/>:null}
+                    <View style={styles.railLine}/>
                   </View>
                   <View style={styles.blockContent}>
-                    <Pressable accessibilityRole="button" accessibilityState={maskedWod?{selected:selectedKey===block.key}:{expanded,selected:selectedKey===block.key}} accessibilityLabel={block.title+', '+(minutes(block.duration)??'durée non renseignée')+(info?', '+info:'')} onPress={()=>{
+                    <Pressable accessibilityRole="button" accessibilityState={{expanded,selected:selectedKey===block.key}} accessibilityLabel={block.title+', '+(minutes(block.duration)??'durée non renseignée')+(info?', '+info:'')} onPress={()=>{
                       setSelectedBlock(block.key);
-                      if(!maskedWod)setExpandedBlocks(old=>({...old,[block.key]:!expanded}));
+                      setExpandedBlocks(old=>({...old,[block.key]:!expanded}));
                     }} style={styles.blockHeader}>
                       <View style={styles.blockHeaderCopy}>
                         <View style={styles.blockTitleRow}>
                           <Text style={[styles.blockTitle,active&&styles.blockTitleActive]}>{block.title}</Text>
                           {block.duration!=null?<Text style={styles.blockDuration}>{minutes(block.duration)}</Text>:null}
-                          <Ionicons name={maskedWod?'lock-closed-outline':expanded?'chevron-up':'chevron-down'} color={colors.textSecondary} size={19}/>
+                          <Ionicons name={expanded?'chevron-up':'chevron-down'} color={colors.textSecondary} size={19}/>
                         </View>
                         {info?<Text style={styles.blockState}>{info}</Text>:null}
-                        {underway?<Text style={[styles.blockState,active&&styles.blockStateActive]}>{block.done?'Terminé':active?'En cours':maskedWod?'À découvrir':'À venir'}</Text>:null}
-                        {block.protocolLabel && !maskedWod ? (
+                        {underway?<Text style={[styles.blockState,active&&styles.blockStateActive]}>{block.done?'Terminé':active?'En cours':'À venir'}</Text>:null}
+                        {block.protocolLabel ? (
                           <View style={{gap:3}}>
                             <Text style={styles.blockProtocol}>{block.protocolLabel}</Text>
                             {block.mixedProtocolDoses?.every(Boolean) && block.exercises.length>=2 ? block.exercises.slice(0,2).map((exercise,index)=><ExerciseName key={index} exercise={exercise} prefix={block.mixedProtocolDoses[index]+' · '} style={styles.blockProtocol}/>) : null}
@@ -473,7 +470,7 @@ export default function SessionOverviewSheet({
                         ) : null}
                       </View>
                     </Pressable>
-                    {expanded&&!maskedWod?<View style={styles.exerciseList}>
+                    {expanded?<View style={styles.exerciseList}>
                       {block.exercises.map((exercise,exerciseIndex)=>{
                         const status=exerciseStatus(exercise);
                         const cursorExerciseMatches=active&&(playerCursor?.sessionExerciseId?exercise?.sessionExerciseId===playerCursor.sessionExerciseId:Number.isFinite(Number(playerCursor?.exerciseIndex))?exerciseIndex===Number(playerCursor.exerciseIndex):false);
@@ -499,12 +496,24 @@ export default function SessionOverviewSheet({
                   </View>
                 </View>;
               })}
+              {blocks.length>0?<View style={[styles.block,styles.endBlock]}>
+                <View style={styles.rail}>
+                  <Text style={styles.railTotal}>{minutes(timeSummary.training)??'—'}</Text>
+                  <View style={styles.endDot}><Ionicons name="flag-outline" size={12} color={colors.textOnAccent}/></View>
+                </View>
+                <View style={styles.endCopy}>
+                  <Text style={styles.endTitle}>Temps d’entraînement</Text>
+                  {timeSummary.training==null?<Text style={styles.endDetail}>Durée non renseignée</Text>:null}
+                  {timeSummary.transition>0?<Text style={styles.endDetail}>+ {minutes(timeSummary.transition)} de transition</Text>:null}
+                  {timeSummary.remaining>0?<Text style={styles.endDetail}>{minutes(timeSummary.remaining)} {timeSummary.transition!=null||Number(workout?.meta?.architecture?.unallocated_available_minutes)===timeSummary.remaining?'encore disponibles':'hors blocs'}</Text>:null}
+                </View>
+              </View>:null}
             </View>
             {showPlanB?<Pressable onPress={onPlanB} accessibilityRole="button" style={({pressed})=>[styles.planBButton,pressed&&styles.pressed]}><Ionicons name="shuffle-outline" size={19} color={colors.secondaryAccent}/><Text style={styles.planBTitle}>Plan B</Text><Ionicons name="chevron-forward" size={16} color={colors.textSecondary}/></Pressable>:null}
           </ScrollView>
           <View style={styles.footer}>
             <Pressable onPress={onClose} accessibilityRole="button" style={({pressed})=>[styles.primaryButton,{backgroundColor:isDark?'#F4F5F1':'#171B17'},pressed&&styles.pressed]}>
-              <Text style={[styles.primaryButtonText,{color:isDark?'#171B17':'#FFFFFF'}]}>{lifecycleReady&&workout?.sessionStarted?'RETOURNER À MA SÉANCE':'VOIR LE PREMIER BLOC'}</Text>
+              <Text style={[styles.primaryButtonText,{color:isDark?'#171B17':'#FFFFFF'}]}>{lifecycleReady&&workout?.sessionStarted?'Retourner à ma séance':'Voir le premier bloc'}</Text>
               <Ionicons name="arrow-forward" size={19} color={isDark?'#171B17':'#FFFFFF'}/>
             </Pressable>
           </View>
@@ -615,6 +624,7 @@ function createStyles(colors) {
  scroll:{flex:1},content:{paddingHorizontal:16,paddingTop:5,paddingBottom:18},whiteboard:{gap:0},
  block:{flexDirection:'row',alignItems:'stretch',gap:9,paddingBottom:16},
  rail:{width:40,alignItems:'center',alignSelf:'stretch',gap:5,paddingTop:3},railTime:{fontFamily:'Manrope_600SemiBold',fontSize:10,lineHeight:14,color:colors.textSecondary,textAlign:'center'},railDot:{width:11,height:11,borderRadius:6,alignItems:'center',justifyContent:'center'},railLine:{width:2,flex:1,minHeight:12,marginBottom:-16,backgroundColor:colors.border},
+ endBlock:{paddingBottom:8},railTotal:{fontFamily:'Manrope_700Bold',fontSize:11,lineHeight:15,color:colors.text,textAlign:'center'},endDot:{width:18,height:18,borderRadius:9,backgroundColor:colors.accent,alignItems:'center',justifyContent:'center'},endCopy:{flex:1,minWidth:0,justifyContent:'center',gap:2},endTitle:{fontFamily:'Manrope_700Bold',fontSize:14,lineHeight:20,color:colors.text},endDetail:{fontFamily:'Manrope_500Medium',fontSize:12,lineHeight:17,color:colors.textSecondary},
  blockContent:{flex:1,minWidth:0},blockHeader:{minHeight:44,justifyContent:'center',paddingBottom:5},blockHeaderCopy:{flex:1,minWidth:0},blockTitleRow:{flexDirection:'row',alignItems:'center',gap:6},
  blockTitle:{flex:1,minWidth:0,fontFamily:'BebasNeue_400Regular',fontSize:25,lineHeight:29,letterSpacing:.45,color:colors.text},blockTitleActive:{color:colors.secondaryAccent},blockDuration:{fontFamily:'Manrope_700Bold',fontSize:12,color:colors.text,flexShrink:0},
  blockState:{marginTop:2,fontFamily:'Manrope_500Medium',fontSize:11,lineHeight:16,color:colors.textSecondary},blockStateActive:{color:colors.secondaryAccent},blockProtocol:{marginTop:3,fontFamily:'Manrope_600SemiBold',fontSize:11,lineHeight:16,color:colors.textSecondary},
@@ -625,7 +635,7 @@ function createStyles(colors) {
  moreButton:{width:40,minHeight:44,flexShrink:0,alignItems:'center',justifyContent:'center'},
  planBButton:{minHeight:44,marginTop:2,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8},planBTitle:{fontFamily:'Manrope_700Bold',fontSize:13,color:colors.textSecondary},
  footer:{paddingHorizontal:16,paddingTop:10,paddingBottom:14,borderTopWidth:1,borderTopColor:colors.border,backgroundColor:colors.background},
- primaryButton:{minHeight:54,borderRadius:16,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:10},primaryButtonText:{fontFamily:'BebasNeue_400Regular',fontSize:23,letterSpacing:.8},
+ primaryButton:{minHeight:54,borderRadius:16,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:10},primaryButtonText:{fontFamily:'Manrope_600SemiBold',fontSize:16,lineHeight:22,flexShrink:1,textAlign:'center'},
  artworkOverlay:{...StyleSheet.absoluteFillObject,zIndex:20,backgroundColor:'#101114',paddingBottom:12},viewerHeader:{flexDirection:'row',alignItems:'center',paddingHorizontal:16,paddingVertical:8,gap:10},viewerTitle:{flex:1,fontFamily:'Manrope_700Bold',fontSize:17,color:'#FFFFFF'},pressed:{opacity:.78}
  });
 }

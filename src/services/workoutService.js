@@ -1,3 +1,4 @@
+import { overviewComposerTransitionReserve } from '../utils/sessionOverviewPresentation';
 import { explicitScopedWork, hasSideMention, prescriptionScopeSuffix, executionModeLabel } from '../utils/prescriptionDisplay';
 import { supabase } from '../lib/supabase';
 import { getCurrentPrimaryGoal } from './goalsService';
@@ -2142,6 +2143,10 @@ export async function reloadWorkoutSession({
 
   return {
     ...enriched,
+    // Preserve only the authored transition reserve for the read-only overview.
+    overviewComposerTransitionMinutes: String(enriched?.meta?.source??'').toLowerCase()==='w11_composer'
+      ? overviewComposerTransitionReserve(data.planning_context_json?.composer_draft)
+      : null,
     status: data?.status ?? 'generated',
     sessionClosed: ['completed','abandoned'].includes(data?.status),
     sessionStarted:
