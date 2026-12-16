@@ -177,6 +177,7 @@ console.log('PASS readable equipment type matching location labels, flexible til
 const questionSource=prep.match(/const sectionQuestions=\[([\s\S]*?)\];/)[1];
 const questions=new Function('todayComposer','return ['+questionSource+']');
 const free=questions(null),planned=questions({});
+const titles=new Function('return ['+prep.match(/const sectionTitles=\[([\s\S]*?)\];/)[1]+']')();
 assert.deepEqual(free,[
   'Combien de temps as-tu pour t’entraîner ?',
   'Où t’entraînes-tu ?',
@@ -225,12 +226,12 @@ for(const mode of ['light','dark']){
     for(const state of [
       {active:true,completed:false,locked:false,visible:true},
       {active:true,completed:true,locked:false,visible:true},
-      {active:false,completed:false,locked:true,visible:true},
-      {active:false,completed:false,locked:false,visible:true},
+      {active:false,completed:false,locked:true,visible:false},
+      {active:false,completed:false,locked:false,visible:false},
       {active:false,completed:true,locked:false,visible:false},
     ]){
       let opened=0;
-      const rendered=Section({variant:'daily',index,title:'Titre',shortTitle:'Titre',summary:state.locked?null:'Réponse',question,...state,onOpen:()=>opened++});
+      const rendered=Section({variant:'daily',index,title:titles[index],shortTitle:titles[index],summary:state.locked?null:'Réponse',question,...state,onOpen:()=>opened++});
       const all=nodes(rendered),header=all.find(node=>node.type==='Pressable').props;
       const questionNode=all.find(node=>node.type==='Text'&&node.props.children===question);
       assert.equal(Boolean(questionNode),state.visible);
@@ -243,8 +244,18 @@ for(const mode of ['light','dark']){
       if(questionNode){
         assert.equal(questionNode.props.style.color,palette.textSecondary);
         assert.equal(questionNode.props.style.fontFamily,fonts.medium);
-        assert.equal(questionNode.props.style.fontSize,state.active?15:14);
+        assert.equal(questionNode.props.style.fontSize,14);
+        assert.equal(questionNode.props.style.flex,1);
+        assert.equal(questionNode.props.style.minWidth,0);
         assert.equal(questionNode.props.numberOfLines,undefined);
+        const titleNode=all.find(node=>node.type==='Text'&&node.props.children===titles[index].toLocaleUpperCase('fr-FR'));
+        const sameRow=all.find(node=>node.type==='View'&&Array.isArray(node.props.children)&&node.props.children.includes(titleNode)&&node.props.children.includes(questionNode));
+        assert.ok(sameRow,'Question must be next to its title');
+        assert.equal(sameRow.props.style.flexDirection,'row');
+        assert.equal(sameRow.props.style.alignItems,'center');
+        assert.equal(titleNode.props.style.maxWidth,'54%');
+        assert.equal(titleNode.props.style.flexShrink,1);
+        assert.equal(titleNode.props.numberOfLines,undefined);
       }
     }
   }
@@ -253,5 +264,5 @@ for(const mode of ['light','dark']){
     assert.ok(!routine.some(node=>node.type==='Text'&&node.props.children===free[0]));
     assert.ok(!routine.find(node=>node.type==='Pressable').props.accessibilityLabel.includes(free[0]));
   }
-  console.log('PASS daily questions and accessible summaries, real shared component states, routine isolation and contrast: '+mode);
+  console.log('PASS active-only questions alongside actual titles, accessible summaries, real shared component states, routine isolation and contrast: '+mode);
 }

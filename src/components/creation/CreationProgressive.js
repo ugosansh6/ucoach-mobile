@@ -16,7 +16,7 @@ export function CreationActionButton({title,onPress,primary=false,icon,disabled=
 export function CreationProgressiveSection({index,title,shortTitle,summary,question,active,completed,onOpen,onLayout,children,locked=false,variant='routine'}){
  const {colors:c}=useUgerodTheme(),s=theme(c);
  const daily=variant==='daily';
- const showQuestion=daily&&Boolean(question)&&(active||!completed);
+ const showQuestion=daily&&active&&Boolean(question);
  const accessibleTitle=[title,showQuestion?question:null,daily&&!active?summary:null].filter(Boolean).join(', ');
  const entrance=useRef(new Animated.Value(0)).current;
  useEffect(()=>{const animation=Animated.timing(entrance,{toValue:1,duration:180,useNativeDriver:true});animation.start();return()=>animation.stop();},[entrance]);
@@ -27,9 +27,9 @@ export function CreationProgressiveSection({index,title,shortTitle,summary,quest
    <View style={{width:32,height:32,borderRadius:9,backgroundColor:!daily&&completed&&!active?c.accent:'transparent',alignItems:'center',justifyContent:'center'}}>
     {daily?<Text style={{...s.heading,fontSize:active?28:24,lineHeight:active?32:28,color:active?c.secondaryAccent:completed?c.accent:c.textMuted}}>{String(index+1).padStart(2,'0')}</Text>:completed&&!active?<Ionicons name="checkmark" size={18} color={c.textOnAccent} accessible={false}/>:<Text style={{...s.heading,fontSize:23,lineHeight:26,color:active?c.secondaryAccent:c.textMuted}}>{String(index+1).padStart(2,'0')}</Text>}
    </View>
-   <View style={{flex:1,minWidth:0,gap:1}}>
-    <Text style={daily?{...s.heading,fontSize:active?28:22,lineHeight:active?32:26,letterSpacing:0.35,color:locked?c.textSecondary:c.text}:active?{...s.label,fontSize:18,lineHeight:25}:s.muted}>{daily?(active?title:shortTitle).toLocaleUpperCase('fr-FR'):active?title:shortTitle}</Text>
-    {showQuestion?<Text style={{...s.text,fontFamily:fontFamilies.medium,fontSize:active?15:14,lineHeight:active?21:20,color:c.textSecondary}}>{question}</Text>:null}
+   <View style={showQuestion?{flex:1,minWidth:0,flexDirection:'row',alignItems:'center',gap:10}:{flex:1,minWidth:0,gap:1}}>
+    <Text style={daily?{...s.heading,fontSize:active?28:22,lineHeight:active?32:26,letterSpacing:0.35,color:locked?c.textSecondary:c.text,...(showQuestion?{maxWidth:'54%',flexShrink:1,minWidth:0}:{})}:active?{...s.label,fontSize:18,lineHeight:25}:s.muted}>{daily?(active?title:shortTitle).toLocaleUpperCase('fr-FR'):active?title:shortTitle}</Text>
+    {showQuestion?<Text style={{...s.text,fontFamily:fontFamilies.medium,fontSize:14,lineHeight:19,color:c.textSecondary,flex:1,minWidth:0}}>{question}</Text>:null}
     {!active&&summary?<Text style={daily?{...s.muted,fontFamily:fontFamilies.medium,fontSize:13,lineHeight:18}:s.label}>{summary}</Text>:null}
    </View>
    {daily?(active||completed?<Ionicons name={active?'chevron-down':'checkmark-circle-outline'} size={20} color={active?c.secondaryAccent:c.accent} accessible={false}/>:null):<Ionicons name={locked?'lock-closed-outline':active?'chevron-down':'create-outline'} size={18} color={c.textMuted} accessible={false}/>}
