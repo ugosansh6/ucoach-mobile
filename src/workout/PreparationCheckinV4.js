@@ -286,6 +286,14 @@ export default function PreparationCheckinV4() {
   const painScreenOpenedRef = useRef(null);
   const scrollRef = useRef(null);
   const sectionTitles=['Durée','Lieu','Mon matériel','Mon énergie','Mes zones musculaires','Mon état physique'];
+  const sectionQuestions=[
+    'Combien de temps as-tu pour t’entraîner ?',
+    'Où t’entraînes-tu ?',
+    'Quel matériel as-tu à disposition ?',
+    'Comment te sens-tu aujourd’hui ?',
+    todayComposer?'Quelles zones sont prévues ?':'Quelles zones veux-tu travailler ?',
+    'Ressens-tu une douleur ou une gêne aujourd’hui ?',
+  ];
   const preparationRef = useRef(preparation);
   const equipmentRequestRef = useRef(0);
   const equipmentAccountRef = useRef(null);
@@ -785,7 +793,7 @@ export default function PreparationCheckinV4() {
             <Text style={styles.stepMetaText}>{nav.active+1}/{CHECKIN_STEPS.length}</Text>
           </View>
 
-          {CHECKIN_STEPS.map((key,i)=><CreationProgressiveSection key={key} variant="daily" index={i} title={sectionTitles[i]} shortTitle={sectionTitles[i]}
+          {CHECKIN_STEPS.map((key,i)=><CreationProgressiveSection key={key} variant="daily" index={i} title={sectionTitles[i]} shortTitle={sectionTitles[i]} question={sectionQuestions[i]}
             summary={i<=nav.revealed?sectionSummaries[i]:null} active={nav.active===i} completed={sectionCompleted(i)} locked={i>nav.revealed}
             onOpen={()=>revealCheckinStep(i)} onLayout={event=>{sectionLayouts.current[i]=event.nativeEvent.layout.y;scrollToActiveCheckin();}}>
             {nav.active===i?<View style={styles.stepContent}>
@@ -836,7 +844,6 @@ export default function PreparationCheckinV4() {
                   </>}
               </View>:null}
               {i===3?<View style={styles.stepContent}>
-                <Text style={styles.focusHelp}>Comment te sens-tu aujourd’hui ?</Text>
                 <View style={styles.energyRow}>
                   {READINESS_OPTIONS.map(item=>{
                     const selected=readinessOption.value===item.value;
@@ -859,7 +866,6 @@ export default function PreparationCheckinV4() {
 
               </View>:null}
               {i===5?<View style={styles.stepContent}>
-                <Text style={styles.focusHelp}>Avant de commencer. Une douleur ou une gêne particulière aujourd’hui ?</Text>
                 <Pressable accessibilityRole="radio" accessibilityState={{selected:painConfirmedToday&&painZones.includes('Aucune')}}
                   onPress={confirmNoPain} style={[styles.painChoice,painConfirmedToday&&painZones.includes('Aucune')&&styles.painChoiceSafe]}>
                   <Ionicons name="shield-checkmark-outline" size={23} color={colors.success}/>

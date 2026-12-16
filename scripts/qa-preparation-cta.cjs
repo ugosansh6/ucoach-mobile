@@ -40,8 +40,8 @@ assert.match(viewer,/musclePressRef\.current\?\.\(id\)/);
 assert.match(prep,/<PhotoChoiceGrid items=\{ENVIRONMENTS\} photos=\{ENVIRONMENT_PHOTOS\}/);
 assert.match(prep,/source=\{EQUIPMENT_PHOTO\}/);
 assert.doesNotMatch(prep,/function SummaryCard|visible=\{sheet === 'equipment'\}|visible=\{sheet === 'readiness'\}/);
-assert.ok(prep.indexOf('<ComposerMuscleSelector values=')<prep.indexOf('Avant de commencer.'));
-assert.ok(prep.indexOf('Avant de commencer.')<prep.indexOf('title={i===5?'));
+assert.ok(prep.indexOf('<ComposerMuscleSelector values=')<prep.indexOf('{i===5?<View'));
+assert.ok(prep.indexOf('{i===5?<View')<prep.indexOf('title={i===5?'));
 assert.match(prep,/if \(!equipmentConfirmed\) \{[\s\S]*?return;/);
 assert.match(prep,/if \(!painConfirmedToday\) \{[\s\S]*?return;/);
 assert.match(prep,/dailyEquipmentPatch\(\[\],code,localDateKey\(\)\)/);
@@ -171,3 +171,87 @@ assert.match(prep,/equipmentChoice:\{[^\n]*minHeight:44/);
 assert.match(prep,/equipmentChoiceSelected:\{backgroundColor:colors.equipmentSelected\}/);
 assert.match(prep,/section\.items\.slice\(index\*2,index\*2\+2\)/);
 console.log('PASS readable equipment type matching location labels, flexible tile height and unchanged selection styling');
+
+
+// Daily-only questions: run the real shared JSX component with native element stubs.
+const questionSource=prep.match(/const sectionQuestions=\[([\s\S]*?)\];/)[1];
+const questions=new Function('todayComposer','return ['+questionSource+']');
+const free=questions(null),planned=questions({});
+assert.deepEqual(free,[
+  'Combien de temps as-tu pour t’entraîner ?',
+  'Où t’entraînes-tu ?',
+  'Quel matériel as-tu à disposition ?',
+  'Comment te sens-tu aujourd’hui ?',
+  'Quelles zones veux-tu travailler ?',
+  'Ressens-tu une douleur ou une gêne aujourd’hui ?',
+]);
+assert.deepEqual(planned,free.map((question,index)=>index===4?'Quelles zones sont prévues ?':question));
+assert.match(prep,/question=\{sectionQuestions\[i\]\}/);
+for(const question of free)assert.equal(prep.split(question).length,2,'Question repeated: '+question);
+assert.doesNotMatch(prep,/Avant de commencer\./);
+const {transformSync}=require('esbuild');
+const themeSource=fs.readFileSync(path.join(__dirname,'../src/constants/uxTheme.js'),'utf8');
+const themes=new Function(themeSource.replace(/export /g,'')+';return ugerodThemes;')();
+const typeSource=fs.readFileSync(path.join(__dirname,'../src/constants/typography.js'),'utf8');
+const fonts=new Function(typeSource.replace(/export /g,'')+';return fontFamilies;')();
+const jsx=(type,props)=>({type,props});
+let palette;
+const mocks={
+  'react':{useEffect(){},useRef(value){return {current:value}}},
+  'react/jsx-runtime':{jsx,jsxs:jsx},
+  'react-native':{Animated:{View:'AnimatedView',Value:class{interpolate(){return 0}}},Pressable:'Pressable',StyleSheet:{hairlineWidth:1},Text:'Text',View:'View'},
+  '@expo/vector-icons':{Ionicons:'Ionicons'},
+  '../../contexts/UgerodThemeContext':{useUgerodTheme:()=>({colors:palette})},
+  '../../constants/typography':{fontFamilies:fonts},
+};
+const moduleStub={exports:{}};
+new Function('require','module','exports',transformSync(progressiveVisual,{loader:'jsx',format:'cjs',jsx:'automatic'}).code)(
+  (name)=>{assert.ok(Object.hasOwn(mocks,name),'Unexpected import: '+name);return mocks[name]},moduleStub,moduleStub.exports);
+const {CreationProgressiveSection:Section}=moduleStub.exports;
+function nodes(node){
+  if(Array.isArray(node))return node.flatMap(nodes);
+  if(!node||typeof node!=='object'||!node.props)return [];
+  return [node,...nodes(node.props.children)];
+}
+function relativeLuminance(color){
+  const rgb=color.slice(1).match(/.{2}/g).map(channel=>parseInt(channel,16)/255).map(v=>v<=0.04045?v/12.92:((v+0.055)/1.055)**2.4);
+  return rgb[0]*0.2126+rgb[1]*0.7152+rgb[2]*0.0722;
+}
+for(const mode of ['light','dark']){
+  palette=themes[mode].colors;
+  const contrast=[relativeLuminance(palette.background),relativeLuminance(palette.textSecondary)].sort((a,b)=>b-a);
+  assert.ok((contrast[0]+0.05)/(contrast[1]+0.05)>=4.5,mode+' question contrast');
+  for(const [index,question] of free.entries()){
+    for(const state of [
+      {active:true,completed:false,locked:false,visible:true},
+      {active:true,completed:true,locked:false,visible:true},
+      {active:false,completed:false,locked:true,visible:true},
+      {active:false,completed:false,locked:false,visible:true},
+      {active:false,completed:true,locked:false,visible:false},
+    ]){
+      let opened=0;
+      const rendered=Section({variant:'daily',index,title:'Titre',shortTitle:'Titre',summary:state.locked?null:'Réponse',question,...state,onOpen:()=>opened++});
+      const all=nodes(rendered),header=all.find(node=>node.type==='Pressable').props;
+      const questionNode=all.find(node=>node.type==='Text'&&node.props.children===question);
+      assert.equal(Boolean(questionNode),state.visible);
+      assert.equal(header.accessibilityLabel.includes(question),state.visible);
+      assert.equal(header.disabled,state.locked);
+      assert.equal(header.accessibilityState.expanded,state.active);
+      if(!state.locked){header.onPress();assert.equal(opened,1);}
+      assert.equal(all.some(node=>node.type==='Text'&&node.props.children==='Réponse'),!state.active&&!state.locked);
+      if(!state.active&&!state.locked)assert.ok(header.accessibilityLabel.includes('Réponse'));
+      if(questionNode){
+        assert.equal(questionNode.props.style.color,palette.textSecondary);
+        assert.equal(questionNode.props.style.fontFamily,fonts.medium);
+        assert.equal(questionNode.props.style.fontSize,state.active?15:14);
+        assert.equal(questionNode.props.numberOfLines,undefined);
+      }
+    }
+  }
+  for(const state of [{active:true,completed:false,locked:false},{active:false,completed:false,locked:true},{active:false,completed:true,locked:false}]){
+    const routine=nodes(Section({index:0,title:'Routine',shortTitle:'Routine',question:free[0],summary:'Réponse',...state}));
+    assert.ok(!routine.some(node=>node.type==='Text'&&node.props.children===free[0]));
+    assert.ok(!routine.find(node=>node.type==='Pressable').props.accessibilityLabel.includes(free[0]));
+  }
+  console.log('PASS daily questions and accessible summaries, real shared component states, routine isolation and contrast: '+mode);
+}
