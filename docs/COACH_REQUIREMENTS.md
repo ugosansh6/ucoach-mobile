@@ -1,7 +1,7 @@
 # UGEROD — Expression de besoin
 ## Coach intelligent, personnalisation sportive et intelligence artificielle
 
-**Version :** 1.1 — 10 décembre 2026 (addendum métier §23 ; V1.0 conservée)  
+**Version :** 1.2 — 17 décembre 2026 (personnalisation locale et apprentissage §24 ; V1.0/V1.1 conservées)  
 **Statut :** Vision fonctionnelle consolidée, inscription validée par le Product Owner  
 **Ticket de référence :** [#55 — Coach intelligent](https://github.com/ugosansh6/ucoach-mobile/issues/55)  
 **Périmètre :** Évolutions futures du moteur sportif et de l'expérience utilisateur  
@@ -1279,3 +1279,63 @@ Intégrer aux trajectoires 4/8/12 semaines déjà prévues, avec résultats ind�
 - Priorité inchangée : finaliser le catalogue et les parcours du socle, puis engager #55 uniquement sur GO explicite. L'IA demeure différée et ne constitue pas un prérequis à la qualité sportive.
 
 **Principe directeur :** identifier ce qui aurait le plus de valeur à développer maintenant, le travailler suffisamment longtemps, entretenir les acquis pertinents et vérifier si l'intervention fonctionne, dans le respect de la sécurité, des preuves et de la liberté de l'utilisateur.
+
+---
+
+# 24. Personnalisation locale et boucle d'apprentissage — arbitrage du 17/12/2026
+
+**Statut : expression de besoin V1.2, inscription approuvée par Ugo le 17/12/2026 ; à qualifier lors de la reprise du chantier moteur #55.** La finalisation du socle et les recettes déjà engagées restent prioritaires. Aucun GO développement, migration, activation, déploiement ou nouvelle règle chiffrée. Ce complément précise §2, §4, §7–9, §13 et §19 ; il prévaut pour la cible future sur toute interprétation imposant une re-optimisation automatique de la séance après chaque remplacement. Il ne modifie pas en soi le contrat P4 livré ni les protections d'exécution.
+
+## 24.1. Besoin et responsabilités
+
+Le Coach construit une proposition à partir des aspirations, capacités connues et incertaines, historique, récupération, énergie, objectif et zones prioritaires du jour, durée, lieu, terrain, matériel et contraintes physiques/environnementales. La génération recherche une séance pertinente et faisable, y compris au niveau de la complémentarité des blocs Skill/WOD. Une spécialisation musculaire, un mouvement commun aux blocs ou une compétence avancée sans historique ne constituent pas en eux-mêmes une incohérence : distinguer choix sportif intentionnel, profil déclaré, preuve de maîtrise et dose estimée.
+
+**Le Coach propose, l'utilisateur décide, le Player exécute, le moteur apprend du réel.** La personnalisation volontaire d'une proposition n'est pas une nouvelle génération automatique. L'utilisateur doit pouvoir modifier un ou plusieurs exercices, faciliter ou complexifier la séance ou choisir un mouvement différent, sans que le moteur cherche systématiquement à retrouver le stimulus ou la difficulté initiaux. Pas de quota arbitraire de remplacements. La modification globale du format, du contexte ou de l'architecture demeure une action explicite distincte. Préserver la simplicité UX ; aucune justification de choix obligatoire.
+
+## 24.2. Sélection et contraintes : découverte distincte de l'application
+
+- Présenter les recommandations du Coach, puis les progressions/régressions/équivalences qualifiées, et l'accès à d'autres mouvements du catalogue officiellement sélectionnable. Ne pas inventer une relation d'équivalence ou une difficulté individuelle inconnue ; un mouvement d'une autre famille est un choix libre. Ne pas imposer une voie technique unique : distinguer changement volontaire de cible/curriculum et travail Skill libre, sans falsifier la progression acquise (#43).
+- La disponibilité du matériel, une estimation de difficulté ou un écart au stimulus recommandé ne doivent pas masquer systématiquement les alternatives. Montrer les conditions concrètes de réalisation et une action pour les résoudre : ex. mur dégagé, box/banc/support stable adapté, matériel supplémentaire confirmé pour cette séance, variante effectivement qualifiée avec un autre équipement. Ne pas supposer qu'un lieu fournit du matériel, qu'une chaise quelconque convient ou qu'un haltère remplace toujours un kettlebell. Ne pas ajouter silencieusement à l'inventaire permanent. Les portes de qualification catalogue restent distinctes (#48/#68).
+- Distinguer conseil (préférence, fatigue/charge estimée, choix moins optimal), condition vérifiable (matériel, unité, environnement, protocole) et contrainte impérative toujours applicable (contre-indication physique/environnementale, matériel indispensable absent, impossibilité d'exécuter le protocole, intégrité des résultats/protections de reprise). Une option conditionnelle peut être découverte sans être présentée comme déjà réalisable ; l'application confirme les conditions nécessaires. Ne jamais rendre exécutable un exercice réellement incompatible ni contourner les protections via un fallback.
+- Si aucune variante du mouvement n'est applicable, permettre la recherche libre d'un autre exercice éligible ; expliquer une impossibilité réelle avec cause et action concrète. Ne pas promettre artificiellement une alternative de chaque niveau. Pas de second catalogue ou moteur de Swap. Éviter la validation coûteuse de compositions entières pour la seule découverte.
+
+## 24.3. Contrat de mutation locale et prescription
+
+Lorsque le nouvel exercice supporte la prescription courante (unités, portée et sémantique du protocole), conserver par défaut la dose et la structure : répétitions/durée, tours, séries, récupération, ordre, autres mouvements et blocs, mécanique et paramètres. Choisir volontairement plus facile ou plus difficile est précisément un levier de modulation ; ne pas annuler le choix par une compensation automatique de difficulté. Actualiser les estimations de temps, volume et stimulus et signaler un écart utile sans modifier la dose à l'insu de l'utilisateur. Si un dépassement estimé est possible, distinguer cette incertitude du temps maximal déclaré et du chrono fixe ; proposer un plafond/ajustement autorisé ou une modification explicite du contexte, jamais une extension implicite.
+
+Si une donnée n'est pas transférable (reps → secondes/mètres, portée total/par côté, charge/assistance, comptages spécialisés, rôle technique), proposer la seule adaptation locale nécessaire via les autorités C2/C3/C4, ou demander la précision indispensable. Aucune conversion arbitraire d'unités ni transfert de charge/capacité entre mouvements non comparables. L'utilisateur peut ajuster volontairement la dose. Si la mécanique est réellement incompatible, proposer une autre substitution ou une modification explicite de mécanique, sans régénération silencieuse. Préserver occurrences réalisées, chrono, protections de séance commencée, effet différé, Undo, concurrence/idempotence, historique et reprise existants.
+
+Le changement volontaire de mécanique reste une action distincte : le compilateur peut rechercher des paramètres et des compositions pertinentes comme étudié le 16/12, avec préservation des choix manuels, validation commune et explicitation des changements. Les marges de durée/volume discutées (3–4 min ou 3–5 reps selon contexte) restent des hypothèses à qualifier, pas des droits de dépassement ni des seuils adoptés. Aucune interdiction générale du cumul musculaire, de l'isométrie ou des exercices techniques.
+
+## 24.4. Exécution, bilan et apprentissage
+
+Réutiliser les données existantes pour distinguer (1) proposition initiale et contexte, (2) choix volontaire et prescription finale, (3) réel par occurrence/exercice et conditions, (4) effort/tolérance/échec ou absence de données, (5) interprétation et décisions suivantes. Un changement avant séance, un exercice non exécuté ou une sélection annulée ne prouve pas une capacité. Une réussite sous-maximale ne prouve pas un maximum ; un ressenti global ne localise pas à lui seul la difficulté. Une préférence ponctuelle (matériel, fatigue, envie, inconfort) n'est pas un rejet durable d'un exercice. Aucune réécriture silencieuse des préférences déclarées ni des historiques, aucun double comptage. Le bilan reste simple : exploiter les informations déjà enregistrées, éventuellement une question ciblée et facultative si elle apporte une valeur réelle. Distinguer préférence, difficulté du mouvement, dose cumulée, contexte et maîtrise technique.
+
+Lors d'une génération future, exploiter des observations pertinentes et comparables, avec incertitude, fraîcheur et contexte. Ex. une variante plus difficile réussie sur un circuit court peut être recommandée dans un contexte comparable ; une variante plus facile volontairement choisie sur un volume supérieur ne prouve pas une régression générale. Aucune progression/régression automatique systématique à partir du seul Swap ; le Coach conserve le choix des leviers, de la dose et des références sportives déjà prévus. La connaissance s'enrichit au fil des séances plutôt que d'imposer un test ou une régénération à chaque choix.
+
+## 24.5. État de qualification — constats et limites
+
+La vision globale existe déjà (§13). Observations techniques DEV en lecture seule des 16–17/12/2026, à reproduire sur la version de reprise ; les cas seront reproduits avec fixtures synthétiques sans données personnelles.
+
+| Capacité | Existant / preuve | Écart à qualifier |
+|---|---|---|
+| Génération cohérente | C1–C4, contrats Skill/WOD, gate et budget de patterns | Le budget transversal `pattern_budget_shadow` est en observation sur le cas audité et ne porte pas la composition finale adaptée ; une répétition Skill/WOD non explicitée a passé le gate. Distinguer redondance accidentelle et spécialisation volontaire. Revoir aussi la projection de distance/temps des mouvements techniques en cas de preuve faible. |
+| Découverte du Swap | Graphe `exercise_variants`, prévisualisation, sélection explicite, pagination, Undo | Rejeu de 12 directions sur 4 occurrences Pike/Handstand : 11 refus, un disponible ; certaines variantes présentes sont rejetées avant compilation (`candidates_tested: 0`), d'autres après. `c4_non_wod_swap_candidate_v3` limite le Skill au parcours ; `c4_wod_swap_candidate_v3` peut arrêter sur échec des variantes directes. `c4_wod_swap_candidate_v3_base` filtre via C2, environnement, fatigue, puis compile/valide. Distinguer motifs justifiés, estimations, qualification et absence de fallback libre. |
+| Mutation locale | `c4_wod_swap_candidate_v3_base` appelle prepare/finalize ; protections de conservation pour certains contrats | Vérifier le périmètre réellement modifié (dose de la station, tours et autres stations) avant/après, notamment avant départ ; ne pas assimiler conservation des actuals à conservation de toute la prescription. |
+| Historique et bilan | `workout_session_swap_history`, `selection_provenance`, prescriptions et actuals dans `workout_session_exercises` / `exercise_logs`, RPE/ressenti dans `workout_sessions`, `complete_workout_session_v3` | Présence des briques confirmée, parité proposition/choix/réalisé/Undo et transmission complète aux consommateurs non démontrées dans ce cadrage. |
+| Apprentissage | `user_exercise_capabilities`, `apply_capability_observation`, `progression_session_learning_snapshot_v1`, préférences/contextes et départage C4 | `get_user_exercise_preference_evidence_v1` compte les réalisations selon provenance mais retourne `automatic_state_derivation_enabled=false` (`PM_THRESHOLD_NOT_CONFIGURED`); le profil de départage lit les préférences enregistrées. Cela ne démontre ni l'absence de tout apprentissage de capacité, ni que les choix répétés influencent déjà la génération suivante. Qualifier cette boucle, sans activer de seuil arbitraire. |
+
+L'audit distinct des changements de mécanique a relevé 46 refus sur 102 alternatives pour six séances (29 liés à l'enveloppe estimée) ; des essais de composition alternative ont réussi. Il s'agit d'un échantillon, non d'un taux global. Ne pas confondre recherche de faisabilité d'une nouvelle mécanique avec le contrat conservateur d'un Swap local.
+
+## 24.6. Scénarios de recette et reprise
+
+À intégrer à #38 et aux trajectoires #55, après GO explicite :
+- Même unité, plus facile/équivalent/plus difficile : cible choisie exacte, dose et autres stations inchangées, estimation actualisée ; sortie libre vers une autre famille, aucun changement non consenti.
+- Unité ou latéralité différente, charge/assistance non transférable : seule adaptation nécessaire visible avant confirmation ; contrôles temps/protocole et contraintes réelles.
+- Variante conditionnée à un support/matériel non déclaré : découverte, confirmation de disponibilité ponctuelle ou alternative, aucun équipement inventé ; environnement interdisant le mouvement et restriction physique non contournés.
+- Variantes épuisées : accès au catalogue sélectionnable, cause et résolution pour les refus réels, respect des portes de qualification ; pas de fausse alternative.
+- Changement de mécanique suivi d'un Swap ; quatre environnements, Aujourd'hui/Ma semaine, Skill libre/guidé, séquence de Player, occurrences différées, annulation et performances protégées, historique sans double comptage.
+- Trajectoire indépendante de plusieurs séances : variante plus difficile volontairement choisie puis réellement réussie, variante plus facile sur volume différent, choix annulé/non réalisé, ressenti global et preuve par exercice ; vérifier résultat enregistré puis génération suivante et explicabilité du levier. Ne pas déclarer une progression ou une préférence acquise sans preuve suffisante.
+- Répliquer les cas de génération automatique incohérente (Chipper isométrique continu, projection Handstand, transitions EMOM, unités/tempo/latéralité, HIIT et progressions), sans introduire de plafonds universels ni contourner les contraintes confirmées ; distinguer ces corrections de la liberté manuelle.
+
+**Rattachement :** #55 (pilotage futur, phases 01–02 apprentissage et prescription, 02–04 Session Coach/stratégie), #42 (autorité de mutation partagée), #57 (dose / adaptation locale), #33 (temps / estimation), #43 (Skill), #45 (sélecteur), #48 (référentiel), #68 (matériel), #38 (recette). Réutiliser les contrats Player/historique existants ; aucune ouverture de périmètre avancé #58/IA ni changement des priorités actuelles. Première action au GO moteur : matrice existant / preuves / écarts / autorités / actions, fixtures indépendantes, qualification des refus et préservation de la dose ; décider les adaptations minimales avant tout développement.
