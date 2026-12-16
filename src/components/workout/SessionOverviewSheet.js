@@ -6,7 +6,7 @@ import ExerciseArtworkGallery from '../exercises/ExerciseArtworkGallery';
 import {playerExerciseArtworkFrames} from '../../utils/exerciseArtwork';
 import {resolveExerciseNames} from '../../utils/exerciseNames';
 import {useExerciseNamePreference} from '../../contexts/ExerciseNameContext';
-import {overviewRegions,overviewEquipment,overviewCanChangeWod,duration,minutes,timeline,summary,dose,defaultOpen,overviewTimeSummary} from '../../utils/sessionOverviewPresentation';
+import {overviewRegions,overviewEquipment,overviewCanChangeWod,overviewWodTarget,duration,minutes,timeline,summary,dose,defaultOpen,overviewTimeSummary} from '../../utils/sessionOverviewPresentation';
 import {SessionOverviewHero,SessionOverviewTimeline,useOverviewBriefing} from './SessionOverviewEditorial';
 import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -247,6 +247,7 @@ function buildBlocks(workout) {
       source,
       title: source?.label_fr ?? source?.label ?? source?.title ?? LABELS[key] ?? key,
       duration: readDuration(source),
+      wodTarget: key==='wod'?overviewWodTarget(source,workout):null,
       protocolLabel: conditioningProtocolLabel(source, rows) ?? (key==='wod' && workout?.format && workout.format!=='WOD' ? workout.format : null),
       mixedProtocolDoses: blockMechanic(source)==='CARDIO_MIXED_INTERVALS' ? [readableDurationSeconds(blockParameters(source)?.work_seconds ?? blockParameters(source)?.machine_seconds), readableDurationSeconds(blockParameters(source)?.support_seconds)] : null,
       exercises: rows,

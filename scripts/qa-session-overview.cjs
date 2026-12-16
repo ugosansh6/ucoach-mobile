@@ -1,6 +1,6 @@
 const fs=require('node:fs'),assert=require('node:assert/strict');
 const model=fs.readFileSync('src/utils/sessionOverviewPresentation.js','utf8');
-const m=new Function(model.replace(/export /g,'')+';return {overviewRegions,overviewEquipment,overviewCanChangeWod,duration,minutes,timeline,summary,dose,briefingText,defaultOpen,timelineFocusStyle,overviewTimeSummary,overviewComposerTransitionReserve}')();
+const m=new Function(model.replace(/export /g,'')+';return {overviewRegions,overviewEquipment,overviewCanChangeWod,overviewWodTarget,duration,minutes,timeline,summary,dose,briefingText,defaultOpen,timelineFocusStyle,overviewTimeSummary,overviewComposerTransitionReserve}')();
 assert.equal(m.overviewRegions({meta:{target_regions:['Upper','Back','Core']}}),'Haut du corps · Dos · Abdos/gainage');
 assert.equal(m.overviewRegions({meta:{composer_preferences:{preferred_regions:[]},target_region:'Full Body'}}),'');
 assert.equal(m.overviewRegions({preparationSnapshot:{dayPreferredRegions:['Upper','Lower'],region:'Full Body'}}),'Haut du corps · Jambes');
@@ -11,6 +11,24 @@ assert.deepEqual(m.timeline([{key:'warmup',duration:null},{key:'skill',duration:
 assert.equal(m.minutes(null),null);
 assert.equal(m.minutes(0),'0 min');
 assert.equal(m.summary({key:'wod',exercises:[{},{}]},true),'À découvrir pendant la séance');
+const forTime={mechanic_json:{mechanic_key:'FOR_TIME',parameters:{rounds:4,cap_seconds:1200}}};
+assert.equal(m.overviewWodTarget(forTime,{}),'4 tours');
+assert.equal(m.overviewWodTarget({mechanic:'FOR TIME',parameters:{rounds:1}},{}),'1 tour');
+assert.equal(m.overviewWodTarget({mechanic:'FOR_TIME',duration_minutes:20},{}),'Tours non renseignés');
+assert.equal(m.overviewWodTarget({mechanic:'FOR_TIME',parameters:{rounds:0}},{}),'Tours non renseignés');
+assert.equal(m.overviewWodTarget({mechanic:'FOR_TIME',parameters:{rounds:true}},{}),'Tours non renseignés');
+assert.equal(m.overviewWodTarget({mechanic:'FOR_TIME'},{blocks:{wod:{mechanic:'FOR_TIME',parameters:{rounds:'3'}}}}),'3 tours');
+assert.equal(m.overviewWodTarget({mechanic:'FOR_TIME'},{blocks:{wod:{mechanic:'CIRCUIT',parameters:{rounds:8}}}}),'Tours non renseignés');
+assert.equal(m.overviewWodTarget({mechanic:'AMRAP',parameters:{rounds:99}},{}),'Maximum de tours');
+assert.equal(m.overviewWodTarget({mechanic:'EMOM',parameters:{cycles:5,rounds:9}},{}),'5 cycles');
+assert.equal(m.overviewWodTarget({mechanic:'CIRCUIT',parameters:{rounds:3}},{}),'3 tours');
+assert.equal(m.overviewWodTarget({mechanic:'HIIT',parameters:{rounds:2}},{}),'2 tours');
+assert.equal(m.overviewWodTarget({mechanic:'ODD_EVEN',parameters:{cycles:4}},{}),'4 cycles');
+assert.equal(m.overviewWodTarget({mechanic:'CHIPPER'},{}),'1 passage');
+assert.equal(m.overviewWodTarget({mechanic:'LADDER',parameters:{rungs:4}},{}),'4 étapes');
+assert.equal(m.overviewWodTarget({mechanic:'PROGRESSIVE_INTERVAL',parameters:{rounds:9}},{}),'');
+assert.equal(m.summary({key:'wod',wodTarget:m.overviewWodTarget(forTime),exercises:[{},{},{}]},false),'4 tours · 3 exercices');
+
 assert.equal(m.summary({key:'warmup',exercises:[{prescriptionJson:{warmup_rounds:3}},{}]},false),'3 tours · 2 exercices');
 assert.equal(m.dose({prescription:'3 × 6 reps · 0 kg assistance',prescriptionJson:{rest_seconds:90}},'strength'),'3 × 6 reps · 0 kg assistance · Repos 90 s');
 assert.equal(m.dose({prescription:'3 × 6 reps · Repos 90 s',prescriptionJson:{rest_seconds:90}},'strength'),'3 × 6 reps · Repos 90 s');
@@ -100,7 +118,7 @@ function elements(n){if(Array.isArray(n))return n.flatMap(elements);if(!n||typeo
 for(const mode of ['light','dark']){
  palette=themes[mode].colors; isDark=mode==='dark';
  for(const env of ['HOME','BOX','GYM','OUTDOOR']){
-  fixture={sessionId:'fixture',overviewEquipment:['Barre','Haltères'],meta:{source:'c4_auto',environment_code:env,architecture:{transition_recovery_minutes:4}},plannedDuration:45,format:'AMRAP',wodRevealed:false,rawBlocks:[{block_key:'warmup',duration_minutes:6},{block_key:'wod',duration_minutes:33}],exercises:[
+  fixture={sessionId:'fixture',overviewEquipment:['Barre','Haltères'],meta:{source:'c4_auto',environment_code:env,architecture:{transition_recovery_minutes:4}},plannedDuration:45,format:'FOR TIME',wodRevealed:false,rawBlocks:[{block_key:'warmup',duration_minutes:6},{block_key:'wod',duration_minutes:33,mechanic_json:{mechanic_key:'FOR_TIME',parameters:{rounds:4,cap_seconds:1980}}}],exercises:[
    {id:'EX01',name:'Warm-up example',sessionExerciseId:'done',blockKey:'warmup',prescription:'2 × 10 reps'},
    {id:'EX02',name:'WOD example',sessionExerciseId:'pending',blockKey:'wod',prescription:'10 reps'}]};
   state=[];index=0;let closed=0;
@@ -116,7 +134,7 @@ for(const mode of ['light','dark']){
   index=0;all=elements(mod.exports.default({visible:true,lifecycleReady:true,onClose:()=>closed++}));
   assert.ok(!all.some(n=>n.type==='FormatSheet'));
   assert.ok(textNode('39 min'));assert.ok(textNode('Temps d’entraînement'));
-  assert.ok(textNode('AMRAP'));assert.ok(textNode('WOD example'));
+  assert.ok(textNode('FOR TIME'));assert.ok(textNode('4 tours · 1 exercice'));assert.ok(textNode('WOD example'));
   assert.ok(all.some(n=>n.type==='Pressable'&&n.props.accessibilityLabel==='Remplacer WOD example'));
   assert.ok(!all.some(n=>n.type==='Pressable'&&n.props.accessibilityLabel==='Remplacer Warm-up example'));
   assert.equal(textNode('Voir le premier bloc').props.style[0].fontFamily,'Manrope_600SemiBold');
@@ -125,8 +143,13 @@ for(const mode of ['light','dark']){
   const wodHeader=all.find(n=>n.type==='Pressable'&&n.props.accessibilityLabel?.startsWith('WOD,'));
   assert.equal(wodHeader.props.accessibilityState.expanded,true);
   wodHeader.props.onPress();index=0;all=elements(mod.exports.default({visible:true,lifecycleReady:true,onClose(){}}));
-  assert.ok(!textNode('WOD example'));
+  assert.ok(!textNode('WOD example'));assert.ok(textNode('4 tours · 1 exercice'));
   assert.equal(all.find(n=>n.type==='Pressable'&&n.props.accessibilityLabel?.startsWith('WOD,')).props.accessibilityState.expanded,false);
+  const original=fixture;
+  fixture={...fixture,format:'EMOM',rawBlocks:[fixture.rawBlocks[0],{...fixture.rawBlocks[1],mechanic_json:{mechanic_key:'EMOM',parameters:{cycles:5}}}]};
+  index=0;all=elements(mod.exports.default({visible:true,lifecycleReady:true,onClose(){}}));
+  assert.ok(textNode('5 cycles · 1 exercice'));assert.ok(!textNode('4 tours · 1 exercice'));
+  fixture=original;
   // A collapsed WOD still exposes the action; a started or locked WOD never does.
   assert.ok(all.some(n=>n.type==='Pressable'&&n.props.accessibilityLabel==='Modifier la mécanique du WOD'));
   for(const flags of [{wodStarted:true},{wodRuntime:{started:true}},{formatLocked:true},{sessionClosed:true}]){

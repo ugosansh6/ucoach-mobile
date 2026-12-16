@@ -28,7 +28,47 @@ export function duration(v){return v!=null&&v!==''&&Number.isFinite(Number(v))&&
 export function minutes(v){return Number.isFinite(v)&&v>=0?String(Math.round(v*100)/100).replace('.',',')+' min':null}
 const colors={unlock:'#A8B5A2',tabata:'#C4B28F',warmup:'#93A88B',skill:'#879675',strength:'#646F5E',gym:'#646F5E',street_gym:'#646F5E',conditioning:'#CB965C',wod:'#FF6B19',cardio:'#E8A15D',cooldown:'#B5BDAF'};
 export function timeline(blocks){let offset=0,known=true;return blocks.map(b=>{const d=duration(b.duration),start=known?offset:null;if(d==null)known=false;else offset+=d;return {key:b.key,start,duration:d,color:colors[b.key]??'#A0AA9D'}})}
-export function summary(b,masked){if(masked)return 'À découvrir pendant la séance';const p=b.source?.mechanic_json?.parameters??b.source?.mechanicJson?.parameters??b.source?.parameters??{};const rounds=Number(b.source?.rounds??p.rounds??(b.key==='warmup'?b.exercises?.[0]?.prescriptionJson?.warmup_rounds:null));const parts=[];if(['warmup','tabata'].includes(b.key)&&Number.isInteger(rounds)&&rounds>0)parts.push(rounds+(b.key==='tabata'?' intervalles':rounds===1?' tour':' tours'));const count=b.exercises?.length??0;if(count)parts.push(count+(count===1?' exercice':' exercices'));return parts.join(' · ')}
+// Read exactly the persisted WOD protocol, with the normalized Player block
+// as a fallback for older sessions. Never substitute duration for rounds.
+function normalizedMechanic(value){return String(value??'').trim().toUpperCase().replace(/[\s/-]+/g,'_');}
+function mechanicOf(block){return normalizedMechanic(block?.mechanic??block?.mechanicJson?.mechanic_key??block?.mechanic_json?.mechanic_key);}
+function protocolOf(block){return block?.parameters??block?.mechanicJson?.parameters??block?.mechanic_json?.parameters??null;}
+function explicitCount(value){
+ if(typeof value!=='number'&&typeof value!=='string')return null;
+ const n=Number(value);return Number.isSafeInteger(n)&&n>0?n:null;
+}
+function countLabel(value,singular,plural){
+ const n=explicitCount(value);return n==null?null:n+' '+(n===1?singular:plural);
+}
+export function overviewWodTarget(source,workout={}){
+ const mapped=Array.isArray(workout?.blocks)?workout.blocks.find(b=>String(b?.block_key??b?.blockKey??b?.key??b?.id??'').toLowerCase()==='wod'):workout?.blocks?.wod;
+ const mechanic=mechanicOf(source)||mechanicOf(mapped)||normalizedMechanic(workout?.mechanic??workout?.format);
+ // A different/stale normalized mechanic cannot lend its parameters to the new WOD.
+ const mappedMechanic=mechanicOf(mapped);
+ const p=protocolOf(source)??(!mappedMechanic||mappedMechanic===mechanic?protocolOf(mapped):null)??{};
+ if(mechanic==='AMRAP')return 'Maximum de tours';
+ if(['FOR_TIME','CIRCUIT','HIIT'].includes(mechanic)){
+  return countLabel(p.rounds,'tour','tours')??'Tours non renseignés';
+ }
+ if(['EMOM','ODD_EVEN','EVERY_X_MINUTES'].includes(mechanic)){
+  return countLabel(p.cycles,'cycle','cycles')??'Cycles non renseignés';
+ }
+ if(['LADDER','COUPLET'].includes(mechanic))return countLabel(p.rungs,'étape','étapes')??'';
+ if(mechanic==='PYRAMID'&&Array.isArray(p.multipliers))return countLabel(p.multipliers.length,'passage','passages')??'';
+ if(mechanic==='CHIPPER')return '1 passage';
+ return '';
+}
+export function summary(b,masked){
+ if(masked)return 'À découvrir pendant la séance';
+ const p=b.source?.mechanic_json?.parameters??b.source?.mechanicJson?.parameters??b.source?.parameters??{};
+ const rounds=Number(b.source?.rounds??p.rounds??(b.key==='warmup'?b.exercises?.[0]?.prescriptionJson?.warmup_rounds:null));
+ const parts=[];
+ if(['warmup','tabata'].includes(b.key)&&Number.isInteger(rounds)&&rounds>0)parts.push(rounds+(b.key==='tabata'?' intervalles':rounds===1?' tour':' tours'));
+ if(b.key==='wod'&&b.wodTarget)parts.push(b.wodTarget);
+ const count=b.exercises?.length??0;
+ if(count)parts.push(count+(count===1?' exercice':' exercices'));
+ return parts.join(' · ');
+}
 export function dose(e,key){const text=typeof e?.prescription==='string'?e.prescription.trim():'';if(!text||!['skill','strength','gym','street_gym'].includes(key)||/repos|récup|rest|recovery/i.test(text))return text;const p=e.prescriptionJson??e.prescription_json??{};const r=p.rest_between_sets_seconds??p.rest_seconds;if(r==null||r===''||!Number.isFinite(Number(r))||Number(r)<0||Number(p.sets)===1)return text;return text+' · Repos '+Number(r)+' s'}
 export function briefingText(data){const t=typeof data?.briefing?.text==='string'&&data.briefing.text.trim()?data.briefing.text:data?.briefing_text;return typeof t==='string'?t.trim():''}
 export function defaultOpen(b,masked,underway,active){return !masked&&(underway?active&&!b.done:['skill','strength','gym','street_gym','wod'].includes(b.key))}
