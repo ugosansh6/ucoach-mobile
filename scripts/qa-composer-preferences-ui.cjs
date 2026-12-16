@@ -11,6 +11,7 @@ const React=require('react');
 const {renderToStaticMarkup}=require('react-dom/server');
 const RN=require('react-native-web');
 const cache=new Map();
+const galleryStillSources=[];
 let exerciseNameMode='bilingual',exerciseNameColors={text:'#222'};
 function load(file){
   const filename=path.resolve(file);
@@ -22,7 +23,15 @@ function load(file){
   }).code;
   const requireLocal=(id)=>{
     if(id==='react')return React;
-    if(id==='react-native')return {...RN,Modal:({visible,children})=>visible?React.createElement('section',null,children):null};
+    if(id==='react-native')return {...RN,
+      Modal:({visible,children})=>visible?React.createElement('section',null,children):null,
+      // RN Web fills the actual image URL after mount. Observe the source prop
+      // while retaining its real SSR component and accessible labels.
+      ...(filename.endsWith('/ExerciseArtworkGallery.js')?{Image:props=>{
+        galleryStillSources.push(props.source?.uri);
+        return React.createElement(RN.Image,props);
+      }}:{})
+    };
     if(id.endsWith('ExerciseNameContext'))return {useExerciseNamePreference:()=>({mode:exerciseNameMode})};
     if(id.endsWith('UgerodThemeContext'))return {useUgerodTheme:()=>({colors:exerciseNameColors})};
     if(id.startsWith('.')&&id.endsWith('.json'))return require(path.resolve(path.dirname(filename),id));
@@ -145,12 +154,15 @@ for(const theme of Object.values(ugerodThemes)){
  assert.match(animationOnly,/EX145_animation\.webp/);
  assert.doesNotMatch(animationOnly,/Afficher la position :|Afficher l’animation/);
  const galleryProps={frames:exerciseArtworkFrames('EX422'),name:'90/90 Hip Switch',colors};
+ const expectedStillSources=[galleryProps.frames[0].posterUri,...galleryProps.frames.slice(1).map(f=>f.uri)];
+ galleryStillSources.length=0;
  const paused=renderToStaticMarkup(React.createElement(Gallery,{...galleryProps,paused:true}));
  assert.doesNotMatch(paused,/data-animated-webp|EX422_animation\.webp/);
- assert.match(paused,/EX422start\.png/);
+ assert.deepEqual(galleryStillSources,expectedStillSources);
+ galleryStillSources.length=0;
  const laterPosition=renderToStaticMarkup(React.createElement(Gallery,{...galleryProps,initialIndex:1}));
  assert.doesNotMatch(laterPosition,/data-animated-webp|EX422_animation\.webp/);
- assert.match(laterPosition,/EX422start\.png/);
+ assert.deepEqual(galleryStillSources,expectedStillSources);
  const expandedMotion=renderToStaticMarkup(React.createElement(Gallery,{...galleryProps,expanded:true}));
  assert.match(expandedMotion,/data-animated-webp="true"/);
  assert.match(expandedMotion,/EX422_animation\.webp/);
