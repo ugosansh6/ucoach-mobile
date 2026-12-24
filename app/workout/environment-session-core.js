@@ -30,6 +30,7 @@ import { FocusedTabata, createStyles as createFocusedSessionStyles } from './ses
 import EnvironmentSwapOverlay from '../../src/components/workout/EnvironmentSwapOverlay';
 import SessionFormatSheet from '../../src/components/workout/SessionFormatSheet';
 import SessionPlayerHeader from '../../src/components/workout/SessionPlayerHeader';
+import { PlayerCounters, PlayerDescription, PlayerDescriptionAction, PlayerPrescription, PlayerRecovery } from '../../src/components/workout/PlayerControls';
 import {
   markWorkoutWodRevealed,
   markWorkoutWodStarted,
@@ -316,7 +317,6 @@ function initialSetDrafts(exercises, block) {
 }
 
 function SimpleBlock({
-  block,
   exercises,
   onComplete,
   onExerciseComplete,
@@ -378,26 +378,11 @@ function SimpleBlock({
 
   return (
     <>
-      <View style={focusedStyles.mediaCard}>
-        <View style={focusedStyles.mediaFallback}>
-          <View style={focusedStyles.mediaFallbackIcon}>
-            <Ionicons name="barbell-outline" size={34} color={themeColors.accent} />
-          </View>
-          <Text style={focusedStyles.mediaFallbackText}>{blockTitle(block)}</Text>
-        </View>
-        <View style={focusedStyles.mediaOverlayTop}>
-          <Text style={focusedStyles.exercisePosition}>
-            Exercice {exerciseIndex + 1} / {exercises.length}
-          </Text>
-        </View>
-      </View>
-
       <View style={focusedStyles.exerciseCard}>
+        <PlayerCounters exercise={`${exerciseIndex + 1}/${exercises.length}`} />
         <ExerciseName style={focusedStyles.exerciseName} exercise={exercise}/>
         <PlayerExerciseArtwork exercise={exercise}/>
-        {exercise.prescription ? (
-          <Text style={focusedStyles.exercisePrescription}>{exercise.prescription}</Text>
-        ) : null}
+        <PlayerPrescription>{exercise.prescription}</PlayerPrescription>
 
         {cue ? (
           <View style={focusedStyles.cueBox}>
@@ -411,59 +396,9 @@ function SimpleBlock({
           </View>
         ) : null}
 
-        {detailsOpen ? (
-          <View style={focusedStyles.detailsBox}>
-            {exercise?.description ? (
-              <>
-                <Text style={focusedStyles.detailsLabel}>Description</Text>
-                <ExerciseDetailText value={exercise.description} style={focusedStyles.detailsText}/>
-              </>
-            ) : null}
-            {exercise?.instructions ? (
-              <>
-                <Text
-                  style={[
-                    focusedStyles.detailsLabel,
-                    exercise?.description && { marginTop: 12 },
-                  ]}
-                >
-                  Exécution
-                </Text>
-                <ExerciseDetailText value={exercise.instructions} style={focusedStyles.detailsText}/>
-              </>
-            ) : null}
-            {exercise?.tips ? (
-              <>
-                <Text style={[focusedStyles.detailsLabel, { marginTop: 12 }]}>
-                  Conseil UGEROD
-                </Text>
-                <ExerciseDetailText value={exercise.tips} style={focusedStyles.detailsText}/>
-              </>
-            ) : null}
-            {!exercise?.description && !exercise?.instructions && !exercise?.tips ? (
-              <Text style={focusedStyles.detailsText}>
-                Aucune consigne détaillée supplémentaire.
-              </Text>
-            ) : null}
-          </View>
-        ) : null}
-
         <View style={focusedStyles.inlineActions}>
-          <Pressable
-            onPress={() => setDetailsOpen((value) => !value)}
-            style={focusedStyles.secondaryAction}
-          >
-            <Ionicons
-              name={detailsOpen ? 'chevron-up' : 'information-circle-outline'}
-              size={18}
-              color={themeColors.text}
-            />
-            <Text style={focusedStyles.secondaryActionText}>
-              {detailsOpen ? 'Réduire' : 'Consignes'}
-            </Text>
-          </Pressable>
-
-          <EnvironmentSwapOverlay variant="inline" targetExercise={exercise} />
+          <PlayerDescriptionAction expanded={detailsOpen} onPress={() => setDetailsOpen((value) => !value)} />
+          <EnvironmentSwapOverlay variant="inline" targetExercise={exercise} actionLabel="Remplacer" />
 
           <Pressable
             onPress={refuseCurrent}
@@ -481,6 +416,7 @@ function SimpleBlock({
             <Text style={focusedStyles.refuseActionText}>Refuser</Text>
           </Pressable>
         </View>
+        {detailsOpen ? <PlayerDescription exercise={exercise} /> : null}
       </View>
 
       {exercises.length > 1 ? (
@@ -656,9 +592,14 @@ function StrengthBlock({
   const wholeBlockDone =
     blockHasSets && blockSetRows.every((row) => Boolean(row.done));
 
+  const restExercise = exercises.find((exercise) => exerciseKey(exercise) === restRuntime?.sessionExerciseId);
+  const nextRestSet = (drafts[restRuntime?.sessionExerciseId]?.sets ?? []).find((row) => !row.done);
   return (
     <>
-      {restRemaining > 0 ? <View style={{ padding: 16, gap: 10 }}><Text style={{ color: themeColors.text, fontSize: 24 }}>Récupération · {restRemaining} s</Text><Pressable onPress={() => onRestChange?.({ ...restRuntime, until: null, shortened: true })}><Text style={{ color: themeColors.accent }}>Écourter le repos</Text></Pressable></View> : null}
+      {restRemaining > 0 ? <PlayerRecovery seconds={restRemaining}
+        nextExercise={nextRestSet ? restExercise : null}
+        nextLabel={nextRestSet ? `À suivre · ${isCircuit ? 'tour' : 'série'} ${nextRestSet.setIndex}` : null}
+        onShorten={() => onRestChange?.({ ...restRuntime, until: null, shortened: true })} /> : null}
       {exercises.map((exercise, exerciseIndex) => {
         const key = exerciseKey(exercise);
         const draft = drafts[key] ?? { reps: '', sets: [] };
@@ -671,30 +612,28 @@ function StrengthBlock({
         const isRefused = statusValue(exercise) === 'not_completed';
         const cue = shortCue(exercise);
         const completedCount = rows.filter((row) => row.done).length;
-        const seriesLabel = isCircuit ? 'tours' : 'séries';
+        const nextSet = rows.find((row) => !row.done);
 
         return (
           <View key={key} style={[gymStyles.exerciseCard, isActive && gymStyles.exerciseCardActive]}>
+            <View style={gymStyles.exerciseCounters}>
+              <PlayerCounters exercise={`${exerciseIndex + 1}/${exercises.length}`}
+                series={rows.length ? `${nextSet?.setIndex ?? rows.length}/${rows.length}` : null} seriesLabel={isCircuit ? 'Tour' : 'Série'} />
+            </View>
             <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ expanded: isActive }}
               onPress={() => setActiveKey(isActive ? null : key)}
               style={({ pressed }) => [gymStyles.exerciseHeader, pressed && gymStyles.pressed]}
             >
+              {!isActive && isCircuit ? <PlayerExerciseArtwork exercise={exercise} compact thumbnailOnly /> : null}
               <View style={gymStyles.exerciseHeaderCopy}>
-                <Text style={gymStyles.exerciseEyebrow}>
-                  EXERCICE {exerciseIndex + 1}/{exercises.length}
-                </Text>
                 <ExerciseName style={gymStyles.exerciseName} exercise={exercise}/>
                 <Text style={gymStyles.exerciseSummary}>
-                  {rows.length || '—'} {seriesLabel}
-                  {repsEnabled ? ` · ${draft.reps || '—'} reps` : ''}
-                  {assistanceTarget ? ` · ${assistanceTarget}` : ''}
+                  {[exercise.prescription, completedCount > 0 ? `${completedCount} / ${rows.length} ${isCircuit ? 'tours' : 'séries'} validés` : null].filter(Boolean).join(' · ')}
                 </Text>
               </View>
-
               <View style={gymStyles.exerciseHeaderStatus}>
-                <Text style={gymStyles.exerciseProgress}>
-                  {completedCount}/{rows.length || 0}
-                </Text>
                 <Ionicons
                   name={isActive ? 'chevron-up' : 'chevron-down'}
                   size={19}
@@ -740,21 +679,9 @@ function StrengthBlock({
                 ) : null}
 
                 <View style={gymStyles.exerciseActionsRow}>
-                  <Pressable
-                    onPress={() => setDetailsKey((current) => current === key ? null : key)}
-                    style={({ pressed }) => [gymStyles.detailButton, pressed && gymStyles.pressed]}
-                  >
-                    <Ionicons
-                      name={detailsKey === key ? 'chevron-up' : 'information-circle-outline'}
-                      size={17}
-                      color={themeColors.text}
-                    />
-                    <Text style={gymStyles.detailButtonText}>
-                      {detailsKey === key ? 'Réduire' : 'Consignes'}
-                    </Text>
-                  </Pressable>
-
-                  <EnvironmentSwapOverlay variant="inline" targetExercise={exercise} />
+                  <PlayerDescriptionAction expanded={detailsKey === key}
+                    onPress={() => setDetailsKey((current) => current === key ? null : key)} />
+                  <EnvironmentSwapOverlay variant="inline" targetExercise={exercise} actionLabel="Remplacer" />
 
                   <Pressable
                     onPress={() => {
@@ -778,33 +705,8 @@ function StrengthBlock({
                   </Pressable>
                 </View>
 
-                {detailsKey === key ? (
-                  <View style={gymStyles.detailsPanel}>
-                    {exercise?.description ? (
-                      <>
-                        <Text style={gymStyles.detailsLabel}>DESCRIPTION</Text>
-                        <ExerciseDetailText value={exercise.description} style={gymStyles.detailsText}/>
-                      </>
-                    ) : null}
-                    {exercise?.instructions ? (
-                      <>
-                        <Text style={gymStyles.detailsLabel}>EXÉCUTION</Text>
-                        <ExerciseDetailText value={exercise.instructions} style={gymStyles.detailsText}/>
-                      </>
-                    ) : null}
-                    {exercise?.tips ? (
-                      <>
-                        <Text style={gymStyles.detailsLabel}>CONSEIL UGEROD</Text>
-                        <ExerciseDetailText value={exercise.tips} style={gymStyles.detailsText}/>
-                      </>
-                    ) : null}
-                    {!exercise?.description && !exercise?.instructions && !exercise?.tips ? (
-                      <Text style={gymStyles.detailsText}>
-                        Aucune consigne détaillée supplémentaire.
-                      </Text>
-                    ) : null}
-                  </View>
-                ) : null}
+                {detailsKey === key ? <PlayerDescription exercise={exercise} /> : null}
+                {assistanceTarget ? <Text style={gymStyles.exerciseSummary}>Repère · {assistanceTarget}</Text> : null}
 
                 {isRefused ? (
                   <Text style={gymStyles.refusedText}>Exercice refusé · aucune performance ne sera inventée.</Text>
@@ -2844,12 +2746,12 @@ export default function EnvironmentSessionCore({
           <ComposerSkillPlayer exercises={currentExercises} runtime={workout.skillRuntime}
             onRuntimeChange={(skillRuntime) => updateWorkout({ skillRuntime })}
             onComplete={advanceWithUpdates} onActiveExerciseChange={setActiveEnvironmentExercise}
-            executionEnabled={executionAllowed} />
+            executionEnabled={executionAllowed} allowSwap={executionAllowed} />
         ) : structuredStrength && supportsPlayerCheckpoint(workout) && usesSequentialStrengthExecution(currentExercises, workout.strengthRuntime, setDrafts, workout.setRestRuntime) ? (
           <ComposerSkillPlayer key={currentKey} blockType="strength" blockSets={blockParameters(currentBlock).sets} blockRestSeconds={blockParameters(currentBlock).rest_seconds} exercises={currentExercises} runtime={workout.strengthRuntime}
             onRuntimeChange={(strengthRuntime) => updateWorkout({ strengthRuntime })}
             onComplete={advanceWithUpdates} onActiveExerciseChange={setActiveEnvironmentExercise}
-            executionEnabled={executionAllowed} />
+            executionEnabled={executionAllowed} allowSwap={executionAllowed} />
         ) : structuredStrength ? (
           <StrengthBlock
             key={currentKey}
@@ -2878,7 +2780,6 @@ export default function EnvironmentSessionCore({
         ) : (
           <SimpleBlock
             key={`${currentKey}:${workout?.warmupRuntime?.round ?? 1}`}
-            block={currentBlock}
             exercises={currentExercises}
             initialExerciseIndex={workout.playerCursor?.blockId === currentKey ? workout.playerCursor.exerciseIndex : 0}
             onComplete={completeSimpleBlock}
@@ -3009,13 +2910,14 @@ function createGymStyles(colors, isDark) {
       elevation: 2,
     },
     exerciseHeader: {
-      minHeight: 88,
+      minHeight: 56,
       paddingHorizontal: 16,
       paddingVertical: 14,
       flexDirection: 'row',
       alignItems: 'center',
       gap: 12,
     },
+    exerciseCounters: { paddingHorizontal: 16, paddingTop: 12 },
     exerciseHeaderCopy: { flex: 1, minWidth: 0 },
     exerciseHeaderStatus: {
       alignItems: 'flex-end',
@@ -3356,56 +3258,9 @@ function createGymStyles(colors, isDark) {
 
 function createEnvironmentFocusedStyles(colors, isDark) {
   return StyleSheet.create({
-    mediaCard: {
-      minHeight: 190,
-      borderRadius: 18,
-      overflow: 'hidden',
-      borderWidth: 1,
-      borderColor: colors.border,
-      backgroundColor: colors.surface,
-    },
-    mediaFallback: {
-      flex: 1,
-      minHeight: 190,
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: 10,
-      backgroundColor: colors.surface,
-    },
-    mediaFallbackIcon: {
-      width: 64,
-      height: 64,
-      borderRadius: 22,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: colors.accentSoft,
-    },
-    mediaFallbackText: {
-      fontFamily: 'Manrope_800ExtraBold',
-      fontSize: 16,
-      color: colors.textSecondary,
-    },
-    mediaOverlayTop: {
-      position: 'absolute',
-      top: 12,
-      right: 12,
-      paddingHorizontal: 10,
-      paddingVertical: 6,
-      borderRadius: 999,
-      backgroundColor: isDark ? 'rgba(0,0,0,0.58)' : 'rgba(255,255,255,0.88)',
-    },
-    exercisePosition: {
-      fontFamily: 'Manrope_700Bold',
-      fontSize: 9,
-      color: colors.text,
-    },
     exerciseCard: {
-      marginTop: 12,
-      padding: 18,
-      borderRadius: 18,
-      borderWidth: 1,
-      borderColor: colors.border,
-      backgroundColor: colors.surfaceElevated,
+      paddingVertical: 6,
+      gap: 8,
     },
     exerciseName: {
       fontFamily: 'Manrope_800ExtraBold',

@@ -6,7 +6,7 @@ import { spacing } from '../../constants';
 import { fontFamilies } from '../../constants/typography';
 import { useUgerodTheme } from '../../contexts/UgerodThemeContext';
 
-const darkBrandIcon = require('../../../assets/branding/ugerod-icon.png');
+const darkBrandIcon = require('../../../assets/branding/ugerod-logo-white.png');
 const lightBrandIcon = require('../../../assets/branding/LOGO VERSION NOIR.png');
 
 export default function SessionPlayerHeader({
@@ -54,7 +54,7 @@ export default function SessionPlayerHeader({
         <View style={styles.trailing}>
           <Image
             source={isDark ? darkBrandIcon : lightBrandIcon}
-            style={styles.logo}
+            style={isDark ? styles.lightLogo : styles.logo}
             resizeMode="contain"
             accessible
             accessibilityLabel="UGEROD"
@@ -153,6 +153,7 @@ function createStyles(colors) {
       justifyContent: 'center',
     },
     logo: { width: 30, height: 34 },
+    lightLogo: { width: 60, maxWidth: '100%', height: 34 },
     headerTitle: {
       flexShrink: 1,
       fontFamily: fontFamilies.display,

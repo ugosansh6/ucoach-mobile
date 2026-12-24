@@ -40,6 +40,7 @@ export const ugerodThemes = {
       textMuted: '#7E897D',
       textDisabled: '#566056',
       textOnAccent: '#FFFFFF',
+      textOnEffort: '#171A15',
 
       border: '#29312B',
       borderStrong: '#3D473E',
@@ -87,6 +88,7 @@ export const ugerodThemes = {
       textMuted: '#747C70',
       textDisabled: '#9AA095',
       textOnAccent: '#FFFFFF',
+      textOnEffort: '#171A15',
 
       border: '#D9DED3',
       borderStrong: '#C7CDBF',

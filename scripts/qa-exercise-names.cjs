@@ -116,10 +116,13 @@ assert.deepEqual(parseExerciseDetailText('1.\nMarche sur place.\\n2. Monte les g
 assert.deepEqual(parseExerciseDetailText('• Premier\n- Deuxième'),[{marker:'•',text:'Premier'},{marker:'•',text:'Deuxième'}]);
 assert.deepEqual(parseExerciseDetailText('30 secondes de maintien.\nRespire normalement.'),[{marker:null,text:'30 secondes de maintien.\nRespire normalement.'}]);
 assert.deepEqual(parseExerciseDetailText(''),[]);
-for(const p of ['src/components/exercises/ExerciseDetail.js','app/workout/environment-session-core.js','app/workout/session-focused-core.js','app/workout/session-arena-core.js','src/components/workout/ComposerSkillPlayer.js']){
+for(const p of ['src/components/exercises/ExerciseDetail.js','app/workout/session-arena-core.js','src/components/workout/PlayerControls.js']){
   const body=fs.readFileSync(p,'utf8');
   assert.match(body,/<ExerciseDetailText\b/,p);
   parser.parse(body,{sourceType:'module',plugins:['jsx']});
+}
+for(const p of ['app/workout/environment-session-core.js','app/workout/session-focused-core.js','src/components/workout/ComposerSkillPlayer.js']){
+  assert.match(fs.readFileSync(p,'utf8'),/<PlayerDescription\b/,p);
 }
 console.log('PASS exercise detail formatting: escaped/real breaks, numbered rows, bullets, standalone marker, prose, shared detail and inline player surfaces');
 

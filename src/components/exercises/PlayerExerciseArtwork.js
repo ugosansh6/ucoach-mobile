@@ -9,23 +9,26 @@ import { playerExerciseArtworkFrames } from '../../utils/exerciseArtwork';
 import ExerciseArtworkGallery from './ExerciseArtworkGallery';
 
 // Pure presentation; no execution callbacks, timers or workout state.
-export default function PlayerExerciseArtwork({exercise, compact=false, maxHeight=238}) {
+export default function PlayerExerciseArtwork({exercise, compact=false, thumbnailOnly=false, maxHeight=238}) {
   const {colors}=useUgerodTheme();
   const frames=playerExerciseArtworkFrames(exercise);
   if (!frames.length) return null;
   const name=exercise.name??exercise.exercise_name??exercise.display_name??'Exercice';
-  return <Artwork key={JSON.stringify(frames.map(f=>f.uri))} frames={frames} name={name} colors={colors} compact={compact} maxHeight={maxHeight}/>;
+  return <Artwork key={JSON.stringify(frames.map(f=>f.uri))} frames={frames} name={name} colors={colors} compact={compact||thumbnailOnly} thumbnailOnly={thumbnailOnly} maxHeight={maxHeight}/>;
 }
 
-function Artwork({frames,name,colors,compact,maxHeight}) {
+function Artwork({frames,name,colors,compact,thumbnailOnly,maxHeight}) {
   const [viewer,setViewer]=useState(null);
   const [failed,setFailed]=useState(false);
   const reducedMotion=useReducedMotion(!compact||viewer!==null);
   const close=()=>setViewer(null);
   if(compact&&failed&&viewer===null)return null;
+  const thumbnail=compact?<Image source={{uri:frames[0].posterUri??frames[0].uri}} resizeMode="contain" style={{width:'100%',height:'100%'}} onError={()=>setFailed(true)} accessible={false}/>:null;
+  const thumbnailStyle={width:60,height:60,flexShrink:0,borderRadius:9,overflow:'hidden',backgroundColor:colors.surfacePressed,alignItems:'center',justifyContent:'center'};
+  if(thumbnailOnly)return <View style={thumbnailStyle}>{thumbnail}</View>;
   return <>
-    {compact?<Pressable accessibilityRole="button" accessibilityLabel={'Agrandir : '+name} onPress={()=>setViewer(0)} style={{width:60,height:60,flexShrink:0,borderRadius:9,overflow:'hidden',backgroundColor:colors.surfacePressed,alignItems:'center',justifyContent:'center'}}>
-      <Image source={{uri:frames[0].posterUri??frames[0].uri}} resizeMode="contain" style={{width:'100%',height:'100%'}} onError={()=>setFailed(true)} accessible={false}/>
+    {compact?<Pressable accessibilityRole="button" accessibilityLabel={'Agrandir : '+name} onPress={()=>setViewer(0)} style={thumbnailStyle}>
+      {thumbnail}
       <View pointerEvents="none" style={{position:'absolute',right:3,bottom:3,backgroundColor:'rgba(0,0,0,.65)',borderRadius:8,padding:2}}><Ionicons name="expand-outline" size={12} color="#fff"/></View>
     </Pressable>:<ExerciseArtworkGallery frames={frames} name={name} colors={colors} maxHeight={maxHeight} paused={viewer!==null} reducedMotion={reducedMotion} hideUnavailable onOpen={setViewer}/>}
     {viewer!==null?<Modal visible animationType={reducedMotion?'none':'fade'} presentationStyle="fullScreen" onRequestClose={close}>

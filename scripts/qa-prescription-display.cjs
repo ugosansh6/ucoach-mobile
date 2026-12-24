@@ -12,7 +12,7 @@ const wod=fs.readFileSync('src/components/workout/WodProtocolPlayerV3.js','utf8'
 const player=new Function(...Object.keys(helper),wod.slice(wod.indexOf('function prescriptionObject('),wod.indexOf('function repsSemanticsSuffix('))+';return {exercisePrescription};')(...Object.values(helper));
 const p={sets:3,execution_target_duration_seconds:30,duration_semantics:'per_side'};
 const seriesPlayer = fs.readFileSync('src/components/workout/ComposerSkillPlayer.js', 'utf8');
-const repScopeExpression = seriesPlayer.slice(seriesPlayer.indexOf('  const repScope ='), seriesPlayer.indexOf('  return <View style={box}>'));
+const repScopeExpression = seriesPlayer.slice(seriesPlayer.indexOf('  const repScope ='), seriesPlayer.indexOf('  const timeScope ='));
 const seriesRepScope = new Function('unit', 'prescriptionScopeSuffix', repScopeExpression + 'return repScope;');
 for (const [scope, alternating, expected] of [['per_side', false, ' / côté'], ['total', false, ' au total'], ['per_side', true, ' au total']]) {
   const unit = { directionInstruction: 'Répartir dans les deux sens.', alternating,

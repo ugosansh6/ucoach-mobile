@@ -63,7 +63,7 @@ function currentRuntimeTarget(workout) {
   return null;
 }
 
-export default function EnvironmentSwapOverlay({ variant = 'floating', targetExercise = null, allowSkipBlock = true } = {}) {
+export default function EnvironmentSwapOverlay({ variant = 'floating', targetExercise = null, allowSkipBlock = true, actionLabel = null } = {}) {
   const {
     workout,
     updateWorkout,
@@ -275,10 +275,13 @@ export default function EnvironmentSwapOverlay({ variant = 'floating', targetExe
   }
 
   if (!current) return null;
+  const label = actionLabel ?? (targetExercise || hasSwapChoice ? 'Adapter' : 'Options');
 
   return (
     <>
       <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={label}
         onPress={() => {
           setSwapError('');
           setVisible(true);
@@ -306,7 +309,7 @@ export default function EnvironmentSwapOverlay({ variant = 'floating', targetExe
             Boolean(targetExercise) && variant === 'inline' && !hasSwapChoice && styles.disabledText,
           ]}
         >
-          {targetExercise ? 'Adapter' : hasSwapChoice ? 'Adapter' : 'Options'}
+          {label}
         </Text>
       </Pressable>
 

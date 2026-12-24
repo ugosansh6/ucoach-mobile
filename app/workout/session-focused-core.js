@@ -1,6 +1,5 @@
 import PlayerExerciseArtwork from '../../src/components/exercises/PlayerExerciseArtwork';
 import { prescriptionScopeSuffix } from '../../src/utils/prescriptionDisplay';
-import ExerciseDetailText from '../../src/components/exercises/ExerciseDetailText';
 import ExerciseName from '../../src/components/exercises/ExerciseName';
 import { restoreRunningClock } from '../../src/utils/composerPlayerProgress';
 import { preparationExecutionForBlock } from '../../src/utils/composerSkillExecution';
@@ -32,6 +31,7 @@ import { applyWodRuntimeStatuses } from '../../src/services/wodRuntimeStatus';
 import WodProtocolPlayer from '../../src/components/workout/WodProtocolPlayerV3';
 import SessionFormatSheet from '../../src/components/workout/SessionFormatSheet';
 import SessionPlayerHeader from '../../src/components/workout/SessionPlayerHeader';
+import { PlayerCounters, PlayerDescription, PlayerDescriptionAction, PlayerExerciseDescription, PlayerPrescription } from '../../src/components/workout/PlayerControls';
 import EnvironmentSwapOverlay from '../../src/components/workout/EnvironmentSwapOverlay';
 
 const BLOCK_ORDER = ['unlock', 'tabata', 'warmup', 'skill', 'wod'];
@@ -777,14 +777,11 @@ export default function SessionFocusedCore({
           />
         ) : (
           <>
-            <PlayerExerciseArtwork exercise={activeExercise} maxHeight={180}/>
-            <Text style={styles.exercisePosition}>Exercice {activeExerciseIndex + 1} / {activeBlock.exercises.length}</Text>
-
             <View style={styles.exerciseCard}>
+              <PlayerCounters exercise={`${activeExerciseIndex + 1}/${activeBlock.exercises.length}`} />
               <ExerciseName style={styles.exerciseName} exercise={activeExercise} fallback={displayExerciseName(activeExercise)}/>
-              {exercisePrescription ? (
-                <Text style={styles.exercisePrescription}>{String(exercisePrescription)}</Text>
-              ) : null}
+              <PlayerExerciseArtwork exercise={activeExercise}/>
+              <PlayerPrescription>{exercisePrescription ? String(exercisePrescription) : null}</PlayerPrescription>
 
               {cue ? (
                 <View style={styles.cueBox}>
@@ -805,46 +802,10 @@ export default function SessionFocusedCore({
                 </View>
               ) : null}
 
-              {detailsOpen ? (
-                <View style={styles.detailsBox}>
-                  {activeExercise?.description ? (
-                    <>
-                      <Text style={styles.detailsLabel}>Description</Text>
-                      <ExerciseDetailText value={activeExercise.description} style={styles.detailsText}/>
-                    </>
-                  ) : null}
-                  {activeExercise?.instructions ? (
-                    <>
-                      <Text
-                        style={[
-                          styles.detailsLabel,
-                          activeExercise?.description && { marginTop: 12 },
-                        ]}
-                      >
-                        Exécution
-                      </Text>
-                      <ExerciseDetailText value={activeExercise.instructions} style={styles.detailsText}/>
-                    </>
-                  ) : null}
-                  {activeExercise?.tips ? (
-                    <>
-                      <Text style={[styles.detailsLabel, { marginTop: 12 }]}>Conseil UGEROD</Text>
-                      <ExerciseDetailText value={activeExercise.tips} style={styles.detailsText}/>
-                    </>
-                  ) : null}
-                  {!activeExercise?.description && !activeExercise?.instructions && !activeExercise?.tips ? (
-                    <Text style={styles.detailsText}>Aucune consigne détaillée supplémentaire.</Text>
-                  ) : null}
-                </View>
-              ) : null}
-
               <View style={styles.inlineActions}>
-                <Pressable onPress={() => setDetailsOpen((value) => !value)} style={styles.secondaryAction}>
-                  <Ionicons name={detailsOpen ? 'chevron-up' : 'information-circle-outline'} size={18} color={colors.text} />
-                  <Text style={styles.secondaryActionText}>{detailsOpen ? 'Réduire' : 'Consignes'}</Text>
-                </Pressable>
+                <PlayerDescriptionAction expanded={detailsOpen} onPress={() => setDetailsOpen((value) => !value)} />
 
-                <EnvironmentSwapOverlay variant="inline" targetExercise={activeExercise} allowSkipBlock={false} />
+                <EnvironmentSwapOverlay variant="inline" targetExercise={activeExercise} allowSkipBlock={false} actionLabel="Remplacer" />
 
                 <Pressable
                   onPress={refuseCurrentExercise}
@@ -855,6 +816,7 @@ export default function SessionFocusedCore({
                   <Text style={styles.refuseActionText}>Refuser</Text>
                 </Pressable>
               </View>
+              {detailsOpen ? <PlayerDescription exercise={activeExercise} /> : null}
             </View>
 
             {activeBlock.exercises.length > 1 ? (
@@ -1001,12 +963,13 @@ export function FocusedTabata({
     TABATA_RING_SEGMENTS,
     Math.ceil((segmentProgressPercent / 100) * TABATA_RING_SEGMENTS)
   ));
-  const phaseColor = resting ? colors.accent : colors.secondaryAccent;
-  const phaseLabel = finished ? 'Terminé' : started ? (resting ? 'Récupération' : 'Effort') : 'Prêt';
+  const phaseColor = resting || paused || finished ? colors.accent : colors.secondaryAccent;
+  const phaseLabel = finished ? 'Terminé' : paused ? 'En pause' : started ? (resting ? 'Récupération' : 'Effort') : 'Prêt';
   const scheduledExerciseIndex = resting && hasNextRound
     ? (roundIndex + 1) % exerciseCount
     : roundIndex % exerciseCount;
   const activeExercise = block.exercises[displayExerciseIndex] ?? block.exercises[scheduledExerciseIndex] ?? block.exercises[0];
+  const nextExercise = !resting && !finished && hasNextRound ? block.exercises[(roundIndex + 1) % exerciseCount] : null;
 
   useEffect(() => {
     setDisplayExerciseIndex(scheduledExerciseIndex);
@@ -1059,7 +1022,7 @@ export function FocusedTabata({
     <View style={styles.timerCard}>
       <View style={styles.tabataPhaseBadge}>
         <View style={[styles.tabataPhaseDot, { backgroundColor: phaseColor }]} />
-        <Text style={[styles.timerEyebrow, { color: phaseColor }]}>{phaseLabel}</Text>
+        <Text accessibilityLiveRegion="polite" style={styles.timerEyebrow}>{phaseLabel}</Text>
       </View>
 
       <View style={styles.tabataTimerRing}>
@@ -1083,7 +1046,7 @@ export function FocusedTabata({
           );
         })}
         <View style={styles.tabataTimerCenter}>
-          <Text style={styles.timerValue}>{remaining}</Text>
+          <Text accessibilityRole="timer" style={styles.timerValue}>{remaining}</Text>
           <Text style={styles.timerUnit}>secondes</Text>
         </View>
       </View>
@@ -1103,17 +1066,18 @@ export function FocusedTabata({
 
       <View style={styles.timerExerciseCard}>
         <Text style={styles.timerExerciseLabel}>
-          {!started ? 'Premier exercice' : resting && displayExerciseIndex === scheduledExerciseIndex && hasNextRound ? 'À venir' : 'Exercice actuel'}
+          {displayExerciseIndex !== scheduledExerciseIndex ? 'Exercice consulté' : !started ? 'Premier exercice' : resting && hasNextRound ? 'À venir' : 'Exercice actuel'}
         </Text>
         <ExerciseName style={styles.timerExerciseName} exercise={activeExercise} fallback={displayExerciseName(activeExercise)}/>
-        <PlayerExerciseArtwork exercise={activeExercise}/>
+        <PlayerExerciseArtwork exercise={activeExercise} maxHeight={185}/>
         {activeExercise?.prescription ? (
-          <Text style={[styles.timerExercisePrescription, { color: colors.accent }]}>{String(activeExercise.prescription)}</Text>
+          <Text style={styles.timerExercisePrescription}>{String(activeExercise.prescription)}</Text>
         ) : null}
+        {activeExercise ? <PlayerExerciseDescription key={activeExercise.sessionExerciseId ?? activeExercise.id} exercise={activeExercise} /> : null}
 
         {exerciseCount > 1 ? (
           <View style={styles.exerciseNav}>
-            <Pressable onPress={() => moveDisplayedExercise(-1)} style={styles.navButton}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Voir l’exercice précédent" onPress={() => moveDisplayedExercise(-1)} style={styles.navButton}>
               <Ionicons name="chevron-back" size={20} color={colors.text} />
             </Pressable>
             <View style={styles.navDots}>
@@ -1128,15 +1092,25 @@ export function FocusedTabata({
                 />
               ))}
             </View>
-            <Pressable onPress={() => moveDisplayedExercise(1)} style={styles.navButton}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Voir l’exercice suivant" onPress={() => moveDisplayedExercise(1)} style={styles.navButton}>
               <Ionicons name="chevron-forward" size={20} color={colors.text} />
             </Pressable>
           </View>
         ) : null}
       </View>
 
+      {nextExercise ? (
+        <View style={styles.tabataNext}>
+          <PlayerExerciseArtwork exercise={nextExercise} compact />
+          <View style={styles.tabataNextCopy}>
+            <Text style={styles.timerExerciseLabel}>Exercice suivant</Text>
+            <ExerciseName style={styles.tabataNextName} exercise={nextExercise} />
+          </View>
+        </View>
+      ) : null}
+
       {!started ? (
-        <Pressable
+        <Pressable accessibilityRole="button" accessibilityLabel="Démarrer le Tabata"
           onPress={startTabata}
           disabled={!executionEnabled}
           style={[
@@ -1149,7 +1123,7 @@ export function FocusedTabata({
           <Text style={styles.primaryButtonTextLarge}>Démarrer le Tabata</Text>
         </Pressable>
       ) : elapsed < totalSeconds ? (
-        <Pressable
+        <Pressable accessibilityRole="button" accessibilityLabel={paused ? 'Reprendre' : 'Pause'}
           onPress={() => setPaused((value) => !value)}
           disabled={!executionEnabled}
           style={[
@@ -1161,7 +1135,7 @@ export function FocusedTabata({
           <Text style={styles.secondaryWideText}>{paused ? 'Reprendre' : 'Pause'}</Text>
         </Pressable>
       ) : (
-        <Pressable
+        <Pressable accessibilityRole="button" accessibilityLabel="Terminer le Tabata"
           onPress={finishTabata}
           disabled={!executionEnabled}
           style={[
@@ -1176,7 +1150,7 @@ export function FocusedTabata({
       )}
 
       {started && elapsed < totalSeconds ? (
-        <Pressable
+        <Pressable accessibilityRole="button" accessibilityLabel="Arrêter le bloc"
           onPress={finishTabata}
           disabled={!executionEnabled}
           style={[
@@ -1432,12 +1406,8 @@ export function createStyles(colors, isDark) {
       color: colors.text,
     },
     exerciseCard: {
-      marginTop: 14,
-      padding: 18,
-      borderRadius: 20,
-      backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.border,
+      paddingTop: 4,
+      gap: 7,
     },
     exerciseName: {
       fontFamily: 'Manrope_800ExtraBold',
@@ -1454,12 +1424,8 @@ export function createStyles(colors, isDark) {
       color: colors.accent,
     },
     cueBox: {
-      marginTop: 13,
-      padding: 12,
-      borderRadius: 14,
-      borderWidth: 1,
-      borderColor: colors.secondaryAccent,
-      backgroundColor: colors.secondaryAccentSoft,
+      marginTop: 4,
+      paddingVertical: 6,
       flexDirection: 'row',
       alignItems: 'flex-start',
       gap: 10,
@@ -1523,7 +1489,7 @@ export function createStyles(colors, isDark) {
       lineHeight: 20,
       color: colors.textSecondary,
     },
-    inlineActions: { marginTop: 16, flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
+    inlineActions: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
     secondaryAction: {
       minHeight: 42,
       paddingHorizontal: 12,
@@ -1704,17 +1670,13 @@ export function createStyles(colors, isDark) {
     },
     wodWrap: { gap: 0 },
     timerCard: {
-      padding: 20,
-      borderRadius: 22,
-      backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.border,
+      paddingVertical: 6,
       alignItems: 'center',
     },
     timerEyebrow: {
       fontFamily: 'Manrope_800ExtraBold',
       fontSize: 12,
-      color: colors.accent,
+      color: colors.text,
     },
     timerValue: {
       marginTop: 4,
@@ -1795,11 +1757,7 @@ export function createStyles(colors, isDark) {
     timerExerciseCard: {
       width: '100%',
       marginTop: 18,
-      padding: 16,
-      borderRadius: 16,
-      backgroundColor: colors.background,
-      borderWidth: 1,
-      borderColor: colors.border,
+      gap: 5,
     },
     timerExerciseLabel: {
       fontFamily: 'Manrope_600SemiBold',
@@ -1816,8 +1774,11 @@ export function createStyles(colors, isDark) {
       marginTop: 4,
       fontFamily: 'Manrope_600SemiBold',
       fontSize: 13,
-      color: colors.accent,
+      color: colors.text,
     },
+    tabataNext: { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+    tabataNextCopy: { flex: 1, minWidth: 0 },
+    tabataNextName: { fontFamily: 'Manrope_700Bold', fontSize: 15, lineHeight: 20, color: colors.text },
     secondaryWideButton: {
       width: '100%',
       minHeight: 52,
