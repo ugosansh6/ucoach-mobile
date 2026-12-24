@@ -1,17 +1,20 @@
 import { useMemo } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import { spacing } from '../../constants';
+import { fontFamilies } from '../../constants/typography';
 import { useUgerodTheme } from '../../contexts/UgerodThemeContext';
+
+const darkBrandIcon = require('../../../assets/branding/ugerod-icon.png');
+const lightBrandIcon = require('../../../assets/branding/LOGO VERSION NOIR.png');
 
 export default function SessionPlayerHeader({
   eyebrowPrefix = null,
   blockIndex = 0,
-  blockCount = 0,
+  completedSegments = [],
   title,
   meta = null,
-  progress = 0,
   onBack,
   onOpenOverview,
   onOpenWhy,
@@ -23,204 +26,171 @@ export default function SessionPlayerHeader({
   showAdjust = false,
   showPlanB = false,
 }) {
-  const { colors } = useUgerodTheme();
+  const { colors, isDark } = useUgerodTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const eyebrow = [
-    eyebrowPrefix,
-    `Bloc ${blockIndex + 1}/${Math.max(1, blockCount)}`,
-  ].filter(Boolean).join(' · ');
+  const context = [eyebrowPrefix, meta].filter(Boolean).join(' · ');
+  const actions = [
+    { label: 'Pourquoi ?', icon: 'help-circle-outline', onPress: onOpenWhy },
+    { label: 'Adapter', icon: 'options-outline', onPress: showAdjust && onOpenAdjust },
+    { label: 'Plan B', icon: 'shuffle-outline', onPress: showPlanB && onOpenPlanB },
+  ].filter(({ onPress }) => typeof onPress === 'function');
 
   return (
-    <>
-      <View style={styles.header}>
-        <View style={styles.headerTop}>
-          <Pressable onPress={onBack} hitSlop={12} style={styles.iconButton}>
-            <Ionicons name="arrow-back" size={21} color={colors.text} />
+    <View style={styles.header}>
+      <View style={styles.headerTop}>
+        <View style={styles.leading}>
+          <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Retour" style={styles.iconButton}>
+            <Ionicons name="arrow-back" size={20} color={colors.text} />
           </Pressable>
-
-          <View style={styles.headerCopy}>
-            <Text style={styles.headerEyebrow}>{eyebrow}</Text>
-            <Text style={styles.headerTitle}>{title}</Text>
-            {meta ? (
-              <Text numberOfLines={1} style={styles.headerMeta}>
-                {meta}
-              </Text>
-            ) : null}
-          </View>
-
-          {typeof onOpenOverview === 'function' ? (
-            <Pressable
-              onPress={onOpenOverview}
-              accessibilityRole="button"
-              accessibilityLabel="Voir ma séance"
-              style={styles.overviewButton}
-            >
-              <Ionicons name="clipboard-outline" size={17} color={colors.text} />
-              <Text style={styles.overviewButtonText}>Ma séance</Text>
-            </Pressable>
-          ) : null}
+          <Text accessibilityRole="header" style={styles.headerTitle}>{title}</Text>
         </View>
 
-        <View style={styles.coachTools}>
-          {typeof onOpenWhy === 'function' ? (
-            <Pressable onPress={onOpenWhy} style={[styles.coachTool, styles.coachToolWhy]}>
-              <Ionicons name="help-circle-outline" size={17} color={colors.textSecondary} />
-              <Text style={styles.coachToolText}>Pourquoi ?</Text>
-            </Pressable>
-          ) : null}
-
-          {showAdjust && typeof onOpenAdjust === 'function' ? (
-            <Pressable onPress={onOpenAdjust} style={[styles.coachTool, styles.coachToolAdjust]}>
-              <Ionicons name="options-outline" size={17} color={colors.accent} />
-              <Text style={styles.coachToolText}>Adapter</Text>
-            </Pressable>
-          ) : null}
-
-          {showPlanB && typeof onOpenPlanB === 'function' ? (
-            <Pressable onPress={onOpenPlanB} style={[styles.coachTool, styles.coachToolPlanB]}>
-              <Ionicons name="shuffle-outline" size={17} color={colors.secondaryAccent} />
-              <Text style={styles.coachToolText}>Plan B</Text>
-            </Pressable>
-          ) : null}
-        </View>
-
-        {!sessionStarted && typeof onStartSession === 'function' ? (
-          <View style={styles.startCard}>
-            <View style={styles.startCopy}>
-              <Text style={styles.startTitle}>Prêt à commencer ?</Text>
-              <Text style={styles.startText}>
-                Tu peux encore modifier la séance avant de commencer.
-              </Text>
-            </View>
-            <Pressable
-              onPress={onStartSession}
-              disabled={startBusy}
-              accessibilityRole="button"
-              accessibilityLabel="Démarrer ma séance"
-              style={({ pressed }) => [
-                styles.startButton,
-                startBusy && styles.startButtonDisabled,
-                pressed && !startBusy && styles.startButtonPressed,
-              ]}
-            >
-              {startBusy ? (
-                <ActivityIndicator size="small" color={colors.textOnAccent} />
-              ) : (
-                <Ionicons name="play" size={16} color={colors.textOnAccent} />
-              )}
-              <Text style={styles.startButtonText}>
-                {startBusy ? 'DÉMARRAGE…' : 'DÉMARRER MA SÉANCE'}
-              </Text>
-            </Pressable>
-          </View>
+        {typeof onOpenOverview === 'function' ? (
+          <Pressable onPress={onOpenOverview} accessibilityRole="button" accessibilityLabel="Voir ma séance" style={styles.overviewButton}>
+            <Text style={styles.overviewButtonText}>Ma séance</Text>
+          </Pressable>
         ) : null}
+
+        <View style={styles.trailing}>
+          <Image
+            source={isDark ? darkBrandIcon : lightBrandIcon}
+            style={styles.logo}
+            resizeMode="contain"
+            accessible
+            accessibilityLabel="UGEROD"
+          />
+        </View>
       </View>
 
-      <View style={styles.progressTrack}>
+      {completedSegments.length > 0 ? (
         <View
-          style={[
-            styles.progressFill,
-            { width: `${Math.max(0, Math.min(100, Math.round(Number(progress || 0) * 100)))}%` },
-          ]}
-        />
-      </View>
-    </>
+          accessible
+          accessibilityRole="progressbar"
+          accessibilityLabel="Progression de la séance"
+          aria-valuemin={0}
+          aria-valuemax={completedSegments.length}
+          aria-valuenow={completedSegments.filter(Boolean).length}
+          style={styles.progressTrack}
+        >
+          {completedSegments.map((completed, index) => (
+            <View
+              key={index}
+              style={[
+                styles.segment,
+                completed ? styles.completedSegment : index === blockIndex && styles.activeSegment,
+              ]}
+            />
+          ))}
+        </View>
+      ) : null}
+
+      {context ? <Text style={styles.headerMeta}>{context}</Text> : null}
+
+      {actions.length ? (
+        <View style={styles.coachTools}>
+          {actions.map(({ label, icon, onPress }) => (
+            <Pressable key={label} accessibilityRole="button" onPress={onPress} style={styles.coachTool}>
+              <Ionicons name={icon} size={17} color={colors.textSecondary} />
+              <Text style={styles.coachToolText}>{label}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+
+      {!sessionStarted && typeof onStartSession === 'function' ? (
+        <View style={styles.startCard}>
+          <View style={styles.startCopy}>
+            <Text style={styles.startTitle}>Prêt à commencer ?</Text>
+            <Text style={styles.startText}>Tu peux encore modifier la séance avant de commencer.</Text>
+          </View>
+          <Pressable
+            onPress={onStartSession}
+            disabled={startBusy}
+            accessibilityRole="button"
+            accessibilityLabel="Démarrer ma séance"
+            style={({ pressed }) => [
+              styles.startButton,
+              startBusy && styles.startButtonDisabled,
+              pressed && !startBusy && styles.startButtonPressed,
+            ]}
+          >
+            {startBusy ? (
+              <ActivityIndicator size="small" color={colors.textOnAccent} />
+            ) : (
+              <Ionicons name="play" size={16} color={colors.textOnAccent} />
+            )}
+            <Text style={styles.startButtonText}>{startBusy ? 'DÉMARRAGE…' : 'DÉMARRER MA SÉANCE'}</Text>
+          </Pressable>
+        </View>
+      ) : null}
+    </View>
   );
 }
 
 function createStyles(colors) {
   return StyleSheet.create({
     header: {
-      paddingHorizontal: spacing.lg,
-      paddingTop: 12,
-      paddingBottom: 12,
-      borderBottomWidth: 1,
+      paddingHorizontal: spacing.md,
+      paddingTop: 4,
+      paddingBottom: 8,
+      borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: colors.border,
       backgroundColor: colors.background,
     },
     headerTop: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 12,
+      minHeight: 48,
+      gap: 4,
     },
+    leading: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center' },
+    trailing: { flex: 1, minWidth: 0, alignItems: 'flex-end' },
     iconButton: {
       width: 44,
       height: 44,
-      borderRadius: 22,
+      marginLeft: -8,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.border,
     },
-    headerCopy: { flex: 1, minWidth: 0 },
-    headerEyebrow: {
-      fontFamily: 'Manrope_600SemiBold',
-      fontSize: 11,
-      color: colors.textSecondary,
-    },
+    logo: { width: 30, height: 34 },
     headerTitle: {
-      marginTop: 1,
-      fontFamily: 'Manrope_800ExtraBold',
+      flexShrink: 1,
+      fontFamily: fontFamilies.display,
       fontSize: 22,
-      lineHeight: 28,
+      lineHeight: 24,
       color: colors.text,
     },
     headerMeta: {
-      marginTop: 1,
-      fontFamily: 'Manrope_500Medium',
-      fontSize: 11,
-      lineHeight: 15,
+      marginTop: 6,
+      fontFamily: fontFamilies.medium,
+      fontSize: 12,
+      lineHeight: 16,
       color: colors.textSecondary,
     },
     overviewButton: {
-      minHeight: 42,
-      paddingHorizontal: 11,
-      borderRadius: 13,
-      borderWidth: 1,
-      borderColor: colors.border,
-      backgroundColor: colors.surface,
-      flexDirection: 'row',
+      minHeight: 44,
+      maxWidth: '40%',
+      paddingHorizontal: 8,
       alignItems: 'center',
-      gap: 6,
+      justifyContent: 'center',
     },
     overviewButtonText: {
-      fontFamily: 'Manrope_700Bold',
-      fontSize: 11,
+      fontFamily: fontFamilies.bold,
+      fontSize: 14,
       color: colors.text,
+      textAlign: 'center',
     },
-    coachTools: {
-      marginTop: 10,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 8,
-    },
+    coachTools: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 14 },
     coachTool: {
-      flex: 1,
-      minHeight: 40,
-      paddingHorizontal: 9,
-      borderRadius: 12,
-      borderWidth: 1,
+      minHeight: 44,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
       gap: 6,
     },
-    coachToolWhy: {
-      borderColor: colors.border,
-      backgroundColor: colors.surface,
-    },
-    coachToolAdjust: {
-      borderColor: colors.accent,
-      backgroundColor: colors.accentSoft,
-    },
-    coachToolPlanB: {
-      borderColor: colors.secondaryAccent,
-      backgroundColor: colors.secondaryAccentSoft,
-    },
     coachToolText: {
-      fontFamily: 'Manrope_700Bold',
-      fontSize: 11,
+      fontFamily: fontFamilies.semiBold,
+      fontSize: 12,
       color: colors.text,
     },
     startCard: {
@@ -234,13 +204,13 @@ function createStyles(colors) {
     },
     startCopy: { flex: 1 },
     startTitle: {
-      fontFamily: 'Manrope_800ExtraBold',
+      fontFamily: fontFamilies.extraBold,
       fontSize: 12,
       color: colors.text,
     },
     startText: {
       marginTop: 2,
-      fontFamily: 'Manrope_500Medium',
+      fontFamily: fontFamilies.medium,
       fontSize: 10,
       lineHeight: 15,
       color: colors.textSecondary,
@@ -256,13 +226,15 @@ function createStyles(colors) {
       gap: 8,
     },
     startButtonText: {
-      fontFamily: 'Manrope_800ExtraBold',
+      fontFamily: fontFamilies.extraBold,
       fontSize: 11,
       color: colors.textOnAccent,
     },
     startButtonDisabled: { opacity: 0.55 },
     startButtonPressed: { opacity: 0.82 },
-    progressTrack: { height: 4, backgroundColor: colors.border },
-    progressFill: { height: 4, backgroundColor: colors.accent },
+    progressTrack: { flexDirection: 'row', gap: 4, marginTop: 4 },
+    segment: { flex: 1, height: 5, borderRadius: 3, backgroundColor: colors.border },
+    completedSegment: { backgroundColor: colors.accent },
+    activeSegment: { backgroundColor: colors.secondaryAccent },
   });
 }

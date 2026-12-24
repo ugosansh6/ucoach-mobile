@@ -4,11 +4,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import { useUgerodTheme } from '../../contexts/UgerodThemeContext';
 import { fontFamilies } from '../../constants/typography';
+import useReducedMotion from '../../hooks/useReducedMotion';
 import { playerExerciseArtworkFrames } from '../../utils/exerciseArtwork';
 import ExerciseArtworkGallery from './ExerciseArtworkGallery';
 
 // Pure presentation; no execution callbacks, timers or workout state.
-export default function PlayerExerciseArtwork({exercise, compact=false, maxHeight=124}) {
+export default function PlayerExerciseArtwork({exercise, compact=false, maxHeight=238}) {
   const {colors}=useUgerodTheme();
   const frames=playerExerciseArtworkFrames(exercise);
   if (!frames.length) return null;
@@ -19,20 +20,22 @@ export default function PlayerExerciseArtwork({exercise, compact=false, maxHeigh
 function Artwork({frames,name,colors,compact,maxHeight}) {
   const [viewer,setViewer]=useState(null);
   const [failed,setFailed]=useState(false);
+  const reducedMotion=useReducedMotion(!compact||viewer!==null);
   const close=()=>setViewer(null);
+  if(compact&&failed&&viewer===null)return null;
   return <>
     {compact?<Pressable accessibilityRole="button" accessibilityLabel={'Agrandir : '+name} onPress={()=>setViewer(0)} style={{width:60,height:60,flexShrink:0,borderRadius:9,overflow:'hidden',backgroundColor:colors.surfacePressed,alignItems:'center',justifyContent:'center'}}>
-      {failed?<Ionicons name="image-outline" size={20} color={colors.textMuted}/>:<Image source={{uri:frames[0].posterUri??frames[0].uri}} resizeMode="contain" style={{width:'100%',height:'100%'}} onError={()=>setFailed(true)} accessible={false}/>}
+      <Image source={{uri:frames[0].posterUri??frames[0].uri}} resizeMode="contain" style={{width:'100%',height:'100%'}} onError={()=>setFailed(true)} accessible={false}/>
       <View pointerEvents="none" style={{position:'absolute',right:3,bottom:3,backgroundColor:'rgba(0,0,0,.65)',borderRadius:8,padding:2}}><Ionicons name="expand-outline" size={12} color="#fff"/></View>
-    </Pressable>:<ExerciseArtworkGallery frames={frames} name={name} colors={colors} maxHeight={maxHeight} paused={viewer!==null} onOpen={setViewer}/>}
-    {viewer!==null?<Modal visible animationType="fade" presentationStyle="fullScreen" onRequestClose={close}>
+    </Pressable>:<ExerciseArtworkGallery frames={frames} name={name} colors={colors} maxHeight={maxHeight} paused={viewer!==null} reducedMotion={reducedMotion} hideUnavailable onOpen={setViewer}/>}
+    {viewer!==null?<Modal visible animationType={reducedMotion?'none':'fade'} presentationStyle="fullScreen" onRequestClose={close}>
       <SafeAreaView style={{flex:1,backgroundColor:'#101114'}}>
         <StatusBar style="light"/>
         <View style={{flexDirection:'row',alignItems:'center',paddingHorizontal:16,paddingVertical:8,gap:12}}>
           <Text numberOfLines={1} style={{flex:1,color:'#fff',fontFamily:fontFamilies.semiBold,fontSize:16}}>{name}</Text>
           <Pressable accessibilityRole="button" accessibilityLabel="Fermer le visuel agrandi" onPress={close} style={{width:44,height:44,alignItems:'center',justifyContent:'center'}}><Ionicons name="close" size={26} color="#fff"/></Pressable>
         </View>
-        <ExerciseArtworkGallery frames={frames} name={name} colors={colors} expanded initialIndex={viewer}/>
+        <ExerciseArtworkGallery frames={frames} name={name} colors={colors} expanded initialIndex={viewer} reducedMotion={reducedMotion}/>
       </SafeAreaView>
     </Modal>:null}
   </>;

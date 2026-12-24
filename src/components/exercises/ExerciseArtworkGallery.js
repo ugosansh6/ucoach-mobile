@@ -6,7 +6,7 @@ import { fontFamilies } from '../../constants/typography';
 
 // A paged gallery: approved motion demos followed by the static positions.
 // The same component is used in the exercise card and its enlarged viewer.
-export default function ExerciseArtworkGallery({frames, name, colors, expanded=false, initialIndex=0, onOpen, onVisibleFrameChange, maxHeight=340, paused=false}) {
+export default function ExerciseArtworkGallery({frames, name, colors, expanded=false, initialIndex=0, onOpen, onVisibleFrameChange, maxHeight=340, paused=false, reducedMotion=false, hideUnavailable=false}) {
   const windowSize=useWindowDimensions();
   const fallbackWidth=Math.max(1,expanded?windowSize.width:Math.min(788,windowSize.width-32));
   const [size,setSize]=useState(null);
@@ -41,9 +41,10 @@ export default function ExerciseArtworkGallery({frames, name, colors, expanded=f
   function goTo(i){
     const next=safeIndex(i);
     // Let onScroll report the visible page as the animation moves between frames.
-    if(scroll.current)scroll.current.scrollTo({x:next*width,y:0,animated:true});
-    else updateIndex(next);
+    if(scroll.current)scroll.current.scrollTo({x:next*width,y:0,animated:!reducedMotion});
+    if(!scroll.current||reducedMotion)updateIndex(next);
   }
+  if(hideUnavailable&&frames.every(frame=>availability[frame.uri]==='unavailable'))return null;
   const muted=expanded?'#d4d7da':colors.textSecondary;
   const foreground=expanded?'#fff':colors.text;
   const placeholder=<View style={styles.placeholder}><Ionicons name="image-outline" size={34} color={colors.textMuted}/><Text style={{color:muted,fontFamily:fontFamilies.medium,fontSize:12}}>Visuel non disponible</Text></View>;
@@ -58,11 +59,12 @@ export default function ExerciseArtworkGallery({frames, name, colors, expanded=f
           {availability[frame.uri]==='unavailable'?<View style={styles.placeholder}><Ionicons name="image-outline" size={34} color={muted}/><Text style={{color:muted,fontSize:12}}>Visuel non disponible</Text><Pressable accessibilityRole="button" onPress={()=>setAvailability(v=>({...v,[frame.uri]:'pending'}))} style={styles.retry}><Text style={{color:foreground,fontSize:13}}>Réessayer</Text></Pressable></View>
           :<Pressable disabled={expanded} accessibilityRole={expanded?undefined:'button'} accessibilityLabel={expanded?undefined:'Agrandir : '+name+' · '+frame.label} onPress={()=>onOpen?.(i)} style={styles.slide}>
             {frame.key==='animation' ? (
-              i===index&&!paused ? <AnimatedImage source={{uri:frame.uri}} contentFit="contain" autoplay style={styles.image}
+              i===index&&!paused&&!reducedMotion ? <AnimatedImage source={{uri:frame.uri}} contentFit="contain" autoplay style={styles.image}
                 onLoad={()=>setAvailability(v=>({...v,[frame.uri]:'ready'}))}
                 onError={()=>setAvailability(v=>({...v,[frame.uri]:'unavailable'}))}
                 accessibilityLabel={'Animation de '+name}/> :
-                <Image source={{uri:frame.posterUri}} resizeMode="contain" style={styles.image} accessible={false}/>
+                <Image source={{uri:frame.posterUri}} resizeMode="contain" style={styles.image} accessible={false}
+                  onError={reducedMotion?()=>setAvailability(v=>({...v,[frame.uri]:'unavailable'})):undefined}/>
             ) : <Image source={{uri:frame.uri}} resizeMode="contain" style={styles.image}
               onLoad={()=>setAvailability(v=>({...v,[frame.uri]:'ready'}))}
               onError={()=>setAvailability(v=>({...v,[frame.uri]:'unavailable'}))}

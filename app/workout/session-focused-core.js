@@ -232,8 +232,6 @@ export default function SessionFocusedCore({
   const activeBlockIndex = activeBlock
     ? Math.max(0, blocks.findIndex((block) => block.id === activeBlock.id))
     : 0;
-  const completedBlocks = blocks.filter((block) => validatedBlocks.includes(block.id)).length;
-  const progress = blocks.length > 0 ? completedBlocks / blocks.length : 0;
 
   const [exerciseIndexes, setExerciseIndexes] = useState({});
   const [detailsOpen, setDetailsOpen] = useState(false);
@@ -676,14 +674,13 @@ export default function SessionFocusedCore({
     <SafeAreaView style={styles.screen}>
       <SessionPlayerHeader
         blockIndex={activeBlockIndex}
-        blockCount={blocks.length}
+        completedSegments={blocks.map((block) => validatedBlocks.includes(block.id))}
         title={activeBlock.title}
         meta={(activeBlock.id === 'wod'
           ? [workout?.format ?? activeBlock?.source?.mechanicLabel, activeBlock.durationLabel]
           : [activeBlock.structure, activeBlock.durationLabel])
           .filter(Boolean)
           .join(' · ')}
-        progress={progress}
         onBack={() => router.replace('/workout/preparation')}
         onOpenOverview={onOpenOverview}
         onOpenWhy={onOpenWhy}

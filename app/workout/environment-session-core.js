@@ -2675,7 +2675,7 @@ export default function EnvironmentSessionCore({
           OUTDOOR: 'EXTÉRIEUR',
         }[String(environmentCode ?? '').toUpperCase()] ?? 'SÉANCE'}
         blockIndex={currentIndex}
-        blockCount={blocks.length}
+        completedSegments={blocks.map((block, index) => index < currentIndex || blockIsDone(block, workout.exercises ?? []))}
         title={blockTitle(currentBlock, currentKey.toUpperCase())}
         meta={[
           ['warmup', 'warm_up'].includes(currentKey)
@@ -2685,7 +2685,6 @@ export default function EnvironmentSessionCore({
             ? `${Number(currentBlock?.duration_minutes ?? currentBlock?.durationMinutes)} min`
             : null,
         ].filter(Boolean).join(' · ')}
-        progress={blocks.length > 0 ? currentIndex / blocks.length : 0}
         onBack={() => router.replace('/workout/preparation')}
         onOpenOverview={onOpenOverview}
         onOpenWhy={onOpenWhy}
