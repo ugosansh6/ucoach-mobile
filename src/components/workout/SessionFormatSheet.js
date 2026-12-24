@@ -15,6 +15,7 @@ import {
 
 import { useUgerodTheme } from '../../contexts/UgerodThemeContext';
 import { useWorkout } from '../../contexts/WorkoutContext';
+import { MechanicSignature } from '../creation/MechanicCarousel';
 import {
   changeWorkoutFormat,
   getWorkoutFormatOptions,
@@ -233,6 +234,7 @@ export default function SessionFormatSheet({
                       styles.disabled,
                   ]}
                 >
+                  <MechanicSignature mechanic={option?.mechanic} colors={colors} compact />
                   <View style={styles.optionCopy}>
                     <Text style={styles.optionTitle}>
                       {optionTitle(option)}

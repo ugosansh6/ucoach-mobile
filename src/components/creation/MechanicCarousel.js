@@ -2,7 +2,7 @@ import {useMemo,useRef} from 'react';
 import {View,Text,Pressable,PanResponder} from 'react-native';
 import {Ionicons} from '@expo/vector-icons';
 import {fontFamilies} from '../../constants/typography';
-import Svg,{Rect,Path} from 'react-native-svg';
+import Svg,{Circle,Rect,Path,Text as SvgText} from 'react-native-svg';
 import {intervalFormatPreview} from '../routines/routineFormatPreview';
 
 export const routineMechanicCards=[
@@ -15,9 +15,11 @@ const compactDescriptions={SETS_REPS:'Travaille chaque exercice série après s�
 // Decorative signatures: the detailed teaching diagram below remains authoritative.
 export function MechanicSignature({mechanic,colors:c,compact=false}){
  const effort=c.secondaryAccent,rest=c.accent;
+ if(!['SETS_REPS','STRENGTH','CIRCUIT','HIIT','TABATA','AMRAP'].includes(mechanic))return null;
  return <View accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden={true} style={{alignSelf:'center',height:compact?45:58,width:compact?78:140}}>
   <Svg viewBox="0 0 140 76" width="100%" height="100%">
-   {mechanic==='SETS_REPS'?[0,1].flatMap(row=>[0,1,2].map(col=><Rect key={row+'-'+col} x={14+col*39} y={13+row*28} width={33} height={20} rx={5} fill={row===0&&col===0?effort:rest} opacity={row===0?1:0.45}/>)):
+   {mechanic==='AMRAP'?<AmrapSignature effort={effort} foreground={c.text}/>:
+    mechanic==='SETS_REPS'||mechanic==='STRENGTH'?[0,1].flatMap(row=>[0,1,2].map(col=><Rect key={row+'-'+col} x={14+col*39} y={13+row*28} width={33} height={20} rx={5} fill={row===0&&col===0?effort:rest} opacity={row===0?1:0.45}/>)):
     mechanic==='CIRCUIT'?<>
      <Path d="M56 13 H95 Q113 13 113 31 V45 M100 58 H45 Q27 58 27 40 V29" fill="none" stroke={rest} strokeWidth={2.5} strokeLinecap="round"/>
      <Path d="M106 39 L113 46 L120 39 M20 36 L27 29 L34 36" fill="none" stroke={rest} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round"/>
@@ -28,6 +30,14 @@ export function MechanicSignature({mechanic,colors:c,compact=false}){
     mechanic==='TABATA'?Array.from({length:8},(_,i)=><TabataSignatureCycle key={i} x={7+i*16} effort={effort} rest={rest}/>):null}
   </Svg>
  </View>;
+}
+function AmrapSignature({effort,foreground}){
+ return <>
+  <Circle cx={62} cy={38} r={15} stroke={foreground} strokeWidth={3} fill="none"/>
+  <Path d="M62 28 V38 L68 42" fill="none" stroke={foreground} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round"/>
+  <Path d="M85 21 A29 29 0 1 0 86 53 M76 21 H85 V12" fill="none" stroke={effort} strokeWidth={4} strokeLinecap="round" strokeLinejoin="round"/>
+  <SvgText x={125} y={68} textAnchor="end" fontSize={15} fontWeight="700" fill={foreground}>MAX</SvgText>
+ </>;
 }
 function IntervalSignatureCycle({x,effort,rest}){
  return <><Rect x={x} y={14} width={25} height={48} rx={4} fill={effort}/><Rect x={x+28} y={42} width={13} height={20} rx={3} fill={rest}/></>;

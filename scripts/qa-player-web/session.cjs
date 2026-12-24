@@ -42,7 +42,7 @@ function workout(place, blocks) {
   };
 }
 
-async function openPlayer(browser, { place, theme, width, row, motion = 'reduce', brokenMedia = false }) {
+async function openPlayer(browser, { place, theme, width, row, motion = 'reduce', brokenMedia = false, respond }) {
   const context = await browser.newContext({
     viewport: { width, height: 844 },
     deviceScaleFactor: 1,
@@ -71,6 +71,8 @@ async function openPlayer(browser, { place, theme, width, row, motion = 'reduce'
         block.exercises.map((exercise) => ({ id: exercise.exercise_id, name: exercise.name, instructions: exercise.instructions }))
       ));
       if (endpoint === 'workout_session_exercises') return json([]);
+      const fixture = respond?.(endpoint, request, row);
+      if (fixture) return json(fixture.body, fixture.status);
       return json(endpoint.startsWith('load_') || url.pathname.includes('/rpc/') ? null : []);
     }
     if (url.hostname === 'raw.githubusercontent.com') {

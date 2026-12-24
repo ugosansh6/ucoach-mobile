@@ -1,4 +1,6 @@
 import PlayerExerciseArtwork from '../exercises/PlayerExerciseArtwork';
+import { MechanicSignature } from '../creation/MechanicCarousel';
+import { PlayerCounters, PlayerExerciseDescription } from './PlayerControls';
 import { wodSideContext, wodPartialSideDose, toggleWodSideConfirmation, wodExerciseAtOccurrence, wodGroupedOrdinal } from '../../services/wodProtocolOutcome';
 import { explicitScopedWork, hasSideMention, prescriptionScopeSuffix, executionModeLabel } from '../../utils/prescriptionDisplay';
 import { wodOccurrenceConfirmation } from '../../utils/composerPlayerProgress';
@@ -392,6 +394,10 @@ export default function WodProtocolPlayerV3({
   const [roundSplits, setRoundSplits] = useState(Array.isArray(initialRuntime?.roundSplits) ? initialRuntime.roundSplits : []);
   const [holdTimers,setHoldTimers]=useState(initialRuntime?.holdTimers??null);
   const [sideConfirmations,setSideConfirmations]=useState(initialRuntime?.sideConfirmations??null);
+  const [viewMode, setViewMode] = useState(() =>
+    ['EMOM', 'ODD_EVEN', 'HIIT', 'CHIPPER', 'REP_TARGET', 'DECK', 'SETS_REPS', 'STRENGTH'].includes(mechanic)
+      ? 'movement' : 'list'
+  );
 
   const totalSeconds = useMemo(() => totalSecondsForMechanic({
     mechanic, params, durationMinutes, exerciseCount: exercises.length,
@@ -704,19 +710,28 @@ export default function WodProtocolPlayerV3({
       {started && !finished ? (
         <>
           <View style={styles.runtimeHeader}>
-            <View>
-              <Text style={styles.runtimeEyebrow}>WOD EN COURS</Text>
+            <View style={styles.mechanicHeading}>
+              <MechanicSignature mechanic={mechanic} colors={colors} compact />
               <Text style={styles.runtimeTitle}>{title}</Text>
             </View>
-            <Pressable onPress={togglePause} style={styles.pauseButton}>
+            <Pressable accessibilityRole="button" accessibilityLabel={paused ? 'Reprendre le WOD' : 'Mettre le WOD en pause'} onPress={togglePause} style={styles.pauseButton}>
               <Ionicons name={paused ? 'play' : 'pause'} size={20} color={colors.text} />
             </Pressable>
           </View>
 
           {paused ? <View style={styles.pauseNotice}><Text style={styles.pauseNoticeText}>En pause</Text></View> : null}
           {pendingReplacement ? <Text style={styles.muted}>Remplacement au prochain passage.</Text> : null}
+          <View style={styles.viewPicker}>
+            {[[ 'movement', 'Vue mouvement' ], [ 'list', 'Vue liste' ]].map(([value, label]) => (
+              <Pressable key={value} accessibilityRole="button" accessibilityLabel={label} aria-pressed={viewMode === value}
+                onPress={() => setViewMode(value)} style={[styles.viewButton, viewMode === value && styles.viewButtonActive]}>
+                <Text style={styles.viewButtonText}>{label}</Text>
+              </Pressable>
+            ))}
+          </View>
 
           <RuntimeBody
+            viewMode={viewMode}
             paused={paused}
             mechanic={mechanic}
             variant={variant}
@@ -752,7 +767,7 @@ export default function WodProtocolPlayerV3({
           />
 
           {mechanic !== 'PROGRESSIVE_INTERVAL' ? (
-            <Pressable onPress={() => finish('manual_stop', elapsed)} style={styles.stopButton}>
+            <Pressable accessibilityRole="button" onPress={() => finish('manual_stop', elapsed)} style={styles.stopButton}>
               <Text style={styles.stopText}>Arrêter le WOD</Text>
             </Pressable>
           ) : null}
@@ -802,7 +817,10 @@ function StartPanel({
           </Pressable>
         ) : null}
       </View>
-      <Text style={styles.startTitle}>{title}</Text>
+      <View style={styles.mechanicHeading}>
+        <MechanicSignature mechanic={mechanic} colors={colors} compact />
+        <Text style={styles.startTitle}>{title}</Text>
+      </View>
       <Text style={styles.startSummary}>{summary}</Text>
       <View style={styles.previewList}>
         {exercises.map((exercise, index) => (
@@ -820,6 +838,8 @@ function StartPanel({
       </View>
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
       <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Démarrer le WOD"
         onPress={onStart}
         disabled={loading || !executionEnabled}
         style={[
@@ -842,7 +862,7 @@ function StartPanel({
 
 function RuntimeBody(props) {
   const {
-    mechanic, variant, params, exercises, elapsed, totalSeconds, derived,
+    mechanic, variant, params, exercises, elapsed, totalSeconds, derived, viewMode,
     completedRounds, manualStep, currentItemIndex, restRemaining,
     onRound, onStep, onItem, onSet, onFailure, onDeckNext, styles, colors, paused,
     holdTimers,setHoldTimers,holdDisabled,sideConfirmations,setSideConfirmations,
@@ -852,33 +872,53 @@ function RuntimeBody(props) {
   const sideContext=wodSideContext(sideRuntime);
   const sideProps={sideRuntime,sideContext,sideConfirmations,setSideConfirmations,sideExercises:exercises,paused:paused||holdDisabled,styles};
   const holdTimerProps={elapsed,paused:paused||holdDisabled,styles,holdTimers,setHoldTimers,holdContext,...sideProps};
+  const ringProps = { styles, colors, paused };
+  const displayProps = { exercises, styles, colors, viewMode };
+  const itemKey = `${completedRounds}:${manualStep}`;
+  const sideControls = (exercise) => <WodSideConfirmations exercise={exercise} {...sideProps} />;
+  const holdControls = (exercise) => <>
+    <ExerciseHoldTimers exercise={exercise} {...holdTimerProps} />
+    {sideControls(exercise)}
+  </>;
+  const work = () => <WodExerciseView key={itemKey} {...displayProps} renderControls={holdControls} />;
+  const stages = (stage, direction, steps) => (
+    <WodExerciseView key={itemKey} {...displayProps}
+      dose={(exercise) => `${repsForStage(exercise, stage, direction, steps)} reps${repsSemanticsSuffix(exercise)}`}
+      renderControls={mechanic === 'PROGRESSIVE_INTERVAL' ? undefined : sideControls}
+    />
+  );
+  const timedMovement = (exercise, nextExercise, currentDose, recovering = false) => (
+    <WodExerciseView {...displayProps} current={exercise} nextExercise={nextExercise} recovering={recovering}
+      dose={(item) => item === exercise && currentDose ? currentDose : previewPrescriptionForMechanic(mechanic, params, item)} />
+  );
+
 
   if (mechanic === 'AMRAP') {
     const remaining = Math.max(0, numberOr(totalSeconds, 0) - elapsed);
     return <>
-      <ProtocolRing value={remaining} total={totalSeconds} label="Temps restant" styles={styles} colors={colors} />
+      <ProtocolRing value={remaining} total={totalSeconds} label="Temps restant" {...ringProps} />
       <Metric value={completedRounds} label="Tours terminés" styles={styles} colors={colors} />
-      <WorkList key={`${completedRounds}:${manualStep}`} exercises={exercises} {...holdTimerProps} />
+      {work()}
       <Action label="Tour terminé" icon="checkmark" onPress={onRound} styles={styles} colors={colors} />
     </>;
   }
 
   if (mechanic === 'FOR_TIME') {
     return <>
-      <ProtocolRing value={elapsed} total={totalSeconds} label="Chrono" countUp styles={styles} colors={colors} />
+      <ProtocolRing value={elapsed} total={totalSeconds} label="Chrono" countUp {...ringProps} />
       <View style={styles.metricPair}>
         <Metric value={formatClock(totalSeconds)} label="Cap" styles={styles} colors={colors} />
         <Metric value={`${completedRounds} / ${Math.max(1, numberOr(params.rounds, 1))}`} label="Tours" styles={styles} colors={colors} />
       </View>
-      <WorkList key={`${completedRounds}:${manualStep}`} exercises={exercises} {...holdTimerProps} />
+      {work()}
       <Action label="Tour terminé" icon="checkmark" onPress={onRound} styles={styles} colors={colors} />
     </>;
   }
 
   if (mechanic === 'EMOM' || mechanic === 'ODD_EVEN') {
     return <>
-      <ProtocolRing value={derived.phaseRemaining ?? 0} total={derived.phaseDuration ?? 60} label={derived.label ?? 'Intervalle'} styles={styles} colors={colors} />
-      <CurrentExercise exercise={derived.currentExercise} nextExercise={derived.nextExercise} styles={styles} colors={colors} />
+      <ProtocolRing value={derived.phaseRemaining ?? 0} total={derived.phaseDuration ?? 60} label={derived.label ?? 'Intervalle'} {...ringProps} />
+      {timedMovement(derived.currentExercise, derived.nextExercise)}
     </>;
   }
 
@@ -890,38 +930,29 @@ function RuntimeBody(props) {
         total={derived.phaseDuration ?? 1}
         label={derived.phase ?? 'Effort'}
         phaseColor={recovery ? colors.accent : colors.secondaryAccent}
-        styles={styles}
-        colors={colors}
+        {...ringProps}
       />
       <Text style={styles.phaseMeta}>Tour {derived.round ?? 1} / {Math.max(1, numberOr(params.rounds, 1))}</Text>
-      <CurrentExercise
-        exercise={derived.currentExercise}
-        nextExercise={derived.nextExercise}
-        prescriptionOverride={
-          recovery
-            ? 'Récupération'
-            : `${Math.max(1, numberOr(params.work_seconds, 40))} sec de travail`
-        }
-        styles={styles}
-      />
+      {timedMovement(derived.currentExercise, derived.nextExercise,
+        `${Math.max(1, numberOr(params.work_seconds, 40))} sec de travail`, recovery)}
     </>;
   }
 
   if (mechanic === 'EVERY_X_MINUTES') {
     return <>
-      <ProtocolRing value={derived.phaseRemaining ?? 0} total={derived.phaseDuration ?? 120} label={derived.label ?? 'Cycle'} styles={styles} colors={colors} />
+      <ProtocolRing value={derived.phaseRemaining ?? 0} total={derived.phaseDuration ?? 120} label={derived.label ?? 'Cycle'} {...ringProps} />
       <Text style={styles.hint}>Réalise tout le travail ci-dessous puis récupère jusqu’au prochain départ.</Text>
-      <WorkList key={`${completedRounds}:${manualStep}`} exercises={exercises} {...holdTimerProps} />
+      {work()}
     </>;
   }
 
   if (mechanic === 'PROGRESSIVE_INTERVAL') {
     const stage = derived.stage ?? 1;
     return <>
-      <ProtocolRing value={derived.phaseRemaining ?? 0} total={derived.phaseDuration ?? 60} label={derived.label ?? `Étape ${stage}`} styles={styles} colors={colors} />
-      <StageList exercises={exercises} stage={stage} direction="ascending" styles={styles} colors={colors} />
+      <ProtocolRing value={derived.phaseRemaining ?? 0} total={derived.phaseDuration ?? 60} label={derived.label ?? `Étape ${stage}`} {...ringProps} />
+      {stages(stage, 'ascending')}
       <Text style={styles.hint}>{variant === 'DEATH_BY' || variant === 'DEATH_BY_COUPLET' ? 'Chaque intervalle augmente la dose. Arrête dès que la prescription ne tient plus dans le temps.' : 'La dose progresse à chaque intervalle.'}</Text>
-      <Pressable onPress={onFailure} style={styles.failureButton}><Text style={styles.failureText}>Échec / arrêter ici</Text></Pressable>
+      <Pressable onPress={onFailure} accessibilityRole="button" style={styles.failureButton}><Text style={styles.failureText}>Échec / arrêter ici</Text></Pressable>
     </>;
   }
 
@@ -929,7 +960,8 @@ function RuntimeBody(props) {
     const rounds = Math.max(1, numberOr(params.rounds, 1));
     return <>
       <Metric value={`${Math.min(rounds, completedRounds + 1)} / ${rounds}`} label="Tour en cours" styles={styles} large />
-      {restRemaining > 0 ? <ProtocolRing value={restRemaining} total={Math.max(1, numberOr(params.rest_between_rounds_seconds, restRemaining))} label="Récupération" phaseColor={colors.accent} styles={styles} colors={colors} /> : <WorkList key={`${completedRounds}:${manualStep}`} exercises={exercises} {...holdTimerProps} />}
+      {restRemaining > 0 ? <ProtocolRing value={restRemaining} total={Math.max(1, numberOr(params.rest_between_rounds_seconds, restRemaining))} label="Récupération" phaseColor={colors.accent} {...ringProps} /> : work()}
+      {restRemaining > 0 && exercises[0] ? <ExerciseName exercise={exercises[0]} prefix="À suivre · " style={styles.nextText} /> : null}
       <Action label="Tour terminé" icon="checkmark" onPress={onRound} disabled={restRemaining > 0} styles={styles} colors={colors} />
     </>;
   }
@@ -939,14 +971,7 @@ function RuntimeBody(props) {
     const descending = variant === 'DESCENDING_COUPLET' || params.sequence_direction === 'descending';
     return <>
       <Metric value={`${manualStep} / ${rungs}`} label="Étape" styles={styles} large />
-      <StageList
-        exercises={exercises}
-        stage={manualStep}
-        stageCount={rungs}
-        direction={descending ? 'descending' : 'ascending'}
-        sideProps={sideProps}
-        styles={styles}
-      />
+      {stages(manualStep, descending ? 'descending' : 'ascending', rungs)}
       <Action label={manualStep >= rungs ? 'Terminer le protocole' : 'Étape terminée'} icon="arrow-forward" onPress={() => onStep(rungs)} styles={styles} colors={colors} />
     </>;
   }
@@ -960,9 +985,9 @@ function RuntimeBody(props) {
     return <>
       <Metric value={`×${multiplier}`} label={`Étape ${manualStep} / ${totalSteps}`} styles={styles} large />
       <View style={styles.sequenceStrip}>{multipliers.map((value, idx) => <View key={`${idx}-${value}`} style={[styles.sequenceItem, idx === index && styles.sequenceItemActive]}><Text style={[styles.sequenceText, idx === index && styles.sequenceTextActive]}>×{value}</Text></View>)}</View>
-      <View style={styles.workList}>{exercises.map((exercise, idx) => <View key={exercise?._uiKey ?? exercise?.id ?? idx} style={styles.workRow}><PlayerExerciseArtwork exercise={exercise} compact/><ExerciseName style={styles.workName} exercise={exercise}/><Text style={styles.workPrescription}>
-          {wodDoseWithMode(exercise, `${pyramidReps(exercise, multiplier)} reps${repsSemanticsSuffix(exercise)}`)}
-        </Text><WodSideConfirmations exercise={exercise} {...sideProps}/></View>)}</View>
+      <WodExerciseView key={itemKey} {...displayProps}
+        dose={(exercise) => `${pyramidReps(exercise, multiplier)} reps${repsSemanticsSuffix(exercise)}`}
+        renderControls={sideControls} />
       <Action label={manualStep >= totalSteps ? 'Terminer le protocole' : 'Étape terminée'} icon="arrow-forward" onPress={() => onStep(totalSteps)} styles={styles} colors={colors} />
     </>;
   }
@@ -970,8 +995,9 @@ function RuntimeBody(props) {
   if (mechanic === 'CHIPPER' || mechanic === 'REP_TARGET') {
     const current = exercises[currentItemIndex] ?? exercises[0] ?? null;
     return <>
-      <Metric value={`${Math.min(currentItemIndex + 1, exercises.length)} / ${exercises.length}`} label={mechanic === 'REP_TARGET' ? `Objectif ${numberOr(params.total_rep_target, 0)} reps` : 'Progression'} styles={styles} large />
-      <CurrentExercise exercise={current} styles={styles} colors={colors} holdTimerProps={holdTimerProps} />
+      <Metric value={`${Math.min(currentItemIndex + 1, exercises.length)} / ${exercises.length}`} label={mechanic === 'REP_TARGET' && Number(params.total_rep_target) > 0 ? `Objectif ${params.total_rep_target} reps` : 'Progression'} styles={styles} large />
+      <WodExerciseView {...displayProps} current={current} nextExercise={exercises[currentItemIndex + 1]}
+        renderControls={(exercise) => exercise === current && holdControls(exercise)} />
       <Action label={currentItemIndex >= exercises.length - 1 ? 'Terminer le WOD' : 'Exercice terminé'} icon="checkmark" onPress={onItem} styles={styles} colors={colors} />
     </>;
   }
@@ -985,12 +1011,9 @@ function RuntimeBody(props) {
     const symbols = ['♠', '♥', '♦', '♣'];
     return <>
       <Text style={styles.phaseMeta}>Carte {currentItemIndex + 1} / {deck.length}</Text>
-      <View style={styles.deckCard}>
-        <Text style={styles.deckRank}>{symbols[suitIndex - 1] ?? '•'} {card.rank}</Text>
-        <ExerciseName style={styles.deckName} exercise={exercise} fallback={exercise?.name ?? 'Exercice'}/>
-        <PlayerExerciseArtwork exercise={exercise}/>
-        <Text style={styles.deckReps}>{wodDoseWithMode(exercise, `${numberOr(card.reps, 1)} reps`)}</Text>
-      </View>
+      <Text style={styles.deckRank}>{symbols[suitIndex - 1] ?? '•'} {card.rank}</Text>
+      <WodExerciseView {...displayProps} current={exercise}
+        dose={(item) => item === exercise ? `${numberOr(card.reps, 1)} reps` : previewPrescriptionForMechanic(mechanic, params, item)} />
       <Action label={currentItemIndex >= deck.length - 1 ? 'Terminer le deck' : 'Carte suivante'} icon="layers-outline" onPress={onDeckNext} styles={styles} colors={colors} />
     </>;
   }
@@ -1014,18 +1037,22 @@ function RuntimeBody(props) {
         : 'Exercice terminé';
 
     return <>
-      <Metric value={`${Math.min(setNumber, sets)} / ${sets}`} label="Série" styles={styles} large />
-      {restRemaining > 0 ? <ProtocolRing value={restRemaining} total={Math.max(1, numberOr(params.rest_between_exercises_seconds, restRemaining))} label="Récupération" phaseColor={colors.accent} styles={styles} colors={colors} /> : <CurrentExercise exercise={current} nextExercise={nextExercise} prescriptionOverride={singleDosePrescription(current)} styles={styles} colors={colors} holdTimerProps={holdTimerProps} />}
+      <PlayerCounters exercise={`${exerciseIndex + 1}/${exerciseCount}`} series={`${Math.min(setNumber, sets)}/${sets}`} />
+      {restRemaining > 0 ? <>
+        <ProtocolRing value={restRemaining} total={Math.max(1, numberOr(params.rest_between_exercises_seconds, restRemaining))} label="Récupération" phaseColor={colors.accent} {...ringProps} />
+        {current ? <ExerciseName exercise={current} prefix="À suivre · " style={styles.nextText} /> : null}
+      </> : <WodExerciseView {...displayProps} current={current} nextExercise={nextExercise}
+        dose={singleDosePrescription} renderControls={(exercise) => exercise === current && holdControls(exercise)} />}
       <Action label={actionLabel} icon="checkmark" onPress={onSet} disabled={restRemaining > 0} styles={styles} colors={colors} />
     </>;
   }
 
-  return <WorkList key={`${completedRounds}:${manualStep}`} exercises={exercises} {...holdTimerProps} />;
+  return work();
 }
 
-function ProtocolRing({ value, total, label, countUp = false, phaseColor = null, styles, colors }) {
+function ProtocolRing({ value, total, label, countUp = false, phaseColor = null, paused = false, styles, colors }) {
   const safeTotal = Math.max(1, numberOr(total, 1));
-  const resolvedPhaseColor = phaseColor ?? colors.accent;
+  const resolvedPhaseColor = paused ? colors.accent : phaseColor ?? colors.secondaryAccent;
   const safeValue = Math.max(0, numberOr(value, 0));
   const ratio = Math.max(0, Math.min(1, safeValue / safeTotal));
   const activeCount = Math.ceil(ratio * RING_SEGMENTS);
@@ -1045,7 +1072,7 @@ function ProtocolRing({ value, total, label, countUp = false, phaseColor = null,
         })}
         <View style={styles.ringCenter}>
           <Text style={styles.ringLabel}>{label}</Text>
-          <Text style={styles.ringValue}>{formatClock(safeValue)}</Text>
+          <Text accessibilityRole="timer" style={styles.ringValue}>{formatClock(safeValue)}</Text>
           {countUp ? <Text style={styles.ringUnit}>écoulé</Text> : null}
         </View>
       </View>
@@ -1057,17 +1084,60 @@ function Metric({ value, label, styles, large = false }) {
   return <View style={[styles.metricCard, large && styles.metricCardLarge]}><Text style={styles.metricLabel}>{label}</Text><Text style={[styles.metricValue, large && styles.metricValueLarge]}>{value}</Text></View>;
 }
 
-function CurrentExercise({ exercise, nextExercise, prescriptionOverride = null, styles, holdTimerProps = null }) {
-  if (!exercise) return null;
-  return <View style={styles.currentCard}>
-    <Text style={styles.currentLabel}>À faire maintenant</Text>
-    <ExerciseName style={styles.currentName} exercise={exercise}/>
-    <PlayerExerciseArtwork exercise={exercise}/>
-    <Text style={styles.currentPrescription}>
-      {wodDoseWithMode(exercise, prescriptionOverride ?? exercisePrescription(exercise))}
-    </Text>
-    {holdTimerProps?<><ExerciseHoldTimers exercise={exercise} {...holdTimerProps}/><WodSideConfirmations exercise={exercise} {...holdTimerProps}/></>:null}
-    {nextExercise ? <ExerciseName exercise={nextExercise} prefix="Ensuite · " style={styles.nextText}/> : null}
+function WodExerciseView({
+  exercises,
+  current,
+  nextExercise,
+  recovering = false,
+  dose = exercisePrescription,
+  viewMode,
+  renderControls,
+  styles,
+  colors,
+}) {
+  const [selected, setSelected] = useState(0);
+  const selectedIndex = Math.min(selected, Math.max(0, exercises.length - 1));
+  const selectedExercise = current ?? exercises[selectedIndex];
+  const list = viewMode === 'list';
+  const browsing = !current && exercises.length > 1;
+  const upcoming = nextExercise ?? (browsing ? exercises[selectedIndex + 1] : null);
+
+  return <View style={styles.workList}>
+    {!list && browsing ? (
+      <View style={styles.stationNav}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Mouvement précédent"
+          disabled={selectedIndex <= 0} onPress={() => setSelected(selectedIndex - 1)} style={styles.stationArrow}>
+          <Ionicons name="chevron-back" size={20} color={selectedIndex <= 0 ? colors.textMuted : colors.text} />
+        </Pressable>
+        <Text style={styles.currentLabel}>Exercice {selectedIndex + 1}/{exercises.length}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Mouvement suivant"
+          disabled={selectedIndex >= exercises.length - 1} onPress={() => setSelected(selectedIndex + 1)} style={styles.stationArrow}>
+          <Ionicons name="chevron-forward" size={20} color={selectedIndex >= exercises.length - 1 ? colors.textMuted : colors.text} />
+        </Pressable>
+      </View>
+    ) : null}
+    {exercises.map((exercise, index) => {
+      const active = exercise === current;
+      const visible = list || (exercise === selectedExercise && !recovering);
+      const id = exercise._uiKey ?? exercise.sessionExerciseId ?? exercise.id ?? index;
+      return <View key={id} style={[list ? styles.workRow : styles.currentCard, list && active && styles.workRowActive, !visible && styles.hiddenRow]}>
+        {visible ? (
+          <View style={list ? styles.workSummary : styles.movementSummary}>
+            {list ? <PlayerExerciseArtwork exercise={exercise} compact /> : null}
+            <View style={list ? styles.workCopy : styles.movementSummary}>
+              {active ? <Text style={styles.currentLabel}>{recovering ? 'Récupération' : 'À faire maintenant'}</Text> : null}
+              {list && recovering && exercise === upcoming ? <Text style={styles.currentLabel}>À suivre</Text> : null}
+              <ExerciseName style={list ? styles.workName : styles.currentName} exercise={exercise} />
+              {!list ? <PlayerExerciseArtwork exercise={exercise} /> : null}
+              {!(active && recovering) ? <Text style={list ? styles.workPrescription : styles.currentPrescription}>{wodDoseWithMode(exercise, dose(exercise))}</Text> : null}
+            </View>
+          </View>
+        ) : null}
+        {renderControls?.(exercise)}
+        {visible ? <PlayerExerciseDescription exercise={exercise} /> : null}
+      </View>;
+    })}
+    {!list && upcoming ? <ExerciseName exercise={upcoming} prefix="À suivre · " style={styles.nextText} /> : null}
   </View>;
 }
 
@@ -1161,18 +1231,6 @@ function ExerciseHoldTimers({exercise,elapsed=0,paused=false,styles,holdTimers,s
     })}
   </View>;
 }
-function WorkList({exercises,styles,...timerProps}){
-  return <View style={styles.workList}>{exercises.map((exercise,index)=><View key={exercise?._uiKey??exercise?.sessionExerciseId??exercise?.id??index} style={styles.workRow}>
-    <PlayerExerciseArtwork exercise={exercise} compact/>
-    <ExerciseName style={styles.workName} exercise={exercise} fallback={exercise?.name??'Exercice'}/>
-    <View style={{gap:8,alignItems:'flex-end'}}>
-      <Text style={styles.workPrescription}>{wodDoseWithMode(exercise, exercisePrescription(exercise))}</Text>
-      <ExerciseHoldTimers exercise={exercise} styles={styles} {...timerProps}/>
-      <WodSideConfirmations exercise={exercise} styles={styles} {...timerProps}/>
-    </View>
-  </View>)}</View>;
-}
-
 function WodSideConfirmations({exercise,sideRuntime,sideContext,sideConfirmations,setSideConfirmations,sideExercises,paused,styles}){
   const dose=sideRuntime&&wodPartialSideDose(exercise,sideRuntime,sideExercises??[]);
   if(!dose||!sideContext||!setSideConfirmations)return null;
@@ -1184,30 +1242,23 @@ function WodSideConfirmations({exercise,sideRuntime,sideContext,sideConfirmation
   })}</View>;
 }
 
-function StageList({ exercises, stage, direction, stageCount = null, styles,sideProps }) {
-  return <View style={styles.workList}>{exercises.map((exercise, index) => <View key={exercise?._uiKey ?? exercise?.id ?? index} style={styles.workRow}><PlayerExerciseArtwork exercise={exercise} compact/><ExerciseName style={styles.workName} exercise={exercise} fallback={exercise?.name ?? 'Exercice'}/><Text style={styles.workPrescription}>{wodDoseWithMode(exercise, `${repsForStage(exercise, stage, direction, stageCount)} reps${repsSemanticsSuffix(exercise)}`)}</Text>{sideProps?<WodSideConfirmations exercise={exercise} {...sideProps}/>:null}</View>)}</View>;
-}
-
 function Action({ label, icon, onPress, disabled = false, styles, colors }) {
-  return <Pressable onPress={onPress} disabled={disabled} style={[styles.primaryButton, disabled && styles.disabled]}><Ionicons name={icon} size={19} color={colors.textOnAccent} /><Text style={styles.primaryButtonText}>{label}</Text></Pressable>;
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} disabled={disabled} style={[styles.primaryButton, disabled && styles.disabled]}><Ionicons name={icon} size={19} color={colors.textOnAccent} /><Text style={styles.primaryButtonText}>{label}</Text></Pressable>;
 }
 
 function createStyles(colors) {
   return StyleSheet.create({
     shell: {
-      padding: 18,
-      borderRadius: 22,
-      backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.border,
+      paddingVertical: 6,
     },
+    mechanicHeading: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
     startTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
     startHeader: { flexDirection: 'row', alignItems: 'center', gap: 7 },
     changeFormatButton: { minHeight: 38, paddingHorizontal: 10, borderRadius: 11, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border },
     changeFormatText: { fontFamily: 'Manrope_700Bold', fontSize: 11, color: colors.accent },
     readyDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.accent },
     readyLabel: { fontFamily: 'Manrope_700Bold', fontSize: 11, color: colors.accent },
-    startTitle: { marginTop: 8, fontFamily: 'Manrope_800ExtraBold', fontSize: 27, lineHeight: 33, color: colors.text },
+    startTitle: { marginTop: 8, flexShrink: 1, fontFamily: 'Manrope_800ExtraBold', fontSize: 27, lineHeight: 33, color: colors.text },
     startSummary: { marginTop: 4, fontFamily: 'Manrope_500Medium', fontSize: 13, lineHeight: 19, color: colors.textSecondary },
     previewList: { marginTop: 16, gap: 8 },
     previewRow: { minHeight: 58, padding: 12, borderRadius: 14, flexDirection: 'row', alignItems: 'center', gap: 11, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border },
@@ -1223,11 +1274,14 @@ function createStyles(colors) {
     errorTitle: { fontFamily: 'Manrope_800ExtraBold', fontSize: 18, color: colors.text },
     muted: { marginTop: 5, fontFamily: 'Manrope_500Medium', fontSize: 12, lineHeight: 18, color: colors.textSecondary },
     runtimeHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-    runtimeEyebrow: { fontFamily: 'Manrope_800ExtraBold', fontSize: 9, letterSpacing: 0.7, color: colors.accent },
-    runtimeTitle: { marginTop: 2, fontFamily: 'Manrope_800ExtraBold', fontSize: 22, color: colors.text },
-    pauseButton: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border },
+    runtimeTitle: { flexShrink: 1, fontFamily: 'BebasNeue_400Regular', fontSize: 29, lineHeight: 33, color: colors.text },
+    pauseButton: { width: 44, height: 44, flexShrink: 0, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border },
     pauseNotice: { marginTop: 12, paddingVertical: 8, borderRadius: 999, alignItems: 'center', backgroundColor: colors.accentSoft },
-    pauseNoticeText: { fontFamily: 'Manrope_700Bold', fontSize: 11, color: colors.accent },
+    pauseNoticeText: { fontFamily: 'Manrope_700Bold', fontSize: 13, color: colors.text },
+    viewPicker: { marginVertical: 8, flexDirection: 'row', borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
+    viewButton: { minHeight: 44, flex: 1, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 3, borderBottomColor: colors.background },
+    viewButtonActive: { borderBottomColor: colors.secondaryAccent },
+    viewButtonText: { textAlign: 'center', fontFamily: 'Manrope_700Bold', fontSize: 13, color: colors.text },
     ringWrap: { marginTop: 16, alignItems: 'center' },
     ring: { width: 200, height: 200, position: 'relative', alignItems: 'center', justifyContent: 'center' },
     ringTick: { position: 'absolute', width: 5, height: 12, borderRadius: 3 },
@@ -1238,19 +1292,26 @@ function createStyles(colors) {
     metricPair: { flexDirection: 'row', gap: 8 },
     metricCard: { flex: 1, marginTop: 12, padding: 12, borderRadius: 14, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border },
     metricCardLarge: { alignItems: 'center', paddingVertical: 15 },
-    metricLabel: { fontFamily: 'Manrope_700Bold', fontSize: 9, color: colors.textMuted },
+    metricLabel: { fontFamily: 'Manrope_700Bold', fontSize: 12, color: colors.textSecondary },
     metricValue: { marginTop: 2, fontFamily: 'BebasNeue_400Regular', fontSize: 28, color: colors.text },
     metricValueLarge: { fontSize: 43, lineHeight: 48 },
     phaseMeta: { marginTop: 11, textAlign: 'center', fontFamily: 'Manrope_700Bold', fontSize: 12, color: colors.textSecondary },
-    currentCard: { marginTop: 14, padding: 16, borderRadius: 16, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border },
-    currentLabel: { fontFamily: 'Manrope_700Bold', fontSize: 10, color: colors.textMuted },
+    currentCard: { gap: 8 },
+    currentLabel: { fontFamily: 'Manrope_700Bold', fontSize: 12, color: colors.textSecondary },
     currentName: { marginTop: 4, fontFamily: 'Manrope_800ExtraBold', fontSize: 23, lineHeight: 29, color: colors.text },
-    currentPrescription: { marginTop: 4, fontFamily: 'Manrope_800ExtraBold', fontSize: 16, color: colors.accent },
+    currentPrescription: { fontFamily: 'Manrope_800ExtraBold', fontSize: 20, color: colors.text },
     nextText: { marginTop: 9, fontFamily: 'Manrope_600SemiBold', fontSize: 11, color: colors.textSecondary },
     workList: { marginTop: 13, gap: 7 },
-    workRow: { minHeight: 48, paddingHorizontal: 13, paddingVertical: 10, borderRadius: 13, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border },
-    workName: { flex: 1, fontFamily: 'Manrope_700Bold', fontSize: 13, color: colors.text },
-    workPrescription: { fontFamily: 'Manrope_800ExtraBold', fontSize: 13, color: colors.accent, textAlign: 'right' },
+    workRow: { paddingVertical: 7, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+    workRowActive: { borderLeftWidth: 3, borderLeftColor: colors.secondaryAccent, paddingLeft: 9 },
+    hiddenRow: { display: 'none' },
+    workSummary: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+    workCopy: { flex: 1, minWidth: 0, gap: 3 },
+    movementSummary: { gap: 6 },
+    stationNav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    stationArrow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+    workName: { fontFamily: 'Manrope_700Bold', fontSize: 15, color: colors.text },
+    workPrescription: { fontFamily: 'Manrope_800ExtraBold', fontSize: 13, color: colors.text },
     hint: { marginTop: 12, fontFamily: 'Manrope_500Medium', fontSize: 12, lineHeight: 18, textAlign: 'center', color: colors.textSecondary },
     sequenceStrip: { marginTop: 12, flexDirection: 'row', justifyContent: 'center', gap: 6, flexWrap: 'wrap' },
     sequenceItem: { minWidth: 37, height: 34, paddingHorizontal: 8, borderRadius: 9, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' },
@@ -1261,10 +1322,7 @@ function createStyles(colors) {
     stopText: { fontFamily: 'Manrope_700Bold', fontSize: 11, color: colors.secondaryAccent },
     failureButton: { minHeight: 46, marginTop: 14, borderRadius: 13, borderWidth: 1, borderColor: colors.secondaryAccent, backgroundColor: colors.secondaryAccentSoft, alignItems: 'center', justifyContent: 'center' },
     failureText: { fontFamily: 'Manrope_800ExtraBold', fontSize: 11, color: colors.secondaryAccent },
-    deckCard: { width: 176, minHeight: 215, alignSelf: 'center', marginTop: 12, padding: 17, borderRadius: 18, justifyContent: 'space-between', backgroundColor: colors.surfaceElevated, borderWidth: 1, borderColor: colors.border },
-    deckRank: { fontFamily: 'BebasNeue_400Regular', fontSize: 42, color: colors.text },
-    deckName: { fontFamily: 'Manrope_800ExtraBold', fontSize: 14, lineHeight: 19, color: colors.text, textAlign: 'center' },
-    deckReps: { fontFamily: 'BebasNeue_400Regular', fontSize: 30, color: colors.secondaryAccent, textAlign: 'right' },
+    deckRank: { fontFamily: 'BebasNeue_400Regular', fontSize: 42, color: colors.text, textAlign: 'center' },
     warningBox: { marginTop: 14, padding: 14, borderRadius: 14, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.secondaryAccent },
     warningTitle: { fontFamily: 'Manrope_800ExtraBold', fontSize: 14, color: colors.secondaryAccent },
     finishedPanel: { alignItems: 'center', paddingVertical: 14 },

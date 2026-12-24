@@ -195,6 +195,7 @@ async function testFormatSelector(){
   const React={useState(v){let pos=ix++;if(!(pos in values))values[pos]=typeof v==='function'?v():v;return [values[pos],next=>values[pos]=typeof next==='function'?next(values[pos]):next]},useRef(v){let pos=ix++;return refs[pos]??(refs[pos]={current:v})},useEffect(fn){effects.push(fn)},useCallback:fn=>fn,useMemo:fn=>fn()};
   const fm={
    ...mocks,react:React,'react-native':{...native,ActivityIndicator:'ActivityIndicator'},
+   '../creation/MechanicCarousel':{MechanicSignature:'MechanicSignature'},
    '../../contexts/UgerodThemeContext':{useUgerodTheme:()=>({colors:themes.dark.colors})},
    '../../contexts/WorkoutContext':{useWorkout:()=>({workout:w,setGeneratedWorkoutPreservingProgress:(next,flags)=>{events.push('apply');applied={next,flags}}})},
    '../../services/composerPlayerProgressService':{checkpointComposerPlayerProgress:async()=>events.push('checkpoint')},
@@ -213,6 +214,7 @@ async function testFormatSelector(){
   render();effects[0]();await new Promise(r=>setImmediate(r));
   let nodes=render();
   assert.ok(option(nodes,'AMRAP').props.disabled);
+  assert.ok(elements(option(nodes,'AMRAP')).some(n=>n.type==='MechanicSignature'&&n.props.mechanic==='AMRAP'&&n.props.compact));
   assert.ok(option(nodes,'FOR_TIME').props.disabled);
   assert.equal(option(nodes,'EMOM').props.disabled,false);
   // A refused candidate must not reload, apply, or consume a second client mutation.
