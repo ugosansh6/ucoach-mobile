@@ -2281,6 +2281,7 @@ export async function completeWorkoutSession({
   loads = {},
   exerciseFeedback = {},
   protocolOutcome = null,
+  onRecorded,
 }) {
   if (!sessionId) {
     throw new Error(
@@ -2380,10 +2381,9 @@ export async function completeWorkoutSession({
       ] ??
       {};
 
-    const reasonCode =
-      feedback.reasonCode ??
-      exercise.executionReasonCode ??
-      null;
+    const reasonCode = Object.hasOwn(feedback, 'reasonCode')
+      ? feedback.reasonCode ?? null
+      : exercise.executionReasonCode ?? null;
 
     const loadValue =
       loads?.[
@@ -2483,6 +2483,11 @@ export async function completeWorkoutSession({
   if (data?.error) {
     throw new Error(data.error);
   }
+  if (!['COMPLETED', 'ALREADY_COMPLETED'].includes(data?.status)) {
+    throw new Error('L’enregistrement de la séance n’a pas été confirmé.');
+  }
+
+  onRecorded?.(data);
 
   const analysis = {};
 
@@ -2491,32 +2496,22 @@ export async function completeWorkoutSession({
     rpcName,
     args
   ) {
-    const {
-      data: analysisData,
-      error: analysisError,
-    } = await supabase.rpc(
-      rpcName,
-      args
-    );
-
-    if (analysisError) {
+    try {
+      const { data: analysisData, error: analysisError } = await supabase.rpc(rpcName, args);
+      if (analysisError) throw analysisError;
+      analysis[key] = analysisData ?? { status: 'UNAVAILABLE' };
+    } catch (analysisError) {
       console.warn(
         `Post-completion ${rpcName}`,
-        analysisError.message
+        analysisError?.message
       );
 
       analysis[key] = {
         status: 'ERROR',
         message:
-          analysisError.message,
+          analysisError?.message ?? 'Analyse indisponible.',
       };
-      return;
     }
-
-    analysis[key] =
-      analysisData ?? {
-        status: 'OK',
-      };
   }
 
   await runAnalysis(

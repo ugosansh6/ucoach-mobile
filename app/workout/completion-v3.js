@@ -1,9 +1,9 @@
 import ExerciseName from '../../src/components/exercises/ExerciseName';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { LinearGradient } from 'expo-linear-gradient';
 import {
+  Animated,
   Image,
   KeyboardAvoidingView,
   Modal,
@@ -23,8 +23,11 @@ import { useWorkout } from '../../src/contexts/WorkoutContext';
 import { completeWorkoutSession } from '../../src/services/workoutService';
 import { buildWodProtocolCompletion, wodExerciseAtOccurrence } from '../../src/services/wodProtocolOutcome';
 import { executionFeedbackKind } from '../../src/services/wodRuntimeStatus';
+import useReducedMotion from '../../src/hooks/useReducedMotion';
+import { fontFamilies } from '../../src/constants/typography';
+import { PlayerAction } from '../../src/components/workout/PlayerControls';
 
-const darkBrandIcon = require('../../assets/branding/ugerod-icon.png');
+const darkBrandIcon = require('../../assets/branding/ugerod-logo-white.png');
 const lightBrandIcon = require('../../assets/branding/LOGO VERSION NOIR.png');
 
 const MANROPE = {
@@ -36,19 +39,19 @@ const MANROPE = {
 };
 
 const DIFFICULTY_OPTIONS = [
-  { value: 2, label: 'Trop facile' },
-  { value: 4, label: 'Facile' },
-  { value: 6, label: 'Bien dosée' },
-  { value: 8, label: 'Difficile' },
-  { value: 10, label: 'Trop difficile' },
+  { value: 2, label: 'Trop facile', icon: 'leaf-outline' },
+  { value: 4, label: 'Facile', icon: 'happy-outline' },
+  { value: 6, label: 'Bien dosée', icon: 'locate-outline' },
+  { value: 8, label: 'Difficile', icon: 'flame-outline' },
+  { value: 10, label: 'Trop difficile', icon: 'pulse-outline' },
 ];
 
 const FEELING_OPTIONS = [
-  { value: 2, label: 'Épuisé' },
-  { value: 4, label: 'Fatigué' },
-  { value: 6, label: 'Bien' },
-  { value: 8, label: 'En forme' },
-  { value: 10, label: 'Plein d’énergie' },
+  { value: 2, label: 'Épuisé', icon: 'battery-dead-outline' },
+  { value: 4, label: 'Fatigué', icon: 'battery-half-outline' },
+  { value: 6, label: 'Bien', icon: 'happy-outline' },
+  { value: 8, label: 'En forme', icon: 'battery-full-outline' },
+  { value: 10, label: 'Plein d’énergie', icon: 'flash-outline' },
 ];
 
 const ADAPTED_REASONS = [
@@ -101,34 +104,6 @@ const FIELD_META = {
   box_height: { label: 'Hauteur', placeholder: '60', unit: 'cm', integer: false },
 };
 
-const FALLBACK_EXERCISES = [
-  {
-    id: 'air-squat',
-    sessionExerciseId: 'dev-air-squat',
-    name: 'Air Squat',
-    prescription: '12 reps',
-    status: 'completed',
-    trackingType: 'bodyweight',
-  },
-  {
-    id: 'goblet-squat',
-    sessionExerciseId: 'dev-goblet-squat',
-    name: 'Goblet Squat',
-    prescription: '8 reps',
-    status: 'adapted',
-    adaptationSource: 'manual',
-    trackingType: 'load',
-  },
-  {
-    id: 'burpee',
-    sessionExerciseId: 'dev-burpee',
-    name: 'Burpee',
-    prescription: '8 reps',
-    status: 'not_completed',
-    trackingType: 'bodyweight',
-  },
-];
-
 function exerciseKey(exercise) {
   return exercise?.sessionExerciseId ?? exercise?.session_exercise_id ?? exercise?.id;
 }
@@ -171,25 +146,24 @@ function formatInputValue(value) {
   return String(value);
 }
 
-function actualDurationMinutes(workout) {
-  const start = workout?.startedAt ? new Date(workout.startedAt).getTime() : NaN;
-  if (Number.isFinite(start)) {
-    const minutes = Math.max(1, Math.round((Date.now() - start) / 60000));
-    if (minutes < 360) return minutes;
-  }
-  return workout?.plannedDuration ?? 45;
+function sessionElapsedLabel(startedAt) {
+  const started = Date.parse(startedAt);
+  const elapsed = Math.floor((Date.now() - started) / 1000);
+  if (!Number.isFinite(elapsed) || elapsed <= 0 || elapsed >= 21600) return null;
+  if (elapsed < 60) return `${elapsed} s`;
+  return `${Math.floor(elapsed / 60)} min`;
 }
 
 function wodResultLine(runtime) {
   if (!runtime?.started) return null;
 
-  const elapsed = Number(runtime?.elapsedSeconds ?? 0);
-  const rounds = Number(runtime?.completedRounds ?? 0);
-  const reps = Number(runtime?.reps ?? runtime?.repsCompleted ?? runtime?.totalReps ?? 0);
+  const elapsed = Number(runtime.elapsedSeconds ?? NaN);
+  const rounds = Number(runtime.completedRounds ?? NaN);
+  const reps = Number(runtime.reps ?? runtime.repsCompleted ?? runtime.totalReps ?? NaN);
 
-  const targetRounds=Number(runtime?.parameters?.rounds??0);
+  const targetRounds = Number(runtime.parameters?.rounds ?? NaN);
   const mechanic=normalizeMechanic(runtime?.mechanic);
-  if(['CIRCUIT','FOR_TIME'].includes(mechanic)&&targetRounds>0&&runtime.finished){
+  if(['CIRCUIT','FOR_TIME'].includes(mechanic)&&targetRounds>0&&Number.isFinite(rounds)&&runtime.finished){
     const reason=runtime.finishReason==='time_cap'?' · Temps limite atteint':runtime.finishReason==='manual_stop'?' · Arrêt avant la fin':'';
     return `${rounds} / ${targetRounds} tours${reason}`;
   }
@@ -197,8 +171,8 @@ function wodResultLine(runtime) {
     const progress=rounds>0?`${rounds} tour${rounds>1?'s':''}`:`${Math.floor(elapsed/60)}:${String(Math.floor(elapsed%60)).padStart(2,'0')}`;
     return progress+' · Arrêt avant la fin';
   }
-  if (rounds > 0 && reps > 0) return `${rounds} rounds + ${reps} reps`;
-  if (rounds > 0) return `${rounds} round${rounds > 1 ? 's' : ''}`;
+  if (rounds > 0 && reps > 0) return `${rounds} tours + ${reps} reps`;
+  if (rounds > 0) return `${rounds} tour${rounds > 1 ? 's' : ''}`;
   if (elapsed > 0) {
     return `${Math.floor(elapsed / 60)}:${String(Math.floor(elapsed % 60)).padStart(2, '0')}`;
   }
@@ -215,64 +189,83 @@ function failedStageTargetReps(exercise, failedStage) {
       prescription.reps_min,
     0
   );
+  if (start <= 0) return null;
   const increment = numberOr(overlay.increment_reps, 0);
-  return Math.max(0, Math.round(start + Math.max(0, failedStage - 1) * increment));
+  const target = Math.round(start + Math.max(0, failedStage - 1) * increment);
+  return target > 0 ? target : null;
+}
+
+function knownMetric(exercise, field, loads) {
+  const actual = exercise.performanceActualJson ?? exercise.performance_actual_json ?? {};
+  if (field === 'load') return loads[exerciseKey(exercise)] ?? loads[exercise.id] ??
+    exercise.loadKg ?? exercise.load_kg ?? actual.load_kg;
+  if (field === 'reps') return exercise.repsCompleted ?? exercise.reps_completed ?? actual.reps;
+  if (field === 'time') return exercise.durationSeconds ?? exercise.duration_seconds ?? actual.duration_seconds;
+  if (field === 'distance') return exercise.distanceMeters ?? exercise.distance_meters ?? actual.distance_meters;
+  if (field === 'box_height') return actual.box_height_cm;
+  return undefined;
 }
 
 function missingMetricFields(exercise, loads) {
-  const configured = NOR004_FIELDS[exercise?.id] ?? [];
-  const key = exerciseKey(exercise);
-
-  return configured.filter((field) => {
-    if (field === 'load') {
-      const value = loads?.[key] ?? loads?.[exercise?.id];
-      return value == null || String(value).trim() === '';
-    }
-    if (field === 'reps') {
-      return exercise?.repsCompleted == null && exercise?.reps_completed == null;
-    }
-    if (field === 'time') {
-      return exercise?.durationSeconds == null && exercise?.duration_seconds == null;
-    }
-    if (field === 'distance') {
-      return exercise?.distanceMeters == null && exercise?.distance_meters == null;
-    }
-    if (field === 'box_height') {
-      return (
-        exercise?.performanceActualJson?.box_height_cm == null &&
-        exercise?.performance_actual_json?.box_height_cm == null
-      );
-    }
-    return false;
+  if (!['completed', 'adapted', 'partial'].includes(executionFeedbackKind(exercise))) return [];
+  return (NOR004_FIELDS[exercise.id] ?? []).filter((field) => {
+    const value = knownMetric(exercise, field, loads);
+    return value == null || String(value).trim() === '';
   });
 }
 
-function FeedbackScale({ title, options, value, onChange, styles }) {
+function VictoryMark({ styles }) {
+  const reducedMotion = useReducedMotion();
+  const scale = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    if (reducedMotion) {
+      scale.setValue(1);
+      return;
+    }
+    const victory = Animated.sequence([
+      Animated.timing(scale, { toValue: 1.12, duration: 180, useNativeDriver: true }),
+      Animated.spring(scale, { toValue: 1, speed: 20, bounciness: 4, useNativeDriver: true }),
+    ]);
+    victory.start();
+    return () => victory.stop();
+  }, [reducedMotion, scale]);
+
+  return <Animated.View
+    aria-hidden
+    importantForAccessibility="no-hide-descendants"
+    style={[styles.victoryMark, { transform: [{ scale }] }]}
+  >
+    <Text style={styles.victorySymbol}>💪</Text>
+  </Animated.View>;
+}
+
+function FeedbackScale({ title, options, value, onChange, questionNumber, styles, colors }) {
   return (
     <View style={styles.questionBlock}>
-      <Text style={styles.questionTitle}>{title}</Text>
+      <View style={styles.questionProgress}>
+        <View style={styles.questionSegments} aria-hidden>
+          <View style={[styles.questionSegment, questionNumber === 2 ? styles.questionDone : styles.questionCurrent]} />
+          <View style={[styles.questionSegment, questionNumber === 2 && styles.questionCurrent]} />
+        </View>
+        <Text style={styles.questionNumber}>{questionNumber}/2</Text>
+      </View>
+      <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.questionTitle}>{title}</Text>
       <View style={styles.scaleRow}>
         {options.map((option) => {
           const active = value === option.value;
           return (
             <Pressable
               key={option.value}
+              accessibilityRole="button"
+              accessibilityLabel={option.label}
+              aria-pressed={active}
               onPress={() => onChange(option.value)}
-              style={({ pressed }) => [
-                styles.scaleChoice,
-                active && styles.scaleChoiceSelected,
-                pressed && styles.pressed,
-              ]}
+              style={({ pressed }) => [styles.scaleChoice, active && styles.scaleChoiceSelected, pressed && styles.pressed]}
             >
-              <View style={[styles.scaleIndicator, active && styles.scaleIndicatorSelected]}>
-                {active ? <View style={styles.scaleIndicatorCore} /> : null}
-              </View>
-              <Text
-                numberOfLines={2}
-                style={[styles.scaleChoiceText, active && styles.scaleChoiceTextSelected]}
-              >
-                {option.label}
-              </Text>
+              <Ionicons name={option.icon} size={24} color={colors.text} />
+              <Text style={styles.scaleChoiceText}>{option.label}</Text>
+              {active ? <Ionicons name="checkmark" size={18} color={colors.text} /> : null}
             </Pressable>
           );
         })}
@@ -281,59 +274,16 @@ function FeedbackScale({ title, options, value, onChange, styles }) {
   );
 }
 
-function RecapProgress({ ratio, realizedCount, totalCount, colors, styles }) {
-  const safeRatio = Math.max(0, Math.min(1, ratio));
-  const knobPercent = Math.max(3, Math.min(97, safeRatio * 100));
-
-  return (
-    <View style={styles.recapProgressBlock}>
-      <View style={styles.recapProgressHeader}>
-        <Text style={styles.recapProgressLabel}>Réalisation</Text>
-        <Text style={styles.recapProgressValue}>
-          {realizedCount}/{totalCount}
-        </Text>
-      </View>
-
-      <View style={styles.recapTrackShell}>
-        <LinearGradient
-          colors={[colors.secondaryAccent, colors.accent]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }}
-          style={styles.recapTrackGradient}
-        />
-        <View
-          pointerEvents="none"
-          style={[
-            styles.recapTrackKnob,
-            {
-              left: `${knobPercent}%`,
-              borderColor: safeRatio >= 0.66 ? colors.accent : colors.secondaryAccent,
-            },
-          ]}
-        >
-          <View
-            style={[
-              styles.recapTrackKnobCore,
-              {
-                backgroundColor:
-                  safeRatio >= 0.66 ? colors.accent : colors.secondaryAccent,
-              },
-            ]}
-          />
-        </View>
-      </View>
-    </View>
-  );
-}
-
-function AdjustmentRow({ exercise, selectedReason, onPress, styles }) {
+function AdjustmentRow({ exercise, selectedReason, onPress, styles, disabled }) {
   const adapted = executionStatus(exercise) === 'adapted';
   const reasons = adapted ? ADAPTED_REASONS : NOT_COMPLETED_REASONS;
   const selectedLabel = reasons.find((reason) => reason.code === selectedReason)?.label ?? null;
 
   return (
     <Pressable
+      accessibilityRole="button"
       onPress={onPress}
+      disabled={disabled}
       style={({ pressed }) => [styles.adjustmentRow, pressed && styles.adjustmentRowPressed]}
     >
       <View
@@ -365,6 +315,7 @@ function AdjustmentRow({ exercise, selectedReason, onPress, styles }) {
 }
 
 function ReasonPicker({ exercise, selectedReason, onSelect, onClose, visible, styles, colors }) {
+  const reducedMotion = useReducedMotion(visible);
   if (!exercise) return null;
 
   const adapted = executionStatus(exercise) === 'adapted';
@@ -374,7 +325,7 @@ function ReasonPicker({ exercise, selectedReason, onSelect, onClose, visible, st
     <Modal
       visible={visible}
       transparent
-      animationType="slide"
+      animationType={reducedMotion ? 'none' : 'slide'}
       onRequestClose={onClose}
     >
       <View style={styles.modalRoot}>
@@ -446,21 +397,24 @@ export default function CompletionV3Screen() {
   } = useWorkout();
 
   const [isSaving, setIsSaving] = useState(false);
+  const saving = useRef(false);
+  const [recorded, setRecorded] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [reasonPickerExercise, setReasonPickerExercise] = useState(null);
-  const [metricsOpen, setMetricsOpen] = useState(false);
-  const [notesOpen, setNotesOpen] = useState(Boolean(completion?.notes));
+  const [metricEditor, setMetricEditor] = useState(null);
+  const [notesOpen, setNotesOpen] = useState(false);
+  const [question, setQuestion] = useState(null);
+  const [duration] = useState(() => sessionElapsedLabel(workout.startedAt));
+  const existingPartials = useRef(completion.protocolFeedback?.partialRepsByExercise ?? {});
 
-  const sourceExercises = workout.exercises?.length > 0 ? workout.exercises : FALLBACK_EXERCISES;
-  const performedExercises = sourceExercises.filter(
-    (exercise) => executionStatus(exercise) !== 'not_completed'
-  );
+  const sourceExercises = workout.exercises ?? [];
   const exceptionExercises = sourceExercises.filter(
     (exercise) => ['adapted','not_completed','pending'].includes(executionFeedbackKind(exercise))
   );
 
   const difficulty = completion.rpe ?? null;
   const formAfterWorkout = completion.formAfter ?? null;
+  const activeQuestion = question ?? (difficulty == null ? 'difficulty' : formAfterWorkout == null ? 'feeling' : null);
   const notes = completion.notes ?? '';
   const loads = completion.loads ?? {};
   const exerciseFeedback = completion.exerciseFeedback ?? {};
@@ -473,7 +427,6 @@ export default function CompletionV3Screen() {
     workout?.meta?.planned_environment_code ??
     'HOME';
 
-  const duration = actualDurationMinutes(workout);
   const wodResult = wodResultLine(wodRuntime);
   const completedCount = sourceExercises.filter(
     (exercise) => executionStatus(exercise) === 'completed'
@@ -481,16 +434,15 @@ export default function CompletionV3Screen() {
   const adaptedCount = sourceExercises.filter(
     (exercise) => executionFeedbackKind(exercise) === 'adapted'
   ).length;
-  const skippedCount = sourceExercises.filter(
-    (exercise) => executionFeedbackKind(exercise) === 'not_completed'
+  const skippedCount = sourceExercises.filter((exercise) =>
+    ['not_completed', 'not_reached', 'pending'].includes(executionFeedbackKind(exercise))
   ).length;
   const partialCount=sourceExercises.filter(exercise=>executionFeedbackKind(exercise)==='partial').length;
-  const realizedCount = completedCount + adaptedCount + partialCount;
-  const realizationRatio = sourceExercises.length > 0 ? realizedCount / sourceExercises.length : 1;
-
-  const missingMetrics = performedExercises.flatMap((exercise) =>
-    missingMetricFields(exercise, loads).map((field) => ({ exercise, field }))
-  );
+  const missingMetrics = sourceExercises.flatMap((exercise) => {
+    const fields = missingMetricFields(exercise, loads);
+    return fields.length ? [{ key: exerciseKey(exercise), fields }] : [];
+  });
+  const missingMetricCount = missingMetrics.reduce((count, item) => count + item.fields.length, 0);
 
   const wodExercises = sourceExercises.filter(
     (exercise) => String(exercise?.blockKey ?? exercise?.block ?? '').toLowerCase() === 'wod'
@@ -498,9 +450,13 @@ export default function CompletionV3Screen() {
   const progressiveFailure =
     normalizeMechanic(wodRuntime?.mechanic) === 'PROGRESSIVE_INTERVAL' &&
     wodRuntime?.finishReason === 'observed_failure';
-  const failedStage = progressiveFailure
-    ? Math.max(1, numberOr(wodRuntime?.currentStage, 1))
-    : null;
+  const failedStage = progressiveFailure ? Number(wodRuntime.currentStage) : null;
+  const partialQuestions = Number.isInteger(failedStage) && failedStage > 0 ? wodExercises.flatMap((station) => {
+    const exercise = wodExerciseAtOccurrence(station, failedStage - 1, true);
+    const existing = existingPartials.current[exercise.id];
+    const target = failedStageTargetReps(exercise, failedStage);
+    return target && (existing == null || String(existing).trim() === '') ? [{ exercise, target }] : [];
+  }) : [];
 
   function setReason(exercise, reasonCode) {
     const key = exerciseKey(exercise);
@@ -511,6 +467,12 @@ export default function CompletionV3Screen() {
         [key]: { ...current, reasonCode },
       },
     });
+  }
+
+  function recordedReason(exercise) {
+    const feedback = exerciseFeedback[exerciseKey(exercise)];
+    if (feedback && Object.hasOwn(feedback, 'reasonCode')) return feedback.reasonCode;
+    return exercise.executionReasonCode ?? null;
   }
 
   function handleReasonSelect(reasonCode) {
@@ -549,22 +511,6 @@ export default function CompletionV3Screen() {
     };
   }
 
-  function readMetric(exercise, field) {
-    const key = exerciseKey(exercise);
-    if (field === 'load') return loads[key] ?? loads[exercise.id] ?? '';
-    if (field === 'reps') return exercise.repsCompleted ?? exercise.reps_completed ?? '';
-    if (field === 'time') return exercise.durationSeconds ?? exercise.duration_seconds ?? '';
-    if (field === 'distance') return exercise.distanceMeters ?? exercise.distance_meters ?? '';
-    if (field === 'box_height') {
-      return (
-        exercise.performanceActualJson?.box_height_cm ??
-        exercise.performance_actual_json?.box_height_cm ??
-        ''
-      );
-    }
-    return '';
-  }
-
   function updateMetric(exercise, field, rawValue) {
     if (field === 'load') {
       setExerciseLoad(exerciseKey(exercise), rawValue);
@@ -601,8 +547,9 @@ export default function CompletionV3Screen() {
   }
 
   async function handleFinish() {
-    if (isSaving) return;
+    if (saving.current || recorded) return;
 
+    saving.current = true;
     setSaveError('');
     setIsSaving(true);
 
@@ -618,7 +565,7 @@ export default function CompletionV3Screen() {
           protocolFeedback,
         });
 
-      await completeWorkoutSession({
+      const saved = await completeWorkoutSession({
         sessionId: workout.sessionId,
         exercises: completionExercises,
         formAfter: formAfterWorkout,
@@ -627,292 +574,275 @@ export default function CompletionV3Screen() {
         loads,
         exerciseFeedback,
         protocolOutcome,
+        onRecorded: () => setRecorded(true),
       });
 
       updateWorkout({
         exercises: completionExercises,
         status: 'completed',
-        completedAt: new Date().toISOString(),
+        completedAt: saved.completed_at ?? new Date().toISOString(),
       });
 
-      router.replace({
-        pathname: '/workout/debrief',
-        params: { sessionId: workout.sessionId },
-      });
+      openDebrief();
     } catch (error) {
       setSaveError(error?.message ?? "Impossible d'enregistrer la séance.");
     } finally {
+      saving.current = false;
       setIsSaving(false);
     }
+  }
+
+  function openDebrief() {
+    router.replace({ pathname: '/workout/debrief', params: { sessionId: workout.sessionId } });
+  }
+
+  const recapItems = [
+    completedCount ? `${completedCount} terminé${completedCount === 1 ? '' : 's'}` : null,
+    adaptedCount ? `${adaptedCount} adapté${adaptedCount === 1 ? '' : 's'}` : null,
+    partialCount ? `${partialCount} partiellement réalisé${partialCount === 1 ? '' : 's'}` : null,
+    skippedCount ? `${skippedCount} non réalisé${skippedCount === 1 ? '' : 's'}` : null,
+  ].filter(Boolean);
+
+  if (!workout.sessionId || !sourceExercises.length) {
+    return <SafeAreaView style={styles.screen}>
+      <View style={styles.content}>
+        <Text accessibilityRole="header" style={styles.questionTitle}>Aucune séance à enregistrer</Text>
+        <PlayerAction label="Revenir à Aujourd’hui" onPress={() => router.replace('/(tabs)')} />
+      </View>
+    </SafeAreaView>;
   }
 
   return (
     <SafeAreaView style={styles.screen}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
-      <KeyboardAvoidingView
-        style={styles.keyboardView}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        <ScrollView
-          contentContainerStyle={styles.content}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
+      <KeyboardAvoidingView style={styles.keyboardView} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           <View style={styles.header}>
-            <Pressable onPress={() => router.back()} hitSlop={12} style={styles.headerButton}>
+            <Pressable onPress={() => router.back()} disabled={isSaving}
+              accessibilityRole="button" accessibilityLabel="Retour" style={styles.headerButton}>
               <Ionicons name="arrow-back" size={21} color={colors.text} />
             </Pressable>
-            <View style={styles.headerCopy}>
-              <Text style={styles.eyebrow}>Fin de séance</Text>
-              <Text style={styles.title}>
-                Séance terminée<Text style={styles.dot}>.</Text>
-              </Text>
-            </View>
-            <Image source={brandIcon} style={styles.brandIcon} resizeMode="contain" />
+            <Image source={brandIcon} style={isDark ? styles.brandWordmark : styles.brandIcon}
+              resizeMode="contain" accessible accessibilityLabel="UGEROD" />
           </View>
 
-          <View style={styles.recapCard}>
-            <View style={styles.recapTopRow}>
-              <View style={styles.recapDuration}>
-                <Text style={styles.recapDurationValue}>{duration}</Text>
-                <Text style={styles.recapDurationUnit}>MIN</Text>
-              </View>
-              <View style={styles.recapDivider} />
-              <View style={styles.recapMain}>
-                <Text style={styles.recapEnvironment}>
-                  {ENVIRONMENT_LABELS[environmentCode] ?? environmentCode}
-                </Text>
-                <Text style={styles.recapDetail}>
-                  {wodResult
-                    ? `WOD · ${wodResult}`
-                    : [
-                        completedCount > 0
-                          ? `${completedCount} terminé${completedCount > 1 ? 's' : ''}`
-                          : null,
-                        adaptedCount > 0
-                          ? `${adaptedCount} adapté${adaptedCount > 1 ? 's' : ''}`
-                          : null,
-                        partialCount > 0
-                          ? `${partialCount} partiellement réalisé${partialCount > 1 ? 's' : ''}`
-                          : null,
-                        skippedCount > 0
-                          ? `${skippedCount} non réalisé${skippedCount > 1 ? 's' : ''}`
-                          : null,
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                </Text>
-              </View>
-            </View>
-
-            <RecapProgress
-              ratio={realizationRatio}
-              realizedCount={realizedCount}
-              totalCount={sourceExercises.length}
-              colors={colors}
-              styles={styles}
-            />
+          <View style={styles.recap}>
+            <VictoryMark styles={styles} />
+            <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.title}>
+              {recorded ? 'Séance enregistrée' : 'Fin de séance'}
+            </Text>
+            <Text style={styles.recapEnvironment}>
+              {[ENVIRONMENT_LABELS[environmentCode] ?? environmentCode, duration ? `${duration} depuis le démarrage` : null].filter(Boolean).join(' · ')}
+            </Text>
+            {recapItems.length ? <Text style={styles.recapDetail}>{recapItems.join(' · ')}</Text> : null}
+            {wodResult ? <Text style={styles.recapDetail}>WOD · {wodResult}</Text> : null}
           </View>
 
-          <FeedbackScale
-            title="La séance était…"
-            options={DIFFICULTY_OPTIONS}
-            value={difficulty}
-            onChange={(value) => updateCompletion({ rpe: value })}
-            styles={styles}
-          />
+          {!recorded ? <Text style={styles.feedbackPurpose}>
+            Tes réponses m’aident à adapter tes prochaines séances à ton niveau et à ta récupération.
+          </Text> : null}
 
-          <FeedbackScale
-            title="Tu te sens maintenant…"
-            options={FEELING_OPTIONS}
-            value={formAfterWorkout}
-            onChange={(value) => updateCompletion({ formAfter: value })}
-            styles={styles}
-          />
-
-          {failedStage ? (
-            <View style={styles.conditionalCard}>
-              <View style={styles.conditionalHeader}>
-                <View style={styles.conditionalIcon}>
-                  <Ionicons name="timer-outline" size={18} color={colors.accent} />
-                </View>
-                <View style={styles.conditionalMain}>
-                  <Text style={styles.conditionalTitle}>Dernière étape du WOD</Text>
-                  <Text style={styles.conditionalText}>Ajoute les reps faites si tu t’en souviens.</Text>
-                </View>
-              </View>
-
-              {wodExercises.map((station) => {
-                const exercise = wodExerciseAtOccurrence(station, failedStage - 1);
-                const target = failedStageTargetReps(exercise, failedStage);
-                const partial = protocolFeedback?.partialRepsByExercise ?? {};
-                return (
-                  <View key={exerciseKey(exercise)} style={styles.partialRow}>
-                    <View style={styles.partialMain}>
-                      <ExerciseName exercise={exercise} style={styles.partialName}/>
-                      <Text style={styles.partialTarget}>Prévu : {target} reps</Text>
-                    </View>
-                    <View style={styles.partialInputWrap}>
-                      <TextInput
-                        value={String(partial[exercise.id] ?? '')}
-                        onChangeText={(value) =>
-                          updatePartialReps(exercise, value.replace(/[^0-9]/g, ''))
-                        }
-                        placeholder="0"
-                        placeholderTextColor={colors.textMuted}
-                        keyboardType="number-pad"
-                        style={styles.partialInput}
-                      />
-                      <Text style={styles.partialUnit}>/ {target}</Text>
-                    </View>
-                  </View>
-                );
-              })}
-            </View>
+          {!recorded && activeQuestion === 'difficulty' ? (
+            <FeedbackScale title="Comment as-tu trouvé la séance ?" options={DIFFICULTY_OPTIONS} questionNumber={1}
+              value={difficulty} onChange={(value) => { updateCompletion({ rpe: value }); setQuestion(null); }}
+              styles={styles} colors={colors} />
+          ) : null}
+          {!recorded && activeQuestion === 'feeling' ? (
+            <>
+              <FeedbackScale title="Comment te sens-tu physiquement ?" options={FEELING_OPTIONS} questionNumber={2}
+                value={formAfterWorkout} onChange={(value) => { updateCompletion({ formAfter: value }); setQuestion(null); }}
+                styles={styles} colors={colors} />
+              <PlayerAction label="Question précédente" icon="arrow-back" onPress={() => setQuestion('difficulty')} />
+            </>
           ) : null}
 
-          {exceptionExercises.length > 0 ? (
-            <View style={styles.adjustmentSection}>
-              <View style={styles.sectionHeadingRow}>
-                <Text style={styles.sectionTitle}>Ce qui a été ajusté</Text>
-                <Text style={styles.optionalLabel}>OPTIONNEL</Text>
-              </View>
+          {!recorded && !activeQuestion ? <>
+            <View style={styles.answers}>
+              <PlayerAction label={DIFFICULTY_OPTIONS.find((option) => option.value === difficulty)?.label ?? 'Difficulté'}
+                icon="create-outline" onPress={() => setQuestion('difficulty')} disabled={isSaving} />
+              <PlayerAction label={FEELING_OPTIONS.find((option) => option.value === formAfterWorkout)?.label ?? 'Ressenti'}
+                icon="create-outline" onPress={() => setQuestion('feeling')} disabled={isSaving} />
+            </View>
 
-              <View style={styles.adjustmentList}>
-                {exceptionExercises.map((exercise, index) => {
-                  const key = exerciseKey(exercise);
+            {partialQuestions.length ? (
+              <View style={styles.conditionalCard}>
+                <View style={styles.conditionalHeader}>
+                  <View style={styles.conditionalIcon}>
+                    <Ionicons name="timer-outline" size={18} color={colors.accent} />
+                  </View>
+                  <View style={styles.conditionalMain}>
+                    <Text style={styles.conditionalTitle}>Dernière étape du WOD</Text>
+                    <Text style={styles.conditionalText}>Ajoute les reps faites si tu t’en souviens.</Text>
+                  </View>
+                </View>
+
+                {partialQuestions.map(({ exercise, target }) => {
+                  const partial = protocolFeedback?.partialRepsByExercise ?? {};
                   return (
-                    <View key={key}>
-                      <AdjustmentRow
-                        exercise={exercise}
-                        selectedReason={exerciseFeedback[key]?.reasonCode ?? null}
-                        onPress={() => setReasonPickerExercise(exercise)}
-                        styles={styles}
-                      />
-                      {index < exceptionExercises.length - 1 ? (
-                        <View style={styles.adjustmentSeparator} />
-                      ) : null}
+                    <View key={exerciseKey(exercise)} style={styles.partialRow}>
+                      <View style={styles.partialMain}>
+                        <ExerciseName exercise={exercise} style={styles.partialName}/>
+                        <Text style={styles.partialTarget}>Prévu : {target} reps</Text>
+                      </View>
+                      <View style={styles.partialInputWrap}>
+                        <TextInput
+                          value={String(partial[exercise.id] ?? '')}
+                          onChangeText={(value) =>
+                            updatePartialReps(exercise, value.replace(/[^0-9]/g, ''))
+                          }
+                          placeholder="—"
+                          accessibilityLabel={`Répétitions réalisées · ${exercise.name ?? 'exercice'}`}
+                          placeholderTextColor={colors.textMuted}
+                          keyboardType="number-pad"
+                          editable={!isSaving}
+                          style={styles.partialInput}
+                        />
+                        <Text style={styles.partialUnit}>/ {target}</Text>
+                      </View>
                     </View>
                   );
                 })}
               </View>
-            </View>
-          ) : null}
+            ) : null}
 
-          {missingMetrics.length > 0 ? (
+            {exceptionExercises.length > 0 ? (
+              <View style={styles.adjustmentSection}>
+                <View style={styles.sectionHeadingRow}>
+                  <Text style={styles.sectionTitle}>Ce qui a été ajusté</Text>
+                  <Text style={styles.optionalLabel}>OPTIONNEL</Text>
+                </View>
+
+                <View style={styles.adjustmentList}>
+                  {exceptionExercises.map((exercise, index) => {
+                    const key = exerciseKey(exercise);
+                    return (
+                      <View key={key}>
+                        <AdjustmentRow
+                          exercise={exercise}
+                          selectedReason={recordedReason(exercise)}
+                          onPress={() => setReasonPickerExercise(exercise)}
+                          disabled={isSaving}
+                          styles={styles}
+                        />
+                        {index < exceptionExercises.length - 1 ? (
+                          <View style={styles.adjustmentSeparator} />
+                        ) : null}
+                      </View>
+                    );
+                  })}
+                </View>
+              </View>
+            ) : null}
+
+            {missingMetricCount || metricEditor ? (
+              <View style={styles.compactAccordion}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Compléter mes données"
+                  accessibilityState={{ expanded: Boolean(metricEditor) }}
+                  disabled={isSaving}
+                  onPress={() => setMetricEditor(metricEditor ? null : missingMetrics)}
+                  style={({ pressed }) => [styles.compactHeader, pressed && styles.pressed]}
+                >
+                  <View style={styles.compactMain}>
+                    <Text style={styles.compactTitle}>Compléter mes données</Text>
+                    <Text style={styles.compactMeta}>
+                      {missingMetricCount} donnée{missingMetricCount > 1 ? 's' : ''} manquante{missingMetricCount > 1 ? 's' : ''}
+                    </Text>
+                  </View>
+                  <Ionicons
+                    name={metricEditor ? 'chevron-up' : 'chevron-down'}
+                    size={19}
+                    color={colors.textSecondary}
+                  />
+                </Pressable>
+
+                {metricEditor ? (
+                  <View style={styles.compactBody}>
+                    {metricEditor.map(({ key, fields }) => {
+                      const exercise = sourceExercises.find((item) => exerciseKey(item) === key);
+                      if (!exercise) return null;
+                      return <View key={key} style={styles.metricExercise}>
+                          <ExerciseName exercise={exercise} style={styles.metricExerciseName}/>
+                          <View style={styles.metricGrid}>
+                            {fields.map((field) => {
+                              const meta = FIELD_META[field];
+                              return (
+                                <View key={field} style={styles.metricField}>
+                                  <Text style={styles.metricLabel}>{meta.label}</Text>
+                                  <View style={styles.metricInputWrap}>
+                                    <TextInput
+                                      accessibilityLabel={`${meta.label} · ${exercise.name ?? 'exercice'}`}
+                                      value={formatInputValue(knownMetric(exercise, field, loads))}
+                                      onChangeText={(value) => updateMetric(exercise, field, value)}
+                                      keyboardType={meta.integer ? 'number-pad' : 'decimal-pad'}
+                                      editable={!isSaving}
+                                      placeholder={meta.placeholder}
+                                      placeholderTextColor={colors.textMuted}
+                                      style={styles.metricInput}
+                                    />
+                                    <Text style={styles.metricUnit}>{meta.unit}</Text>
+                                  </View>
+                                </View>
+                              );
+                            })}
+                          </View>
+                        </View>;
+                    })}
+                  </View>
+                ) : null}
+              </View>
+            ) : null}
+
             <View style={styles.compactAccordion}>
               <Pressable
-                onPress={() => setMetricsOpen((current) => !current)}
+                accessibilityRole="button"
+                accessibilityLabel={notes ? 'Modifier ma note' : 'Ajouter une note'}
+                accessibilityState={{ expanded: notesOpen }}
+                disabled={isSaving}
+                onPress={() => setNotesOpen((current) => !current)}
                 style={({ pressed }) => [styles.compactHeader, pressed && styles.pressed]}
               >
                 <View style={styles.compactMain}>
-                  <Text style={styles.compactTitle}>Compléter mes données</Text>
-                  <Text style={styles.compactMeta}>
-                    {missingMetrics.length} donnée{missingMetrics.length > 1 ? 's' : ''} manquante{missingMetrics.length > 1 ? 's' : ''}
-                  </Text>
+                  <Text style={styles.compactTitle}>{notes ? 'Modifier ma note' : 'Ajouter une note'}</Text>
                 </View>
                 <Ionicons
-                  name={metricsOpen ? 'chevron-up' : 'chevron-down'}
+                  name={notesOpen ? 'chevron-up' : 'chevron-down'}
                   size={19}
                   color={colors.textSecondary}
                 />
               </Pressable>
 
-              {metricsOpen ? (
+              {notesOpen ? (
                 <View style={styles.compactBody}>
-                  {performedExercises
-                    .filter((exercise) => missingMetricFields(exercise, loads).length > 0)
-                    .map((exercise) => (
-                      <View key={exerciseKey(exercise)} style={styles.metricExercise}>
-                        <ExerciseName exercise={exercise} style={styles.metricExerciseName}/>
-                        <View style={styles.metricGrid}>
-                          {missingMetricFields(exercise, loads).map((field) => {
-                            const meta = FIELD_META[field];
-                            return (
-                              <View key={field} style={styles.metricField}>
-                                <Text style={styles.metricLabel}>{meta.label}</Text>
-                                <View style={styles.metricInputWrap}>
-                                  <TextInput
-                                    value={formatInputValue(readMetric(exercise, field))}
-                                    onChangeText={(value) => updateMetric(exercise, field, value)}
-                                    keyboardType={meta.integer ? 'number-pad' : 'decimal-pad'}
-                                    placeholder={meta.placeholder}
-                                    placeholderTextColor={colors.textMuted}
-                                    style={styles.metricInput}
-                                  />
-                                  <Text style={styles.metricUnit}>{meta.unit}</Text>
-                                </View>
-                              </View>
-                            );
-                          })}
-                        </View>
-                      </View>
-                    ))}
+                  <TextInput
+                    value={notes}
+                    onChangeText={(value) => updateCompletion({ notes: value })}
+                    placeholder="Ce que tu veux retenir de cette séance…"
+                    placeholderTextColor={colors.textMuted}
+                    multiline
+                    editable={!isSaving}
+                    textAlignVertical="top"
+                    maxLength={1000}
+                    style={styles.notesInput}
+                  />
                 </View>
               ) : null}
             </View>
-          ) : null}
 
-          <View style={styles.compactAccordion}>
-            <Pressable
-              onPress={() => setNotesOpen((current) => !current)}
-              style={({ pressed }) => [styles.compactHeader, pressed && styles.pressed]}
-            >
-              <View style={styles.compactMain}>
-                <Text style={styles.compactTitle}>Ajouter une note</Text>
-                {notes ? <Text style={styles.compactMeta}>Note ajoutée</Text> : null}
-              </View>
-              <Ionicons
-                name={notesOpen ? 'chevron-up' : 'chevron-down'}
-                size={19}
-                color={colors.textSecondary}
-              />
-            </Pressable>
-
-            {notesOpen ? (
-              <View style={styles.compactBody}>
-                <TextInput
-                  value={notes}
-                  onChangeText={(value) => updateCompletion({ notes: value })}
-                  placeholder="Ce que tu veux retenir de cette séance…"
-                  placeholderTextColor={colors.textMuted}
-                  multiline
-                  textAlignVertical="top"
-                  maxLength={1000}
-                  style={styles.notesInput}
-                />
+            {saveError ? (
+              <View accessibilityRole="alert" style={styles.errorCard}>
+                <Ionicons name="alert-circle-outline" size={19} color={colors.error} />
+                <Text style={styles.errorText}>{saveError}</Text>
               </View>
             ) : null}
-          </View>
-
-          {saveError ? (
-            <View style={styles.errorCard}>
-              <Ionicons name="alert-circle-outline" size={19} color={colors.error} />
-              <Text style={styles.errorText}>{saveError}</Text>
+            <View style={styles.saveAction}>
+              <PlayerAction label={isSaving ? 'Enregistrement…' : saveError ? 'Réessayer l’enregistrement' : 'Enregistrer et voir mon débrief'}
+                icon="arrow-forward" tone="confirm" onPress={handleFinish} disabled={isSaving} />
             </View>
-          ) : null}
-
-          <Pressable
-            onPress={handleFinish}
-            disabled={isSaving || difficulty == null || formAfterWorkout == null}
-            style={({ pressed }) => [
-              styles.primaryButton,
-              (isSaving || difficulty == null || formAfterWorkout == null) &&
-                styles.primaryButtonDisabled,
-              pressed &&
-                !isSaving &&
-                difficulty != null &&
-                formAfterWorkout != null &&
-                styles.primaryButtonPressed,
-            ]}
-          >
-            <Text style={styles.primaryButtonText}>
-              {isSaving ? 'Enregistrement…' : 'Valider et voir mon débrief'}
-            </Text>
-            <Ionicons name="arrow-forward" size={20} color={colors.textOnAccent} />
-          </Pressable>
-
-          <View style={styles.bottomSpace} />
+          </> : null}
+          {recorded ? <PlayerAction label={isSaving ? 'Ouverture du débrief…' : 'Voir mon débrief'}
+            icon="arrow-forward" tone="confirm" onPress={openDebrief} disabled={isSaving} /> : null}
         </ScrollView>
       </KeyboardAvoidingView>
 
@@ -920,9 +850,7 @@ export default function CompletionV3Screen() {
         visible={Boolean(reasonPickerExercise)}
         exercise={reasonPickerExercise}
         selectedReason={
-          reasonPickerExercise
-            ? exerciseFeedback[exerciseKey(reasonPickerExercise)]?.reasonCode ?? null
-            : null
+          reasonPickerExercise ? recordedReason(reasonPickerExercise) : null
         }
         onSelect={handleReasonSelect}
         onClose={() => setReasonPickerExercise(null)}
@@ -937,209 +865,60 @@ function createStyles(colors) {
   return StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.background },
     keyboardView: { flex: 1 },
-    content: {
-      paddingHorizontal: 20,
-      paddingTop: 8,
-      paddingBottom: 30,
-    },
-    header: {
-      minHeight: 70,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 12,
-    },
-    headerButton: {
-      width: 42,
-      height: 42,
-      borderRadius: 21,
+    content: { alignSelf: 'center', width: '100%', maxWidth: 660, paddingHorizontal: 20, paddingTop: 6, paddingBottom: 40 },
+    header: { minHeight: 48, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+    headerButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+    brandIcon: { width: 30, height: 34 },
+    brandWordmark: { width: 70, height: 34 },
+    recap: { alignItems: 'center', gap: 5, paddingVertical: 16 },
+    victoryMark: {
+      width: 78,
+      height: 78,
+      borderRadius: 39,
+      backgroundColor: colors.secondaryAccentSoft,
+      borderWidth: 1,
+      borderColor: colors.secondaryAccent,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.border,
     },
-    headerCopy: { flex: 1 },
-    eyebrow: {
-      fontFamily: MANROPE.medium,
-      fontSize: 12,
-      lineHeight: 16,
-      letterSpacing: 0.35,
-      color: colors.textSecondary,
-    },
-    title: {
-      fontFamily: MANROPE.extraBold,
-      fontSize: 32,
-      lineHeight: 38,
-      letterSpacing: -0.8,
-      color: colors.text,
-    },
-    dot: { color: colors.accent },
-    brandIcon: { width: 44, height: 44 },
-
-    recapCard: {
-      marginTop: 10,
-      paddingHorizontal: 16,
-      paddingTop: 14,
-      paddingBottom: 16,
-      borderRadius: 18,
-      backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.border,
-    },
-    recapTopRow: {
-      minHeight: 58,
-      flexDirection: 'row',
-      alignItems: 'center',
-    },
-    recapDuration: {
-      width: 72,
-      alignItems: 'flex-start',
-      justifyContent: 'center',
-    },
-    recapDurationValue: {
-      fontFamily: 'BebasNeue_400Regular',
-      fontSize: 42,
-      lineHeight: 40,
-      letterSpacing: 1,
-      color: colors.text,
-    },
-    recapDurationUnit: {
-      marginTop: 1,
-      fontFamily: MANROPE.bold,
-      fontSize: 10,
-      lineHeight: 14,
-      letterSpacing: 0.9,
-      color: colors.textMuted,
-    },
-    recapDivider: {
-      width: 1,
-      height: 42,
-      marginHorizontal: 14,
-      backgroundColor: colors.border,
-    },
-    recapMain: { flex: 1 },
-    recapEnvironment: {
-      fontFamily: MANROPE.bold,
-      fontSize: 15,
-      lineHeight: 20,
-      color: colors.text,
-    },
-    recapDetail: {
-      marginTop: 4,
+    victorySymbol: { fontSize: 41 },
+    title: { marginTop: 7, fontFamily: fontFamilies.display, fontSize: 44, lineHeight: 48, color: colors.text, textAlign: 'center' },
+    recapEnvironment: { fontFamily: MANROPE.bold, fontSize: 15, lineHeight: 20, color: colors.text, textAlign: 'center' },
+    recapDetail: { fontFamily: MANROPE.medium, fontSize: 13, lineHeight: 18, color: colors.textSecondary, textAlign: 'center' },
+    feedbackPurpose: {
+      alignSelf: 'center',
+      maxWidth: 390,
       fontFamily: MANROPE.medium,
       fontSize: 13,
-      lineHeight: 18,
+      lineHeight: 20,
       color: colors.textSecondary,
-    },
-    recapProgressBlock: {
-      marginTop: 13,
-      paddingTop: 12,
-      borderTopWidth: 1,
-      borderTopColor: colors.border,
-    },
-    recapProgressHeader: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      marginBottom: 9,
-    },
-    recapProgressLabel: {
-      fontFamily: MANROPE.semiBold,
-      fontSize: 12,
-      lineHeight: 17,
-      color: colors.textSecondary,
-    },
-    recapProgressValue: {
-      fontFamily: MANROPE.bold,
-      fontSize: 12,
-      lineHeight: 17,
-      color: colors.text,
-    },
-    recapTrackShell: {
-      height: 24,
-      justifyContent: 'center',
-      position: 'relative',
-    },
-    recapTrackGradient: {
-      height: 6,
-      borderRadius: 3,
-    },
-    recapTrackKnob: {
-      position: 'absolute',
-      top: 2,
-      width: 20,
-      height: 20,
-      marginLeft: -10,
-      borderRadius: 10,
-      borderWidth: 2,
-      backgroundColor: colors.surface,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    recapTrackKnobCore: {
-      width: 8,
-      height: 8,
-      borderRadius: 4,
-    },
-
-    questionBlock: { marginTop: 24 },
-    questionTitle: {
-      fontFamily: MANROPE.bold,
-      fontSize: 18,
-      lineHeight: 23,
-      letterSpacing: -0.25,
-      color: colors.text,
-    },
-    scaleRow: {
-      marginTop: 12,
-      flexDirection: 'row',
-      gap: 6,
-    },
-    scaleChoice: {
-      flex: 1,
-      minWidth: 0,
-      minHeight: 88,
-      paddingHorizontal: 4,
-      paddingVertical: 12,
-      borderRadius: 14,
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: 10,
-      borderWidth: 1,
-      borderColor: colors.border,
-      backgroundColor: colors.surfaceElevated,
-    },
-    scaleChoiceSelected: {
-      borderColor: colors.accent,
-      backgroundColor: colors.accentSoft,
-    },
-    scaleIndicator: {
-      width: 18,
-      height: 18,
-      borderRadius: 9,
-      borderWidth: 2,
-      borderColor: colors.borderStrong,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    scaleIndicatorSelected: {
-      borderColor: colors.accent,
-    },
-    scaleIndicatorCore: {
-      width: 8,
-      height: 8,
-      borderRadius: 4,
-      backgroundColor: colors.accent,
-    },
-    scaleChoiceText: {
-      fontFamily: MANROPE.semiBold,
-      fontSize: 12,
-      lineHeight: 16,
-      letterSpacing: -0.1,
       textAlign: 'center',
-      color: colors.textSecondary,
     },
-    scaleChoiceTextSelected: { color: colors.text },
+    questionBlock: { marginTop: 20, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, gap: 10 },
+    questionProgress: { flexDirection: 'row', alignItems: 'center', gap: 9 },
+    questionSegments: { flexDirection: 'row', gap: 4 },
+    questionSegment: { width: 20, height: 4, borderRadius: 2, backgroundColor: colors.borderStrong },
+    questionCurrent: { backgroundColor: colors.secondaryAccent },
+    questionDone: { backgroundColor: colors.accent },
+    questionNumber: { fontFamily: MANROPE.bold, fontSize: 12, color: colors.textSecondary },
+    questionTitle: { fontFamily: MANROPE.extraBold, fontSize: 22, lineHeight: 28, color: colors.text },
+    scaleRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    scaleChoice: {
+      flexBasis: '43%',
+      flexGrow: 1,
+      minHeight: 56,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      borderRadius: 12,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      backgroundColor: colors.surface,
+    },
+    scaleChoiceSelected: { backgroundColor: colors.equipmentSelected },
+    scaleChoiceText: { flexShrink: 1, fontFamily: MANROPE.semiBold, fontSize: 14, lineHeight: 20, color: colors.text },
+    answers: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 10, gap: 12 },
+    saveAction: { paddingTop: 16 },
 
     conditionalCard: {
       marginTop: 18,
@@ -1245,14 +1024,7 @@ function createStyles(colors) {
       letterSpacing: 0.8,
       color: colors.textMuted,
     },
-    adjustmentList: {
-      marginTop: 11,
-      borderRadius: 16,
-      overflow: 'hidden',
-      borderWidth: 1,
-      borderColor: colors.border,
-      backgroundColor: colors.surface,
-    },
+    adjustmentList: { marginTop: 6 },
     adjustmentRow: {
       minHeight: 72,
       paddingHorizontal: 13,
@@ -1416,26 +1188,6 @@ function createStyles(colors) {
       lineHeight: 17,
       color: colors.error,
     },
-    primaryButton: {
-      minHeight: 58,
-      marginTop: 20,
-      borderRadius: 16,
-      backgroundColor: colors.accent,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: 9,
-    },
-    primaryButtonDisabled: { opacity: 0.4 },
-    primaryButtonPressed: { transform: [{ scale: 0.985 }] },
-    primaryButtonText: {
-      fontFamily: MANROPE.bold,
-      fontSize: 17,
-      lineHeight: 22,
-      letterSpacing: -0.1,
-      color: colors.textOnAccent,
-    },
-    bottomSpace: { height: 24 },
     pressed: { opacity: 0.74 },
 
     modalRoot: {

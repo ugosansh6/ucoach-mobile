@@ -68,10 +68,11 @@ async function openPlayer(browser, { place, theme, width, row, motion = 'reduce'
       calls.push({ endpoint, method: request.method(), body: request.postDataJSON() });
       if (endpoint === 'workout_sessions') return json(row);
       if (endpoint === 'exercises') return json(row.generated_workout.blocks.flatMap((block) =>
-        block.exercises.map((exercise) => ({ id: exercise.exercise_id, name: exercise.name, instructions: exercise.instructions }))
+        block.exercises.map((exercise) => ({ id: exercise.exercise_id, name: exercise.name,
+          instructions: exercise.instructions, tracking_modes: exercise.tracking_modes }))
       ));
       if (endpoint === 'workout_session_exercises') return json([]);
-      const fixture = respond?.(endpoint, request, row);
+      const fixture = await respond?.(endpoint, request, row);
       if (fixture) return json(fixture.body, fixture.status);
       return json(endpoint.startsWith('load_') || url.pathname.includes('/rpc/') ? null : []);
     }
