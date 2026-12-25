@@ -1072,7 +1072,7 @@ function ProtocolRing({ value, total, label, countUp = false, phaseColor = null,
         })}
         <View style={styles.ringCenter}>
           <Text style={styles.ringLabel}>{label}</Text>
-          <Text accessibilityRole="timer" style={styles.ringValue}>{formatClock(safeValue)}</Text>
+          <Text accessibilityRole="timer" accessibilityLabel={`${label} · ${formatClock(safeValue)}`} style={styles.ringValue}>{formatClock(safeValue)}</Text>
           {countUp ? <Text style={styles.ringUnit}>écoulé</Text> : null}
         </View>
       </View>
@@ -1257,7 +1257,7 @@ function createStyles(colors) {
     changeFormatButton: { minHeight: 38, paddingHorizontal: 10, borderRadius: 11, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border },
     changeFormatText: { fontFamily: 'Manrope_700Bold', fontSize: 11, color: colors.accent },
     readyDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.accent },
-    readyLabel: { fontFamily: 'Manrope_700Bold', fontSize: 11, color: colors.accent },
+    readyLabel: { fontFamily: 'Manrope_700Bold', fontSize: 11, color: colors.textSecondary },
     startTitle: { marginTop: 8, flexShrink: 1, fontFamily: 'Manrope_800ExtraBold', fontSize: 27, lineHeight: 33, color: colors.text },
     startSummary: { marginTop: 4, fontFamily: 'Manrope_500Medium', fontSize: 13, lineHeight: 19, color: colors.textSecondary },
     previewList: { marginTop: 16, gap: 8 },
@@ -1288,7 +1288,7 @@ function createStyles(colors) {
     ringCenter: { width: 152, height: 152, borderRadius: 76, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border },
     ringLabel: { fontFamily: 'Manrope_700Bold', fontSize: 10, color: colors.textSecondary },
     ringValue: { marginTop: 2, fontFamily: 'BebasNeue_400Regular', fontSize: 48, lineHeight: 54, color: colors.text },
-    ringUnit: { marginTop: -3, fontFamily: 'Manrope_600SemiBold', fontSize: 9, color: colors.textMuted },
+    ringUnit: { marginTop: -3, fontFamily: 'Manrope_600SemiBold', fontSize: 9, color: colors.textSecondary },
     metricPair: { flexDirection: 'row', gap: 8 },
     metricCard: { flex: 1, marginTop: 12, padding: 12, borderRadius: 14, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border },
     metricCardLarge: { alignItems: 'center', paddingVertical: 15 },
@@ -1319,9 +1319,9 @@ function createStyles(colors) {
     sequenceText: { fontFamily: 'Manrope_700Bold', fontSize: 10, color: colors.textMuted },
     sequenceTextActive: { color: colors.accent },
     stopButton: { marginTop: 14, minHeight: 42, alignItems: 'center', justifyContent: 'center' },
-    stopText: { fontFamily: 'Manrope_700Bold', fontSize: 11, color: colors.secondaryAccent },
+    stopText: { fontFamily: 'Manrope_700Bold', fontSize: 11, color: colors.text },
     failureButton: { minHeight: 46, marginTop: 14, borderRadius: 13, borderWidth: 1, borderColor: colors.secondaryAccent, backgroundColor: colors.secondaryAccentSoft, alignItems: 'center', justifyContent: 'center' },
-    failureText: { fontFamily: 'Manrope_800ExtraBold', fontSize: 11, color: colors.secondaryAccent },
+    failureText: { fontFamily: 'Manrope_800ExtraBold', fontSize: 11, color: colors.text },
     deckRank: { fontFamily: 'BebasNeue_400Regular', fontSize: 42, color: colors.text, textAlign: 'center' },
     warningBox: { marginTop: 14, padding: 14, borderRadius: 14, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.secondaryAccent },
     warningTitle: { fontFamily: 'Manrope_800ExtraBold', fontSize: 14, color: colors.secondaryAccent },

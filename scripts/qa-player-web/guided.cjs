@@ -1,15 +1,7 @@
 const assert = require('node:assert/strict');
-const fs = require('node:fs/promises');
-const path = require('node:path');
 const { chromium } = require(process.env.UGEROD_QA_PLAYWRIGHT ?? 'playwright-core');
-const { movement, openPlayer, workout } = require('./session.cjs');
+const { capture, movement, openPlayer, workout } = require('./session.cjs');
 
-const artifacts = process.env.UGEROD_QA_ARTIFACTS;
-async function capture(page, name) {
-  if (!artifacts) return;
-  await fs.mkdir(artifacts, { recursive: true });
-  await page.screenshot({ path: path.join(artifacts, name + '.png') });
-}
 
 async function tabata(browser, place, theme) {
   const block = {
@@ -65,7 +57,7 @@ async function skill(browser) {
       {
         ...movement('QA-SKILL', 'Équilibre sur un bras avec assistance et nom de mouvement long', 1),
         tracking_modes: ['time', 'assistance'],
-        prescription: { sets: 2, execution_target_duration_seconds: 12, duration_semantics: 'per_side',
+        prescription: { sets: 2, execution_target_duration_seconds: 20, duration_semantics: 'per_side',
           execution_side_mode: 'successive', rest_between_sides_seconds: 4, assistance_kg: 15 },
       },
       movement('QA-SECOND', 'Mouvement de répétitions', 2),
@@ -76,7 +68,7 @@ async function skill(browser) {
   });
   const text = (value) => page.getByText(value, { exact: true });
   try {
-    await text('12 secondes / côté').waitFor();
+    await text('20 secondes / côté').waitFor();
     await text('Côté gauche').waitFor();
     const exercise = await text('Exercice 1/2').boundingBox();
     const series = await text('Série 1/2').boundingBox();
@@ -89,7 +81,20 @@ async function skill(browser) {
     await capture(page, 'skill-maintien-clair-320');
     await page.clock.install();
     await page.getByRole('button', { name: 'Lancer le chrono' }).click();
-    await page.clock.fastForward(12000);
+    await page.clock.fastForward(6000);
+    await text('Maintien').waitFor();
+    await page.getByRole('button', { name: 'Description', exact: true }).click();
+    await page.clock.fastForward(3500);
+    await text('Maintien').waitFor();
+    await page.clock.fastForward(1800);
+    await text('En pause').waitFor();
+    const timer = page.getByRole('timer');
+    const pausedAt = await timer.innerText();
+    await page.getByRole('button', { name: 'Masquer la description' }).click();
+    await page.clock.fastForward(6000);
+    assert.equal(await timer.innerText(), pausedAt);
+    await page.getByRole('button', { name: 'Reprendre le chrono' }).click();
+    await page.clock.fastForward(20000);
     await text('Maintien terminé').waitFor();
     await page.getByRole('button', { name: 'Confirmer ce côté' }).click();
     await text('Récupération').waitFor();
@@ -99,7 +104,7 @@ async function skill(browser) {
     await text('Côté droit').waitFor();
     await text('Prêt').waitFor();
     assert.deepEqual(errors, []);
-    console.log('PASS Skill Salle 320px, dose par côté, compteurs alignés, assistance vide, maintien et repos prescrit');
+    console.log('PASS Skill Salle 320px, dose par côté, assistance vide, pause après consultation explicite, reprise et repos prescrit');
   } finally { await context.close(); }
 }
 

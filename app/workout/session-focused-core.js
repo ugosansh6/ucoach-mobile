@@ -1046,7 +1046,7 @@ export function FocusedTabata({
           );
         })}
         <View style={styles.tabataTimerCenter}>
-          <Text accessibilityRole="timer" style={styles.timerValue}>{remaining}</Text>
+          <Text accessibilityRole="timer" accessibilityLabel={`${remaining} secondes`} style={styles.timerValue}>{remaining}</Text>
           <Text style={styles.timerUnit}>secondes</Text>
         </View>
       </View>
@@ -1070,12 +1070,12 @@ export function FocusedTabata({
           disabled={!executionEnabled}
           style={[
             styles.primaryButtonLarge,
-            { backgroundColor: colors.accent },
+            { backgroundColor: colors.secondaryAccent },
             !executionEnabled && styles.actionDisabled,
           ]}
         >
-          <Ionicons name="play" size={19} color={colors.textOnAccent} />
-          <Text style={styles.primaryButtonTextLarge}>Démarrer le Tabata</Text>
+          <Ionicons name="play" size={19} color={colors.textOnEffort} />
+          <Text style={[styles.primaryButtonTextLarge, { color: colors.textOnEffort }]}>Démarrer le Tabata</Text>
         </Pressable>
       ) : elapsed < totalSeconds ? (
         <Pressable accessibilityRole="button" accessibilityLabel={paused ? 'Reprendre' : 'Pause'}
@@ -1109,6 +1109,15 @@ export function FocusedTabata({
           {displayExerciseIndex !== scheduledExerciseIndex ? 'Exercice consulté' : !started ? 'Premier exercice' : resting && hasNextRound ? 'À venir' : 'Exercice actuel'}
         </Text>
         <ExerciseName style={styles.timerExerciseName} exercise={activeExercise} fallback={displayExerciseName(activeExercise)}/>
+        {nextExercise ? (
+          <View style={styles.tabataNext}>
+            <PlayerExerciseArtwork exercise={nextExercise} compact />
+            <View style={styles.tabataNextCopy}>
+              <Text style={styles.tabataNextLabel}>Exercice suivant</Text>
+              <ExerciseName style={styles.tabataNextName} exercise={nextExercise} />
+            </View>
+          </View>
+        ) : null}
         <PlayerExerciseArtwork exercise={activeExercise} maxHeight={185}/>
         {activeExercise?.prescription ? (
           <Text style={styles.timerExercisePrescription}>{String(activeExercise.prescription)}</Text>
@@ -1139,17 +1148,6 @@ export function FocusedTabata({
         ) : null}
       </View>
 
-      {nextExercise ? (
-        <View style={styles.tabataNext}>
-          <PlayerExerciseArtwork exercise={nextExercise} compact />
-          <View style={styles.tabataNextCopy}>
-            <Text style={styles.timerExerciseLabel}>Exercice suivant</Text>
-            <ExerciseName style={styles.tabataNextName} exercise={nextExercise} />
-          </View>
-        </View>
-      ) : null}
-
-
       {started && elapsed < totalSeconds ? (
         <Pressable accessibilityRole="button" accessibilityLabel="Arrêter le bloc"
           onPress={finishTabata}
@@ -1159,7 +1157,7 @@ export function FocusedTabata({
             !executionEnabled && styles.actionDisabled,
           ]}
         >
-          <Text style={[styles.stopButtonText, { color: colors.secondaryAccent }]}>Arrêter le bloc</Text>
+          <Text style={[styles.stopButtonText, { color: colors.text }]}>Arrêter le bloc</Text>
         </Pressable>
       ) : null}
     </View>
@@ -1690,7 +1688,7 @@ export function createStyles(colors, isDark) {
       marginTop: -7,
       fontFamily: 'Manrope_600SemiBold',
       fontSize: 11,
-      color: colors.textMuted,
+      color: colors.textSecondary,
     },
     tabataPhaseBadge: {
       minHeight: 28,
@@ -1744,7 +1742,7 @@ export function createStyles(colors, isDark) {
     tabataGlobalLabel: {
       fontFamily: 'Manrope_600SemiBold',
       fontSize: 10,
-      color: colors.textMuted,
+      color: colors.textSecondary,
     },
     tabataGlobalTrack: {
       width: '100%',
@@ -1763,7 +1761,7 @@ export function createStyles(colors, isDark) {
     timerExerciseLabel: {
       fontFamily: 'Manrope_600SemiBold',
       fontSize: 10,
-      color: colors.textMuted,
+      color: colors.textSecondary,
     },
     timerExerciseName: {
       marginTop: 3,
@@ -1777,7 +1775,8 @@ export function createStyles(colors, isDark) {
       fontSize: 13,
       color: colors.text,
     },
-    tabataNext: { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+    tabataNext: { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 9, paddingVertical: 6 },
+    tabataNextLabel: { fontFamily: 'Manrope_600SemiBold', fontSize: 11, color: colors.textSecondary },
     tabataNextCopy: { flex: 1, minWidth: 0 },
     tabataNextName: { fontFamily: 'Manrope_700Bold', fontSize: 15, lineHeight: 20, color: colors.text },
     secondaryWideButton: {

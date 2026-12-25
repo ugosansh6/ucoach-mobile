@@ -2,7 +2,7 @@ const {chromium}=require(process.env.UGEROD_QA_PLAYWRIGHT??'playwright-core');
 const fs=require('node:fs');
 const os=require('node:os');
 const path=require('node:path');
-const origin=process.env.UGEROD_QA_ORIGIN??'http://127.0.0.1:3000';
+const origin=new URL(process.env.UGEROD_QA_ORIGIN??'http://127.0.0.1:3000/');
 const diagnosticDirectory=process.env.UGEROD_QA_ARTIFACTS??path.join(os.tmpdir(),'ugerod-routine-web-qa');
 fs.mkdirSync(diagnosticDirectory,{recursive:true});
 const screenshot=filename=>path.join(diagnosticDirectory,filename);
@@ -17,7 +17,7 @@ const fixtures={
 };
 async function mock(context){
  const state={definitions:[],routines:[],realizations:[],serviceWrites:[],failOnce:false,catalogueUnavailable:false,attempts:[],requests:{}};
- await context.route('**/mock-supabase/**',async route=>{
+ await context.route(/\/(?:auth|rest|functions)\/v1\//,async route=>{
   const req=route.request(),u=new URL(req.url()),method=req.method(),table=u.pathname.split('/').at(-1);
   const object=req.headers().accept?.includes('vnd.pgrst.object');
   const json=(data,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(data)});
@@ -60,21 +60,22 @@ async function createDraft(page,category='Abdos & gainage'){
  await page.getByText('Continuer',{exact:true}).last().click();
  await page.getByText('Choisir ce format',{exact:true}).last().click();
 }
-const waitText=(page,text)=>page.getByText(text,{exact:true}).last().waitFor({state:'visible',timeout:4500});
+const waitText=(page,text)=>page.getByText(text,{exact:true}).last().waitFor({state:'visible'});
 async function launch(viewport,theme,seed=()=>{}){
  const browser=await chromium.launch({executablePath:process.env.UGEROD_QA_CHROMIUM??'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
- const context=await browser.newContext({viewport,isMobile:true,hasTouch:true,deviceScaleFactor:1});
- await context.addInitScript(({theme,session,origin})=>{
+ const context=await browser.newContext({viewport,isMobile:true,hasTouch:true,deviceScaleFactor:1,serviceWorkers:'block'});
+ const storageKey=process.env.UGEROD_QA_AUTH_KEY??`sb-${origin.hostname.split('.')[0]}-auth-token`;
+ await context.addInitScript(({theme,session,storageKey})=>{
   localStorage.setItem('ugerod.ui.theme.mode.v1',theme);
-  localStorage.setItem('sb-'+new URL(origin).hostname.split('.')[0]+'-auth-token',JSON.stringify(session));
- },{theme,session,origin});
+  localStorage.setItem(storageKey,JSON.stringify(session));
+ },{theme,session,storageKey});
  const state=await mock(context);
  seed(state);
  const page=await context.newPage();
- page.setDefaultTimeout(7000);
+ page.setDefaultTimeout(15000);
  const errors=[];
  page.on('pageerror',e=>errors.push(e.message));
- await page.goto(new URL('/routines',origin).toString());
+ await page.goto(new URL('routines',origin).toString(),{waitUntil:'domcontentloaded',timeout:45000});
  return {browser,context,state,page,errors};
 }
 async function manual(width,theme){

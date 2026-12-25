@@ -2,7 +2,7 @@ import PlayerExerciseArtwork from '../../src/components/exercises/PlayerExercise
 import ExerciseDetailText from '../../src/components/exercises/ExerciseDetailText';
 import ExerciseName from '../../src/components/exercises/ExerciseName';
 import { restoreRunningClock, supportsPlayerCheckpoint } from '../../src/utils/composerPlayerProgress';
-import { preparationExecutionForBlock, usesSequentialStrengthExecution, usesMachineAssistance, confirmedSeriesLoad, machineAssistanceLabel, measuredMachineAssistance } from '../../src/utils/composerSkillExecution';
+import { preparationExecutionForBlock, usesSequentialStrengthExecution, usesMachineAssistance, confirmedSeriesLoad, measuredMachineAssistance } from '../../src/utils/composerSkillExecution';
 import PreparationBlockPlayer from '../../src/components/workout/PreparationBlockPlayer';
 import { deriveWodExerciseStatuses, protocolExercisePatch } from '../../src/services/wodRuntimeStatus';
 import { router } from 'expo-router';
@@ -606,7 +606,6 @@ function StrengthBlock({
         const rows = draft.sets ?? [];
         const loadEnabled = usesLoad(exercise);
         const machineAssist = usesMachineAssistance(exercise);
-        const assistanceTarget = machineAssist ? machineAssistanceLabel(exercise.prescriptionJson?.assistance_kg) : null;
         const repsEnabled = usesReps(exercise);
         const isActive = activeKey === key;
         const isRefused = statusValue(exercise) === 'not_completed';
@@ -706,7 +705,6 @@ function StrengthBlock({
                 </View>
 
                 {detailsKey === key ? <PlayerDescription exercise={exercise} /> : null}
-                {assistanceTarget ? <Text style={gymStyles.exerciseSummary}>Repère · {assistanceTarget}</Text> : null}
 
                 {isRefused ? (
                   <Text style={gymStyles.refusedText}>Exercice refusé · aucune performance ne sera inventée.</Text>
@@ -728,7 +726,8 @@ function StrengthBlock({
                         <Pressable
                           onPress={() => toggleSet(exercise, index)}
                           accessibilityRole="checkbox"
-                          accessibilityState={{ checked: Boolean(row.done) }}
+                          accessibilityLabel={`${isCircuit ? 'Tour' : 'Série'} ${row.setIndex}`}
+                          aria-checked={Boolean(row.done)}
                           style={[gymStyles.checkButton, row.done && gymStyles.checkButtonDone]}
                         >
                           <Ionicons

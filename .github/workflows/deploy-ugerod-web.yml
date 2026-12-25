@@ -89,6 +89,7 @@ jobs:
           node scripts/qa-composer-tabata-runtime.cjs
           node scripts/qa-wod-protocol-audit.cjs
           node scripts/qa-composer-wod-runtime.cjs
+          node scripts/qa-player-presentation.cjs
       - name: Export Expo web app
         run: npx expo export --platform web --output-dir dist
 

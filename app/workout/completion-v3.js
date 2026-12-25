@@ -974,7 +974,7 @@ function createStyles(colors) {
       fontFamily: MANROPE.regular,
       fontSize: 11,
       lineHeight: 16,
-      color: colors.textMuted,
+      color: colors.textSecondary,
     },
     partialInputWrap: {
       minWidth: 86,
@@ -1000,7 +1000,7 @@ function createStyles(colors) {
       marginLeft: 3,
       fontFamily: MANROPE.regular,
       fontSize: 11,
-      color: colors.textMuted,
+      color: colors.textSecondary,
     },
 
     adjustmentSection: { marginTop: 28 },
@@ -1022,7 +1022,7 @@ function createStyles(colors) {
       fontSize: 9,
       lineHeight: 13,
       letterSpacing: 0.8,
-      color: colors.textMuted,
+      color: colors.textSecondary,
     },
     adjustmentList: { marginTop: 6 },
     adjustmentRow: {
@@ -1186,7 +1186,7 @@ function createStyles(colors) {
       fontFamily: MANROPE.regular,
       fontSize: 12,
       lineHeight: 17,
-      color: colors.error,
+      color: colors.text,
     },
     pressed: { opacity: 0.74 },
 

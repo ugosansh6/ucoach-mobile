@@ -31,6 +31,12 @@ const movement = (id, name, index) => ({
   prescription: { reps: 6, sets: 2 },
 });
 
+async function capture(page, name) {
+  if (!artifacts) return;
+  await fs.mkdir(artifacts, { recursive: true });
+  await page.screenshot({ path: path.join(artifacts, name + '.png') });
+}
+
 function workout(place, blocks) {
   return {
     id: sessionId,
@@ -85,11 +91,11 @@ async function openPlayer(browser, { place, theme, width, row, motion = 'reduce'
     return route.abort();
   });
   const page = await context.newPage();
-  page.setDefaultTimeout(7500);
+  page.setDefaultTimeout(15000);
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto(new URL(`workout/session?sessionId=${sessionId}`, origin).href);
   try {
+    await page.goto(new URL(`workout/session?sessionId=${sessionId}`, origin).href, { waitUntil: 'domcontentloaded', timeout: 45000 });
     await page.getByRole('button', { name: 'Voir ma séance' }).waitFor();
     const close = page.getByRole('button', { name: 'Fermer le programme' });
     if (await close.isVisible()) await close.click();
@@ -125,10 +131,7 @@ async function checkHeader(browser, theme, place, width, { hasMedia, brokenMedia
       assert.equal(await page.getByText('Visuel non disponible').count(), 0);
     }
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
-    if (artifacts) {
-      await fs.mkdir(artifacts, { recursive: true });
-      await page.screenshot({ path: path.join(artifacts, `socle-${place.toLowerCase()}-${theme}-${width}${brokenMedia ? '-media-indisponible' : ''}.png`) });
-    }
+    await capture(page, `socle-${place.toLowerCase()}-${theme}-${width}${brokenMedia ? '-media-indisponible' : ''}`);
     await overview.click();
     await page.getByRole('button', { name: 'Fermer le programme' }).click();
     assert.equal(await progress.getAttribute('aria-valuenow'), '0');
@@ -157,4 +160,4 @@ async function main() {
 
 if (require.main === module) main().catch((error) => { console.error(error); process.exitCode = 1; });
 
-module.exports = { openPlayer, workout, movement, sessionId };
+module.exports = { capture, openPlayer, workout, movement, sessionId };

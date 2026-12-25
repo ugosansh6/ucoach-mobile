@@ -1,4 +1,4 @@
-const {launch,waitText}=require('./manual.cjs');
+const {launch,waitText,screenshot}=require('./manual.cjs');
 const assert=require('node:assert/strict');
 
 const id='00000000-0000-0000-0000-000000000828';
@@ -22,6 +22,7 @@ async function test(sample){
   await page.getByRole('button',{name:'Voir Parcours personnel',exact:true}).click();
   await click('Lancer la routine');
   await waitText(page,'Mouvement personnel');
+  if(process.env.UGEROD_QA_ARTIFACTS)await page.screenshot({path:screenshot('routine-'+sample.mechanic.toLowerCase()+'.png')});
   await click('Consignes');
   await waitText(page,'Utilise mes repères personnels.');
   assert.equal(state.requests.user_personal_exercises,undefined,'Player must use the stored snapshot');

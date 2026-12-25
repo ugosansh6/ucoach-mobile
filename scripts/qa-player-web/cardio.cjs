@@ -1,15 +1,7 @@
 const assert = require('node:assert/strict');
-const fs = require('node:fs/promises');
-const path = require('node:path');
 const { chromium } = require(process.env.UGEROD_QA_PLAYWRIGHT ?? 'playwright-core');
-const { movement, openPlayer, workout } = require('./session.cjs');
+const { capture, movement, openPlayer, workout } = require('./session.cjs');
 
-const artifacts = process.env.UGEROD_QA_ARTIFACTS;
-async function capture(page, name) {
-  if (!artifacts) return;
-  await fs.mkdir(artifacts, { recursive: true });
-  await page.screenshot({ path: path.join(artifacts, name + '.png') });
-}
 
 async function cardio(browser, { place, mechanic, theme, parameters, modes, nextBlock }) {
   const block = {

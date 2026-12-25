@@ -71,7 +71,7 @@ assert.match(generation, /params: \{ sessionId: nextWorkout.sessionId \}/,
   'Generating route carries canonical sessionId');
 assert.match(generation, /composerPlanItemId && !hasPlayableSessionBlocks\(nextWorkout\)/,
   'Composer fails closed rather than navigate to empty player');
-assert.match(preparation, /params: \{ sessionId: workout.sessionId \}/,
+assert.match(preparation, /params:\s*\{\s*sessionId:\s*workout\.sessionId\s*\}/,
   'Resume route carries canonical sessionId');
 assert.match(generation, /resolveControlResumeSessionId\(control, workout\?\.sessionId\)/,
   'Resume target is resolved from backend status');

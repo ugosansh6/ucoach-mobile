@@ -1,16 +1,8 @@
 const assert = require('node:assert/strict');
-const fs = require('node:fs/promises');
-const path = require('node:path');
 const { chromium } = require(process.env.UGEROD_QA_PLAYWRIGHT ?? 'playwright-core');
-const { movement, openPlayer, workout } = require('./session.cjs');
+const { capture, movement, openPlayer, workout } = require('./session.cjs');
 
-const artifacts = process.env.UGEROD_QA_ARTIFACTS;
 const purpose = 'Tes réponses m’aident à adapter tes prochaines séances à ton niveau et à ta récupération.';
-async function capture(page, name) {
-  if (!artifacts) return;
-  await fs.mkdir(artifacts, { recursive: true });
-  await page.screenshot({ path: path.join(artifacts, name + '.png') });
-}
 
 async function cardioCompletion(browser, theme) {
   const block = {
@@ -132,6 +124,7 @@ async function progressiveCompletion(browser) {
     await page.clock.install();
     await button('Démarrer le WOD').click();
     await page.clock.fastForward(23000);
+    await capture(page, 'wod-progressif-etape-2');
     await button('Échec / arrêter ici').click();
     await page.getByText('Terminer la séance', { exact: true }).click();
     await button('Difficile').click();

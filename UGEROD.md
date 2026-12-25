@@ -2,6 +2,10 @@
 
 Ce fichier conserve les repères et décisions durables. Les tâches et leurs preuves vivent dans les [issues GitHub](https://github.com/ugosansh6/ucoach-mobile/issues), sans backlog parallèle. L'assistant maintient ces références pendant le travail ; Ugo décrit son besoin et arbitre les choix produit.
 
+## Player V2
+
+Le Player partage l’en-tête, la progression par bloc et les illustrations du catalogue entre ses renderers. Les vues liste et mouvement du WOD utilisent le même chrono et le même réalisé. Ouvrir la description pendant un maintien Skill ordinaire permet une pause après cinq secondes de consultation. Le sportif relance lui-même le chrono. La fin de séance recueille la difficulté et le ressenti successivement. La confirmation de sauvegarde et les résultats d’analyse suivent leurs contrats distincts. [Cadrage technique et recette](docs/qa/player-v2/README.md) · [Suivi transversal #38](https://github.com/ugosansh6/ucoach-mobile/issues/38)
+
 ## Mes routines — aide au choix facultative
 
 L’utilisateur compose sa routine, saisit les prescriptions et l’exécute dans le Player Routines indépendant. À l’étape Exercices, les suggestions facultatives réutilisent les fiches qualifiées pour la catégorie et le format. La Mobilité s’appuie sur la zone et, selon l’objectif renseigné, sur la famille de mouvements. Le Gainage complète les familles déjà présentes avec des exercices accessibles. Le Conditioning tient compte du matériel disponible. La Kiné repose sur le catalogue, la recherche et la saisie personnelle. L’arbitrage du 2 décembre 2026 remplace la proposition de composition automatique. Contrat et suivi dans le [dossier Routines](docs/backend/TICKET52_ROUTINE_CATALOGUE_P1.md#suggestions-facultatives-et-suivi-de-pratique) et le [#52](https://github.com/ugosansh6/ucoach-mobile/issues/52).

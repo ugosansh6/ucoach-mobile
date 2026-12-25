@@ -26,6 +26,9 @@ export default function ComposerSkillPlayer({ exercises, runtime, onRuntimeChang
   const completion = useRef(false);
   const elapsed = unit?.seconds ? Math.min(unit.seconds, skillElapsed(state, now)) : skillElapsed(state, now);
   const resting = state.restUntil && now < state.restUntil;
+  const consultation = useRef(null);
+  const latest = useRef(null);
+  latest.current = { state, onRuntimeChange, exerciseKey: unit?.key, executionEnabled };
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 250);
     return () => clearInterval(timer);
@@ -39,6 +42,19 @@ export default function ComposerSkillPlayer({ exercises, runtime, onRuntimeChang
       change({ elapsedSeconds: unit.seconds, runningSince: null });
     }
   }, [unit?.key, unit?.seconds, state.runningSince, elapsed >= (unit?.seconds ?? Infinity)]);
+  useEffect(() => {
+    const started = consultation.current;
+    if (!executionEnabled || !started || detailKey !== unit?.key || state.runningSince !== started) return;
+    const timer = setTimeout(() => {
+      const observed = latest.current;
+      if (!observed.executionEnabled || observed.exerciseKey !== detailKey || observed.state.runningSince !== started) return;
+      const elapsedSeconds = Math.min(unit.seconds, skillElapsed(observed.state));
+      if (elapsedSeconds < unit.seconds) {
+        observed.onRuntimeChange({ ...observed.state, elapsedSeconds, runningSince: null });
+      }
+    }, 5000);
+    return () => clearTimeout(timer);
+  }, [detailKey, executionEnabled, state.runningSince, unit?.key, unit?.seconds]);
 
   function confirm() {
     if (!executionEnabled || !unit || completion.current || confirmation.current === unit.key || (state.restUntil && Date.now() < state.restUntil)) return;
@@ -87,6 +103,13 @@ export default function ComposerSkillPlayer({ exercises, runtime, onRuntimeChang
   const distanceScope = prescriptionScopeSuffix(unit.exercise.prescriptionJson, 'distance');
   const exerciseIndex = exercises.findIndex((exercise) => exercise.sessionExerciseId === unit.sessionExerciseId);
   const details = detailKey === unit.key;
+  function toggleDetails() {
+    // Only the explicit opening during an ordinary Skill hold opts into this
+    // pause. The existing clock state and manual resume handle the interruption.
+    consultation.current = !details && blockType === 'skill' && unit.seconds && !unit.test && !resting
+      ? state.runningSince : null;
+    setDetailKey(details ? null : unit.key);
+  }
   const seriesLabel = blockType === 'warmup' ? 'Tour' : unit.test ? 'Tentative' : 'Série';
   const stop = <PlayerAction label="Arrêter ce bloc" onPress={() => Alert.alert('Terminer ce bloc ?', 'Seules les séries confirmées seront enregistrées.', [{ text: 'Continuer', style: 'cancel' }, { text: 'Arrêter', onPress: () => finish(state.results ?? {}, false) }])} disabled={!executionEnabled} />;
 
@@ -94,7 +117,7 @@ export default function ComposerSkillPlayer({ exercises, runtime, onRuntimeChang
     <PlayerRecovery seconds={Math.ceil((state.restUntil - now) / 1000)} nextExercise={unit.exercise}
       nextLabel={`À suivre · ${seriesLabel.toLowerCase()} ${unit.setIndex}/${unit.sets}${unit.side ? ` · côté ${unit.side === 'left' ? 'gauche' : 'droit'}` : ''}`}
       onShorten={() => change({ restUntil: null, restShortened: true })} disabled={!executionEnabled} />
-    <PlayerDescriptionAction expanded={details} onPress={() => setDetailKey(details ? null : unit.key)} />
+    <PlayerDescriptionAction expanded={details} onPress={toggleDetails} />
     {details ? <PlayerDescription exercise={unit.exercise} /> : null}
     {stop}
   </View>;
@@ -105,7 +128,7 @@ export default function ComposerSkillPlayer({ exercises, runtime, onRuntimeChang
     <PlayerExerciseArtwork exercise={unit.exercise}/>
     <PlayerPrescription>{unit.test ? 'Renseigne ton résultat' : unit.reps ? `${unit.reps} répétitions${repScope}` : unit.seconds ? `${unit.seconds} secondes${timeScope}` : unit.count ? `${unit.count} ${unit.countUnit}${unit.exercise.prescriptionJson?.count_semantics==='total'?' au total':''}` : `${unit.distance} mètres${distanceScope}`}</PlayerPrescription>
     <View style={styles.actions}>
-      <PlayerDescriptionAction expanded={details} onPress={() => setDetailKey(details ? null : unit.key)} />
+      <PlayerDescriptionAction expanded={details} onPress={toggleDetails} />
       {allowSwap ? <EnvironmentSwapOverlay variant="inline" targetExercise={unit.exercise} allowSkipBlock={false} actionLabel="Remplacer" /> : null}
     </View>
     {details ? <PlayerDescription exercise={unit.exercise} /> : null}
