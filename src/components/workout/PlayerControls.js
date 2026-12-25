@@ -113,6 +113,23 @@ export function PlayerRecovery({ seconds, nextExercise, nextLabel, onShorten, di
   );
 }
 
+export function PlayerClock({ label, value, fraction, calm = false, children }) {
+  const { colors } = useUgerodTheme();
+  const fill = calm ? colors.accent : colors.secondaryAccent;
+  return (
+    <View style={[styles.clock, { backgroundColor: colors.surface }]}>
+      <Text accessibilityLiveRegion="polite" style={[styles.counter, { color: colors.text }]}>{label}</Text>
+      <Text accessibilityRole="timer" accessibilityLabel={`${label} · ${value}`} style={[styles.timer, { color: colors.text }]}>{value}</Text>
+      {Number.isFinite(fraction) ? (
+        <View style={[styles.track, { backgroundColor: colors.border }]}>
+          <View style={[styles.trackFill, { width: `${Math.min(1, Math.max(0, fraction)) * 100}%`, backgroundColor: fill }]} />
+        </View>
+      ) : null}
+      {children}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   action: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 7 },
   mainAction: { paddingHorizontal: 14, paddingVertical: 8, minHeight: 52, borderRadius: 12, justifyContent: 'center' },
@@ -126,4 +143,7 @@ const styles = StyleSheet.create({
   descriptionText: { fontFamily: fontFamilies.regular, fontSize: 14, lineHeight: 21 },
   recovery: { padding: 16, gap: 5, borderWidth: StyleSheet.hairlineWidth, borderRadius: 12 },
   timer: { fontFamily: fontFamilies.sportMetric, fontSize: 54, lineHeight: 56 },
+  clock: { alignItems: 'center', padding: 14, gap: 5, borderRadius: 12 },
+  track: { height: 5, width: '100%', maxWidth: 280, borderRadius: 3, overflow: 'hidden' },
+  trackFill: { height: '100%', borderRadius: 3 },
 });

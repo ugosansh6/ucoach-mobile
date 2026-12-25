@@ -1,4 +1,5 @@
 import PlayerExerciseArtwork from '../exercises/PlayerExerciseArtwork';
+import { PlayerAction } from '../workout/PlayerControls';
 import ExerciseName from '../exercises/ExerciseName';
 import {useExerciseNamePreference} from '../../contexts/ExerciseNameContext';
 import {resolveExerciseNames} from '../../utils/exerciseNames';
@@ -1183,17 +1184,53 @@ export function RoutinePlayer({routine,catalogue,step,running,busy,onToggle,onNe
  const nextTitle=nextStep.phase==='done'?'Fin de la routine':nextStep.phase==='rest'?'Récupération · '+nextStep.remaining+' s':routine.exercises[nextStep.index]?.name;
  const afterRest=nextStep.phase==='rest'?advanceRoutinePhase(routine,nextStep):null;
  const phaseLabel=rest?'RÉCUPÉRATION':interval?'EFFORT':step.remaining!=null?(routinePrescriptionFor(current.exercise_id)?.hold?'MAINTIEN':'TEMPS'):current.distance_meters!=null?'DISTANCE':current.execution_target_count!=null?'COMPTAGE':'RÉPÉTITIONS';
- const ringColor=rest?c.accent:c.secondaryAccent;
+ const ringColor=rest||!running?c.accent:c.secondaryAccent;
  const fixed=isBlockTabata(routine);
  const progressLabel=fixed?'TABATA '+(Math.floor((step.round-1)/8)+1)+' / '+routine.parameters.blocks:routine.mechanic==='SETS_REPS'?'SÉRIE '+step.setNumber+' / '+current.sets:'TOUR '+step.round+' / '+routine.parameters.rounds;
- return <View style={{gap:17}}>
-  <Text style={s.eyebrow}>{routine.name.toUpperCase()}</Text>
-  <View style={{...s.row,justifyContent:'space-between'}}><Text style={s.label}>{progressLabel}</Text><Text style={s.muted}>{fixed?'CYCLE '+((step.round-1)%8+1)+' / 8':'EXERCICE '+(step.index+1)+' / '+routine.exercises.length}</Text></View>
+ const upcoming = nextStep.phase === 'work' ? routine.exercises[nextStep.index]
+  : afterRest?.phase === 'work' ? routine.exercises[afterRest.index] : null;
+ const chronoLabel = running ? phaseLabel : fraction < 1 ? 'EN PAUSE' : 'PRÊT';
+ return <View style={{gap:14}}>
+  <View style={{...s.row,gap:10}}>
+   <MechanicSignature mechanic={routine.mechanic} colors={c} compact />
+   <Text style={{...s.heading,flex:1,fontSize:26,lineHeight:31}}>{routine.name}</Text>
+  </View>
+  <View style={{...s.row,justifyContent:'space-between',flexWrap:'wrap',gap:6}}>
+   <Text style={s.label}>{progressLabel}</Text>
+   <Text style={s.muted}>{fixed?'CYCLE '+((step.round-1)%8+1)+' / 8':'EXERCICE '+(step.index+1)+' / '+routine.exercises.length}</Text>
+  </View>
   <View style={{flexDirection:'row',gap:4}}>{fixed?Array.from({length:8},(_,i)=><View key={i} style={{flex:1,height:5,borderRadius:3,backgroundColor:i<(step.round-1)%8?c.accent:i===(step.round-1)%8?c.secondaryAccent:c.border}}/>):routine.exercises.length<=16?routine.exercises.map((_,i)=><View key={i} style={{flex:1,height:5,borderRadius:3,backgroundColor:i<step.index?c.accent:i===step.index?c.secondaryAccent:c.border}}/>):<View style={{flex:1,height:5,borderRadius:3,backgroundColor:c.border,overflow:'hidden'}}><View style={{width:((step.index+1)/routine.exercises.length*100)+'%',height:5,backgroundColor:c.secondaryAccent}}/></View>}</View>
-  <View style={{...s.panel,gap:18,paddingVertical:24,alignItems:'stretch'}}>
-   <View style={{alignItems:'center',gap:8}}><CategoryMark category={routine.category} size={62}/><Text style={s.eyebrow}>{phaseLabel}</Text>{rest?<Text style={{...s.heading,fontSize:36,lineHeight:39,textAlign:'center'}}>RÉCUPÉRATION</Text>:<ExerciseName exercise={displayedExercise(current,catalogue)} style={{...s.heading,fontSize:27,textAlign:'center'}}/>}{!rest&&current.execution_side_mode==='split_interval'?<Text style={s.muted}>{step.side==='left'?'1/2 · Puis changer de côté':'2/2 · Récupération ensuite'}</Text>:null}{!rest&&step.side?<Text style={{...s.label,color:c.secondaryAccent}}>{current.exercise_id==='EXW026'&&current.count_semantics==='per_side'?(step.side==='left'?'Bras gauche':'Bras droit'):(step.side==='left'?'Côté gauche':'Côté droit')}</Text>:null}{!rest&&current.execution_side_mode==='alternating'?<Text style={s.muted}>{interval?'Alterne les côtés pendant l’effort':'Alterne les côtés · quantité totale affichée'}</Text>:null}</View>
-   {!rest?<><PlayerExerciseArtwork exercise={current}/><Pressable accessibilityRole="button" onPress={()=>openPlayerDetail(current,step.index)} style={{alignSelf:'center',flexDirection:'row',alignItems:'center',gap:7,minHeight:44}}><Ionicons name="information-circle-outline" size={18} color={c.accent}/><Text style={{...s.label,color:c.accent}}>Fiche exercice</Text></Pressable></>:null}
-   {step.remaining!=null?<><View style={{width:220,height:220,alignSelf:'center',alignItems:'center',justifyContent:'center'}}><Svg width={220} height={220} viewBox="0 0 220 220" style={{position:'absolute'}}><Circle cx={110} cy={110} r={96} fill="none" stroke={c.borderStrong} strokeWidth={8}/><Circle cx={110} cy={110} r={96} fill="none" stroke={ringColor} strokeWidth={8} strokeLinecap="round" strokeDasharray={2*Math.PI*96} strokeDashoffset={2*Math.PI*96*(1-fraction)} rotation="-90" origin="110,110"/></Svg><Text style={{...s.eyebrow,color:c.textSecondary}}>{running?phaseLabel:'EN PAUSE'}</Text><Text style={{color:c.text,fontFamily:fontFamilies.display,fontSize:72,lineHeight:78,fontVariant:['tabular-nums']}}>{clock(step.remaining)}</Text><Text style={s.muted}>SUR {total} S</Text></View><Button title={running?'Pause':'Démarrer le chrono'} icon={running?'pause':'play'} primary onPress={onToggle} disabled={busy}/></>:<><View style={{alignItems:'center',paddingVertical:20}}><Text style={{color:c.text,fontFamily:fontFamilies.display,fontSize:96,lineHeight:100}}>{current.execution_target_count??current.distance_meters??routineStepReps(current)}</Text><Text style={s.eyebrow}>{current.execution_target_count!=null?current.count_unit.toUpperCase():current.distance_meters!=null?'MÈTRES':'RÉPÉTITIONS'}</Text></View><Button title={current.execution_side_mode==='successive'?'Valider ce côté':routine.mechanic==='SETS_REPS'?'Valider la série':'Valider l’exercice'} primary icon="checkmark-outline" onPress={onNext} disabled={busy}/></>}
+  <View style={{gap:12}}>
+   {rest ? <Text style={{...s.heading,fontSize:30,lineHeight:34}}>RÉCUPÉRATION</Text>
+    : <ExerciseName exercise={displayedExercise(current,catalogue)} style={{...s.heading,fontSize:27,lineHeight:32}}/>}
+   {!rest&&current.execution_side_mode==='split_interval'?<Text style={s.muted}>{step.side==='left'?'1/2 · Puis changer de côté':'2/2 · Récupération ensuite'}</Text>:null}
+   {!rest&&step.side?<Text style={s.label}>{current.exercise_id==='EXW026'&&current.count_semantics==='per_side'?(step.side==='left'?'Bras gauche':'Bras droit'):(step.side==='left'?'Côté gauche':'Côté droit')}</Text>:null}
+   {!rest&&current.execution_side_mode==='alternating'?<Text style={s.muted}>{interval?'Alterne les côtés pendant l’effort':'Alterne les côtés · quantité totale affichée'}</Text>:null}
+   {step.remaining!=null ? <>
+    <View style={{width:180,height:180,alignSelf:'center',alignItems:'center',justifyContent:'center'}}>
+     <Svg width={180} height={180} viewBox="0 0 220 220" style={{position:'absolute'}} accessible={false}>
+      <Circle cx={110} cy={110} r={96} fill="none" stroke={c.borderStrong} strokeWidth={8}/>
+      <Circle cx={110} cy={110} r={96} fill="none" stroke={ringColor} strokeWidth={8} strokeLinecap="round" strokeDasharray={2*Math.PI*96} strokeDashoffset={2*Math.PI*96*(1-fraction)} rotation="-90" origin="110,110"/>
+     </Svg>
+     <Text accessibilityLiveRegion="polite" style={{...s.eyebrow,color:c.textSecondary}}>{chronoLabel}</Text>
+     <Text accessibilityRole="timer" style={{color:c.text,fontFamily:fontFamilies.display,fontSize:60,lineHeight:65,fontVariant:['tabular-nums']}}>{clock(step.remaining)}</Text>
+     {total > 0 ? <Text style={s.muted}>SUR {total} S</Text> : null}
+    </View>
+    <PlayerAction label={running?'Pause':'Démarrer le chrono'} icon={running?'pause':'play'} tone={running?'secondary':rest?'confirm':'effort'} onPress={onToggle} disabled={busy}/>
+   </> : null}
+   {!rest ? <>
+    <PlayerExerciseArtwork exercise={current}/>
+    <Pressable accessibilityRole="button" accessibilityLabel="Fiche exercice" onPress={()=>openPlayerDetail(current,step.index)} style={{flexDirection:'row',alignItems:'center',gap:7,minHeight:44}}>
+     <Ionicons name="information-circle-outline" size={18} color={c.text}/><Text style={s.label}>Fiche exercice</Text>
+    </Pressable>
+   </> : null}
+   {step.remaining==null ? <>
+    <View style={{flexDirection:'row',alignItems:'baseline',gap:9,flexWrap:'wrap'}}>
+     <Text style={{color:c.text,fontFamily:fontFamilies.display,fontSize:56,lineHeight:62}}>{current.execution_target_count??current.distance_meters??routineStepReps(current)}</Text>
+     <Text style={s.eyebrow}>{current.execution_target_count!=null?current.count_unit.toUpperCase():current.distance_meters!=null?'MÈTRES':'RÉPÉTITIONS'}</Text>
+    </View>
+    <PlayerAction label={current.execution_side_mode==='successive'?'Valider ce côté':routine.mechanic==='SETS_REPS'?'Valider la série':'Valider l’exercice'} tone="confirm" icon="checkmark-outline" onPress={onNext} disabled={busy}/>
+   </> : null}
   </View>
   {!rest&&instructionKey?<View style={{...s.panel,paddingVertical:0,gap:4}}>
    <Pressable accessibilityRole="button" accessibilityState={{expanded:instructionId===instructionKey}}
@@ -1205,7 +1242,16 @@ export function RoutinePlayer({routine,catalogue,step,running,busy,onToggle,onNe
      <ExerciseDetailText value={personalInstructions} style={s.muted}/>:
      <RoutineExerciseInstructions key={current.exercise_id} exerciseId={current.exercise_id} catalogue={catalogue}/>}</View>:null}
   </View>:null}
-  <View style={{...s.panel,flexDirection:'row',alignItems:'center'}}><Ionicons name="arrow-forward-outline" size={24} color={c.accent}/><View style={{flex:1,gap:3}}><Text style={s.eyebrow}>À SUIVRE</Text>{nextStep.phase==='work'?<ExerciseName exercise={displayedExercise(routine.exercises[nextStep.index],catalogue)} fallback={nextTitle} style={s.label}/>:<Text style={s.label}>{nextTitle}</Text>}{nextStep.phase==='work'&&nextStep.side?<Text style={s.muted}>{nextStep.side==='left'?'Côté gauche':'Côté droit'}</Text>:null}{afterRest&&afterRest.phase!=='done'?<ExerciseName exercise={displayedExercise(routine.exercises[afterRest.index],catalogue)} prefix="Puis · " style={s.muted}/>:null}</View></View>
+  <View style={{...s.row,paddingVertical:10,borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:c.border}}>
+   {upcoming ? <PlayerExerciseArtwork exercise={upcoming} compact /> : null}
+   <View style={{flex:1,minWidth:0,gap:3}}>
+    <Text style={s.eyebrow}>À SUIVRE</Text>
+    {nextStep.phase==='work'?<ExerciseName exercise={displayedExercise(upcoming,catalogue)} fallback={nextTitle} style={s.label}/>:<Text style={s.label}>{nextTitle}</Text>}
+    {nextStep.phase==='work'&&nextStep.side?<Text style={s.muted}>{nextStep.side==='left'?'Côté gauche':'Côté droit'}</Text>:null}
+    {afterRest&&upcoming?<ExerciseName exercise={displayedExercise(upcoming,catalogue)} prefix="Puis · " style={s.muted}/>:null}
+   </View>
+  </View>
+
   <View style={s.row}><View style={{flex:1}}><Button title="Mettre de côté" onPress={onAside} disabled={busy}/></View><View style={{flex:1}}><Button title="Abandonner" onPress={onAbandon} disabled={busy}/></View></View>
   {playerDetail?<ExerciseDetail key={playerDetail.exercise.id??playerDetail.exercise.name} exercise={playerDetail.exercise} context="player" doseLabel={playerDetail.label} colors={c} isDark={isDark} onClose={closePlayerDetail} closeLabel="Retour à ma routine"/>:null}
  </View>;

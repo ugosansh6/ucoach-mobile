@@ -1064,6 +1064,46 @@ export function FocusedTabata({
         />
       </View>
 
+      {!started ? (
+        <Pressable accessibilityRole="button" accessibilityLabel="Démarrer le Tabata"
+          onPress={startTabata}
+          disabled={!executionEnabled}
+          style={[
+            styles.primaryButtonLarge,
+            { backgroundColor: colors.accent },
+            !executionEnabled && styles.actionDisabled,
+          ]}
+        >
+          <Ionicons name="play" size={19} color={colors.textOnAccent} />
+          <Text style={styles.primaryButtonTextLarge}>Démarrer le Tabata</Text>
+        </Pressable>
+      ) : elapsed < totalSeconds ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={paused ? 'Reprendre' : 'Pause'}
+          onPress={() => setPaused((value) => !value)}
+          disabled={!executionEnabled}
+          style={[
+            styles.secondaryWideButton,
+            !executionEnabled && styles.actionDisabled,
+          ]}
+        >
+          <Ionicons name={paused ? 'play' : 'pause'} size={19} color={colors.text} />
+          <Text style={styles.secondaryWideText}>{paused ? 'Reprendre' : 'Pause'}</Text>
+        </Pressable>
+      ) : (
+        <Pressable accessibilityRole="button" accessibilityLabel="Terminer le Tabata"
+          onPress={finishTabata}
+          disabled={!executionEnabled}
+          style={[
+            styles.primaryButtonLarge,
+            { backgroundColor: colors.accent },
+            !executionEnabled && styles.actionDisabled,
+          ]}
+        >
+          <Ionicons name="checkmark" size={19} color={colors.textOnAccent} />
+          <Text style={styles.primaryButtonTextLarge}>Terminer le Tabata</Text>
+        </Pressable>
+      )}
+
       <View style={styles.timerExerciseCard}>
         <Text style={styles.timerExerciseLabel}>
           {displayExerciseIndex !== scheduledExerciseIndex ? 'Exercice consulté' : !started ? 'Premier exercice' : resting && hasNextRound ? 'À venir' : 'Exercice actuel'}
@@ -1109,45 +1149,6 @@ export function FocusedTabata({
         </View>
       ) : null}
 
-      {!started ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="Démarrer le Tabata"
-          onPress={startTabata}
-          disabled={!executionEnabled}
-          style={[
-            styles.primaryButtonLarge,
-            { backgroundColor: colors.accent },
-            !executionEnabled && styles.actionDisabled,
-          ]}
-        >
-          <Ionicons name="play" size={19} color={colors.textOnAccent} />
-          <Text style={styles.primaryButtonTextLarge}>Démarrer le Tabata</Text>
-        </Pressable>
-      ) : elapsed < totalSeconds ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={paused ? 'Reprendre' : 'Pause'}
-          onPress={() => setPaused((value) => !value)}
-          disabled={!executionEnabled}
-          style={[
-            styles.secondaryWideButton,
-            !executionEnabled && styles.actionDisabled,
-          ]}
-        >
-          <Ionicons name={paused ? 'play' : 'pause'} size={19} color={colors.text} />
-          <Text style={styles.secondaryWideText}>{paused ? 'Reprendre' : 'Pause'}</Text>
-        </Pressable>
-      ) : (
-        <Pressable accessibilityRole="button" accessibilityLabel="Terminer le Tabata"
-          onPress={finishTabata}
-          disabled={!executionEnabled}
-          style={[
-            styles.primaryButtonLarge,
-            { backgroundColor: colors.accent },
-            !executionEnabled && styles.actionDisabled,
-          ]}
-        >
-          <Ionicons name="checkmark" size={19} color={colors.textOnAccent} />
-          <Text style={styles.primaryButtonTextLarge}>Terminer le Tabata</Text>
-        </Pressable>
-      )}
 
       {started && elapsed < totalSeconds ? (
         <Pressable accessibilityRole="button" accessibilityLabel="Arrêter le bloc"

@@ -30,7 +30,7 @@ import { FocusedTabata, createStyles as createFocusedSessionStyles } from './ses
 import EnvironmentSwapOverlay from '../../src/components/workout/EnvironmentSwapOverlay';
 import SessionFormatSheet from '../../src/components/workout/SessionFormatSheet';
 import SessionPlayerHeader from '../../src/components/workout/SessionPlayerHeader';
-import { PlayerCounters, PlayerDescription, PlayerDescriptionAction, PlayerPrescription, PlayerRecovery } from '../../src/components/workout/PlayerControls';
+import { PlayerClock, PlayerCounters, PlayerDescription, PlayerDescriptionAction, PlayerExerciseDescription, PlayerPrescription, PlayerRecovery } from '../../src/components/workout/PlayerControls';
 import {
   markWorkoutWodRevealed,
   markWorkoutWodStarted,
@@ -1064,6 +1064,17 @@ function ManualGymBlock({
   );
 }
 
+function gymCardioTarget(exercise, params) {
+  const prescription = exercise?.prescriptionJson ?? {};
+  const kind = params.target_kind ?? prescription.target_kind;
+  const value = optionalNumber(params.target_value ?? prescription.target_value);
+  if (['distance', 'calories'].includes(kind) && value > 0) return { kind, value };
+
+  // The committed block timer takes precedence over the C2 movement dose.
+  const seconds = optionalNumber(params.duration_seconds ?? prescription.execution_target_duration_seconds);
+  return seconds > 0 ? { kind: 'time', value: seconds } : { kind: null, value: null };
+}
+
 function GymCardioBlock({
   block,
   exercises,
@@ -1082,11 +1093,8 @@ function GymCardioBlock({
 
   const machineExercise = exercises?.[0] ?? null;
   const supportExercise = exercises?.[1] ?? null;
-  const target = useMemo(
-    () => gymCardioTarget(machineExercise, block),
-    [block, machineExercise]
-  );
   const params = blockParameters(block);
+  const target = gymCardioTarget(machineExercise, params);
   const mechanic = blockMechanic(block);
   const protocolFamily = normalize(
     block?.protocol_family ??
@@ -1101,12 +1109,12 @@ function GymCardioBlock({
   const modes = exerciseTrackingModes(machineExercise);
   const machineCode = normalize(machineExercise?.name);
   const machineSupportsCalories =
-    modes.includes('calories') ||
+    target.kind === 'calories' || modes.includes('calories') ||
     ['RAMEUR', 'ROWER', 'AIR_BIKE_ASSAULT_BIKE', 'SKIERG', 'VELO_BIKE'].some((token) =>
       machineCode.includes(token)
     );
   const machineSupportsDistance =
-    modes.includes('distance') ||
+    target.kind === 'distance' || modes.includes('distance') ||
     ['RAMEUR', 'ROWER', 'AIR_BIKE_ASSAULT_BIKE', 'SKIERG', 'VELO_BIKE', 'TAPIS_DE_COURSE'].some((token) =>
       machineCode.includes(token)
     );
@@ -1321,6 +1329,11 @@ function GymCardioBlock({
         ? formatClock(elapsed)
         : formatClock(totalSeconds);
 
+  const activeMovement = started ? phase.activeExercise ?? machineExercise : machineExercise;
+  const phaseLabel = reviewing ? 'Effort terminé' : paused ? 'En pause' : started ? phase.label : 'Durée prévue';
+  const displayTarget = target.value > 0 && target.kind !== 'time'
+    ? `Objectif · ${target.value} ${target.kind === 'distance' ? 'm' : 'kcal'}` : null;
+
   return (
     <View style={cardioStyles.card}>
       <View style={cardioStyles.topRow}>
@@ -1333,47 +1346,23 @@ function GymCardioBlock({
         </View>
       </View>
 
-      <PlayerExerciseArtwork exercise={started?phase.activeExercise??machineExercise:machineExercise}/>
-      <View style={cardioStyles.metricHero}>
-        {started && (isMachineIntervals || isMixedIntervals) ? (
-          <>
-            <Text style={cardioStyles.phaseLabel}>{phase.label}</Text>
-            <Text style={cardioStyles.metricMain}>{displayMain}</Text>
-            <ExerciseName style={cardioStyles.activeExercise} exercise={phase.activeExercise??machineExercise} fallback={phase.activeExercise?.name ?? machineExercise?.name ?? 'Cardio'}/>
-            <Text style={cardioStyles.secondaryMetric}>
-              Passage {phase.round}/{repeats} · Total {formatClock(elapsed)} / {formatClock(totalSeconds)}
-            </Text>
-          </>
-        ) : (
-          <>
-            <Text style={cardioStyles.metricMain}>{displayMain}</Text>
-            {started ? (
-              <Text style={cardioStyles.metricTarget}>/ {formatClock(totalSeconds)}</Text>
-            ) : null}
-          </>
-        )}
-      </View>
+      <PlayerClock label={phaseLabel} value={displayMain} fraction={elapsed / totalSeconds}
+        calm={paused || reviewing || phase.label === 'RÉCUPÉRATION'}>
+        {started ? <Text style={cardioStyles.secondaryMetric}>
+          {isMachineIntervals || isMixedIntervals ? `Passage ${phase.round}/${repeats} · ` : ''}
+          Total {formatClock(elapsed)} / {formatClock(totalSeconds)}
+        </Text> : null}
+        {displayTarget ? <Text style={cardioStyles.secondaryMetric}>{displayTarget}</Text> : null}
+      </PlayerClock>
+
+      {started && isMixedIntervals && activeMovement ? <ExerciseName style={cardioStyles.activeExercise} exercise={activeMovement} /> : null}
+      <PlayerExerciseArtwork exercise={activeMovement} />
+      {activeMovement ? <PlayerExerciseDescription key={activeMovement.sessionExerciseId ?? activeMovement.id} exercise={activeMovement} /> : null}
+      {started && !paused && !reviewing && phase.label === 'RÉCUPÉRATION' && phase.round < repeats && machineExercise
+        ? <ExerciseName exercise={machineExercise} prefix="À suivre · " style={cardioStyles.secondaryMetric} /> : null}
 
       {!started ? (
-        <>
-          <View style={cardioStyles.protocolBox}>
-            <Text style={cardioStyles.protocolTitle}>Protocole</Text>
-            {renderProtocolSummary(cardioStyles.protocolText)}
-            {isMixedIntervals && supportExercise ? (
-              <Text style={cardioStyles.protocolHint}>
-                Les deux mouvements s’enchaînent automatiquement.
-              </Text>
-            ) : isMachineIntervals ? (
-              <Text style={cardioStyles.protocolHint}>
-                Les phases effort et récupération s’enchaînent automatiquement.
-              </Text>
-            ) : (
-              <Text style={cardioStyles.protocolHint}>
-                Allure régulière et contrôlée.
-              </Text>
-            )}
-          </View>
-          <Pressable
+          <Pressable accessibilityRole="button" accessibilityLabel="Démarrer le cardio"
             onPress={startEffort}
             disabled={!executionEnabled}
             style={({ pressed }) => [
@@ -1385,10 +1374,9 @@ function GymCardioBlock({
             <Ionicons name="play" size={18} color={themeColors.textOnAccent} />
             <Text style={cardioStyles.primaryButtonText}>DÉMARRER</Text>
           </Pressable>
-        </>
       ) : !reviewing ? (
         <View style={cardioStyles.liveActions}>
-          <Pressable
+          <Pressable accessibilityRole="button" accessibilityLabel={paused ? 'Reprendre le cardio' : 'Mettre le cardio en pause'}
             onPress={() => setPaused((current) => !current)}
             disabled={!executionEnabled}
             style={({ pressed }) => [
@@ -1406,7 +1394,7 @@ function GymCardioBlock({
               {paused ? 'REPRENDRE' : 'PAUSE'}
             </Text>
           </Pressable>
-          <Pressable
+          <Pressable accessibilityRole="button" accessibilityLabel="Terminer le cardio"
             onPress={openReview}
             disabled={!executionEnabled}
             style={({ pressed }) => [
@@ -1424,7 +1412,7 @@ function GymCardioBlock({
           <View style={cardioStyles.resultsHeader}>
             <Ionicons name="checkmark-circle" size={20} color={themeColors.accent} />
             <View>
-              <Text style={cardioStyles.resultsTitle}>Effort terminé</Text>
+              <Text style={cardioStyles.resultsTitle}>Résultat</Text>
               <Text style={cardioStyles.resultsSubtitle}>
                 Ajoute seulement ce que la machine t’affiche.
               </Text>
@@ -1436,6 +1424,7 @@ function GymCardioBlock({
               <View style={cardioStyles.resultField}>
                 <Text style={cardioStyles.fieldLabel}>DISTANCE (M)</Text>
                 <TextInput
+                  accessibilityLabel="Distance affichée par la machine (m)"
                   value={distance}
                   editable={executionEnabled && reviewing}
                   onChangeText={setDistance}
@@ -1451,6 +1440,7 @@ function GymCardioBlock({
               <View style={cardioStyles.resultField}>
                 <Text style={cardioStyles.fieldLabel}>CALORIES</Text>
                 <TextInput
+                  accessibilityLabel="Calories affichées par la machine"
                   value={calories}
                   editable={executionEnabled && reviewing}
                   onChangeText={setCalories}
@@ -1463,7 +1453,7 @@ function GymCardioBlock({
             ) : null}
           </View>
 
-          <Pressable
+          <Pressable accessibilityRole="button" accessibilityLabel="Valider le bloc cardio"
             onPress={validateResult}
             disabled={!executionEnabled}
             style={({ pressed }) => [
@@ -1582,6 +1572,10 @@ function TimedBlock({
   const recoveryLabel = formatRunDuration(recoverySeconds);
   const totalLabel = formatRunDuration(prescribedSeconds);
 
+  const measuredDistance = optionalNumber(distance);
+  const averagePace = (paused || elapsed >= prescribedSeconds) && measuredDistance > 0 && elapsed > 0
+    ? formatClock(Math.round(elapsed / (measuredDistance / 1000))) : null;
+
   async function startTimedBlock() {
     if (!executionEnabled) {
       Alert.alert(
@@ -1629,10 +1623,11 @@ function TimedBlock({
         <PlayerExerciseArtwork exercise={exercise}/>
         {exercise?.prescription ? <Text style={timedStyles.prescription}>{exercise.prescription}</Text> : null}
 
-        <View style={timedStyles.timerBox}>
-          <Text style={timedStyles.timer}>{formatClock(elapsed)}</Text>
-          <Text style={timedStyles.timerTarget}>/ {formatClock(prescribedSeconds)}</Text>
-        </View>
+        <PlayerClock label={elapsed >= prescribedSeconds ? 'Effort terminé' : paused ? 'En pause' : started ? 'Temps écoulé' : 'Durée prévue'}
+          value={formatClock(started ? elapsed : prescribedSeconds)} fraction={elapsed / prescribedSeconds} calm={paused || elapsed >= prescribedSeconds}>
+          {started ? <Text style={timedStyles.timerTarget}>/ {formatClock(prescribedSeconds)}</Text> : null}
+        </PlayerClock>
+        {exercise ? <PlayerExerciseDescription key={exercise.sessionExerciseId ?? exercise.id} exercise={exercise} /> : null}
 
         <View style={timedStyles.timerActions}>
           {!started ? (
@@ -1672,7 +1667,7 @@ function TimedBlock({
               editable={executionEnabled && started}
               onChangeText={setDistance}
               placeholder="Optionnel"
-              placeholderTextColor={colors.textMuted}
+              placeholderTextColor={themeColors.textMuted}
               keyboardType="decimal-pad"
               style={timedStyles.metricInput}
             />
@@ -1684,7 +1679,7 @@ function TimedBlock({
               editable={executionEnabled && started}
               onChangeText={setRpe}
               placeholder="1–10"
-              placeholderTextColor={colors.textMuted}
+              placeholderTextColor={themeColors.textMuted}
               keyboardType="numeric"
               style={timedStyles.metricInput}
             />
@@ -1714,15 +1709,12 @@ function TimedBlock({
 
   return (
     <View style={runStyles.card}>
-      <Text style={runStyles.eyebrow}>CONDITIONING COURSE</Text>
       <Text style={runStyles.title}>{title}</Text>
       <PlayerExerciseArtwork exercise={exercise}/>
-
-      {!started && exercise ? (
-        <View style={runStyles.optionsRow}>
-          <EnvironmentSwapOverlay variant="inline" targetExercise={exercise} />
-        </View>
-      ) : null}
+      {exercise ? <View style={runStyles.optionsRow}>
+        <PlayerExerciseDescription key={exercise.sessionExerciseId ?? exercise.id} exercise={exercise} />
+        {!started ? <EnvironmentSwapOverlay variant="inline" targetExercise={exercise} actionLabel="Remplacer" /> : null}
+      </View> : null}
 
       <View style={runStyles.briefPanel}>
         <Text style={runStyles.briefLabel}>TA SÉANCE</Text>
@@ -1748,28 +1740,26 @@ function TimedBlock({
         </View>
       </View>
 
-      <View style={runStyles.phaseCard}>
-        <Text style={runStyles.phaseLabel}>
-          {isIntervals
-            ? `${phase.label} · ${phase.intervalNumber}/${repeats}`
-            : phase.label === 'TERMINÉ' ? 'TERMINÉ' : 'COURSE'}
-        </Text>
-        <Text style={runStyles.phaseTime}>{formatClock(phase.remaining)}</Text>
-        {phaseCue && phase.label !== 'TERMINÉ' ? (
-          <Text style={runStyles.phaseCue}>{phaseCue}</Text>
+      <PlayerClock label={phase.label === 'TERMINÉ' ? 'Effort terminé' : paused ? 'En pause'
+        : isIntervals ? `${phase.label} · ${phase.intervalNumber}/${repeats}` : 'Course'}
+        value={formatClock(phase.remaining)} fraction={elapsed / prescribedSeconds}
+        calm={paused || phase.label === 'RÉCUPÉRATION' || phase.label === 'TERMINÉ'}>
+        {phaseCue && phase.label !== 'TERMINÉ' ? <Text style={runStyles.phaseCue}>{phaseCue}</Text> : null}
+        {phase.label === 'RÉCUPÉRATION' && phase.intervalNumber < repeats ? (
+          <Text style={runStyles.phaseCue}>À suivre · Course {phase.intervalNumber + 1}/{repeats}</Text>
         ) : null}
-      </View>
+      </PlayerClock>
 
-      <View style={runStyles.overallRow}>
+      {started ? <View style={runStyles.overallRow}>
         <Text style={runStyles.overallLabel}>TEMPS TOTAL</Text>
         <Text style={runStyles.overallValue}>
           {formatClock(elapsed)} / {formatClock(prescribedSeconds)}
         </Text>
-      </View>
+      </View> : null}
 
       <View style={runStyles.actionRow}>
         {!started ? (
-          <Pressable
+          <Pressable accessibilityRole="button" accessibilityLabel="Démarrer la course"
             onPress={startTimedBlock}
             disabled={!executionEnabled}
             style={({ pressed }) => [
@@ -1783,7 +1773,7 @@ function TimedBlock({
             <Text style={runStyles.primaryButtonText}>DÉMARRER</Text>
           </Pressable>
         ) : elapsed < prescribedSeconds ? (
-          <Pressable
+          <Pressable accessibilityRole="button" accessibilityLabel={paused ? 'Reprendre la course' : 'Mettre la course en pause'}
             onPress={() => setPaused((current) => !current)}
             disabled={!executionEnabled}
             style={({ pressed }) => [
@@ -1812,6 +1802,7 @@ function TimedBlock({
             <View style={runStyles.metricField}>
               <Text style={runStyles.inputLabel}>DISTANCE (M)</Text>
               <TextInput
+                accessibilityLabel="Distance mesurée (m)"
                 value={distance}
                 editable={executionEnabled && started}
                 onChangeText={setDistance}
@@ -1834,6 +1825,7 @@ function TimedBlock({
               />
             </View>
           </View>
+          {averagePace ? <Text style={runStyles.overallValue}>Allure moyenne · {averagePace} min/km</Text> : null}
           {environmentCode === 'OUTDOOR' ? (
             <Text style={runStyles.helperText}>
               Aucun GPS n’est requis. Renseigne seulement ce que tu as réellement mesuré.
@@ -2566,6 +2558,9 @@ export default function EnvironmentSessionCore({
   const manualGym = currentKey === 'gym' && !structuredStrength;
   const wodBlock = currentKey === 'wod';
   const canonicalWod = wodBlock && !isRunMechanic(mechanic);
+  const nextBlock = blocks[currentIndex + 1];
+  const transitionHint = nextBlock && ['transition', 'recovery', 'cooldown'].includes(currentKey)
+    ? blockTitle(nextBlock, null) : null;
 
   return (
     <SafeAreaView style={shellStyles.screen}>
@@ -2600,6 +2595,7 @@ export default function EnvironmentSessionCore({
       />
 
       <ScrollView contentContainerStyle={shellStyles.content} showsVerticalScrollIndicator={false}>
+        {transitionHint ? <PlayerPrescription>À suivre · {transitionHint}</PlayerPrescription> : null}
         {workout.progressSaveError ? <View accessibilityRole="alert" style={{ padding: 16, gap: 8 }}>
           <Text style={{ color: themeColors.text }}>{workout.progressSaveError}</Text>
           <Pressable onPress={async () => { try { await flushComposerPlayerProgress(workout.sessionId); updateWorkout({ progressSaveError: null }); } catch (error) { Alert.alert('Sauvegarde', error.message); } }}><Text style={{ color: themeColors.accent }}>Réessayer la sauvegarde</Text></Pressable>
@@ -3434,19 +3430,6 @@ function createTimedBlockStyles(colors) {
       lineHeight: 18,
       color: colors.textSecondary,
     },
-    timerBox: {
-      marginTop: 20,
-      flexDirection: 'row',
-      alignItems: 'baseline',
-      justifyContent: 'center',
-    },
-    timer: {
-      fontFamily: 'BebasNeue_400Regular',
-      fontSize: 62,
-      lineHeight: 66,
-      color: colors.text,
-      fontVariant: ['tabular-nums'],
-    },
     timerTarget: {
       marginLeft: 7,
       fontFamily: 'Manrope_500Medium',
@@ -3538,12 +3521,6 @@ function createOutdoorRunStyles(colors, isDark) {
       borderColor: colors.border,
       backgroundColor: colors.surface,
     },
-    eyebrow: {
-      fontFamily: 'Manrope_800ExtraBold',
-      fontSize: 9,
-      letterSpacing: 0.9,
-      color: colors.accent,
-    },
     title: {
       marginTop: 5,
       fontFamily: 'Manrope_800ExtraBold',
@@ -3609,29 +3586,6 @@ function createOutdoorRunStyles(colors, isDark) {
       fontFamily: 'Manrope_700Bold',
       fontSize: 11,
       color: colors.textSecondary,
-    },
-    phaseCard: {
-      marginTop: 14,
-      paddingVertical: 20,
-      paddingHorizontal: 16,
-      borderRadius: 16,
-      borderWidth: 1,
-      borderColor: colors.border,
-      alignItems: 'center',
-      backgroundColor: isDark ? colors.surfaceElevated : colors.background,
-    },
-    phaseLabel: {
-      fontFamily: 'Manrope_800ExtraBold',
-      fontSize: 10,
-      letterSpacing: 0.8,
-      color: colors.accent,
-    },
-    phaseTime: {
-      marginTop: 4,
-      fontFamily: 'Manrope_800ExtraBold',
-      fontSize: 48,
-      lineHeight: 56,
-      color: colors.text,
     },
     phaseCue: {
       marginTop: 4,
@@ -3796,39 +3750,6 @@ function createGymCardioStyles(colors, isDark) {
       letterSpacing: 0.7,
       color: colors.textSecondary,
     },
-    protocolBox: {
-      marginBottom: 14,
-      padding: 13,
-      borderRadius: 13,
-      borderWidth: 1,
-      borderColor: colors.border,
-      backgroundColor: colors.surface,
-    },
-    protocolTitle: {
-      fontFamily: 'Manrope_700Bold',
-      fontSize: 10,
-      color: colors.textSecondary,
-    },
-    protocolText: {
-      marginTop: 3,
-      fontFamily: 'Manrope_700Bold',
-      fontSize: 13,
-      lineHeight: 19,
-      color: colors.text,
-    },
-    protocolHint: {
-      marginTop: 4,
-      fontFamily: 'Manrope_400Regular',
-      fontSize: 11,
-      lineHeight: 17,
-      color: colors.textSecondary,
-    },
-    phaseLabel: {
-      fontFamily: 'Manrope_800ExtraBold',
-      fontSize: 11,
-      letterSpacing: 0.7,
-      color: colors.accent,
-    },
     activeExercise: {
       marginTop: 5,
       fontFamily: 'Manrope_800ExtraBold',
@@ -3836,25 +3757,6 @@ function createGymCardioStyles(colors, isDark) {
       lineHeight: 22,
       color: colors.text,
       textAlign: 'center',
-    },
-    metricHero: {
-      paddingVertical: 30,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    metricMain: {
-      fontFamily: 'Manrope_800ExtraBold',
-      fontSize: 58,
-      lineHeight: 64,
-      color: colors.text,
-      fontVariant: ['tabular-nums'],
-    },
-    metricTarget: {
-      marginTop: 2,
-      fontFamily: 'Manrope_600SemiBold',
-      fontSize: 14,
-      color: colors.textMuted,
-      fontVariant: ['tabular-nums'],
     },
     secondaryMetric: {
       marginTop: 8,

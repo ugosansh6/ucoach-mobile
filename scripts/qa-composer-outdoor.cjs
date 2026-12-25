@@ -29,7 +29,7 @@ assert.equal(editor.editComposerArchitecture(architecture,{kind:'remove',blockTy
 const source=fs.readFileSync('app/workout/environment-session-core.js','utf8');
 const nodes=parser.parse(source,{sourceType:'module',plugins:['jsx']}).program.body;
 function declaration(name){const node=nodes.find(n=>n.type==='FunctionDeclaration'&&n.id.name===name);assert.ok(node,name);return source.slice(node.start,node.end);}
-const helpers=['normalize','numberOr','positiveInt','blockMechanic','blockParameters','isRunMechanic','runFamilyLabel','runIntensityCueLabel','runRecoveryCueLabel','formatRunDuration','blockTitle'].map(declaration).join('\n');
+const helpers=['normalize','numberOr','optionalNumber','positiveInt','formatClock','blockMechanic','blockParameters','isRunMechanic','runFamilyLabel','runIntensityCueLabel','runRecoveryCueLabel','formatRunDuration','blockTitle'].map(declaration).join('\n');
 const timed=declaration('TimedBlock');
 const logic=timed.slice(0,timed.indexOf('  if (!isRun) {'))+'return {prescribedSeconds,phase,repeats,finish,startTimedBlock};\n}';
 function render({elapsed=0,started=true,paused=false,enabled=true,mechanic='RUN_INTERVALS'}={}){
